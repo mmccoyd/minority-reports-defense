@@ -12,6 +12,19 @@
 # See the License for the specific language governing permissions and
 # limitations under the License.
 # ==============================================================================
+
+# From
+#   tensorflow/contrib/keras/python/keras/datasets/mnist.py
+# mjm: add cache_dir to data call
+
+# Copying from Keras docs
+# Returns:
+# 2 tuples:
+# x_train, x_test:
+#  uint8 array of grayscale image data with shape (num_samples, 28, 28).
+# y_train, y_test:
+#  uint8 array of digit labels (integers in range 0-9) with shape (num_samples,)
+
 """MNIST handwritten digits classification dataset.
 """
 from __future__ import absolute_import
@@ -23,7 +36,7 @@ import numpy as np
 from tensorflow.contrib.keras.python.keras.utils.data_utils import get_file
 
 
-def load_data(path='mnist.npz'):
+def load_data(path='mnist.npz', cache_dir='../data'):  # mjm
   """Loads the MNIST dataset.
   Arguments:
       path: path where to cache the dataset locally
@@ -32,11 +45,13 @@ def load_data(path='mnist.npz'):
       Tuple of Numpy arrays: `(x_train, y_train), (x_test, y_test)`.
   """
   path = get_file(
-      path, origin='https://s3.amazonaws.com/img-datasets/mnist.npz')
-  f = np.load(path)
-  x_train = f['x_train']
-  y_train = f['y_train']
-  x_test = f['x_test']
-  y_test = f['y_test']
-  f.close()
+    path, origin='https://s3.amazonaws.com/img-datasets/mnist.npz',
+    cache_dir=cache_dir  # mjm
+  )
+  data = np.load(path)
+  x_train = data['x_train']
+  y_train = data['y_train']
+  x_test = data['x_test']
+  y_test = data['y_test']
+  data.close()
   return (x_train, y_train), (x_test, y_test)
