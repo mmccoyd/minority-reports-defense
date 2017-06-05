@@ -1,3 +1,10 @@
+# Ignore data and results dirs
+/data
+/results
+/bin
+
+
+
 # Byte-compiled / optimized / DLL files
 __pycache__/
 *.py[cod]
