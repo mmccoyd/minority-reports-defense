@@ -4,11 +4,7 @@
 
 Run from code/ as
 
-$ python3 -m main
-or
-$ python4 -m data.mnist
-...
-
+$ python3 -m main -epochs 10 -repeats 3 -trim 6000
 
 ## Committing
 
@@ -26,12 +22,13 @@ Designed to mirror codeocean.org
 ```
 / [root]
 ├── code
+│   ├── LICENSE
 │   ├── README.md
 │   ├── main.py
 │   ├── ...
 │   └-  data
 |        |- mnist.py
-|        |- keras_mnist.py
+|        |- util.py
 ├── data
 │   └── datasets
 |         └── mnist.npz

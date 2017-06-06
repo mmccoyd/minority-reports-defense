@@ -22,3 +22,8 @@ NORMALIZATION_AXIS = 3   # The Channel axis, for batch normalization
 
 # Data raw
 PIXEL_DEPTH = 255  # pixel values BEFORE rescaled to [PX_MIN, PX_MAX]
+
+# Data partitioning and use
+PARTS = ['train', 'valid']
+
+NUM_LABELS = 10
