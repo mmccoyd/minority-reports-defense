@@ -86,8 +86,10 @@ def print_rates_head(rates_stddv: {}):
   """Helper to show us what is getting printed."""
   print(' '.join([k for k in KEYS if k in rates_stddv.keys()]))
 
-def print_rates(theset, rates_stddv: {}, keys=KEYS):  # {metric: (mean, sd)}
+def print_rates(theset, rates_stddv: {}, keys=None):  # {metric: (mean, sd)}
   """Print stats nicely."""
+  if keys is None:
+    keys = KEYS
   #print('Keys list', ' '.join([k for k in KEYS if k in rates_stddv.keys()]))
   print('{:<11}'.format(theset), end=' ')
   mean_str, std_str = '', ''

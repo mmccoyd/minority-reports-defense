@@ -14,7 +14,6 @@ from collections import defaultdict
 from contextlib import redirect_stdout
 
 import keras
-import keras.backend as K
 from keras.layers import Input, Activation
 from keras.models import Model
 import numpy as np
@@ -35,12 +34,13 @@ VERBOSE_EVAL = 2
 
 BASE_METRICS = False   # Bug if do both at once, so just do one till fix
 
-def confidence(y_true, y_pred):
-    return tf.reduce_mean(tf.reduce_max(y_pred, axis=1), name='confidence')
+def confidence(_y_true, y_pred):
+  """Return confidence of top output label."""
+  return tf.reduce_mean(tf.reduce_max(y_pred, axis=1), name='confidence')
 
 def main(args):
   """Test."""
-  # pylint: disable=too-many-locals
+  # pylint: disable=too-many-locals,too-many-branches
 
   now = strftime("%Y_%m_%d_%a_%H%M%S_%Z", localtime())
   print(now)
