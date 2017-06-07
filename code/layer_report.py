@@ -1,3 +1,8 @@
+## Copyright (C) 2017, Michael McCoyd <mmccoyd@cs.berkeley.edu>.
+##
+## This program is licenced under the BSD 2-Clause licence,
+## contained in the LICENCE file in the root code directory.
+
 """Code for reporting.
 
 Use 'predict' to return tensors needed to compute summary metrics.
@@ -8,26 +13,22 @@ from keras.engine.topology import Layer
 import numpy as np
 import tensorflow as tf
 
-#from data import NUM_LABELS
-
 DEBUG = False
 
 def d_print(tensor):
   """Print tensor name, shape, and value. Wrong shape is a common error."""
   if DEBUG:
     return tf.Print(tensor, [K.shape(tensor), tensor],
-                    'call() ' + tensor.name + ' ', first_n=3, summarize=20)
+                    'call() ' + tensor.name + ' ' +
+                    tensor.dtype.name + ' ' + str(K.int_shape(tensor)) + ' ',
+                    first_n=3, summarize=20)
   return tensor
 
 class LayerClassRate(Layer):
   """Classification rates. Returns bool arrays by classification.
 
-  Constructor controls whether background array is returned.
   Targets will be returned if passed to call().
   """
-  #def __init__(self, **kwargs):
-  #  super(LayerClassRate, self).__init__(**kwargs)
-
   def call(self, inputs, **kwargs):
     """Return bool arrays of which images are correct, normal, tgt.
 
@@ -50,7 +51,7 @@ class LayerClassRate(Layer):
       ret_list.append(are_tgt)
 
     # Return as stack
-    return d_print(K.stack(ret_list, axis=1))
+    return d_print(tf.stack(ret_list, axis=1, name='are_x'))
 
   def compute_output_shape(self, input_shape):
     return (input_shape[0][0], 1) # really wants first dim to be batch size
