@@ -86,12 +86,12 @@ def print_rates_head(rates_stddv: {}):
   """Helper to show us what is getting printed."""
   print(' '.join([k for k in KEYS if k in rates_stddv.keys()]))
 
-def print_rates(theset, rates_stddv: {}):  # {metric: (mean, sd)}
+def print_rates(theset, rates_stddv: {}, keys=KEYS):  # {metric: (mean, sd)}
   """Print stats nicely."""
   #print('Keys list', ' '.join([k for k in KEYS if k in rates_stddv.keys()]))
   print('{:<11}'.format(theset), end=' ')
   mean_str, std_str = '', ''
-  for key in KEYS:
+  for key in keys:
     if key in rates_stddv.keys():
       mean, std = rates_stddv[key]
       mean_str += '& {:6.2f} '.format(mean * 100)
