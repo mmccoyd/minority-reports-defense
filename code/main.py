@@ -11,7 +11,7 @@ Train and validate MNIST model.
 import argparse
 from time import localtime, strftime
 from collections import defaultdict
-from contextlib import redirect_stdout
+from contextlib import ExitStack, redirect_stdout
 
 import keras
 from keras.layers import Input, Activation
@@ -32,7 +32,7 @@ OPTIMIZER = keras.optimizers.Adadelta()  # not really change anymore
 VERBOSE_TRAIN = 2   # 0= nothing,  1: 2 + batches progress,  2: time, results
 VERBOSE_EVAL = 2
 
-BASE_METRICS = False   # Bug if do both at once, so just do one till fix
+BASE_METRICS = True  # Bug if do both at once, so just do one till fix
 
 def confidence(_y_true, y_pred):
   """Return confidence of top output label."""
@@ -45,7 +45,10 @@ def main(args):
   now = strftime("%Y_%m_%d_%a_%H%M%S_%Z", localtime())
   print(now)
 
-  with open('../results/' + now + '.txt', 'w') as log, redirect_stdout(log):
+  with ExitStack() as stack:
+    if args.log:
+      log = stack.enter_context(open('../results/' + now + '.txt', 'w'))
+      stack.enter_context(redirect_stdout(log))
 
     # Get data and generator
     (x_train, y_train), (_x_test, _y_test) = data.mnist.load_data(args.trim)
@@ -143,6 +146,11 @@ def parse_args():
     '-trim', metavar='trim', dest='trim', type=int,
     default=None,  # 1000 fast, 6000 decent,  None full data
     help="When to stop reading data for train/val sets.",
+  )
+  parser.add_argument(
+    '-log', metavar='log', dest='log', type=bool,
+    default=False,
+    help="Whether prints should go to log file.",
   )
   args = parser.parse_args()
 
