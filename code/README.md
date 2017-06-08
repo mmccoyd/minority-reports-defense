@@ -4,7 +4,7 @@
 
 Run from code/ as
 
-$ python3 -m main -epochs 10 -repeats 3 -trim 6000
+$ python3 -m main -epochs 10 -repeats 3 -trim 6000 -log True
 
 ## Committing
 

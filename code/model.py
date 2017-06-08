@@ -55,7 +55,7 @@ class OurModel(Model):
       lay = Dense(num_labels, use_bias=False)(lay)
       lay = BatchNormalization(axis=1, name='logit')(lay)
 
-    elif model_name == 'LeNet': # Tensorflow tutorial MNIST model a.k.a. LeNet-5
+    elif model_name == 'LeNet': # Tensorflow tutorial MNIST model aka LeNet-5
       # For MNIST
       # initially used keras.optimizers.Adam(lr=1e-4) with this
       con1 = 32
