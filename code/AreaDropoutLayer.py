@@ -6,7 +6,6 @@ import tensorflow as tf
 
 class AreaDropOutLayer(Layer):
 	
-
 	def __init__(self, upper_left = (0,0), size = 0,**kwargs):
 		super(AreaDropOutLayer, self).__init__(**kwargs)
 		self.upper_left = upper_left

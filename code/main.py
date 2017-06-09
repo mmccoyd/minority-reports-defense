@@ -26,6 +26,8 @@ from model import OurModel
 from layer_report import LayerClassRate
 from layer_report import find_rates, print_rates, print_rates_head
 
+import AreaDropoutLayer
+
 MODEL_NAME = 'LeNet'  # Model BN is not suited for small training sets.
 
 OPTIMIZER = keras.optimizers.Adadelta()  # not really change anymore
@@ -65,6 +67,8 @@ def main(args):
 
       # use our own AreaDropout layer as start of model_soft
       # Image -> AreaDrop -> model_logit-> softmax
+
+      model_logit.add(AreaDropOutLayer)
 
       # Make train model, wrapping model_logit in a softmax
       model_soft = Model(inputs=model_logit.inputs,
