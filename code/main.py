@@ -26,7 +26,7 @@ from model import OurModel
 from layer_report import LayerClassRate
 from layer_report import find_rates, print_rates, print_rates_head
 
-import AreaDropoutLayer
+from AreaDropoutLayer import AreaDropOutLayer
 
 MODEL_NAME = 'LeNet'  # Model BN is not suited for small training sets.
 
@@ -68,11 +68,12 @@ def main(args):
       # use our own AreaDropout layer as start of model_soft
       # Image -> AreaDrop -> model_logit-> softmax
 
-      model_logit.add(AreaDropOutLayer)
-
       # Make train model, wrapping model_logit in a softmax
-      model_soft = Model(inputs=model_logit.inputs,
-                         outputs=Activation('softmax')(model_logit.outputs[0]))
+      place_img = Input(shape=INPUT_SHAPE, name='img')
+      lay_noise = AreaDropOutLayer((0,0), 28)(place_img) # Placeholder for LayerAreaDrop
+      lay_logit = model_logit(lay_noise)
+      model_soft = Model(inputs=place_img,
+                         outputs=Activation('softmax')(lay_logit))
       model_soft.compile(loss=keras.losses.sparse_categorical_crossentropy,
                          optimizer=OPTIMIZER, metrics=['accuracy', confidence])
 
