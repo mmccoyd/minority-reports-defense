@@ -52,6 +52,7 @@ VERBOSE_EVAL = 2
 BASE_METRICS = True  # Bug if do both at once, so just do one till fix
 
 PICTURE_SIZE = 28
+FILE_LOCATION = "../results/DropoutData.txt"
 
 def confidence(_y_true, y_pred):
   """Return confidence of top output label."""
@@ -113,7 +114,7 @@ def main(args, corner, size):
           for met, val in zip(model_soft.metrics_names, eval_res):
             trials_list[part][met].append(val)
             if part == "valid" and met == "acc":
-              temp.append(val)
+              temp.append(val)  # mjm: why, when already in trials_list?
 
       else:  # Predict some extra metrics (more for use later)
         # Model to create extra metrics from input images
@@ -181,18 +182,17 @@ def parse_args(corner, size):
     help="Whether prints should go to log file.",
   )
   args = parser.parse_args()
- 
-  data_results = main(args, corner, size)
+
+  data_results = main(args, corner, size) # mjm: why not pass in args??
   print('Done.')
   
   return data_results
 
 def collect_data():
-  DROPOUT_SIZES = [10, 12, 14, 16, 18, 20 ] #The size of the drop-out window (even sizes are better)
+  DROPOUT_SIZES = [2, 4, 6, 8, 10, 12, 14, 16, 18, 20, 22, 24, 26] #The size of the drop-out window (even sizes are better)
 
   #Fix this if you want to write the data to a different file (e.g. Don't want to overwrite previous data)
-  FILE_LOCATION = "DropoutData.txt"  
-  
+
   accuracy = []
   for size in DROPOUT_SIZES:
     corner = PICTURE_SIZE / 2 - size
@@ -230,7 +230,7 @@ def plot():
 
 
   #Where data you wish to plot resides
-  FILE_LOCATION = "DropoutData.txt"
+
 
   #Read the data from the text file
   with open(FILE_LOCATION, 'r') as f:
