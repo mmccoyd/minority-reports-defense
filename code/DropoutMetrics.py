@@ -163,7 +163,7 @@ def parse_args(corner, size):
   parser = argparse.ArgumentParser(add_help=True, description=__doc__)
   parser.add_argument(
     '-epochs', metavar='epochs', dest='epochs', type=int,
-    default=1,  # 10 works, 20 good, 30-40 max for MNIST
+    default=8,  # 10 works, 20 good, 30-40 max for MNIST
     help="Number of training steps.",
   )
   parser.add_argument(
