@@ -49,16 +49,14 @@ OPTIMIZER = keras.optimizers.Adadelta()  # not really change anymore
 VERBOSE_TRAIN = 2   # 0= nothing,  1: 2 + batches progress,  2: time, results
 VERBOSE_EVAL = 2
 
-BASE_METRICS = True  # Bug if do both at once, so just do one till fix
-
 PICTURE_SIZE = 28
-FILE_LOCATION = "../results/DropoutData.txt"
+FILE_LOCATION = "../results/MovingWindow_Size10.txt"
 
 def confidence(_y_true, y_pred):
   """Return confidence of top output label."""
   return tf.reduce_mean(tf.reduce_max(y_pred, axis=1), name='confidence')
 
-def main(args, corner, size):
+def main(args):
   """Test."""
   # pylint: disable=too-many-locals,too-many-branches
 
@@ -90,7 +88,7 @@ def main(args, corner, size):
 
       # Make train model, wrapping model_logit in a softmax
       place_img = Input(shape=INPUT_SHAPE, name='img')
-      lay_noise = AreaDropOutLayer(corner, size)(place_img) # Placeholder for LayerAreaDrop
+      lay_noise = AreaDropOutLayer((args.cornerX, args.cornerY), args.size)(place_img) # Placeholder for LayerAreaDrop
       lay_logit = model_logit(lay_noise)
       model_soft = Model(inputs=place_img,
                          outputs=Activation('softmax')(lay_logit))
@@ -105,58 +103,30 @@ def main(args, corner, size):
 
 
       # Evaluate
-      if BASE_METRICS:
-        for part, my_gen, batches in [
-            ('train', gen.train(as_tuple=False), gen.train_batches,),
-            ('valid', gen.valid(as_tuple=False), gen.valid_batches,),
-        ]:
-          eval_res = model_soft.evaluate_generator(my_gen, batches)
-          for met, val in zip(model_soft.metrics_names, eval_res):
-            trials_list[part][met].append(val)
-            if part == "valid" and met == "acc":
-              temp.append(val)  # mjm: why, when already in trials_list?
+     
+      for part, my_gen, batches in [
+          ('train', gen.train(as_tuple=False), gen.train_batches,),
+          ('valid', gen.valid(as_tuple=False), gen.valid_batches,),
+      ]:
+        eval_res = model_soft.evaluate_generator(my_gen, batches)
+        for met, val in zip(model_soft.metrics_names, eval_res):
+          trials_list[part][met].append(val)
+          # if part == "valid" and met == "acc":
+          #   temp.append( 1- val)  # mjm: why, when already in trials_list?
 
-      else:  # Predict some extra metrics (more for use later)
-        # Model to create extra metrics from input images
-        img = Input(shape=INPUT_SHAPE, name='img')
-        gold_int = Input(shape=(1,), dtype=tf.int64, name='gold_int')
-        lay_logit = model_logit(img)
-        lay_are_x = LayerClassRate()([gold_int, lay_logit])
-        model_rates = Model(inputs=[img, gold_int],
-                            outputs=lay_are_x)
-
-        # Score for each partition
-        for part, my_gen, batches in [
-            ('train', gen.train(as_tuple=False), gen.train_batches,),
-            ('valid', gen.valid(as_tuple=False), gen.valid_batches,),
-        ]:
-          # Our classification rates on input images
-          #print('\n{}'.format(part))
-          are_x = model_rates.predict_generator(my_gen, batches,
-                                                verbose=VERBOSE_EVAL)
-          rates = find_rates(are_x)
-          for key, vals in rates.items():
-            trials_list[part][key].append(vals)
-
+     
     # Report accuracy
-    if BASE_METRICS:
-      print(' '.join(model_soft.metrics_names), 'standard deviations')
-      for part, dic in [(p, trials_list[p]) for p in PARTS]:
-        for met, vals in dic.items():
-          trials_list[part][met] = (np.mean(vals), np.std(vals))
-        print_rates(part, trials_list[part], model_soft.metrics_names)
-
-    else: # Report extra metrics stats
-      print_rates_head(trials_list['train'])
-      for part, dic in [(p, trials_list[p]) for p in PARTS]:
-        for met, vals in dic.items():
-          trials_list[part][met] = (np.mean(vals), np.std(vals))
-        print_rates(part, trials_list[part])
+    
+    print(' '.join(model_soft.metrics_names), 'standard deviations')
+    for part, dic in [(p, trials_list[p]) for p in PARTS]:
+      for met, vals in dic.items():
+        trials_list[part][met] = (np.mean(vals), np.std(vals))
+      print_rates(part, trials_list[part], model_soft.metrics_names)
 
     print('Epochs: {0.epochs}  Repeats: {0.repeats}.'.format(args))
     print('Done\n')
 
-    return temp
+    return trials_list
 
 def parse_args(corner, size):
   """Parse arguments."""
@@ -181,28 +151,44 @@ def parse_args(corner, size):
     default=False,
     help="Whether prints should go to log file.",
   )
-  args = parser.parse_args()
 
-  data_results = main(args, corner, size) # mjm: why not pass in args??
+  parser.add_argument(
+    '-cornerX', metavar='cornerX', dest='cornerX', type=int,
+    default=corner[0],
+    help="X-coord of upper-left corner of window.",
+  )
+
+  parser.add_argument(
+    '-cornerY', metavar='cornerY', dest='cornerY', type=int,
+    default=corner[1],
+    help="Y-coord of upper-left corner of window.",
+  )
+
+  parser.add_argument(
+    '-corner', metavar='size', dest='size', type=int,
+    default=size,
+    help="Size of window.",
+  )
+
+  args = parser.parse_args()
+  data_results = main(args) 
+
   print('Done.')
   
   return data_results
 
-def collect_data():
-  DROPOUT_SIZES = [2, 4, 6, 8, 10, 12, 14, 16, 18, 20, 22, 24, 26] #The size of the drop-out window (even sizes are better)
+def run_window_size():
+  # DROPOUT_SIZES = [2, 4, 6, 8, 10, 12, 14, 16, 18, 20, 22, 24, 26] #The size of the drop-out window (even sizes are better)
+  DROPOUT_SIZES = [26]
 
-  #Fix this if you want to write the data to a different file (e.g. Don't want to overwrite previous data)
-
-  accuracy = []
+  error = []
+  stdDev = []
   for size in DROPOUT_SIZES:
-    corner = PICTURE_SIZE / 2 - size
+    corner = PICTURE_SIZE / 2 - size / 2
     measurements = parse_args((corner, corner) , size)
     
-
-    accuracy.append(np.mean(measurements))
-
-
-
+    error.append(1 - measurements["valid"]["acc"][0])
+    stdDev.append(measurements["valid"]["acc"][1])
 
 #Writes data into a txt file so that the data can be plotted later
 #The data is plotted in such a way that the .txt file is human readable and editable
@@ -220,16 +206,77 @@ def collect_data():
     f.write("Y-Axis:\n")
     for s in accuracy:
       f.write(str(s) + '\n')
+    f.write("Std:\n")
+    for s in stdDev:
+      f.write(str(s) + '\n')
 
+
+def run_window_track(window_size):
+  XSKIP = 2  #How many pixels are skipped per iteration
+  YSKIP = 2
+  data = {}
+
+  xValue = []
+  yValue = []
+  zValue = []
+  stdDev = []
+
+  with open(FILE_LOCATION + "_human", 'w') as f:
+    for i in range(0, PICTURE_SIZE - window_size, XSKIP):
+       for j in range(0, PICTURE_SIZE - window_size, YSKIP):
+        measurements = parse_args((i, j) , window_size)
+      
+        xValue.append(i)
+        yValue.append(j)
+        zValue.append(1 - measurements["valid"]["acc"][0])
+        stdDev.append(measurements["valid"]["acc"][1])
+
+
+        f.write(str(((i,j), 1 - measurements["valid"]["acc"][0], measurements["valid"]["acc"][1])) + '\n')
+
+
+  with open(FILE_LOCATION, 'w') as f:
+    for s in xValue:
+      f.write(str(s) + '\n')
+    f.write("Y-Axis:\n")
+    for s in yValue:
+      f.write(str(s) + '\n')
+    f.write("Z-Axis::\n")
+    for s in zValue:
+      f.write(str(s) + '\n')
+
+
+
+  # import matplotlib.pyplot as plt 
+  # from mpl_toolkits.mplot3d import Axes3D
+
+
+  # fig = plt.figure()
+  # ax = Axes3D(fig)
+
+  # ax.scatter(xValue, yValue, zValue)
+  # plt.show()
+
+
+def plot2():
+  #Constants
+  XAXIS = 0
+  YAXIS = 1
+  ZAXIS = 2
+  STDDEV = 3
 
 #Make sure this is called only if data exists
 def plot():
+
+  #Constants
+  XAXIS = 0
+  YAXIS = 1
+  STDDEV = 2
+
   dropout_sizes = []
-  accuracy = []
-  xAxis = True
-
-
-  #Where data you wish to plot resides
+  error = []
+  stdDev  = []
+  dataType = XAXIS 
 
 
   #Read the data from the text file
@@ -238,19 +285,31 @@ def plot():
     for line in f:
       data_point = line.rstrip('\n')
       if data_point == "Y-Axis:":
-        xAxis = False
+        dataType = YAXIS
         continue
-      if xAxis: 
-        dropout_sizes.append(data_point)
+      if data_point == "Std:":
+        dataType = STDDEV
+        continue
+
+
+      if dataType == XAXIS: 
+        dropout_sizes.append(float(data_point))
+      elif dataType == YAXIS:
+        error.append(float(data_point))
       else:
-        accuracy.append(data_point)
+        stdDev.append(float(data_point))
+
 
   import matplotlib.pyplot as plt 
 
   #TODO: Add more details to plot (e.g. axis labels, title, etc.)
-  plt.plot(dropout_sizes, accuracy)
+  plt.plot(dropout_sizes, error)
+  plt.errorbar(dropout_sizes, error, stdDev, linestyle='None', marker='o')
+  plt.savefig("Plot1.pdf")
   plt.show()
+
   
 if __name__ == '__main__':
-  # collect_data()  #Comment out if you don't want to re-run the experiment and already have data ready
-  plot() #Comment out if you don't want to immediately plot data
+  # run_window_size()  #Comment out if you don't want to re-run the experiment and already have data ready
+  run_window_track(10)
+  # plot() #Comment out if you don't want to immediately plot data
