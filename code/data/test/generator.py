@@ -1,3 +1,5 @@
+## generator.py -- Test the generator code
+##
 ## Copyright (C) 2017, Michael McCoyd <mmccoyd@cs.berkeley.edu>.
 ##
 ## This program is licenced under the BSD 2-Clause licence,

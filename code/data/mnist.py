@@ -1,3 +1,5 @@
+## mnist.py -- MNIST images/labels, maybe train trimmed to initial point range
+##
 ## Copyright (C) 2017, Michael McCoyd <mmccoyd@cs.berkeley.edu>.
 ##
 ## This program is licenced under the BSD 2-Clause licence,
