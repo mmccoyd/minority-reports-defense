@@ -14,6 +14,7 @@ import argparse
 from time import localtime, strftime
 from collections import defaultdict
 from contextlib import ExitStack, redirect_stdout
+import os
 
 import keras
 from keras.layers import Input, Activation
@@ -49,6 +50,7 @@ def main(args):
 
   with ExitStack() as stack:
     if args.log:
+      os.makedirs('../results', exist_ok=True)
       log = stack.enter_context(open('../results/' + now + '.txt', 'w'))
       stack.enter_context(redirect_stdout(log))
 
