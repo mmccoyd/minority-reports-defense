@@ -2,9 +2,11 @@
 
 ## How to run
 
-Run from code/ as
+Start virtualenv where tensorflow is installed, if needed:
+code $ source ~/tensorflow/bin/activate
 
-$ python3 -m main -epochs 10 -repeats 3 -trim 6000 -log True
+Run from code/:
+(tensorflow) code $ python3 -m main -epochs 10 -repeats 3 -trim 6000 -log True
 
 ## Committing
 
@@ -14,6 +16,9 @@ First run pylint:
 code$ python3 -m pylint *.py data kerasmods
 ```
 
+Follow good coding standards. 80 chars per line.
+Good guidence is here: https://google.github.io/styleguide/pyguide.html
+Some Tensorflow/Keras specific stuff is here: https://www.tensorflow.org/community/style_guide
 
 ## File structure
 

@@ -1,0 +1,11 @@
+
+
+What is false positive rate:
+  if defender blanks some area of input, how often is it misclassified?
+	  relative to when they do not blank that area of input.
+		- by size, if area is just center
+		- by location (and some sizes)
+
+    - MNIST has a base misclassification.
+		  - How does this change with CIFAR-10 or typed digits.
+
