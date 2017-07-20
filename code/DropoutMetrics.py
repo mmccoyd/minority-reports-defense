@@ -27,6 +27,7 @@ import keras
 from keras.layers import Input, Activation
 from keras.layers import GaussianNoise
 from keras.models import Model
+from keras import backend as K
 import numpy as np
 import tensorflow as tf
 
@@ -47,6 +48,9 @@ VERBOSE_EVAL = 2
 
 PICTURE_SIZE = 28
 FILE_LOCATION = "../results/test.txt"
+
+from pympler import muppy
+from pympler import summary
 
 def confidence(_y_true, y_pred):
   """Return confidence of top output label."""
@@ -121,7 +125,7 @@ def run_trials(args):
 
     return trials_list
 
-def verbose_run_trials(args):
+def verbose_run_trials(corner, args, model_logit):
   """Test."""
   # pylint: disable=too-many-locals,too-many-branches
 
@@ -141,19 +145,19 @@ def verbose_run_trials(args):
     trials_list = defaultdict(lambda: defaultdict(list))
     results_dict = dict()
 
+    # tr = tracker.SummaryTracker()
 
     for _rep in range(args.repeats):
+      #Reload the initial weights
+      model_logit.load_weights('initial_weights_model.h5')
       gen.randomize()
-
-      # Make predict model
-      model_logit = OurModel(IM_SZ, IM_C, NUM_LABELS, model_name=MODEL_NAME)
 
       # use our own AreaDropout layer as start of model_soft
       # Image -> AreaDrop -> model_logit-> softmax
 
       # Make train model, wrapping model_logit in a softmax
       place_img = Input(shape=INPUT_SHAPE, name='img')
-      lay_noise = AreaDropOutLayer((args.cornerX, args.cornerY), args.size)(place_img) # Placeholder for LayerAreaDrop
+      lay_noise = AreaDropOutLayer(corner, args.size)(place_img) # Placeholder for LayerAreaDrop
       lay_logit = model_logit(lay_noise)
       model_soft = Model(inputs=place_img,
                          outputs=Activation('softmax')(lay_logit))
@@ -172,7 +176,7 @@ def verbose_run_trials(args):
       # Model to create extra metrics from input images
       img = Input(shape=INPUT_SHAPE, name='img')
       gold_int = Input(shape=(1,), dtype=tf.int64, name='gold_int')
-      lay_noise = AreaDropOutLayer((args.cornerX, args.cornerY), args.size)(img) # Placeholder for LayerAreaDrop
+      lay_noise = AreaDropOutLayer(corner, args.size)(img) # Placeholder for LayerAreaDrop
       lay_logit = model_logit(lay_noise)
       lay_are_x = LayerClassRate()([gold_int, lay_logit])
       model_rates = Model(inputs=[img, gold_int],
@@ -216,6 +220,10 @@ def verbose_run_trials(args):
         for key, vals in rates.items():
           trials_list[part][key].append(vals)
 
+      # tr.print_diff()
+      # all_objects = muppy.get_objects()
+      # sum1 = summary.summarize(all_objects)
+      # summary.print_(sum1)
     # Report accuracy
     print_rates_head(trials_list['train'])
     for part, dic in [(p, trials_list[p]) for p in PARTS]:
@@ -232,12 +240,12 @@ def verbose_run_trials(args):
 
     return trials_list, results_dict
 
-def parse_args(corner, size, runVerbose = False):
+def parse_args(size):
   """Parse arguments."""
   parser = argparse.ArgumentParser(add_help=True, description=__doc__)
   parser.add_argument(
     '-epochs', metavar='epochs', dest='epochs', type=int,
-    default=10,  # 10 works, 20 good, 30-40 max for MNIST
+    default=1,  # 10 works, 20 good, 30-40 max for MNIST
     help="Number of training steps.",
   )
   parser.add_argument(
@@ -257,19 +265,7 @@ def parse_args(corner, size, runVerbose = False):
   )
 
   parser.add_argument(
-    '-cornerX', metavar='cornerX', dest='cornerX', type=int,
-    default=corner[0],
-    help="X-coord of upper-left corner of window.",
-  )
-
-  parser.add_argument(
-    '-cornerY', metavar='cornerY', dest='cornerY', type=int,
-    default=corner[1],
-    help="Y-coord of upper-left corner of window.",
-  )
-
-  parser.add_argument(
-    '-corner', metavar='size', dest='size', type=int,
+    '-size', metavar='size', dest='size', type=int,
     default=size,
     help="Size of window.",
   )
@@ -283,14 +279,16 @@ def parse_args(corner, size, runVerbose = False):
     f.write("Epochs: " +  str(args.trim) + "\n")
     f.write("Size: " +  str(args.size) + "\n")
 
-  if runVerbose:
-    data_results, class_results = verbose_run_trials(args) 
-    print('Done.')
-    return data_results, class_results
-  else:
-    data_results = run_trials(args) 
-    print('Done.')
-    return data_results
+  run_trials(args)
+
+  # if runVerbose:
+  #   data_results, class_results = verbose_run_trials(args) 
+  #   print('Done.')
+  #   return data_results, class_results
+  # else:
+  #   data_results = run_trials(args) 
+  #   print('Done.')
+  #   return data_results
 
 def run_window_size():
   # DROPOUT_SIZES = [2, 4, 6, 8, 10, 12, 14, 16, 18, 20, 22, 24, 26] #The size of the drop-out window (even sizes are better)
@@ -304,6 +302,8 @@ def run_window_size():
 
     error.append(1 - measurements["valid"]["acc"][0])
     stdDev.append(measurements["valid"]["acc"][1])
+
+
 
 #Writes data into a txt file so that the data can be plotted later
 #The data is plotted in such a way that the .txt file is human readable and editable
@@ -326,16 +326,14 @@ def run_window_size():
       f.write(str(s) + '\n')
 
 
-def run_window_track(window_size):
-  XSKIP = 2  #How many pixels are skipped per iteration
+def run_trials(args):
+  #How many pixels are skipped per iteratio
+  XSKIP = 2 
   YSKIP = 1
-  data = {}
 
-  xValue = []
-  yValue = []
-  zValue = []
-  stdDev = []
+  window_size = args.size
 
+  #Starting / Ending Pixel values
   xStart = 0
   xEnd = PICTURE_SIZE - window_size
 
@@ -343,38 +341,24 @@ def run_window_track(window_size):
   yEnd = PICTURE_SIZE - window_size
 
   # xStart = 10
-  # xEnd = 11
+  # xEnd = 14
 
   # yStart = 10
-  # yEnd = 11
+  # yEnd = 14
 
-  with open(FILE_LOCATION + "_human", 'w') as f:
+  # Make predict model and save initial weights
+  model_logit = OurModel(IM_SZ, IM_C, NUM_LABELS, model_name=MODEL_NAME)
+  model_logit.save_weights('initial_weights_model.h5')
+
+  with open(FILE_LOCATION, 'w') as f:
     for i in range(yStart, yEnd , YSKIP):
        for j in range(xStart, xEnd , XSKIP):
 
         print((i,j))
-        measurements, label_results = parse_args((i, j) , window_size, True)
-
-        xValue.append(i)
-        yValue.append(j)
-        zValue.append(1 - measurements["valid"]["gold"][0])
-        stdDev.append(measurements["valid"]["gold"][1])
-
+        measurements, label_results = verbose_run_trials((i, j) , args, model_logit)
 
         f.write(str(((i,j), 1 - measurements["valid"]["gold"][0], measurements["valid"]["gold"][1])) + '\n')
         f.write(str(label_results) + "\n")
 
-  with open(FILE_LOCATION, 'w') as f:
-    for s in xValue:
-      f.write(str(s) + '\n')
-    f.write("Y-Axis:\n")
-    for s in yValue:
-      f.write(str(s) + '\n')
-    f.write("Z-Axis::\n")
-    for s in zValue:
-      f.write(str(s) + '\n')
-
-
 if __name__ == '__main__':
-  # run_window_size()  #Comment out if you don't want to re-run the experiment and already have data ready
-  run_window_track(8)
+  parse_args(8)
