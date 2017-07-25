@@ -49,9 +49,6 @@ VERBOSE_EVAL = 2
 PICTURE_SIZE = 28
 FILE_LOCATION = "../results/test.txt"
 
-from pympler import muppy
-from pympler import summary
-
 def confidence(_y_true, y_pred):
   """Return confidence of top output label."""
   return tf.reduce_mean(tf.reduce_max(y_pred, axis=1), name='confidence')
@@ -125,7 +122,7 @@ def run_trials(args):
 
     return trials_list
 
-def verbose_run_trials(corner, args, model_logit):
+def verbose_run_trials(args):
   """Test."""
   # pylint: disable=too-many-locals,too-many-branches
 
@@ -142,103 +139,150 @@ def verbose_run_trials(corner, args, model_logit):
     gen = MyGen(x_train, y_train)
 
     # Create empty results list {part: {metric: [trial_1, trial_2, ...]}}
-    trials_list = defaultdict(lambda: defaultdict(list))
+    trials_list = dict()
     results_dict = dict()
 
     # tr = tracker.SummaryTracker()
 
-    for _rep in range(args.repeats):
-      #Reload the initial weights
-      model_logit.load_weights('initial_weights_model.h5')
-      gen.randomize()
+    #Create Model and save weights
+    model_logit = OurModel(IM_SZ, IM_C, NUM_LABELS, model_name=MODEL_NAME)
+    model_logit.save_weights('initial_weights_model.h5')
 
-      # use our own AreaDropout layer as start of model_soft
-      # Image -> AreaDrop -> model_logit-> softmax
+    # use our own AreaDropout layer as start of model_soft
+    # Image -> AreaDrop -> model_logit-> softmax
 
-      # Make train model, wrapping model_logit in a softmax
-      place_img = Input(shape=INPUT_SHAPE, name='img')
-      lay_noise = AreaDropOutLayer(corner, args.size)(place_img) # Placeholder for LayerAreaDrop
-      lay_logit = model_logit(lay_noise)
-      model_soft = Model(inputs=place_img,
-                         outputs=Activation('softmax')(lay_logit))
-      model_soft.compile(loss=keras.losses.sparse_categorical_crossentropy,
-                         optimizer=OPTIMIZER, metrics=['accuracy', confidence])
-
-      # Train
-      model_soft.fit_generator(
-        gen.train(), gen.train_batches,
-        validation_data=gen.valid(), validation_steps=gen.valid_batches,
-        epochs=args.epochs, verbose=VERBOSE_TRAIN,)
+    # Make train model, wrapping model_logit in a softmax
+    place_img = Input(shape=INPUT_SHAPE, name='img')
+    dropout_layer = AreaDropOutLayer()
+    lay_noise = dropout_layer(place_img) 
+    # lay_noise = AreaDropOutLayer()(place_img) # Placeholder for LayerAreaDrop
+    lay_logit = model_logit(lay_noise)
+    model_soft = Model(inputs=place_img,
+                       outputs=Activation('softmax')(lay_logit))
+    model_soft.compile(loss=keras.losses.sparse_categorical_crossentropy,
+                       optimizer=OPTIMIZER, metrics=['accuracy', confidence])
 
 
-      # Evaluate
-      # Predict some extra metrics (more for use later)
-      # Model to create extra metrics from input images
-      img = Input(shape=INPUT_SHAPE, name='img')
-      gold_int = Input(shape=(1,), dtype=tf.int64, name='gold_int')
-      lay_noise = AreaDropOutLayer(corner, args.size)(img) # Placeholder for LayerAreaDrop
-      lay_logit = model_logit(lay_noise)
-      lay_are_x = LayerClassRate()([gold_int, lay_logit])
-      model_rates = Model(inputs=[img, gold_int],
-                          outputs=lay_are_x)
+    # Predict some extra metrics (more for use later)
+    # Model to create extra metrics from input images
+    img = Input(shape=INPUT_SHAPE, name='img')
+    gold_int = Input(shape=(1,), dtype=tf.int64, name='gold_int')
+    dropout_layer_evaluate = AreaDropOutLayer()
+    lay_noise_extra = dropout_layer_evaluate(img) # Placeholder for LayerAreaDrop
+    lay_logit = model_logit(lay_noise_extra)
+    lay_are_x = LayerClassRate()([gold_int, lay_logit])
+    model_rates = Model(inputs=[img, gold_int],
+                        outputs=lay_are_x)
 
 
-      # Score for each partition
-      for part, my_gen, batches in [
-          ('train', gen.train(as_tuple=False), gen.train_batches,),
-          ('valid', gen.valid(as_tuple=False), gen.valid_batches,),
-      ]:
-        # Our classification rates on input images
-        #print('\n{}'.format(part))
 
-        are_x = model_rates.predict_generator(my_gen, batches,
-                                              verbose=VERBOSE_EVAL)
-        rates = find_rates(are_x)
-        if part == "valid":
-          temp_holder = dict()
+    #How many pixels are skipped per iteration
+    XSKIP = 2 
+    YSKIP = 1
 
-          valid_data_generator = gen.valid(as_tuple=False)
-          for _ in range(gen.valid_batches):
-            batch = next(valid_data_generator)
-            batch_classes = batch[1]
+    #Starting / Ending Pixel values
+    xStart = 0
+    xEnd = PICTURE_SIZE - args.size
 
-            for i in range(len(batch_classes)):
-              label = batch_classes[i]
-              if label not in temp_holder:
-                temp_holder[label] = (0,0)
-              if are_x[i]:
-                temp_holder[label] = (temp_holder[label][0], temp_holder[label][1] + 1)
-              else:
-                temp_holder[label] = (temp_holder[label][0] + 1, temp_holder[label][1] + 1)
-          
-         
-          for label in temp_holder:
-            error_rate = float(temp_holder[label][0]) / float(temp_holder[label][1])
-            if label not in results_dict:
-              results_dict[label] = []
-            results_dict[label].append(error_rate)
-        for key, vals in rates.items():
-          trials_list[part][key].append(vals)
+    yStart = 0
+    yEnd = PICTURE_SIZE - args.size
 
-      # tr.print_diff()
-      # all_objects = muppy.get_objects()
-      # sum1 = summary.summarize(all_objects)
-      # summary.print_(sum1)
+
+    #Used for testing
+    # xStart = 10
+    # xEnd = 11
+
+    # yStart = 10
+    # yEnd = 11
+
+
+    #Set window size
+    dropout_layer.setSize(args.size)
+    dropout_layer_evaluate.setSize(args.size)
+
+
+    for i in range(yStart, yEnd , YSKIP):
+       for j in range(xStart, xEnd , XSKIP):
+
+        print((i,j))
+
+        results_dict[(i,j)] = dict()
+        trials_list[(i,j)] = defaultdict(lambda: defaultdict(list))
+
+        dropout_layer.setCorner((i,j))
+        dropout_layer_evaluate.setCorner((i,j))
+
+        for _rep in range(args.repeats):
+          #Reload the initial weights
+          model_logit.load_weights('initial_weights_model.h5')
+          gen.randomize()
+
+
+          # Train
+          model_soft.fit_generator(
+            gen.train(), gen.train_batches,
+            validation_data=gen.valid(), validation_steps=gen.valid_batches,
+            epochs=args.epochs, verbose=VERBOSE_TRAIN,)
+
+
+          # Evaluate
+
+
+          # Score for each partition
+          for part, my_gen, batches in [
+              ('train', gen.train(as_tuple=False), gen.train_batches,),
+              ('valid', gen.valid(as_tuple=False), gen.valid_batches,),
+          ]:
+            # Our classification rates on input images
+            #print('\n{}'.format(part))
+
+            are_x = model_rates.predict_generator(my_gen, batches,
+                                                  verbose=VERBOSE_EVAL)
+            rates = find_rates(are_x)
+            if part == "valid":
+              temp_holder = dict()
+
+              valid_data_generator = gen.valid(as_tuple=False)
+              for _ in range(gen.valid_batches):
+                batch = next(valid_data_generator)
+                batch_classes = batch[1]
+
+                for x in range(len(batch_classes)):
+                  label = batch_classes[i]
+                  if label not in temp_holder:
+                    temp_holder[label] = (0,0)
+                  if are_x[x]:
+                    temp_holder[label] = (temp_holder[label][0], temp_holder[label][1] + 1)
+                  else:
+                    temp_holder[label] = (temp_holder[label][0] + 1, temp_holder[label][1] + 1)
+              
+             
+              for label in temp_holder:
+                error_rate = float(temp_holder[label][0]) / float(temp_holder[label][1])
+                if label not in results_dict[(i,j)]:
+                  results_dict[(i,j)][label] = []
+                results_dict[(i,j)][label].append(error_rate)
+            for key, vals in rates.items():
+              trials_list[(i,j)][part][key].append(vals)
+
     # Report accuracy
-    print_rates_head(trials_list['train'])
-    for part, dic in [(p, trials_list[p]) for p in PARTS]:
+    # print_rates_head(trials_list['train'])
+    for part, dic in [(p, trials_list[(i,j)][p]) for p in PARTS]:
       for met, vals in dic.items():
-        trials_list[part][met] = (np.mean(vals), np.std(vals))
-      print_rates(part, trials_list[part])
+        trials_list[(i,j)][part][met] = (np.mean(vals), np.std(vals))
+      # print_rates(part, trials_list[part])
 
     print('Epochs: {0.epochs}  Repeats: {0.repeats}.'.format(args))
     print('Done\n')
 
     
-    for item in results_dict:
-      results_dict[item] = (np.mean(results_dict[item]), np.std(results_dict[item]))
+    for item in results_dict[(i,j)]:
+      results_dict[(i,j)][item] = (np.mean(results_dict[(i,j)][item]), 
+                                    np.std(results_dict[(i,j)][item]))
 
     return trials_list, results_dict
+
+    
 
 def parse_args(size):
   """Parse arguments."""
@@ -255,7 +299,7 @@ def parse_args(size):
   )
   parser.add_argument(
     '-trim', metavar='trim', dest='trim', type=int,
-    default=1000,  # 1000 fast, 6000 decent,  None full data
+    default=6000,  # 1000 fast, 6000 decent,  None full data
     help="When to stop reading data for train/val sets.",
   )
   parser.add_argument(
@@ -327,38 +371,13 @@ def run_window_size():
 
 
 def run_trials(args):
-  #How many pixels are skipped per iteratio
-  XSKIP = 2 
-  YSKIP = 1
-
-  window_size = args.size
-
-  #Starting / Ending Pixel values
-  xStart = 0
-  xEnd = PICTURE_SIZE - window_size
-
-  yStart = 0
-  yEnd = PICTURE_SIZE - window_size
-
-  # xStart = 10
-  # xEnd = 14
-
-  # yStart = 10
-  # yEnd = 14
-
-  # Make predict model and save initial weights
-  model_logit = OurModel(IM_SZ, IM_C, NUM_LABELS, model_name=MODEL_NAME)
-  model_logit.save_weights('initial_weights_model.h5')
 
   with open(FILE_LOCATION, 'w') as f:
-    for i in range(yStart, yEnd , YSKIP):
-       for j in range(xStart, xEnd , XSKIP):
-
-        print((i,j))
-        measurements, label_results = verbose_run_trials((i, j) , args, model_logit)
-
-        f.write(str(((i,j), 1 - measurements["valid"]["gold"][0], measurements["valid"]["gold"][1])) + '\n')
-        f.write(str(label_results) + "\n")
+    
+    measurements, label_results = verbose_run_trials(args)
+    for corner in measurements.keys():
+      f.write(str((corner, 1 - measurements[corner]["valid"]["gold"][0], measurements[corner]["valid"]["gold"][1])) + '\n')
+      f.write(str(label_results[corner]) + "\n")
 
 if __name__ == '__main__':
   parse_args(8)
