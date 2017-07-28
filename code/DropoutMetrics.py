@@ -1,21 +1,11 @@
-## Copyright (C) 2017, Michael McCoyd <mmccoyd@cs.berkeley.edu>.
+## Copyright (C) 2017, Michael McCoyd <mmccoyd@cs.berkeley.edu>, Won Park <wonpark@berkeley.edu>.
 ##
 ## This program is licenced under the BSD 2-Clause licence,
 ## contained in the LICENCE file in the root code directory.
 
 """
-This program is designed to run the neural net in code/main.py with different DropoutLayer sizes. 
-(The code is copied and is exactly the same)
-
-The program is designed into two parts:
-
-1) collect_data() runs the code (identical to main.py) several times, passing in the window sizes specified in 
-DROP_OUT SIZES. It will then write the data to a specified file.
-
-Variables to note:
-  DROPOUT_SIZES: an array containing the sizes you wish to test
-
-  Also pay attention /modify to the args in parse_args() 
+This program is designed to run a neural net for MNIST digit classification 
+with a portion of the image whited out 
 """
 
 import argparse
@@ -53,6 +43,8 @@ def confidence(_y_true, y_pred):
   """Return confidence of top output label."""
   return tf.reduce_mean(tf.reduce_max(y_pred, axis=1), name='confidence')
 
+
+#Outdated. Needs Update. Do NOT use.
 def run_trials(args):
   """Test."""
   # pylint: disable=too-many-locals,too-many-branches
@@ -154,9 +146,9 @@ def verbose_run_trials(args):
     # Make train model, wrapping model_logit in a softmax
     place_img = Input(shape=INPUT_SHAPE, name='img')
     dropout_layer = AreaDropOutLayer()
-    lay_noise = dropout_layer(place_img) 
+    lay_drop = dropout_layer(place_img) 
     # lay_noise = AreaDropOutLayer()(place_img) # Placeholder for LayerAreaDrop
-    lay_logit = model_logit(lay_noise)
+    lay_logit = model_logit(lay_drop)
     model_soft = Model(inputs=place_img,
                        outputs=Activation('softmax')(lay_logit))
     model_soft.compile(loss=keras.losses.sparse_categorical_crossentropy,
@@ -188,12 +180,12 @@ def verbose_run_trials(args):
     yEnd = PICTURE_SIZE - args.size
 
 
-    #Used for testing
-    # xStart = 10
-    # xEnd = 11
+    #Used for testing purposes
+    xStart = 10
+    xEnd = 12
 
-    # yStart = 10
-    # yEnd = 11
+    yStart = 10
+    yEnd = 12
 
 
     #Set window size
@@ -262,6 +254,7 @@ def verbose_run_trials(args):
                 if label not in results_dict[(i,j)]:
                   results_dict[(i,j)][label] = []
                 results_dict[(i,j)][label].append(error_rate)
+                
             for key, vals in rates.items():
               trials_list[(i,j)][part][key].append(vals)
 
@@ -276,13 +269,64 @@ def verbose_run_trials(args):
     print('Done\n')
 
     
-    for item in results_dict[(i,j)]:
-      results_dict[(i,j)][item] = (np.mean(results_dict[(i,j)][item]), 
-                                    np.std(results_dict[(i,j)][item]))
+    for corner in results_dict:
+      for values in results_dict[corner]:
+        results_dict[corner][values] = (np.mean(results_dict[corner][values]), 
+                                          np.std(results_dict[corner][values]))
 
     return trials_list, results_dict
 
     
+
+
+
+
+#Outdated and needs update. Do NOT use
+def run_window_size():
+  # DROPOUT_SIZES = [2, 4, 6, 8, 10, 12, 14, 16, 18, 20, 22, 24, 26] #The size of the drop-out window (even sizes are better)
+  DROPOUT_SIZES = [20]
+
+  error = []
+  stdDev = []
+  for size in DROPOUT_SIZES:
+    corner = PICTURE_SIZE / 2 - size / 2
+    measurements = parse_args((corner, corner) , size)
+
+    error.append(1 - measurements["valid"]["acc"][0])
+    stdDev.append(measurements["valid"]["acc"][1])
+
+
+
+  #Writes data into a txt file so that the data can be plotted later
+  #The data is plotted in such a way that the .txt file is human readable and editable
+  #Each value is plotted one per line. The y-axis data is plotted after the line "Y-Axis"
+  #Ex: If the data is x-axis: [2,4] and y-axis: [0.9, 0.8]
+  #the file will look like:
+  #2
+  #4
+  #Y-Axis:
+  #0.9
+  #0.8
+  with open(FILE_LOCATION, 'w') as f:
+    for s in DROPOUT_SIZES:
+      f.write(str(s) + '\n')
+    f.write("Y-Axis:\n")
+    for s in accuracy:
+      f.write(str(s) + '\n')
+    f.write("Std:\n")
+    for s in stdDev:
+      f.write(str(s) + '\n')
+
+
+def run_trials(args):
+
+  with open(FILE_LOCATION, 'w') as f:
+    
+    measurements, label_results = verbose_run_trials(args)
+    for corner in measurements.keys():
+      f.write(str((corner, 1 - measurements[corner]["valid"]["gold"][0], 
+                      measurements[corner]["valid"]["gold"][1])) + '\n')
+      f.write(str(label_results[corner]) + "\n")
 
 def parse_args(size):
   """Parse arguments."""
@@ -294,7 +338,7 @@ def parse_args(size):
   )
   parser.add_argument(
     '-repeats', metavar='repeats', dest='repeats', type=int,
-    default=3,  # 3 at min, 5 is good, 10 is sufficient
+    default=4,  # 3 at min, 5 is good, 10 is sufficient
     help="Number of repetitions of experiments to find median.",
   )
   parser.add_argument(
@@ -324,60 +368,6 @@ def parse_args(size):
     f.write("Size: " +  str(args.size) + "\n")
 
   run_trials(args)
-
-  # if runVerbose:
-  #   data_results, class_results = verbose_run_trials(args) 
-  #   print('Done.')
-  #   return data_results, class_results
-  # else:
-  #   data_results = run_trials(args) 
-  #   print('Done.')
-  #   return data_results
-
-def run_window_size():
-  # DROPOUT_SIZES = [2, 4, 6, 8, 10, 12, 14, 16, 18, 20, 22, 24, 26] #The size of the drop-out window (even sizes are better)
-  DROPOUT_SIZES = [20]
-
-  error = []
-  stdDev = []
-  for size in DROPOUT_SIZES:
-    corner = PICTURE_SIZE / 2 - size / 2
-    measurements = parse_args((corner, corner) , size)
-
-    error.append(1 - measurements["valid"]["acc"][0])
-    stdDev.append(measurements["valid"]["acc"][1])
-
-
-
-#Writes data into a txt file so that the data can be plotted later
-#The data is plotted in such a way that the .txt file is human readable and editable
-#Each value is plotted one per line. The y-axis data is plotted after the line "Y-Axis"
-#Ex: If the data is x-axis: [2,4] and y-axis: [0.9, 0.8]
-#the file will look like:
-#2
-#4
-#Y-Axis:
-#0.9
-#0.8
-  with open(FILE_LOCATION, 'w') as f:
-    for s in DROPOUT_SIZES:
-      f.write(str(s) + '\n')
-    f.write("Y-Axis:\n")
-    for s in accuracy:
-      f.write(str(s) + '\n')
-    f.write("Std:\n")
-    for s in stdDev:
-      f.write(str(s) + '\n')
-
-
-def run_trials(args):
-
-  with open(FILE_LOCATION, 'w') as f:
-    
-    measurements, label_results = verbose_run_trials(args)
-    for corner in measurements.keys():
-      f.write(str((corner, 1 - measurements[corner]["valid"]["gold"][0], measurements[corner]["valid"]["gold"][1])) + '\n')
-      f.write(str(label_results[corner]) + "\n")
 
 if __name__ == '__main__':
   parse_args(8)
