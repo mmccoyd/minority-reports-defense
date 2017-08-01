@@ -16,9 +16,21 @@ First run pylint:
 code$ python3 -m pylint *.py data kerasmods
 ```
 
-Follow good coding standards. 80 chars per line.
-Good guidence is here: https://google.github.io/styleguide/pyguide.html
-Some Tensorflow/Keras specific stuff is here: https://www.tensorflow.org/community/style_guide
+## Code standards
+
+Follow the google python and tersorflow standards. Google them, they are good.
+ https://google.github.io/styleguide/pyguide.html
+ https://www.tensorflow.org/community/style_guide
+
+Extra comments:
+- keep all the imports together in order of: 
+    python libs, extra libs (keras, numpy, tensorflow), our modules.
+- Write good one line method descriptions that are the best one line summary.
+- limit lines to 80 chars max.
+- no magic constant litterals in code, define them up front:
+    e.g. 12, ‘result_file’, etc.
+    the idea is to write them in one place only, and to make it obvious where.
+
 
 ## File structure
 
