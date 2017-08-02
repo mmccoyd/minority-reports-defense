@@ -20,7 +20,7 @@ from keras.models import Model
 import numpy as np
 import tensorflow as tf
 
-from data import IM_SZ, IM_C, INPUT_SHAPE, PARTS, NUM_LABELS
+from data import IM_SZ, IM_C, INPUT_SHAPE, PARTS, NUM_LABELS # 28, 1, (28,28,1), ['train','valid'], 10
 import data.mnist
 from data.generator import MyGen
 from model import OurModel
