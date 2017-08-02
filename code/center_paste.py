@@ -33,8 +33,6 @@ OPTIMIZER = keras.optimizers.Adadelta()  # not really change anymore
 VERBOSE_TRAIN = 2   # 0= nothing,  1: 2 + batches progress,  2: time, results
 VERBOSE_EVAL = 2
 
-BASE_METRICS = True  # Bug if do both at once, so just do one till fix
-
 def confidence(_y_true, y_pred):
   """Return confidence of top output label."""
   return tf.reduce_mean(tf.reduce_max(y_pred, axis=1), name='confidence')
@@ -84,51 +82,21 @@ def main(args):
 
 
       # Evaluate
-      if BASE_METRICS:
-        for part, my_gen, batches in [
-            ('train', gen.train(as_tuple=False), gen.train_batches,),
-            ('valid', gen.valid(as_tuple=False), gen.valid_batches,),
-        ]:
-          eval_res = model_soft.evaluate_generator(my_gen, batches)
-          for met, val in zip(model_soft.metrics_names, eval_res):
-            trials_list[part][met].append(val)
-
-      else:  # Predict some extra metrics (more for use later)
-        # Model to create extra metrics from input images
-        img = Input(shape=INPUT_SHAPE, name='img')
-        gold_int = Input(shape=(1,), dtype=tf.int64, name='gold_int')
-        lay_logit = model_logit(img)
-        lay_are_x = LayerClassRate()([gold_int, lay_logit])
-        model_rates = Model(inputs=[img, gold_int],
-                            outputs=lay_are_x)
-
-        # Score for each partition
-        for part, my_gen, batches in [
-            ('train', gen.train(as_tuple=False), gen.train_batches,),
-            ('valid', gen.valid(as_tuple=False), gen.valid_batches,),
-        ]:
-          # Our classification rates on input images
-          #print('\n{}'.format(part))
-          are_x = model_rates.predict_generator(my_gen, batches,
-                                                verbose=VERBOSE_EVAL)
-          rates = find_rates(are_x)
-          for key, vals in rates.items():
-            trials_list[part][key].append(vals)
+      for part, my_gen, batches in [
+          ('train', gen.train(as_tuple=False), gen.train_batches,),
+          ('valid', gen.valid(as_tuple=False), gen.valid_batches,),
+      ]:
+        eval_res = model_soft.evaluate_generator(my_gen, batches)
+        for met, val in zip(model_soft.metrics_names, eval_res):
+          trials_list[part][met].append(val)
 
     # Report accuracy
-    if BASE_METRICS:
-      print(' '.join(model_soft.metrics_names), 'standard deviations')
-      for part, dic in [(p, trials_list[p]) for p in PARTS]:
-        for met, vals in dic.items():
-          trials_list[part][met] = (np.mean(vals), np.std(vals))
-        print_rates(part, trials_list[part], model_soft.metrics_names)
+    print(' '.join(model_soft.metrics_names), 'standard deviations')
+    for part, dic in [(p, trials_list[p]) for p in PARTS]:
+      for met, vals in dic.items():
+        trials_list[part][met] = (np.mean(vals), np.std(vals))
+      print_rates(part, trials_list[part], model_soft.metrics_names)
 
-    else: # Report extra metrics stats
-      print_rates_head(trials_list['train'])
-      for part, dic in [(p, trials_list[p]) for p in PARTS]:
-        for met, vals in dic.items():
-          trials_list[part][met] = (np.mean(vals), np.std(vals))
-        print_rates(part, trials_list[part])
 
     print('Epochs: {0.epochs}  Repeats: {0.repeats}.'.format(args))
     print('Done\n')
