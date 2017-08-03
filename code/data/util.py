@@ -9,7 +9,7 @@
 
 import numpy as np
 
-def make_float(images):
+def make_float(images: np.ndarray) -> np.ndarray:
   """Change from [0,255] to [-0.5, 0.5], add channel axis."""
   images = np.expand_dims(images, 3)
   images = images.astype(np.float32)
@@ -19,7 +19,8 @@ def make_float(images):
 def img_to_str(img1: np.ndarray,
                img2: np.ndarray=None,
                scale: float = 0.5,
-               intensity_map: np.ndarray=np.array(list(" .,:;ox%#@"))):
+               intensity_map: np.ndarray=np.array(list(" .,:;ox%#@"))
+              ) -> str:
   """Convert image of h x w x 1 into string of lines of gray scale chars.
 
   Pixels assumed in [-0.5, 0.5].
@@ -45,7 +46,8 @@ def img_to_str(img1: np.ndarray,
   return '\n'.join(lines)
 
 def print_imgs_in_rows(imgs: np.ndarray,
-                       intensity_map: np.ndarray=np.array(list(" .,:;ox%#@"))):
+                       intensity_map: np.ndarray=np.array(list(" .,:;ox%#@"))
+                      ) -> None:
   """Print images as rows of 4."""
   row_count = 5
   num_imgs = imgs.shape[0]

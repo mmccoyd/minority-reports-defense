@@ -41,7 +41,7 @@ def confidence(_y_true, y_pred):
   """Return confidence of top output label."""
   return tf.reduce_mean(tf.reduce_max(y_pred, axis=1), name='confidence')
 
-def main(args):
+def main(args) -> None:
   """Test."""
   # pylint: disable=too-many-locals,too-many-branches
 
@@ -57,6 +57,7 @@ def main(args):
     # Get data and generator
     (x_train, y_train), (_x_test, _y_test) = data.mnist.load_data(args.trim)
     gen = MyGen(x_train, y_train)
+    # Should release data pointers
 
     # Create empty results list {part: {metric: [trial_1, trial_2, ...]}}
     trials_list = defaultdict(lambda: defaultdict(list))
@@ -133,8 +134,8 @@ def main(args):
     print('Epochs: {0.epochs}  Repeats: {0.repeats}.'.format(args))
     print('Done\n')
 
-def parse_args():
-  """Parse arguments."""
+def parse_args() -> None:
+  """Parse arguments. Interface from command line to argument passing."""
   parser = argparse.ArgumentParser(add_help=True, description=__doc__)
   parser.add_argument(
     '-epochs', metavar='epochs', dest='epochs', type=int,

@@ -15,7 +15,7 @@ import tensorflow as tf
 
 DEBUG = False
 
-def d_print(tensor):
+def d_print(tensor: tf.Tensor) -> tf.Tensor:
   """Print tensor name, shape, and value. Wrong shape is a common error."""
   if DEBUG:
     return tf.Print(tensor, [K.shape(tensor), tensor],
@@ -57,7 +57,7 @@ class LayerClassRate(Layer):
     return (input_shape[0][0], 1) # really wants first dim to be batch size
 
 
-def find_rates(are_x: np.ndarray, uses_tgt=False):
+def find_rates(are_x: np.ndarray, uses_tgt: bool = False) -> {}:
   """Find rates of: gold, other, [tgt]."""
   num_img = len(are_x)  # how many images there were
   if DEBUG:
@@ -83,11 +83,12 @@ def find_rates(are_x: np.ndarray, uses_tgt=False):
   return res
 
 KEYS = ['gold', 'other', 'back']
-def print_rates_head(rates_stddv: {}):
+def print_rates_head(rates_stddv: {}) -> None:
   """Helper to show us what is getting printed."""
   print(' '.join([k for k in KEYS if k in rates_stddv.keys()]))
 
-def print_rates(theset, rates_stddv: {}, keys=None):  # {metric: (mean, sd)}
+def print_rates(theset, rates_stddv: {}, # {metric: (mean, sd)}
+                keys=None) -> None:
   """Print stats nicely."""
   if keys is None:
     keys = KEYS

@@ -23,7 +23,8 @@ from data import NORMALIZATION_AXIS  # for batch normalization
 class OurModel(Model):
   """Prediction model."""
   # pylint: disable=too-few-public-methods
-  def __init__(self, img_size, channels, num_labels, model_name='BN'):
+  def __init__(self, img_size: int, channels: int, num_labels: int,
+               model_name: str = 'BN') -> Model:
     """Build the model."""
 
     # Inputs

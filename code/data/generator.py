@@ -33,13 +33,13 @@ class MyGen(object):
     self._set_split()
     self._describe()
 
-  def randomize(self):
+  def randomize(self) -> None:
     """Randomize the data and labels in sync. Train/Valid split points stay."""
     perm = np.random.permutation(self.labels_int.size)
     self.img = self.img[perm]
     self.labels_int = self.labels_int[perm]
 
-  def _set_split(self):
+  def _set_split(self) -> None:
     """Set train and validate start end points based on ratio."""
     # pylint: disable=attribute-defined-outside-init
 
@@ -53,7 +53,7 @@ class MyGen(object):
     self.valid_start = self.train_end
     self.valid_end = self.valid_start + self.valid_batches * self.batch_size
 
-  def _describe(self):
+  def _describe(self) -> None:
     """Print details of data for record of training."""
     print('MyGen: batch size {}'.format(self.batch_size))
     for (name, elem, bat) in [
@@ -65,7 +65,9 @@ class MyGen(object):
       print('  {name:<20}  {elem:>7,d} elements, {bat:>5,d} batches.'.format(
         name=name, elem=elem, bat=bat))
 
-  def gen(self, from_train=True, as_tuple=True, batch_size=None):
+  def gen(self, from_train: bool = True, as_tuple: bool = True,
+          batch_size: int = None
+         ) -> (np.ndarray, np.ndarray):
     """Flow batches as (img, lab) or [img, lab]. Lose any end partial batch."""
     step = batch_size or self.batch_size
 

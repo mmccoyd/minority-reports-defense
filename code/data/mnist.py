@@ -12,7 +12,10 @@ Get and provide access to MNIST dataset.
 import kerasmods.mnist
 from data.util import make_float
 
-def load_data(train_trim=None):
+# For data types
+import numpy as np
+
+def load_data(train_trim: int = None) -> (np.ndarray, np.ndarray):
   """
   Return mnist datasets, as [PX_MIN, PX_MAX], presumably [-0.5, 0.5].
   Can specify to only use some of the train/validate data set.
