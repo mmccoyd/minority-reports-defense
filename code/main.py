@@ -15,7 +15,6 @@ from contextlib import ExitStack, redirect_stdout
 
 import keras
 from keras.layers import Input, Activation
-from keras.layers import GaussianNoise
 from keras.models import Model
 import numpy as np
 import tensorflow as tf
@@ -68,11 +67,8 @@ def main(args):
       # Image -> AreaDrop -> model_logit-> softmax
 
       # Make train model, wrapping model_logit in a softmax
-      place_img = Input(shape=INPUT_SHAPE, name='img')
-      lay_noise = GaussianNoise(0.01)(place_img) # Placeholder for LayerAreaDrop
-      lay_logit = model_logit(lay_noise)
-      model_soft = Model(inputs=place_img,
-                         outputs=Activation('softmax')(lay_logit))
+      model_soft = Model(inputs=model_logit.inputs,
+                         outputs=Activation('softmax')(model_logit.outputs[0]))
       model_soft.compile(loss=keras.losses.sparse_categorical_crossentropy,
                          optimizer=OPTIMIZER, metrics=['accuracy', confidence])
 
