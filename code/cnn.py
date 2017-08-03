@@ -1,4 +1,4 @@
-## model.py - predictive model for MNIST
+## cnn.py - predictive convolutional neural network for MNIST
 ##
 ## Copyright (C) 2017, Michael McCoyd <mmccoyd@cs.berkeley.edu>.
 ##
@@ -6,39 +6,40 @@
 ## contained in the LICENCE file in the root code directory.
 
 """
-Keras based (E)MNIST models.
+Keras based (E)MNIST CNNs.
 
-Two models:
+Two CNNs:
  'BN' is keras example model but with dropout changed to BatchNormalization.
  'LeNet' is LeNet-5 type tensorflow example one.
 """
 
-from keras.layers import Input, Activation
-from keras.layers import Conv2D, MaxPooling2D, Flatten, Dense
-from keras.layers import BatchNormalization, Dropout
+from keras.layers import Input
+from keras.layers import Dense, Dropout, Activation, Flatten
+from keras.layers import Conv2D, MaxPooling2D
+from keras.layers import BatchNormalization
 from keras.models import Model
 
 from data import NORMALIZATION_AXIS  # for batch normalization
 
-class OurModel(Model):
-  """Prediction model."""
+class OurCNN(Model):
+  """Prediction CNN."""
   # pylint: disable=too-few-public-methods
   def __init__(self, img_size: int, channels: int, num_labels: int,
-               model_name: str = 'BN') -> Model:
-    """Build the model."""
+               cnn_name: str = 'BN') -> Model:
+    """Build the CNN."""
 
     # Inputs
     inputs = Input(shape=(img_size, img_size, channels))
 
-    # Build the model
-    if model_name == 'BN': # Keras MNIST model + BatchNormal   not 2x Dropout
+    # Build the CNN
+    if cnn_name == 'BN': # Keras MNIST CNN + BatchNormal   not 2x Dropout
       # For EMNIST
       # initially used keras.optimizers.Adadelta() with this
       con1 = 32
       con2 = 64
       den1 = 128
-      print('Model {}: con:{} BN con:{} BN dense:{} BN BN'.format(
-        model_name, con1, con2, den1))
+      print('CNN {}: con:{} BN con:{} BN dense:{} BN BN'.format(
+        cnn_name, con1, con2, den1))
 
       lay = Conv2D(con1, (3, 3), use_bias=False)(inputs)
       lay = BatchNormalization(axis=NORMALIZATION_AXIS)(lay)
@@ -58,15 +59,15 @@ class OurModel(Model):
       lay = Dense(num_labels, use_bias=False)(lay)
       lay = BatchNormalization(axis=1, name='logit')(lay)
 
-    elif model_name == 'LeNet': # Tensorflow tutorial MNIST model aka LeNet-5
+    elif cnn_name == 'LeNet': # Tensorflow tutorial MNIST CNN aka LeNet-5
       # For MNIST
       # initially used keras.optimizers.Adam(lr=1e-4) with this
       con1 = 32
       con2 = 64
       den1 = 1024
       drop = 0.5
-      print('Model {}: con:{} con:{} dense:{} drop:{:4.2f}'.format(
-        model_name, con1, con2, den1, drop))
+      print('CNN {}: con:{} con:{} dense:{} drop:{:4.2f}'.format(
+        cnn_name, con1, con2, den1, drop))
 
       lay = Conv2D(con1, (5, 5), use_bias=True)(inputs)
       lay = Activation('relu')(lay)
@@ -87,13 +88,13 @@ class OurModel(Model):
       lay = Dense(num_labels, use_bias=True, name='logit')(lay)
 
     else:
-      assert False, model_name
+      assert False, cnn_name
 
     # Init parent
-    super(OurModel, self).__init__(inputs=inputs, outputs=lay)
+    super(OurCNN, self).__init__(inputs=inputs, outputs=lay)
 
     # Save the inputs  (Needed as properties by Nic's attack.)
-    # properties that model does not already have
+    # properties that CNN does not already have
     self.image_size = img_size
     self.num_channels = channels
     self.num_labels = num_labels

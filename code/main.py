@@ -1,4 +1,4 @@
-## main.py -- Train and test an mnist model, using args
+## main.py -- Train and test an mnist CNN, using args
 ##
 ## Copyright (C) 2017, Michael McCoyd <mmccoyd@cs.berkeley.edu>.
 ##
@@ -6,7 +6,7 @@
 ## contained in the LICENCE file in the root code directory.
 
 """
-Train and validate MNIST model.
+Train and validate MNIST CNN.
 
 """
 
@@ -25,11 +25,11 @@ import tensorflow as tf
 from data import IM_SZ, IM_C, INPUT_SHAPE, PARTS, NUM_LABELS
 import data.mnist
 from data.generator import MyGen
-from model import OurModel
+from cnn import OurCNN
 from layer_report import LayerClassRate
 from layer_report import find_rates, print_rates, print_rates_head
 
-MODEL_NAME = 'LeNet'  # Model BN is not suited for small training sets.
+CNN_NAME = 'LeNet'  # CNN BN is not suited for small training sets.
 
 OPTIMIZER = keras.optimizers.Adadelta()  # not really change anymore
 VERBOSE_TRAIN = 2   # 0= nothing,  1: 2 + batches progress,  2: time, results
@@ -65,15 +65,15 @@ def main(args) -> None:
     for _rep in range(args.repeats):
       gen.randomize()
 
-      # Make predict model
-      model_logit = OurModel(IM_SZ, IM_C, NUM_LABELS, model_name=MODEL_NAME)
+      # Make predict cnn
+      cnn_logit = OurCNN(IM_SZ, IM_C, NUM_LABELS, cnn_name=CNN_NAME)
 
       # use our own AreaDropout layer as start of model_soft
       # Image -> AreaDrop -> model_logit-> softmax
 
-      # Make train model, wrapping model_logit in a softmax
-      model_soft = Model(inputs=model_logit.inputs,
-                         outputs=Activation('softmax')(model_logit.outputs[0]))
+      # Make train model, wrapping cnn_logit in a softmax
+      model_soft = Model(inputs=cnn_logit.inputs,
+                         outputs=Activation('softmax')(cnn_logit.outputs[0]))
       model_soft.compile(loss=keras.losses.sparse_categorical_crossentropy,
                          optimizer=OPTIMIZER, metrics=['accuracy', confidence])
 
@@ -98,7 +98,7 @@ def main(args) -> None:
         # Model to create extra metrics from input images
         img = Input(shape=INPUT_SHAPE, name='img')
         gold_int = Input(shape=(1,), dtype=tf.int64, name='gold_int')
-        lay_logit = model_logit(img)
+        lay_logit = cnn_logit(img)
         lay_are_x = LayerClassRate()([gold_int, lay_logit])
         model_rates = Model(inputs=[img, gold_int],
                             outputs=lay_are_x)
