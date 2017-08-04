@@ -30,6 +30,7 @@ from cnn import OurCNN
 from layer_report import LayerClassRate
 from layer_report import find_rates, print_rates, print_rates_head
 
+from ncrobust.l0_attack import CarliniL0
 from ncrobust.l2_attack import CarliniL2
 
 CNN_NAME = 'LeNet'  # CNN BN is not suited for small training sets.
@@ -146,8 +147,11 @@ def main(args) -> None:
       a_cnn = cnn_logit
       a_tgt = [0, 1, 2, 3, 4, 5, 6, 7, 8] # just 'random' targets
 
-      attack = CarliniL2(sess, a_cnn, batch_size=9,
-                         max_iterations=1000, confidence=0)
+      attack = CarliniL0(sess, a_cnn,
+                         max_iterations=1000)
+      #attack = CarliniL2(sess, a_cnn, # L2 attack only
+      #                   batch_size=9, confidence=0,
+      #                   max_iterations=1000)
 
       inputs, targets = (a_data,
                          np.eye(a_cnn.num_labels)[a_tgt]) # create one-hots
