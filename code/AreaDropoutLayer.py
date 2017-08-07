@@ -1,3 +1,12 @@
+## Copyright (C) 2017, Won Park <wonpark@berkeley.edu>.
+##
+## This program is licenced under the BSD 2-Clause licence,
+## contained in the LICENCE file in the root code directory.
+
+"""
+This program creates a Layer that will whiteout a desired portion of the MNIST image.
+"""
+
 from keras.engine.topology import Layer
 
 import layer_report
@@ -13,11 +22,8 @@ class AreaDropOutLayer(Layer):
 
 		self._createMask()
 
-	# def build(self, input_shape):
-	# 	super(AreaDropOutLayer, self).build(input_shape)
-
 	def _createMask(self):
-		temp_mask = []
+		temp_mask = [] #Temporary array holder that will be stacked to create 3D array
 
 		for i in range (28):
 			temp = []
@@ -42,10 +48,12 @@ class AreaDropOutLayer(Layer):
 		#creates and saves tensor
 		self.mask = tf.cast(tf.constant(temp_mask), tf.float32)
 
+	#Sets size for dropout window and recreates window
 	def setSize(self, size):
 		self.size = size
 		self._createMask()
 
+	#Sets upper left corner for dropout window and recreates window
 	def setCorner(self, corner):
 		self.upper_left = corner
 		self._createMask()
