@@ -147,7 +147,6 @@ def verbose_run_trials(args):
     place_img = Input(shape=INPUT_SHAPE, name='img')
     dropout_layer = AreaDropOutLayer()
     lay_drop = dropout_layer(place_img) 
-    # lay_noise = AreaDropOutLayer()(place_img) # Placeholder for LayerAreaDrop
     lay_logit = model_logit(lay_drop)
     model_soft = Model(inputs=place_img,
                        outputs=Activation('softmax')(lay_logit))
@@ -196,11 +195,16 @@ def verbose_run_trials(args):
     for i in range(yStart, yEnd , YSKIP):
        for j in range(xStart, xEnd , XSKIP):
 
+        #Print what pixel we are on
         print((i,j))
 
+        #Dictionary to hold inidvidual digit error for validation set
         results_dict[(i,j)] = dict()
+
+        #Dictionary to hold overall error rates
         trials_list[(i,j)] = defaultdict(lambda: defaultdict(list))
 
+        #Set appropriate dropout window
         dropout_layer.setCorner((i,j))
         dropout_layer_evaluate.setCorner((i,j))
 
@@ -231,48 +235,62 @@ def verbose_run_trials(args):
             are_x = model_rates.predict_generator(my_gen, batches,
                                                   verbose=VERBOSE_EVAL)
             rates = find_rates(are_x)
+
+            ##Gather data on error rate for individual digits from the validation sets
+            #We only care about data from validation set
             if part == "valid":
+
+              #Temporarily holder for digit error rate
               temp_holder = dict()
 
+              #Recreate generator for validation set
               valid_data_generator = gen.valid(as_tuple=False)
+              batch_classes = []
+
+              #Recreate list of labels used in validation set
               for _ in range(gen.valid_batches):
                 batch = next(valid_data_generator)
-                batch_classes = batch[1]
+                batch_classes.extend(batch[1])
 
-                for x in range(len(batch_classes)):
-                  label = batch_classes[i]
-                  if label not in temp_holder:
-                    temp_holder[label] = (0,0)
-                  if are_x[x]:
-                    temp_holder[label] = (temp_holder[label][0], temp_holder[label][1] + 1)
-                  else:
-                    temp_holder[label] = (temp_holder[label][0] + 1, temp_holder[label][1] + 1)
               
-             
+
+              #Iterate through list of validation labels and check which digit errored
+              for x in range(len(batch_classes)):
+                label = batch_classes[x]
+                if label not in temp_holder:
+                  temp_holder[label] = (0,0)
+                if are_x[x]:  #If the x-th value resulted in a correct prediction...
+                  temp_holder[label] = (temp_holder[label][0], temp_holder[label][1] + 1)
+                else:
+                  temp_holder[label] = (temp_holder[label][0] + 1, temp_holder[label][1] + 1)
+              
+              #Iterate through labels and calculate the error percentage as single number
+              #Also append result to the results_dict
               for label in temp_holder:
                 error_rate = float(temp_holder[label][0]) / float(temp_holder[label][1])
                 if label not in results_dict[(i,j)]:
                   results_dict[(i,j)][label] = []
                 results_dict[(i,j)][label].append(error_rate)
-                
+            
             for key, vals in rates.items():
               trials_list[(i,j)][part][key].append(vals)
 
-    # Report accuracy
-    # print_rates_head(trials_list['train'])
-    for part, dic in [(p, trials_list[(i,j)][p]) for p in PARTS]:
-      for met, vals in dic.items():
-        trials_list[(i,j)][part][met] = (np.mean(vals), np.std(vals))
-      # print_rates(part, trials_list[part])
+        # Report accuracy
+        # print_rates_head(trials_list['train'])
+        for part, dic in [(p, trials_list[(i,j)][p]) for p in PARTS]:
+          for met, vals in dic.items():
+            trials_list[(i,j)][part][met] = (np.mean(vals), np.std(vals))
+          # print_rates(part, trials_list[part])
 
-    print('Epochs: {0.epochs}  Repeats: {0.repeats}.'.format(args))
-    print('Done\n')
-
-    
+    #Calculate the mean + std dev. for all digits across all repeats
     for corner in results_dict:
       for values in results_dict[corner]:
         results_dict[corner][values] = (np.mean(results_dict[corner][values]), 
                                           np.std(results_dict[corner][values]))
+
+
+    print('Epochs: {0.epochs}  Repeats: {0.repeats}.'.format(args))
+    print('Done\n')
 
     return trials_list, results_dict
 
@@ -338,12 +356,12 @@ def parse_args(size):
   )
   parser.add_argument(
     '-repeats', metavar='repeats', dest='repeats', type=int,
-    default=4,  # 3 at min, 5 is good, 10 is sufficient
+    default=3,  # 3 at min, 5 is good, 10 is sufficient
     help="Number of repetitions of experiments to find median.",
   )
   parser.add_argument(
     '-trim', metavar='trim', dest='trim', type=int,
-    default=6000,  # 1000 fast, 6000 decent,  None full data
+    default=10000,  # 1000 fast, 6000 decent,  None full data
     help="When to stop reading data for train/val sets.",
   )
   parser.add_argument(
