@@ -1,17 +1,20 @@
-## Copyright (C) 2017, Michael McCoyd <mmccoyd@cs.berkeley.edu>, Won Park <wonpark@berkeley.edu>.
+## DropoutMetrics.py - Ensemble MNIST CNN with single areas of image dropped out
+##
+## Copyright (C) 2017, Michael McCoyd <mmccoyd@cs.berkeley.edu>,
+##                     Won Park <wonpark@berkeley.edu>.
 ##
 ## This program is licenced under the BSD 2-Clause licence,
 ## contained in the LICENCE file in the root code directory.
 
 """
-This program is designed to run a neural net for MNIST digit classification 
-with a portion of the image whited out 
+This program is designed to run a neural net for MNIST digit classification
+with a portion of the image whited out
 """
 
 import argparse
-from time import localtime, strftime
 from collections import defaultdict
 from contextlib import ExitStack, redirect_stdout
+from time import localtime, strftime, time
 
 import keras
 from keras.layers import Input, Activation
@@ -24,7 +27,7 @@ import tensorflow as tf
 from data import IM_SZ, IM_C, INPUT_SHAPE, PARTS, NUM_LABELS
 import data.mnist
 from data.generator import MyGen
-from model import OurModel
+from cnn import OurCNN
 from layer_report import LayerClassRate
 from layer_report import find_rates, print_rates, print_rates_head
 
@@ -70,15 +73,15 @@ def run_trials(args):
       gen.randomize()
 
       # Make predict model
-      model_logit = OurModel(IM_SZ, IM_C, NUM_LABELS, model_name=MODEL_NAME)
+      cnn_logit = OurCNN(IM_SZ, IM_C, NUM_LABELS, cnn_name=MODEL_NAME)
 
       # use our own AreaDropout layer as start of model_soft
-      # Image -> AreaDrop -> model_logit-> softmax
+      # Image -> AreaDrop -> cnn_logit-> softmax
 
-      # Make train model, wrapping model_logit in a softmax
+      # Make train model, wrapping cnn_logit in a softmax
       place_img = Input(shape=INPUT_SHAPE, name='img')
       lay_noise = AreaDropOutLayer((args.cornerX, args.cornerY), args.size)(place_img) # Placeholder for LayerAreaDrop
-      lay_logit = model_logit(lay_noise)
+      lay_logit = cnn_logit(lay_noise)
       model_soft = Model(inputs=place_img,
                          outputs=Activation('softmax')(lay_logit))
       model_soft.compile(loss=keras.losses.sparse_categorical_crossentropy,
@@ -92,7 +95,7 @@ def run_trials(args):
 
 
       # Evaluate
-     
+
       for part, my_gen, batches in [
           ('train', gen.train(as_tuple=False), gen.train_batches,),
           ('valid', gen.valid(as_tuple=False), gen.valid_batches,),
@@ -100,9 +103,9 @@ def run_trials(args):
         eval_res = model_soft.evaluate_generator(my_gen, batches)
         for met, val in zip(model_soft.metrics_names, eval_res):
           trials_list[part][met].append(val)
-     
+
     # Report accuracy
-    
+
     print(' '.join(model_soft.metrics_names), 'standard deviations')
     for part, dic in [(p, trials_list[p]) for p in PARTS]:
       for met, vals in dic.items():
@@ -137,17 +140,17 @@ def verbose_run_trials(args):
     # tr = tracker.SummaryTracker()
 
     #Create Model and save weights
-    model_logit = OurModel(IM_SZ, IM_C, NUM_LABELS, model_name=MODEL_NAME)
-    model_logit.save_weights('initial_weights_model.h5')
+    cnn_logit = OurCNN(IM_SZ, IM_C, NUM_LABELS, cnn_name=MODEL_NAME)
+    cnn_logit.save_weights('initial_weights_model.h5')
 
     # use our own AreaDropout layer as start of model_soft
-    # Image -> AreaDrop -> model_logit-> softmax
+    # Image -> AreaDrop -> cnn_logit-> softmax
 
-    # Make train model, wrapping model_logit in a softmax
+    # Make train model, wrapping cnn_logit in a softmax
     place_img = Input(shape=INPUT_SHAPE, name='img')
     dropout_layer = AreaDropOutLayer()
-    lay_drop = dropout_layer(place_img) 
-    lay_logit = model_logit(lay_drop)
+    lay_drop = dropout_layer(place_img)
+    lay_logit = cnn_logit(lay_drop)
     model_soft = Model(inputs=place_img,
                        outputs=Activation('softmax')(lay_logit))
     model_soft.compile(loss=keras.losses.sparse_categorical_crossentropy,
@@ -160,7 +163,7 @@ def verbose_run_trials(args):
     gold_int = Input(shape=(1,), dtype=tf.int64, name='gold_int')
     dropout_layer_evaluate = AreaDropOutLayer()
     lay_noise_extra = dropout_layer_evaluate(img) # Placeholder for LayerAreaDrop
-    lay_logit = model_logit(lay_noise_extra)
+    lay_logit = cnn_logit(lay_noise_extra)
     lay_are_x = LayerClassRate()([gold_int, lay_logit])
     model_rates = Model(inputs=[img, gold_int],
                         outputs=lay_are_x)
@@ -168,24 +171,22 @@ def verbose_run_trials(args):
 
 
     #How many pixels are skipped per iteration
-    XSKIP = 2 
+    XSKIP = 1
     YSKIP = 1
 
     #Starting / Ending Pixel values
     xStart = 0
-    xEnd = PICTURE_SIZE - args.size
+    xEnd = PICTURE_SIZE - args.size + 1
 
     yStart = 0
-    yEnd = PICTURE_SIZE - args.size
+    yEnd = PICTURE_SIZE - args.size + 1
 
+    if args.testing:
+      xStart = 10
+      xEnd = 12
 
-    #Used for testing purposes
-    xStart = 10
-    xEnd = 12
-
-    yStart = 10
-    yEnd = 12
-
+      yStart = 10
+      yEnd = 12
 
     #Set window size
     dropout_layer.setSize(args.size)
@@ -194,6 +195,7 @@ def verbose_run_trials(args):
 
     for i in range(yStart, yEnd , YSKIP):
        for j in range(xStart, xEnd , XSKIP):
+        timestart = time()
 
         #Print what pixel we are on
         print((i,j))
@@ -210,7 +212,7 @@ def verbose_run_trials(args):
 
         for _rep in range(args.repeats):
           #Reload the initial weights
-          model_logit.load_weights('initial_weights_model.h5')
+          cnn_logit.load_weights('initial_weights_model.h5')
           gen.randomize()
 
 
@@ -252,7 +254,7 @@ def verbose_run_trials(args):
                 batch = next(valid_data_generator)
                 batch_classes.extend(batch[1])
 
-              
+
 
               #Iterate through list of validation labels and check which digit errored
               for x in range(len(batch_classes)):
@@ -263,7 +265,7 @@ def verbose_run_trials(args):
                   temp_holder[label] = (temp_holder[label][0], temp_holder[label][1] + 1)
                 else:
                   temp_holder[label] = (temp_holder[label][0] + 1, temp_holder[label][1] + 1)
-              
+
               #Iterate through labels and calculate the error percentage as single number
               #Also append result to the results_dict
               for label in temp_holder:
@@ -271,9 +273,12 @@ def verbose_run_trials(args):
                 if label not in results_dict[(i,j)]:
                   results_dict[(i,j)][label] = []
                 results_dict[(i,j)][label].append(error_rate)
-            
+
             for key, vals in rates.items():
               trials_list[(i,j)][part][key].append(vals)
+
+        timeend = time()
+        print("Took {:5.0f} seconds".format(timeend-timestart))
 
         # Report accuracy
         # print_rates_head(trials_list['train'])
@@ -285,7 +290,7 @@ def verbose_run_trials(args):
     #Calculate the mean + std dev. for all digits across all repeats
     for corner in results_dict:
       for values in results_dict[corner]:
-        results_dict[corner][values] = (np.mean(results_dict[corner][values]), 
+        results_dict[corner][values] = (np.mean(results_dict[corner][values]),
                                           np.std(results_dict[corner][values]))
 
 
@@ -294,7 +299,7 @@ def verbose_run_trials(args):
 
     return trials_list, results_dict
 
-    
+
 
 
 
@@ -339,10 +344,10 @@ def run_window_size():
 def run_trials(args):
 
   with open(FILE_LOCATION, 'w') as f:
-    
+
     measurements, label_results = verbose_run_trials(args)
     for corner in measurements.keys():
-      f.write(str((corner, 1 - measurements[corner]["valid"]["gold"][0], 
+      f.write(str((corner, 1 - measurements[corner]["valid"]["gold"][0],
                       measurements[corner]["valid"]["gold"][1])) + '\n')
       f.write(str(label_results[corner]) + "\n")
 
@@ -361,7 +366,7 @@ def parse_args(size):
   )
   parser.add_argument(
     '-trim', metavar='trim', dest='trim', type=int,
-    default=10000,  # 1000 fast, 6000 decent,  None full data
+    default=None,  # 700 fast, 6000 decent,  None full data
     help="When to stop reading data for train/val sets.",
   )
   parser.add_argument(
@@ -375,6 +380,11 @@ def parse_args(size):
     default=size,
     help="Size of window.",
   )
+  parser.add_argument(
+    '-testing', metavar='testing', dest='testing', type=bool,
+    default=False,
+    help="Whether to just do a few pixels.",
+  )
 
   args = parser.parse_args()
 
@@ -382,8 +392,8 @@ def parse_args(size):
     f.write(strftime("%Y_%m_%d_%a_%H%M%S_%Z" + "\n", localtime()))
     f.write("Epochs: " +  str(args.epochs) + "\n")
     f.write("Repeats: " +  str(args.repeats) + "\n")
-    f.write("Epochs: " +  str(args.trim) + "\n")
-    f.write("Size: " +  str(args.size) + "\n")
+    f.write("Trim: " +  str(args.trim) + "\n")
+    f.write("Window size: " +  str(args.size) + "\n")
 
   run_trials(args)
 
