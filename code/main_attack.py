@@ -147,15 +147,31 @@ def main(args) -> None:
       a_cnn = cnn_logit
       a_tgt = [0, 1, 2, 3, 4, 5, 6, 7, 8] # just 'random' targets
 
-      attack = CarliniL0(sess, a_cnn,
-                         max_iterations=1000)
+      attack = CarliniL0(sess, a_cnn, max_iterations=100)
       #attack = CarliniL2(sess, a_cnn, # L2 attack only
-      #                   batch_size=9, confidence=0,
-      #                   max_iterations=1000)
+      #                  batch_size=9, confidence=0,
+      #                  max_iterations=1000)
+
+      #valid = None
+      #valid = np.ones((1, IM_SZ, IM_SZ, IM_C))
+      valid = np.zeros((1, IM_SZ, IM_SZ, IM_C))
+      #valid[0, 4:24, 4:24, 0] = 1  # works
+      #valid[0, 8:21, 8:21, 0] = 1  # works, x4
+      valid[0, 9:20, 9:20, 0] = 1  # fails twice
+      #valid[0, 10:19, 10:19, 0] = 1  # fails twice
 
       inputs, targets = (a_data,
                          np.eye(a_cnn.num_labels)[a_tgt]) # create one-hots
-      _adv = attack.attack(inputs, targets)
+      _adv = attack.attack(inputs, targets, valid)
+
+      print('attacks shape', _adv.shape)
+      assert _adv.size == a_data.size, (_adv.size, a_data.size)
+
+      # Print L2's of attacks
+      for adv, orig in zip(a_data, _adv):
+        diff = orig-adv
+        L0 = np.sum(np.all(np.abs(diff)<.0001,axis=2))  # v.s. np.count_nonzero(diff)
+        print("L0 {} L2? {}".format(L0, np.linalg.norm(diff, None)))
 
     print('Done\n')
 
