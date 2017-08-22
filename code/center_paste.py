@@ -7,7 +7,6 @@
 Train and validate MNIST model.
 
 """
-
 import argparse
 from time import localtime, strftime
 from collections import defaultdict
@@ -26,11 +25,11 @@ from data.generator import MyGen
 from model import OurModel
 from layer_report import LayerClassRate
 from layer_report import find_rates, print_rates, print_rates_head
+from center_paste_layer import CenterPasteLayer
 
 MODEL_NAME = 'LeNet'  # Model BN is not suited for small training sets.
-
 OPTIMIZER = keras.optimizers.Adadelta()  # not really change anymore
-VERBOSE_TRAIN = 2   # 0= nothing,  1: 2 + batches progress,  2: time, results
+VERBOSE_TRAIN = 2   # 0: nothing,  1: 2 + batches progress,  2: time, results
 VERBOSE_EVAL = 2
 
 def confidence(_y_true, y_pred):
@@ -40,7 +39,6 @@ def confidence(_y_true, y_pred):
 def main(args):
   """Test."""
   # pylint: disable=too-many-locals,too-many-branches
-
   now = strftime("%Y_%m_%d_%a_%H%M%S_%Z", localtime())
   print(now)
 
@@ -67,8 +65,9 @@ def main(args):
 
       # Make train model, wrapping model_logit in a softmax
       place_img = Input(shape=INPUT_SHAPE, name='img')
-      lay_noise = GaussianNoise(0.01)(place_img) # Placeholder for LayerAreaDrop
-      lay_logit = model_logit(lay_noise)
+      # lay_noise = GaussianNoise(0.01)(place_img) # Placeholder for LayerAreaDrop
+      # lay_logit = model_logit(lay_noise)
+      lay_logit = model_logit(place_img)
       model_soft = Model(inputs=place_img,
                          outputs=Activation('softmax')(lay_logit))
       model_soft.compile(loss=keras.losses.sparse_categorical_crossentropy,
@@ -80,7 +79,6 @@ def main(args):
         validation_data=gen.valid(), validation_steps=gen.valid_batches,
         epochs=args.epochs, verbose=VERBOSE_TRAIN,)
 
-
       # Evaluate
       for part, my_gen, batches in [
           ('train', gen.train(as_tuple=False), gen.train_batches,),
@@ -89,6 +87,26 @@ def main(args):
         eval_res = model_soft.evaluate_generator(my_gen, batches)
         for met, val in zip(model_soft.metrics_names, eval_res):
           trials_list[part][met].append(val)
+
+      # Attack: add a pre-processing CenterPasteLayer to the trained model.
+      cp_layer = CenterPasteLayer(x_train, y_train, target_label=3, center_size=4)
+      cp_layer = cp_layer(place_img)
+      cp_layer = model_logit(cp_layer)
+      model_cp_soft = Model(inputs=place_img, outputs=Activation('softmax')(cp_layer))
+      model_cp_soft.compile(loss=keras.losses.sparse_categorical_crossentropy,
+                             optimizer=OPTIMIZER, metrics=['accuracy', confidence])
+
+      print(model_cp_soft.summary())
+
+      # Evaluate attack.
+      for part, my_gen, batches in [
+          ('train', gen.train(as_tuple=False), gen.train_batches,),
+          ('valid', gen.valid(as_tuple=False), gen.valid_batches,),
+      ]:
+        eval_res = nmodel_cp_soft.evaluate_generator(my_gen, batches)
+        for met, val in zip(model_cp_soft.metrics_names, eval_res):
+          trials_list[part][met].append(val)
+
 
     # Report accuracy
     print(' '.join(model_soft.metrics_names), 'standard deviations')
