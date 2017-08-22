@@ -62,7 +62,7 @@ class CenterPasteLayer(Layer):
         self._target_center = tf.multiply(self._target_image, self._mask_one)
 
     def call(self, input): # only use Keras or Tensorflow in call
-        """For a input image, first zero out its center area then replace w/ self.target_center ."""
+        """For a input image, first zero out its center area then replace w/ self.target_center. """
         output = tf.multiply(input, self._mask_zero)
         output = tf.add(output, self._target_center)
         return output 

@@ -53,6 +53,7 @@ def main(args):
 
     # Create empty results list {part: {metric: [trial_1, trial_2, ...]}}
     trials_list = defaultdict(lambda: defaultdict(list))
+    trials_list_attack = defaultdict(lambda: defaultdict(list))
 
     for _rep in range(args.repeats):
       gen.randomize()
@@ -65,8 +66,6 @@ def main(args):
 
       # Make train model, wrapping model_logit in a softmax
       place_img = Input(shape=INPUT_SHAPE, name='img')
-      # lay_noise = GaussianNoise(0.01)(place_img) # Placeholder for LayerAreaDrop
-      # lay_logit = model_logit(lay_noise)
       lay_logit = model_logit(place_img)
       model_soft = Model(inputs=place_img,
                          outputs=Activation('softmax')(lay_logit))
@@ -88,32 +87,42 @@ def main(args):
         for met, val in zip(model_soft.metrics_names, eval_res):
           trials_list[part][met].append(val)
 
-      # Attack: add a pre-processing CenterPasteLayer to the trained model.
-      cp_layer = CenterPasteLayer(x_train, y_train, target_label=3, center_size=4)
+      # Attack: add a pre-processing CenterPasteLayer between input and trained model.
+      cp_layer = CenterPasteLayer(x_train, y_train, target_label=0, center_size=args.area_size)
       cp_layer = cp_layer(place_img)
       cp_layer = model_logit(cp_layer)
       model_cp_soft = Model(inputs=place_img, outputs=Activation('softmax')(cp_layer))
       model_cp_soft.compile(loss=keras.losses.sparse_categorical_crossentropy,
                              optimizer=OPTIMIZER, metrics=['accuracy', confidence])
 
-      print(model_cp_soft.summary())
+      # print(model_cp_soft.summary())
 
       # Evaluate attack.
       for part, my_gen, batches in [
           ('train', gen.train(as_tuple=False), gen.train_batches,),
           ('valid', gen.valid(as_tuple=False), gen.valid_batches,),
       ]:
-        eval_res = nmodel_cp_soft.evaluate_generator(my_gen, batches)
+        eval_res = model_cp_soft.evaluate_generator(my_gen, batches)
         for met, val in zip(model_cp_soft.metrics_names, eval_res):
-          trials_list[part][met].append(val)
+          trials_list_attack[part][met].append(val)
 
 
-    # Report accuracy
+    # Report normal accuracy
+    print('=== normal report ===')
     print(' '.join(model_soft.metrics_names), 'standard deviations')
     for part, dic in [(p, trials_list[p]) for p in PARTS]:
       for met, vals in dic.items():
         trials_list[part][met] = (np.mean(vals), np.std(vals))
       print_rates(part, trials_list[part], model_soft.metrics_names)
+
+    # Report under attack accuracy
+    print('=== under center paste attack report ===')
+    print(' '.join(model_cp_soft.metrics_names), 'standard deviations')
+    for part, dic in [(p, trials_list_attack[p]) for p in PARTS]:
+      for met, vals in dic.items():
+        trials_list_attack[part][met] = (np.mean(vals), np.std(vals))
+      print_rates(part, trials_list_attack[part], model_cp_soft.metrics_names)
+
 
 
     print('Epochs: {0.epochs}  Repeats: {0.repeats}.'.format(args))
@@ -141,6 +150,11 @@ def parse_args():
     '-log', metavar='log', dest='log', type=bool,
     default=False,
     help="Whether prints should go to log file.",
+  )
+  parser.add_argument(
+    '-area_size', metavar='area_size', dest='area_size', type=int,
+    default=4, 
+    help="Size of the center attacking area.",
   )
   args = parser.parse_args()
 
