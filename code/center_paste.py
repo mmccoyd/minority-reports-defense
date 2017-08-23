@@ -4,7 +4,7 @@
 ## contained in the LICENCE file in the root code directory.
 
 """
-Train and validate MNIST model.
+Train and validate MNIST CNN.
 
 """
 import argparse
@@ -22,12 +22,12 @@ import tensorflow as tf
 from data import IM_SZ, IM_C, INPUT_SHAPE, PARTS, NUM_LABELS # 28, 1, (28,28,1), ['train','valid'], 10
 import data.mnist
 from data.generator import MyGen
-from model import OurModel
+from cnn import OurCNN
 from layer_report import LayerClassRate
 from layer_report import find_rates, print_rates, print_rates_head
 from center_paste_layer import CenterPasteLayer
 
-MODEL_NAME = 'LeNet'  # Model BN is not suited for small training sets.
+CNN_NAME = 'LeNet'  # CNN BN is not suited for small training sets.
 OPTIMIZER = keras.optimizers.Adadelta()  # not really change anymore
 VERBOSE_TRAIN = 2   # 0: nothing,  1: 2 + batches progress,  2: time, results
 VERBOSE_EVAL = 2
@@ -58,15 +58,15 @@ def main(args):
     for _rep in range(args.repeats):
       gen.randomize()
 
-      # Make predict model
-      model_logit = OurModel(IM_SZ, IM_C, NUM_LABELS, model_name=MODEL_NAME)
+      # Make predict cnn
+      cnn_logit = OurCNN(IM_SZ, IM_C, NUM_LABELS, cnn_name=CNN_NAME)
 
       # use our own AreaDropout layer as start of model_soft
       # Image -> AreaDrop -> model_logit-> softmax
 
-      # Make train model, wrapping model_logit in a softmax
+      # Make train cnn, wrapping cnn_logit in a softmax
       place_img = Input(shape=INPUT_SHAPE, name='img')
-      lay_logit = model_logit(place_img)
+      lay_logit = cnn_logit(place_img)
       model_soft = Model(inputs=place_img,
                          outputs=Activation('softmax')(lay_logit))
       model_soft.compile(loss=keras.losses.sparse_categorical_crossentropy,
