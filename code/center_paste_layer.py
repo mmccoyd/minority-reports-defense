@@ -1,5 +1,5 @@
 """
-Carries out the essential part of Center Paste Attack, spoof the center area of an image.
+Carries out the essential part of Center Paste Attack, spoof the center area of an input image.
 Auther: Jason Liu <xinyuliu@berkeley.edu>
 """
 import numpy as np

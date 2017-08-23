@@ -65,6 +65,7 @@ def main(args):
       # Image -> AreaDrop -> model_logit-> softmax
 
       # Make train cnn, wrapping cnn_logit in a softmax
+      # Image -> model_logit-> softmax
       place_img = Input(shape=INPUT_SHAPE, name='img')
       lay_logit = cnn_logit(place_img)
       model_soft = Model(inputs=place_img,
@@ -88,9 +89,10 @@ def main(args):
           trials_list[part][met].append(val)
 
       # Attack: add a pre-processing CenterPasteLayer between input and trained model.
-      cp_layer = CenterPasteLayer(x_train, y_train, target_label=0, center_size=args.area_size)
+      # Image -> CenterPasteLayer -> model_logit-> softmax
+      cp_layer = CenterPasteLayer(x_train, y_train, target_label=args.target_label, center_size=args.area_size)
       cp_layer = cp_layer(place_img)
-      cp_layer = model_logit(cp_layer)
+      cp_layer = cnn_logit(cp_layer)
       model_cp_soft = Model(inputs=place_img, outputs=Activation('softmax')(cp_layer))
       model_cp_soft.compile(loss=keras.losses.sparse_categorical_crossentropy,
                              optimizer=OPTIMIZER, metrics=['accuracy', confidence])
@@ -155,6 +157,11 @@ def parse_args():
     '-area_size', metavar='area_size', dest='area_size', type=int,
     default=4, 
     help="Size of the center attacking area.",
+  )
+  parser.add_argument(
+    '-target_label', metavar='target_label', dest='target_label', type=int,
+    default=5, 
+    help="The label used to select target image carrying out center paste attack.",
   )
   args = parser.parse_args()
 
