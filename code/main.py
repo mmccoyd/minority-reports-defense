@@ -24,7 +24,7 @@ import tensorflow as tf
 
 from data import IM_SZ, IM_C, INPUT_SHAPE, PARTS, NUM_LABELS
 import data.mnist
-from data.generator import MyGen
+from data.generator import GenFactory
 from cnn import OurCNN
 from layer_report import LayerClassRate
 from layer_report import find_rates, print_rates, print_rates_head
@@ -56,7 +56,7 @@ def main(args) -> None:
 
     # Get data and generator
     (x_train, y_train), (_x_test, _y_test) = data.mnist.load_data(args.trim)
-    gen = MyGen(x_train, y_train)
+    gen = GenFactory(x_train, y_train)
     # Should release data pointers
 
     # Create empty results list {part: {metric: [trial_1, trial_2, ...]}}

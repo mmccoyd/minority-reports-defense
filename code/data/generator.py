@@ -5,39 +5,39 @@
 ## This program is licenced under the BSD 2-Clause licence,
 ## contained in the LICENCE file in the root code directory.
 
-"""Generate randomized datasets from data for training and validation.
-"""
+"""Generate randomized datasets from data for training and validation."""
 
 import numpy as np
 
-class MyGen(object):
-  """Return data as batches for train and validation.
+class GenFactory(object):
+  """Create generators that return data for train or validation.
+
+    We use the same size of batch for train and validate,
+      though that is not needed.
+    Labels are ints.
   """
   # pylint: disable=too-many-instance-attributes
 
   def __init__(self, images: np.ndarray, labels: np.ndarray,
-               batch_size: int = 128, train_ratio: float = 0.9):
+               batch_size: int = 128,
+               train_ratio: float = 0.9):
     """Save data.
 
     batch_size and train ratio may cause orphaned data at end of epoch.
     """
+    # Save args
     self.img = images
     self.labels_int = labels
     self.batch_size = batch_size
     self.train_ratio = train_ratio
 
+    # Calculate number of batches
     self.batches = self.labels_int.size // self.batch_size
     assert self.batch_size < self.labels_int.size, (
       self.batch_size, self.labels_int.size)
 
     self._set_split()
     self._describe()
-
-  def randomize(self) -> None:
-    """Randomize the data and labels in sync. Train/Valid split points stay."""
-    perm = np.random.permutation(self.labels_int.size)
-    self.img = self.img[perm]
-    self.labels_int = self.labels_int[perm]
 
   def _set_split(self) -> None:
     """Set train and validate start end points based on ratio."""
@@ -49,13 +49,13 @@ class MyGen(object):
     self.train_end = self.train_start + self.train_batches * self.batch_size
 
     # Validate
-    self.valid_batches = self.batches - self.train_batches # not need same size
+    self.valid_batches = self.batches - self.train_batches
     self.valid_start = self.train_end
     self.valid_end = self.valid_start + self.valid_batches * self.batch_size
 
   def _describe(self) -> None:
     """Print details of data for record of training."""
-    print('MyGen: batch size {}'.format(self.batch_size))
+    print('GenFactory: batch size {}'.format(self.batch_size))
     for (name, elem, bat) in [
         ('All', self.labels_int.size, self.batches),
         ('Train', self.train_end - self.train_start, self.train_batches),
@@ -64,6 +64,12 @@ class MyGen(object):
       ]:
       print('  {name:<20}  {elem:>7,d} elements, {bat:>5,d} batches.'.format(
         name=name, elem=elem, bat=bat))
+
+  def randomize(self) -> None:
+    """Randomize the data and labels in sync. Train/Valid split points stay."""
+    perm = np.random.permutation(self.labels_int.size)
+    self.img = self.img[perm]
+    self.labels_int = self.labels_int[perm]
 
   def gen(self, from_train: bool = True, as_tuple: bool = True,
           batch_size: int = None

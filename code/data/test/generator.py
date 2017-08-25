@@ -8,7 +8,7 @@
 
 """
 We really want to test that we do not mess up the image label correspondence.
-So we train a model, the exercise the generator methods again and see
+So we train a model, then exercise the generator methods again, and see
  that the model still says we have the correspondence right.
 """
 
@@ -17,7 +17,7 @@ import keras
 from keras.layers import Input, Activation
 from keras.models import Model
 
-from data.generator import MyGen
+from data.generator import GenFactory
 from data.mnist import load_data
 
 from data.util import print_imgs_in_rows
@@ -27,7 +27,7 @@ from model import OurModel
 
 MODEL_NAME = 'LeNet'  # Model BN is not suited for small training sets.
 OPTIMIZER = keras.optimizers.Adadelta()  # not really change anymore
-EPOCHS = 1  # enough to do better that chance
+EPOCHS = 2  # enough to do better that chance
 VERBOSE = True   # Could do quiet, but still print tensorflow compile warnings.
 
 
@@ -89,7 +89,7 @@ def main():
 
   # Get data, create generator
   (x_train, y_train), (_, _) = load_data()
-  gen = MyGen(x_train, y_train, 128)
+  gen = GenFactory(x_train, y_train, 128)
   gen.randomize()
 
   #manual_looks_like_an_x_tests(gen)
