@@ -40,7 +40,7 @@ VERBOSE_TRAIN = 2   # 0= nothing,  1: 2 + batches progress,  2: time, results
 VERBOSE_EVAL = 2
 
 PICTURE_SIZE = 28
-FILE_LOCATION = "../results/test.txt"
+FILE_LOCATION = "../results/" + strftime("%Y_%m_%d_%a_%H%M%S_%Z", localtime()) + ".txt"
 
 def confidence(_y_true, y_pred):
   """Return confidence of top output label."""
@@ -191,6 +191,9 @@ def verbose_run_trials(args):
     #Set window size
     dropout_layer.setSize(args.size)
     dropout_layer_evaluate.setSize(args.size)
+
+    with open(FILE_LOCATION, 'w') as f:
+      f.write(str(args.size) + "\n")
 
 
     for i in range(yStart, yEnd , YSKIP):
@@ -343,7 +346,7 @@ def run_window_size():
 
 def run_trials(args):
 
-  with open(FILE_LOCATION, 'w') as f:
+  with open(FILE_LOCATION, 'a') as f:
 
     measurements, label_results = verbose_run_trials(args)
     for corner in measurements.keys():
