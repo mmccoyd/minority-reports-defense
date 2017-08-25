@@ -42,7 +42,6 @@ VERBOSE_EVAL = 2
 PICTURE_SIZE = 28
 FILE_LOCATION = "../results/" + strftime("%Y_%m_%d_%a_%H%M%S_%Z", localtime()) + ".txt"
 
-
 def confidence(_y_true, y_pred):
   """Return confidence of top output label."""
   return tf.reduce_mean(tf.reduce_max(y_pred, axis=1), name='confidence')
