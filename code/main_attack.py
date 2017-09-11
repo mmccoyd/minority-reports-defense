@@ -39,7 +39,11 @@ OPTIMIZER = keras.optimizers.Adadelta()  # not really change anymore
 VERBOSE_TRAIN = 2   # 0= nothing,  1: 2 + batches progress,  2: time, results
 VERBOSE_EVAL = 2
 
-BASE_METRICS = True  # Bug if do both at once, so just do one till fix
+# Command line argument defaults
+DEFAULT_EPOCHS = 1
+DEFAULT_REPEATS = 3
+DEFAULT_TRIM = None
+DEFAULT_LOG = False
 
 def confidence(_y_true, y_pred):
   """Return confidence of top output label."""
@@ -153,22 +157,22 @@ def parse_args() -> None:
   parser = argparse.ArgumentParser(add_help=True, description=__doc__)
   parser.add_argument(
     '-epochs', metavar='epochs', dest='epochs', type=int,
-    default=10,  # 10 works, 20 good, 30-40 max for MNIST
+    default=DEFAULT_EPOCHS,  # 10 works, 20 good, 30-40 max for MNIST
     help="Number of training steps.",
   )
   parser.add_argument(
     '-repeats', metavar='repeats', dest='repeats', type=int,
-    default=3,  # 3 at min, 5 is good, 10 is sufficient
+    default=DEFAULT_REPEATS,  # 3 at min, 5 is good, 10 is sufficient
     help="Number of repetitions of experiments to find median.",
   )
   parser.add_argument(
     '-trim', metavar='trim', dest='trim', type=int,
-    default=None,  # 1000 fast, 6000 decent,  None full data
+    default=DEFAULT_TRIM,  # 700 fast, 6000 decent,  None full data
     help="When to stop reading data for train/val sets.",
   )
   parser.add_argument(
     '-log', metavar='log', dest='log', type=bool,
-    default=False,
+    default=DEFAULT_LOG,
     help="Whether prints should go to log file.",
   )
   args = parser.parse_args()
