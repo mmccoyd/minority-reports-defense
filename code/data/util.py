@@ -8,6 +8,7 @@
 """Image utilities"""
 
 import numpy as np
+import scipy.misc
 
 def make_float(images: np.ndarray) -> np.ndarray:
   """Change from [0,255] to [-0.5, 0.5], add channel axis."""
@@ -64,3 +65,68 @@ def print_imgs_in_rows(imgs: np.ndarray,
     chars = intensity_map[index]
     lines = [''.join(l) for l in chars]
     print('\n'.join(lines))
+
+
+def save_png(img: np.ndarray, name: str) -> None:
+  """Save one image in PNG file format.
+
+  Input is float [-0.5, 0.5] [light, dark], shape (28, 28, 1).
+  Converted to [0, 255] gray scale as [dark, light] then saved.
+  .png gets appended to name.
+  """
+  # Convert to [0, 255]
+  assert img.shape == (28, 28, 1), img.shape
+  img = np.multiply(np.subtract(1, np.add(img, 0.5)), 255)
+  img = np.round(img).astype(int)
+  # write to file
+  scipy.misc.imsave(name + '.png', np.squeeze(img))
+
+def save_mnist(img: np.ndarray, name: str) -> None:
+  """Save one image in MNIST file format.
+
+  Input is float [-0.5, 0.5] [light, dark], shape (28, 28, 1).
+  Saved as [0, 255] gray scale as [light, dark].
+  .mnist gets appended to name.
+  """
+  # Convert to [0, 255]
+  assert img.shape == (28, 28, 1), img.shape
+  img = np.multiply(np.add(img, 0.5), 255)
+  img = np.round(img).astype(np.uint8)
+
+  # Write to file
+  with open(name + '.mnist', 'wb') as out:
+    # Write header
+    out.write(b'\x00\x00\x08\x03' # magic number
+              b'\x00\x00\x00\x01' # num images, MSB first (high endian)
+              b'\x00\x00\x00\x1C' # num rows, MSB first
+              b'\x00\x00\x00\x1C') # num columns, MSB first
+    # Write pixels row-wise
+    for i in range(img.shape[0]):
+      row = img[i, :]
+      out.write(bytes(row))
+
+def read_mnist(name: str) -> np.ndarray:
+  """Load one image from MNIST file format.
+
+  Saved as [0, 255] gray scale as [light, dark].
+  Output is float [-0.5, 0.5] [light, dark], shape (28, 28, 1).
+  .mnist gets appended to name.
+  """
+  # Coded internally is if reading more than one image.
+  # Read from file
+  with open(name + '.mnist', 'rb') as infile:
+    # Read header
+    header = infile.read(16)
+    assert header[3] == 3, header[3] # last byte of magic number
+    assert header[7] == 1, header[7] # last byte of number of images
+
+    # Read rows, convert to int
+    imgs = np.zeros((1, 28, 28), dtype=np.uint8) # array of one image
+    row = infile.read(28)
+    i = 0
+    while row:
+      row_pixels = [row[j] for j in range(28)]
+      imgs[0, i] = row_pixels
+      row = infile.read(28)
+      i += 1
+  return make_float(imgs)[0]
