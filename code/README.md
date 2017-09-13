@@ -16,6 +16,11 @@ First run pylint:
 code$ python3 -m pylint *.py data kerasmods
 ```
 
+## for scipy.misc.imsave utility png saves
+Linux: apt-get install python3-pil 
+OS X: $ xcode-select --install
+      # pip3 install pillow
+
 ## Code standards
 
 Follow the google python and tersorflow standards. Google them, they are good.

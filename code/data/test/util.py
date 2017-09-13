@@ -12,31 +12,31 @@ Exercise data/util.py
 import numpy as np # to make test image
 import data.util
 
-def test_save_read():
+def test_png_save_read():
   """Save file, then read it."""
 
-  # Make fake MNIST image
-  img = np.zeros((28, 28), dtype=np.uint8)
-  img[10:12, :] = 150
-  img[14:16, :] = 255
-  img = data.util.make_float(img)
+  # Make fake MNIST image, that avoids 0 and 255 to test intensity re-scale bug
+  orig = np.zeros((28, 28), dtype=np.uint8)
+  orig[:, :] = 30
+  orig[10:12, :] = 90
+  orig[14:16, :] = 200
+  orig = data.util.make_float(orig)
 
-  print('Print to console')
-  print(data.util.img_to_str(img))
+  #print('Print to console\n', data.util.img_to_str(orig))
 
   # Save as png
-  #data.util.save_png(img, 'train1_save_test')
+  print('Save as PNG')
+  data.util.save_png(orig, 'train1_save_test')
 
-  # Save as MNIST file
-  print('Save as MNIST file')
-  data.util.save_mnist(img, 'train1_save_test')
+  # Read from PNG
+  print('Read from PNG')
+  png = data.util.read_png('train1_save_test')
 
-  # Read from MNIST file
-  print('Read from MNIST file')
-  img2 = data.util.read_mnist('train1_save_test')
+  #print('Print to console\n', data.util.img_to_str(png))
 
-  print('Print to console')
-  print(data.util.img_to_str(img2))
+  # Assert close to the same
+  np.testing.assert_allclose(orig, png, verbose=True)
+  print('Assert as all close passed')
 
 if __name__ == '__main__':
-  test_save_read()
+  test_png_save_read()
