@@ -22,9 +22,9 @@ import json
 from time import localtime, strftime, time
 
 import keras
+from keras import backend as K
 from keras.layers import Input, Activation, Lambda
 from keras.models import Model
-from keras import backend as K
 import numpy as np
 import tensorflow as tf
 
