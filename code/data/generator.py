@@ -7,6 +7,7 @@
 
 """Generate randomized datasets from data for training and validation."""
 
+from typing import Iterator, List, Tuple, Union
 import numpy as np
 
 class GenFactory(object):
@@ -20,7 +21,7 @@ class GenFactory(object):
 
   def __init__(self, images: np.ndarray, labels: np.ndarray,
                batch_size: int = 128,
-               train_ratio: float = 0.9):
+               train_ratio: float = 0.9) -> None:
     """Save data.
 
     batch_size and train ratio may cause orphaned data at end of epoch.
@@ -73,7 +74,8 @@ class GenFactory(object):
 
   def gen(self, from_train: bool = True, as_tuple: bool = True,
           batch_size: int = None
-         ) -> (np.ndarray, np.ndarray):
+         ):  # -> Iterator[Union[Tuple[np.ndarray, np.ndarray],
+                       #      List[np.ndarray]]]:
     """Flow batches as (img, lab) or [img, lab]. Lose any end partial batch."""
     step = batch_size or self.batch_size
 

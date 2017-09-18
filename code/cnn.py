@@ -25,7 +25,7 @@ class OurCNN(Model):
   """Prediction CNN."""
   # pylint: disable=too-few-public-methods
   def __init__(self, img_size: int, channels: int, num_labels: int,
-               cnn_name: str = 'BN') -> Model:
+               cnn_name: str = 'BN') -> None:
     """Build the CNN."""
 
     # Inputs

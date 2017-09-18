@@ -8,6 +8,7 @@
 Use 'predict' to return tensors needed to compute summary metrics.
 """
 
+from typing import Dict, Tuple
 from keras import backend as K
 from keras.engine.topology import Layer
 import numpy as np
@@ -57,7 +58,7 @@ class LayerClassRate(Layer):
     return (input_shape[0][0], 1) # really wants first dim to be batch size
 
 
-def find_rates(are_x: np.ndarray, uses_tgt: bool = False) -> {}:
+def find_rates(are_x: np.ndarray, uses_tgt: bool = False) -> Dict[str, float]:
   """Find rates of: gold, other, [tgt]."""
   num_img = len(are_x)  # how many images there were
   if DEBUG:
@@ -83,11 +84,12 @@ def find_rates(are_x: np.ndarray, uses_tgt: bool = False) -> {}:
   return res
 
 KEYS = ['gold', 'other', 'back']
-def print_rates_head(rates_stddv: {}) -> None:
+def print_rates_head(rates_stddv: Dict[str, Tuple[float, float]]) -> None:
   """Helper to show us what is getting printed."""
   print(' '.join([k for k in KEYS if k in rates_stddv.keys()]))
 
-def print_rates(theset, rates_stddv: {}, # {metric: (mean, sd)}
+def print_rates(theset: str,
+                rates_stddv: Dict[str, Tuple[float, float]],
                 keys=None) -> None:
   """Print stats nicely."""
   if keys is None:
