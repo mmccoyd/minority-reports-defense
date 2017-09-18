@@ -23,7 +23,8 @@ OS X: $ xcode-select --install
 
 ## Code standards
 
-Follow the google python and tersorflow standards. Google them, they are good.
+Follow the python, google python, and tersorflow standards:
+ https://www.python.org/dev/peps/pep-0008/
  https://google.github.io/styleguide/pyguide.html
  https://www.tensorflow.org/community/style_guide
 
@@ -36,6 +37,17 @@ Extra comments:
     e.g. 12, ‘result_file’, etc.
     the idea is to write them in one place only, and to make it obvious where.
 
+Run pylint. Other checker options are pyflakes, flake8, Pychecker.
+
+## Type Checking
+
+To help keep things straight, I've added type annotations
+see:
+http://mypy.readthedocs.io/en/latest/cheat_sheet_py3.html
+
+Install:    # pip3 install mypy
+Use: $ mypy foo.py
+  also editors: atom and PyCharm.
 
 ## File structure
 
@@ -66,4 +78,5 @@ They will be downloaded to data/datasets automatically.
 
 ## License
 
-This code is provided under the BSD 2-Clause, Copyright 2017 to Michael McCoyd.
+This code is provided under the BSD 2-Clause, Copyright 2017 to Michael McCoyd,
+Won Park, Jason Liu
