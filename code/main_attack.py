@@ -42,10 +42,10 @@ VERBOSE_TRAIN = 2   # 0= nothing,  1: 2 + batches progress,  2: time, results
 VERBOSE_EVAL = 2
 
 # Command line argument defaults
-DEFAULT_EPOCHS = 1
-DEFAULT_REPEATS = 3
 DEFAULT_TRIM = None
-DEFAULT_LOG = False
+DEFAULT_REPEATS = 1
+DEFAULT_EPOCHS = 10
+DEFAULT_LOG = True
 
 def softmax(x): # -> [[.. .. ..]]
     """Compute softmax for scores in x."""
@@ -206,9 +206,9 @@ def parse_args() -> None:
   """Parse arguments. Interface from command line to argument passing."""
   parser = argparse.ArgumentParser(add_help=True, description=__doc__)
   parser.add_argument(
-    '-epochs', metavar='epochs', dest='epochs', type=int,
-    default=DEFAULT_EPOCHS,  # 10 works, 20 good, 30-40 max for MNIST
-    help="Number of training steps.",
+    '-trim', metavar='trim', dest='trim', type=int,
+    default=DEFAULT_TRIM,  # 700 fast, 6000 decent,  None full data
+    help="When to stop reading data for train/val sets.",
   )
   parser.add_argument(
     '-repeats', metavar='repeats', dest='repeats', type=int,
@@ -216,9 +216,9 @@ def parse_args() -> None:
     help="Number of repetitions of experiments to find median.",
   )
   parser.add_argument(
-    '-trim', metavar='trim', dest='trim', type=int,
-    default=DEFAULT_TRIM,  # 700 fast, 6000 decent,  None full data
-    help="When to stop reading data for train/val sets.",
+    '-epochs', metavar='epochs', dest='epochs', type=int,
+    default=DEFAULT_EPOCHS,  # 10 works, 20 good, 30-40 max for MNIST
+    help="Number of training steps.",
   )
   parser.add_argument(
     '-log', metavar='log', dest='log', type=bool,
