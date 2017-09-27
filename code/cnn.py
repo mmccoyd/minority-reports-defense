@@ -131,3 +131,7 @@ class OurCNN(Model):
 
     # Init parent
     super(OurCNN, self).__init__(inputs=inputs, outputs=lay)
+
+  def predict(self, data): # returns a function. returning a tensor...
+    """Wrap model self(). Creating predictor function on that tensor data."""
+    return self(data)
