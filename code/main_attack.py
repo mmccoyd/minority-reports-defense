@@ -17,6 +17,7 @@ from contextlib import ExitStack, redirect_stdout
 import os
 
 import keras
+from keras import backend as K
 from keras.layers import Input, Activation
 from keras.models import Model
 import numpy as np
@@ -28,6 +29,8 @@ from data.generator import GenFactory
 from cnn import OurCNN
 from layer_report import LayerClassRate
 from layer_report import find_rates, print_rates, print_rates_head
+
+from ncrobust.l2_attack import CarliniL2
 
 CNN_NAME = 'LeNet'  # CNN BN is not suited for small training sets.
 
@@ -53,6 +56,8 @@ def main(args) -> None:
       os.makedirs('../results', exist_ok=True)
       log = stack.enter_context(open('../results/' + now + '.txt', 'w'))
       stack.enter_context(redirect_stdout(log))
+    sess = stack.enter_context(tf.Session())
+    K.set_session(sess)
 
     # Get data and generator
     (x_train, y_train), (_x_test, _y_test) = data.mnist.load_data(args.trim)
@@ -132,6 +137,22 @@ def main(args) -> None:
         print_rates(part, trials_list[part])
 
     print('Epochs: {0.epochs}  Repeats: {0.repeats}.'.format(args))
+
+    #####
+    # Attack
+    if True:
+      K.set_learning_phase(0)
+      a_data = x_train[0:9]
+      a_cnn = cnn_logit
+      a_tgt = [0, 1, 2, 3, 4, 5, 6, 7, 8] # just 'random' targets
+
+      attack = CarliniL2(sess, a_cnn, batch_size=9,
+                         max_iterations=1000, confidence=0)
+
+      inputs, targets = (a_data,
+                         np.eye(a_cnn.num_labels)[a_tgt]) # create one-hots
+      _adv = attack.attack(inputs, targets)
+
     print('Done\n')
 
 def parse_args() -> None:
