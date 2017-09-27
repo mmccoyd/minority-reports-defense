@@ -1,4 +1,4 @@
-## main.py -- Train and test an mnist CNN, using args
+## main_attack.py -- Attack mnist CNN, using args
 ##
 ## Copyright (C) 2017, Michael McCoyd <mmccoyd@cs.berkeley.edu>.
 ##
