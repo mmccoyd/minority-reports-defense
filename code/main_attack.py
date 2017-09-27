@@ -1,4 +1,4 @@
-## main_attack.py -- Attack mnist CNN, using args
+## main_attack.py -- Attack saved mnist CNN
 ##
 ## Copyright (C) 2017, Michael McCoyd <mmccoyd@cs.berkeley.edu>.
 ##
@@ -6,7 +6,8 @@
 ## contained in the LICENCE file in the root code directory.
 
 """
-Train and validate MNIST CNN.
+Load and attack saved CNN using modified Carline L0 attack.
+Attack is limited to small area.
 
 """
 
@@ -35,17 +36,12 @@ from layer_report import find_rates, print_rates, print_rates_head
 
 from ncrobust.l0_attack import CarliniL0
 
-CNN_NAME = 'LeNet'  # CNN BN is not suited for small training sets.
-
 OPTIMIZER = keras.optimizers.Adadelta()  # not really change anymore
-VERBOSE_TRAIN = 2   # 0= nothing,  1: 2 + batches progress,  2: time, results
 VERBOSE_EVAL = 2
 
 # Command line argument defaults
 DEFAULT_TRIM = None
 DEFAULT_REPEATS = 1
-DEFAULT_EPOCHS = 10
-DEFAULT_LOG = True
 
 def softmax(x): # -> [[.. .. ..]]
     """Compute softmax for scores in x."""
@@ -57,64 +53,51 @@ def confidence(_y_true, y_pred):
   return tf.reduce_mean(tf.reduce_max(y_pred, axis=1), name='confidence')
 
 def main(args) -> None:
-  """Test."""
+  """Attack CNN."""
   # pylint: disable=too-many-locals,too-many-branches
 
-  now = strftime("%Y_%m_%d_%a_%H%M%S_%Z", localtime())
-  print(now)
+  # Print time
+  args.now = datetime.datetime.now().strftime(TIME_FORMAT)
+  print(args.now)
 
   with ExitStack() as stack:
-    if args.log:
-      os.makedirs('../results', exist_ok=True)
-      log = stack.enter_context(open('../results/' + now + '.txt', 'w'))
-      stack.enter_context(redirect_stdout(log))
+    # Start log
+    os.makedirs('../results', exist_ok=True)
+    log = stack.enter_context(open('../results/' + args.now + '.txt', 'w'))
+    stack.enter_context(redirect_stdout(log))
+
+    # Set session for Keras
     sess = stack.enter_context(tf.Session())
     K.set_session(sess)
+
+    # Create CNN, loading config and then weights
+    cnn_logit = OurCNN.fromconfigfile()
+    cnn_logit.load_weights(args.modelweights)
 
     # Get data and generator factory
     (x_train, y_train), (_, _) = data.mnist.load_data(args.trim)
     gen_fact = GenFactory(x_train, y_train)
     #x_train, y_train = None, None  # Release data pointers for space
 
-    # CNN: create and save weights
-    cnn_logit = OurCNN(IM_SZ, IM_C, NUM_LABELS, cnn_name=CNN_NAME)
-    cnn_logit.save_weights('initial_weights_model.h5')
+    # TODO Load data permutation used to train
 
     # Log parameters of CNN use
-    print('Epochs: {0.epochs}, Repeats: {0.repeats}'.format(args))
+    #print('Epochs: {0.epochs}, Repeats: {0.repeats}'.format(args))
 
-    # Model: Softmax training
-    # Image -> cnn_logit-> softmax
-    place_img = Input(shape=INPUT_SHAPE, name='img')
+    # Model: Softmax prediction
+    # Image -> cnn_logit -> softmax
+    place_img = Input(shape=cnn_logit.inputshape, name='img')
     lay_logit = cnn_logit(place_img)
     model_soft = Model(inputs=place_img,
                        outputs=Activation('softmax')(lay_logit))
     model_soft.compile(loss=keras.losses.sparse_categorical_crossentropy,
                        optimizer=OPTIMIZER, metrics=['accuracy', confidence])
 
-    # Model: Int prediction
-    # Image -> cnn_logit-> argmax
-    arg_max = Lambda(K.argmax)
-    model_int = Model(inputs=place_img, outputs=arg_max(lay_logit))
-
     # Create empty results list {part: {metric: [trial_1, trial_2, ...]}}
     trials_list = defaultdict(lambda: defaultdict(list))
 
     for _rep in range(args.repeats):
       print('repeat {}'.format(_rep))
-
-      # Randomize data
-      gen_fact.randomize()
-
-      # Reload initial weights
-      cnn_logit.load_weights('initial_weights_model.h5')
-
-      # Train
-      model_soft.fit_generator(
-        gen_fact.train(), gen_fact.train_batches,
-        validation_data=gen_fact.valid(),
-        validation_steps=gen_fact.valid_batches,
-        epochs=args.epochs, verbose=VERBOSE_TRAIN,)
 
       # Evaluate (Train and Validation)
       for (part, my_gen, batches) in [
@@ -130,8 +113,6 @@ def main(args) -> None:
       for met, vals in dic.items():
         trials_list[part][met] = (np.mean(vals), np.std(vals))
       print_rates(part, trials_list[part], model_soft.metrics_names)
-
-    print('Epochs: {0.epochs}  Repeats: {0.repeats}.'.format(args))
 
     predicts = model_int.predict_generator(
       gen_fact.valid(as_tuple=True), gen_fact.valid_batches)
@@ -206,24 +187,20 @@ def parse_args() -> None:
   """Parse arguments. Interface from command line to argument passing."""
   parser = argparse.ArgumentParser(add_help=True, description=__doc__)
   parser.add_argument(
+    '-modelconfig', metavar='modelconfig', dest='modelconfig', type=str,
+    default='',
+    help="Model config file.",
+  )
+  parser.add_argument(
+    '-modelweights', metavar='modelweights', dest='modelweights', type=str,
+    default='',
+    help="Model weights file.",
+  )
+
+  parser.add_argument(
     '-trim', metavar='trim', dest='trim', type=int,
     default=DEFAULT_TRIM,  # 700 fast, 6000 decent,  None full data
     help="When to stop reading data for train/val sets.",
-  )
-  parser.add_argument(
-    '-repeats', metavar='repeats', dest='repeats', type=int,
-    default=DEFAULT_REPEATS,  # 3 at min, 5 is good, 10 is sufficient
-    help="Number of repetitions of experiments to find median.",
-  )
-  parser.add_argument(
-    '-epochs', metavar='epochs', dest='epochs', type=int,
-    default=DEFAULT_EPOCHS,  # 10 works, 20 good, 30-40 max for MNIST
-    help="Number of training steps.",
-  )
-  parser.add_argument(
-    '-log', metavar='log', dest='log', type=bool,
-    default=DEFAULT_LOG,
-    help="Whether prints should go to log file.",
   )
   args = parser.parse_args()
 
