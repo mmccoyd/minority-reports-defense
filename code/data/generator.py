@@ -7,6 +7,7 @@
 
 """Generate randomized datasets from data for training and validation."""
 
+import json
 from typing import Iterator, List, Tuple, Union
 import numpy as np
 
@@ -15,6 +16,7 @@ class GenFactory(object):
 
     We use the same size of batch for train and validate,
       though that is not needed.
+    Image values are whatever is in provided arrays.
     Labels are ints.
   """
   # pylint: disable=too-many-instance-attributes
@@ -23,14 +25,23 @@ class GenFactory(object):
                batch_size: int = 128,
                train_ratio: float = 0.9) -> None:
     """Save data.
+    args:
+      images: array of images in format desired, e.g. [-0.5, 0.5] or [0,1]
+      labels: array of int labels
 
     batch_size and train ratio may cause orphaned data at end of epoch.
     """
+    # Assert inputs
+    assert len(labels.shape) == 1, labels.shape
+
     # Save args
-    self.img = images
-    self.labels_int = labels
+    self.img = images  # np.ndarray
+    self.labels_int = labels # int
     self.batch_size = batch_size
     self.train_ratio = train_ratio
+
+    # Add image ids
+    self.id = np.arange(0, self.labels_int.shape[0])  # np.ndarray
 
     # Calculate number of batches
     self.batches = self.labels_int.size // self.batch_size
@@ -66,11 +77,31 @@ class GenFactory(object):
       print('  {name:<20}  {elem:>7,d} elements, {bat:>5,d} batches.'.format(
         name=name, elem=elem, bat=bat))
 
-  def randomize(self) -> None:
+  def save_ratio_perm(self, out_file):# TextIOBase):
+    """Save ratio and current permutation to file."""
+    out_file.write("train/validate ratio followed by "
+                   "all image indices, train and validation.\n")
+    out_file.write(str(self.train_ratio))
+    out_file.write("\n")
+    out_file.write(json.dumps(self.id.tolist()))
+
+  def load_ratio_perm(self, in_file):# TextIOBase):
+    """Load ratio and current permutation from file."""
+    _comment = in_file.readline()
+    self.ratio = float(in_file.readline())
+    perm = np.asarray(json.loads(in_file.readline()))
+    self.randomize(perm)
+
+  def randomize(self, perm: np.ndarray = None) -> None:
     """Randomize the data and labels in sync. Train/Valid split points stay."""
-    perm = np.random.permutation(self.labels_int.size)
-    self.img = self.img[perm]
-    self.labels_int = self.labels_int[perm]
+    if perm is None:
+      perm = np.random.permutation(self.labels_int.size)
+    else:
+      perm = perm.copy()
+    assert perm.shape == self.id.shape, (perm.shape, self.id.shape)
+    self.img = self.img[self.id[perm]]
+    self.labels_int = self.labels_int[self.id[perm]]
+    self.id = perm
 
   def gen(self, from_train: bool = True, as_tuple: bool = True,
           batch_size: int = None

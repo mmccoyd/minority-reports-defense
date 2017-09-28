@@ -54,7 +54,7 @@ def img_to_str(img1: np.ndarray,
 def print_imgs_in_rows(imgs: np.ndarray,
                        intensity_map: np.ndarray=np.array(list(" .,:;ox%#@"))
                       ) -> None:
-  """Print images as rows of 4."""
+  """Print images as complete rows of 4."""
   row_count = 5
   num_imgs = imgs.shape[0]
   for cur in range(0, num_imgs-row_count+1, row_count):

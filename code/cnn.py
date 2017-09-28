@@ -21,12 +21,40 @@ from keras.models import Model
 
 from data import NORMALIZATION_AXIS  # for batch normalization
 
+CONF_FILE = 'cnn.conf'
+
 class OurCNN(Model):
-  """Prediction CNN."""
+  """Prediction CNN.
+
+  Properties image_size, num_channels, num_labels are needed for Carlini attack.
+  """
   # pylint: disable=too-few-public-methods
+
+  @classmethod
+  def fromconfigfile(cls, cfg_file_obj):
+    """Build the CNN from config file."""
+    with cfg_file_obj as conf_file:
+      line = conf_file.readline().split(' ')
+    (img_size, channels, num_labels, cnn_name) = line
+    return cls(int(img_size), int(channels), int(num_labels), cnn_name)
+
   def __init__(self, img_size: int, channels: int, num_labels: int,
-               cnn_name: str = 'BN') -> None:
-    """Build the CNN."""
+               cnn_name: str = 'BN', save: bool = False) -> None:
+    # pylint: disable=too-many-arguments
+    """Build the CNN from parameter arguments."""
+
+    # Save parameters to file
+    if save:
+      with open(CONF_FILE, 'w') as conf_file:
+        conf_file.write("{} {} {} {}".format(
+          img_size, channels, num_labels, cnn_name))
+
+    # Save properties needed by Carlini attack.
+    self.image_size = img_size
+    self.num_channels = channels
+    self.num_labels = num_labels
+    # Helper shape property
+    self.inputshape = (img_size, img_size, channels)
 
     # Inputs
     inputs = Input(shape=(img_size, img_size, channels))
@@ -92,9 +120,3 @@ class OurCNN(Model):
 
     # Init parent
     super(OurCNN, self).__init__(inputs=inputs, outputs=lay)
-
-    # Save the inputs  (Needed as properties by Nic's attack.)
-    # properties that CNN does not already have
-    self.image_size = img_size
-    self.num_channels = channels
-    self.num_labels = num_labels
