@@ -1,6 +1,8 @@
-# Project for working on Area Defense for adversarial examples on MNIST.
+# Overview
 
-## How to run
+Project for working on Area Defense for adversarial examples on MNIST.
+
+# How to run
 
 Start virtualenv where tensorflow is installed, if needed:
 ```
@@ -12,7 +14,7 @@ Run from code/:
 (tensorflow)$ python3 -m main -epochs 10 -repeats 3 -trim 6000 -log True
 ```
 
-## Committing
+# Committing
 
 First run pylint:
 
@@ -25,7 +27,7 @@ Linux: apt-get install python3-pil
 OS X: $ xcode-select --install
       # pip3 install pillow
 
-## Code standards
+# Code standards
 
 Follow the python, google python, and tersorflow standards:
 - https://www.python.org/dev/peps/pep-0008/
@@ -43,7 +45,7 @@ Extra comments:
 
 Run pylint. Other checker options are pyflakes, flake8, Pychecker.
 
-## Type Checking
+# Type Checking
 
 To help keep things straight, I've added type annotations
 see:
@@ -53,7 +55,7 @@ Install:    `# pip3 install mypy`
 Use: `$ mypy foo.py`
   also editors: atom and PyCharm.
 
-## File structure
+# File structure
 
 Designed to mirror codeocean.org
 
@@ -74,7 +76,7 @@ Designed to mirror codeocean.org
     └── [your future results]
 ```
 
-## Datasets
+# Datasets
 
 Do not check these into git.
 
@@ -104,7 +106,7 @@ Which:
 	  log train and validation accuracy and confidence for each
 
 Produces:
-  - ./results/models_<timestamp>/
+  - ./results/models/models_<timestamp>_<parameters>/
       - log_train.txt  - with general data
 		  - cnn.config     - shape of data
 			- train.config   - trim and obscure
@@ -120,6 +122,7 @@ Produces:
 
 ```
 $ python3 -m main_attack  models/foo -trim
+```
 
 -> attack images
 
