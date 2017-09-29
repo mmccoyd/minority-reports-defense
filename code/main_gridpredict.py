@@ -1,4 +1,4 @@
-## main_gridpredict.py - Predict for all ignore areas, using saved models
+## main_gridpredict.py - Predict for all obscure areas, using saved models
 ##
 ## Copyright (C) 2017, Michael McCoyd <mmccoyd@cs.berkeley.edu>
 ##
@@ -6,12 +6,24 @@
 ## contained in the LICENCE file in the root code directory.
 
 """
-Make softmax prediction grid from saved models.
-Predict on either directory of attack images or
-restored validation set from saved ratio and train/validation indexes.
-Store as true label: uint8, full softmax: float16, grid softmax: float16.
-Into .npz file.
+Make grid of softmax predictions based on obscured input and saved models.
+
+# Input
+Predict, by models in ../results/models/, from either:
+a) restored validation set from saved ratio and train/validation indexes, or
+b) directory of attack images.
+
+# Output
+Store, to ../results/predicts/, a .npz file with:
+- true<repeat>: np.uint8, shape: (images,)
+- full_net<repeat>: np.float16 shape: (images, labels)
+- grid<repeat>: np.float16 shape: (images, predict_cols, predict_rows, labels)
+
+
+Usage:
+  python3 -m main_gridpredict -doall
 """
+
 import argparse
 import configparser
 from contextlib import ExitStack, redirect_stdout
@@ -31,10 +43,9 @@ import data.mnist
 from data.generator import GenFactory
 
 # Command line argument defaults
-DEFAULT_MODELBASE = '../results/models'
+DEFAULT_MODELBASE = '../results/models/models'
 DEFAULT_GRIDSBASE = '../results/predicts'
-PREDICTION_FILE = 'pred_softmax_{0.now}'
-DEFAULT_REPEATS = 1
+PREDICTION_FILE = 'grids_{0.now}_tr{trim}_rep{rep}_ep{epochs}'
 
 MODEL_NAME = 'LeNet'  # Model BN is not suited for small training sets.
 
@@ -62,7 +73,8 @@ def run(args) -> None:
 
   # pylint: disable=too-many-locals, too-many-statements
 
-  def pred_once(rep: int, x_pos: int, y_pos: int, model_file: str = None):
+  def pred_once(rep: int, x_pos: int, y_pos: int,
+                model_file: str = None) -> np.ndarray:
     """Load for one ignore area and get predictions for all images."""
     # Load weights for this ignore area
     if model_file is None:
@@ -77,8 +89,73 @@ def run(args) -> None:
                        gen_fact.valid_batches)
     preds = model_soft.predict_generator(my_gen, batches)
 
+    #num_images = gen_fact.valid_batchs * gen_fact.batch_size - unfilled end
+    #assert preds.shape == (num_images, 10)
     return preds
 
+  def config_record_array() -> np.ndarray:
+    """Return config history as fields of record array."""
+    return np.rec.array(
+      [(cnn_logit.image_size, cnn_logit.num_channels,
+        cnn_logit.num_labels,
+        trim, ratio,
+        cnn_logit.cnn_name,
+        obscure,
+        repeats, epochs,
+       )],
+      dtype=[
+        ('image_size', 'i2'), ('image_channels', 'i1'),
+        ('num_labels', 'i2'),
+        ('trim', 'i2'), ('ratio', 'f8'),
+        ('cnn_name', 'S10'),
+        ('obscure', 'i1'),
+        ('repeats', 'i2'), ('epochs', 'i2'),
+      ])
+
+  def do_one_experiment(rep) -> None:
+    """Predict for one set of models. Save in dict."""
+    print('Repeat', rep)
+
+    # Load data permutation
+    with open(os.path.join(args.modelbase,
+                           PERM_FILE.format(rep=rep)), 'r') as perm_file:
+      gen_fact.load_ratio_perm(perm_file)
+    res_dict['perm{}'.format(rep)] = gen_fact.id  # save to result dict
+
+    # Save correct labels
+    gen = gen_fact.valid()
+    labels = []
+    for _batch in range(0, gen_fact.valid_batches):
+      labels.extend(next(gen)[1].tolist())
+    res_dict['true{}'.format(rep)] = np.asarray(labels, dtype=np.uint8)
+
+    # Find predictions with no dropout window
+    dropout_layer.setSize(0)
+    res_dict['full_net{}'.format(rep)] = pred_once(
+      rep, 0, 0, model_file=(REPEAT_DIR + "/model_all_pixels").format(rep=rep)
+    ).astype(np.float16)
+
+    # Set sticker ignore area
+    dropout_layer.setSize(obscure)
+
+    # Array for predictions
+    pred_cols = cnn_logit.image_size - obscure + 1
+    pred_rows = cnn_logit.image_size - obscure + 1
+    num_images = gen_fact.valid_batches * gen_fact.batch_size
+    preds_grid = np.zeros(
+      (pred_cols, pred_rows, num_images, cnn_logit.num_labels), np.float16)
+
+    # Train and predict at each ignore location
+    for x_pos in range(x_start, x_end, XSKIP):
+      for y_pos in range(y_start, y_end, YSKIP):
+        preds_grid[x_pos, y_pos, :, :] = pred_once(rep, x_pos, y_pos)
+
+    # Save predictions, after moving image axis first
+    preds_grid = np.moveaxis(preds_grid, 2, 0)
+    assert preds_grid.shape == (
+      num_images, pred_cols, pred_rows, cnn_logit.num_labels)
+
+    res_dict['grid{}'.format(rep)] = preds_grid
 
   with ExitStack() as stack:
     # Get needed file objects
@@ -90,6 +167,9 @@ def run(args) -> None:
     with train_file as in_file:
       train_cfg.read_file(in_file)
     trim = train_cfg['Data'].getint('trim')
+    ratio = train_cfg['Data'].getfloat('ratio')
+    repeats = train_cfg['Train'].getint('repeats')
+    epochs = train_cfg['Train'].getint('epochs')
     obscure = train_cfg['Train'].getint('obscure')
 
     # Todo read reps
@@ -136,49 +216,19 @@ def run(args) -> None:
     model_soft = Model(inputs=place_img,
                        outputs=Activation('softmax')(lay_logit))
 
-    # For each rep
+    # Do each experiment
     res_dict = {}
-    for rep in range(args.repeats):
-      print('Repeat', rep)
+    for rep in range(repeats):
+      do_one_experiment(rep)
 
-      # Load data permutation
-      with open(os.path.join(args.modelbase,
-                             PERM_FILE.format(rep=rep)), 'r') as perm_file:
-        gen_fact.load_ratio_perm(perm_file)
+    # Store config history
+    res_dict['config'] = config_record_array()
 
-      # Save correct labels
-      gen = gen_fact.valid()
-      labels = []
-      for _batch in range(0, gen_fact.valid_batches):
-        labels.extend(next(gen)[1].tolist())
-      res_dict['true{}'.format(rep)] = np.asarray(labels, dtype=np.uint8)
-
-      # Find predictions with no dropout window
-      dropout_layer.setSize(0)
-      res_dict['full_net{}'.format(rep)] = pred_once(
-        rep, 0, 0, model_file=(REPEAT_DIR + "/model_all_pixels").format(rep=rep)
-      ).astype(np.float16)
-
-      # Set sticker ignore area
-      dropout_layer.setSize(obscure)
-
-      # Array for predictions
-      preds_grid = np.zeros(
-        (cnn_logit.image_size - obscure + 1,
-         cnn_logit.image_size - obscure + 1,
-         gen_fact.valid_batches * gen_fact.batch_size,
-         cnn_logit.num_labels), np.float16)
-
-      # Train and predict at each ignore location
-      for x_pos in range(x_start, x_end, XSKIP):
-        for y_pos in range(y_start, y_end, YSKIP):
-          preds_grid[x_pos, y_pos, :, :] = pred_once(rep, x_pos, y_pos)
-
-      # Save predictions
-      res_dict['grid{}'.format(rep)] = preds_grid
-
-    np.savez_compressed(os.path.join(
-      DEFAULT_GRIDSBASE, PREDICTION_FILE.format(args)), **res_dict)
+    # Save config and predictions to file
+    np.savez_compressed(
+      os.path.join(DEFAULT_GRIDSBASE,
+                   PREDICTION_FILE.format(args, trim=trim, rep=repeats, epochs=epochs)),
+      **res_dict)
     print('Done\n')
 
 def parse_args():
@@ -190,11 +240,6 @@ def parse_args():
     help="Base directory with: [data|cnn].config, models<n> dirs with models.",
   )
 
-  parser.add_argument(  # todo read from disk
-    '-repeats', type=int, default=DEFAULT_REPEATS,
-    help="Number of repetitions of experiments to find median. "
-    "3 at minimum for good science, 5 is good, 10 is sufficient",
-  )
   parser.add_argument(
     '-doall', action='store_true',
     help="Predict was for all obscure locations not just test code with a few.",
