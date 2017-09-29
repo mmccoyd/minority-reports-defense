@@ -53,8 +53,9 @@ class OurCNN(Model):
     self.image_size = img_size
     self.num_channels = channels
     self.num_labels = num_labels
-    # Helper shape property
+    # Helper properties
     self.inputshape = (img_size, img_size, channels)
+    self.cnn_name = cnn_name
 
     # Inputs
     inputs = Input(shape=(img_size, img_size, channels))
