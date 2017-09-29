@@ -20,7 +20,19 @@ By default, <doall> is false, so only do for a few ignore areas for testing.
 Each repeat takes about 2GB on disk to save the models for all obscure areas.
 
 Expects to run in ./code/.
-Results go up and over in ./results/models<timestamp>/models<repeat>.
+Results go up and over in ./results/models/models<timestamp>/models<repeat>.
+After creation,
+ manually symlinked saved models you like from: ./results/models/models.
+
+Usage:
+  Real
+  python3 -m main_trainmodels -repeats 3 -epochs 20 -doall
+
+  Testing for making full size predict grids
+  python3 -m main_trainmodels -trim 700 -repeats 2 -epochs 50 -doall
+
+  Debug
+  python3 -m main_trainmodels -trim 700 -repeats 2 -epochs 4
 """
 import argparse
 import configparser
@@ -45,7 +57,8 @@ DEFAULT_TRIM = None
 DEFAULT_REPEATS = 1
 DEFAULT_EPOCHS = 1
 DEFAULT_OBSCURE = 8
-DEFAULT_SAVEBASE = "../results/models_{0.now}"
+DEFAULT_SAVEBASE = ("../results/models/models_"
+                    "{0.now}_trim{0.trim}_r{0.repeats}_ep{0.epochs}{all:}")
 
 CNN_NAME = 'LeNet'  # Model BN is not suited for small training sets.
 
@@ -107,12 +120,41 @@ def run(args) -> None:
              t_a=train_metrics[1],
              v_a=val_metrics[1], v_c=val_metrics[2], time=time()-_timestart))
 
+  def do_one_experiment(rep) -> None:
+    """Pick dataset; train and save models."""
+    # Make this experiment's models dir, start training log
+    os.makedirs(REPEAT_DIR.format(rep=rep), exist_ok=True)
+    log = stack.enter_context(
+      open((REPEAT_DIR + 'log_train.txt').format(rep=rep), 'w'))
+    stack.enter_context(redirect_stdout(log)) # fix: never exit context
+
+    # Randomize data, save indices
+    gen_fact.randomize()
+    with open(PERM_FILE.format(rep=rep), 'w') as perm_file:
+      gen_fact.save_ratio_perm(perm_file)
+
+    # Train and save model with no dropout window
+    print('Model with all pixels')
+    dropout_layer.setSize(0)
+    train_once(
+      rep, 0, 0, save_name=(REPEAT_DIR + "/model_all_pixels").format(rep=rep))
+
+    # Set sticker ignore area
+    dropout_layer.setSize(args.obscure)
+
+    # Train and save at each obscure location
+    print('Models with obscure areas')
+    for x_pos in range(x_start, x_end, XSKIP):
+      for y_pos in range(y_start, y_end, YSKIP):
+        train_once(rep, x_pos, y_pos)
+
   with ExitStack() as stack:
     # Create save base dir, cd to it, print date-time to console
     args.now = datetime.datetime.now().strftime(TIME_FORMAT)
     print(args.now)
-    os.makedirs(args.savebase.format(args))
-    os.chdir(args.savebase.format(args))
+    savedir = args.savebase.format(args, all='_doall' if args.doall else '')
+    os.makedirs(savedir)
+    os.chdir(savedir)
 
     log = stack.enter_context(open('log_train.txt', 'w'))
     stack.enter_context(redirect_stdout(log)) # fix: never exit context
@@ -153,37 +195,17 @@ def run(args) -> None:
     model_soft.compile(loss=keras.losses.sparse_categorical_crossentropy,
                        optimizer=OPTIMIZER, metrics=['accuracy', confidence])
 
+    # Do each experiment
     for rep in range(args.repeats):
-      # Make this repeat's models dir, start training log
-      os.makedirs(REPEAT_DIR.format(rep=rep), exist_ok=True)
-      log = stack.enter_context(
-        open((REPEAT_DIR + 'log_train.txt').format(rep=rep), 'w'))
-      stack.enter_context(redirect_stdout(log)) # fix: never exit context
-
-      # Randomize data, save indices
-      gen_fact.randomize()
-      with open(PERM_FILE.format(rep=rep), 'w') as perm_file:
-        gen_fact.save_ratio_perm(perm_file)
-
-      # Train and save model with no dropout window
-      print('Model with all pixels')
-      dropout_layer.setSize(0)
-      train_once(
-        rep, 0, 0, save_name=(REPEAT_DIR + "/model_all_pixels").format(rep=rep))
-
-      # Set sticker ignore area
-      dropout_layer.setSize(args.obscure)
-
-      # Train and save at each obscure location
-      print('Models with obscure areas')
-      for x_pos in range(x_start, x_end, XSKIP):
-        for y_pos in range(y_start, y_end, YSKIP):
-          train_once(rep, x_pos, y_pos)
+      do_one_experiment(rep)
 
     # Save parameters as config file for data and train
     cfg = configparser.ConfigParser()
-    cfg['Data'] = {'trim': str(len(y_train))}
-    cfg['Train'] = {'obscure': str(args.obscure)}
+    cfg['Data'] = {'trim': str(len(y_train)),
+                   'ratio': str(gen_fact.train_ratio)}
+    cfg['Train'] = {'obscure': str(args.obscure),
+                    'repeats': str(args.repeats),
+                    'epochs': str(args.epochs),}
     with open('train.conf', 'w') as configfile:
       cfg.write(configfile)
 
