@@ -1,4 +1,4 @@
-## mnist.py -- MNIST images/labels, maybe train trimmed to initial point range
+## mnist.py -- MNIST images/labels, maybe train trimmed to initial images
 ##
 ## Copyright (C) 2017, Michael McCoyd <mmccoyd@cs.berkeley.edu>.
 ##
@@ -19,7 +19,11 @@ import numpy as np
 def load_data(train_trim: int = None) -> Tuple[np.ndarray, np.ndarray]:
   """
   Return mnist datasets, as [PX_MIN, PX_MAX], presumably [-0.5, 0.5].
+
   Can specify to only use some of the train/validate data set.
+
+  Returns:
+    ((x_train, y_train), (x_test, y_test))  trimmed to front of train dataset.
   """
   train_range = slice(None, train_trim)
 
