@@ -9,12 +9,17 @@
 Load and attack saved CNN using modified Carline L0 attack.
 Attack is limited to small area.
 
+Input:
+  Model(s) in ../results/models/models
+
 """
 
 import argparse
+import configparser
 from time import localtime, strftime
 from collections import defaultdict
 from contextlib import ExitStack, redirect_stdout
+import datetime
 import os
 
 import keras
@@ -36,12 +41,17 @@ from layer_report import find_rates, print_rates, print_rates_head
 
 from ncrobust.l0_attack import CarliniL0
 
+# Command line argument defaults
+DEFAULT_MODELBASE = '../results/models/models'
+DEFAULT_MODELCONFIG = 'cnn.conf'
+DEFAULT_TRAINCONFIG = 'train.conf'
+DEFAULT_MODELWEIGHTS = 'models0/model_all_pixels'
+
+LOG_DIR = '../results/attacks/'
 OPTIMIZER = keras.optimizers.Adadelta()  # not really change anymore
 VERBOSE_EVAL = 2
+TIME_FORMAT = "%Y%m%d_%H%M%S"  # YYYYMMDD_HHMMSS
 
-# Command line argument defaults
-DEFAULT_TRIM = None
-DEFAULT_REPEATS = 1
 
 def softmax(x): # -> [[.. .. ..]]
     """Compute softmax for scores in x."""
@@ -53,17 +63,29 @@ def confidence(_y_true, y_pred):
   return tf.reduce_mean(tf.reduce_max(y_pred, axis=1), name='confidence')
 
 def main(args) -> None:
-  """Attack CNN."""
+  """Attack CNN loaded from file."""
   # pylint: disable=too-many-locals,too-many-branches
 
-  # Print time
+  # Get timestamp, and print
   args.now = datetime.datetime.now().strftime(TIME_FORMAT)
   print(args.now)
 
   with ExitStack() as stack:
+    # Get needed file objects
+    cnn_file = open(os.path.join(args.modelbase, args.modelconfig), 'r')
+    train_file = open(os.path.join(args.modelbase, args.trainconfig), 'r')
+    weights_file = open(os.path.join(args.modelbase, args.modelweights ), 'r')
+
+    # Load config data used in training
+    train_cfg = configparser.ConfigParser()
+    with train_file as in_file:
+      train_cfg.read_file(in_file)
+    trim = train_cfg['Data'].getint('trim')
+
     # Start log
-    os.makedirs('../results', exist_ok=True)
-    log = stack.enter_context(open('../results/' + args.now + '.txt', 'w'))
+    os.makedirs(LOG_DIR, exist_ok=True)
+    log = stack.enter_context(
+      open(os.path.join(LOG_DIR, args.now) + '.txt', 'w'))
     stack.enter_context(redirect_stdout(log))
 
     # Set session for Keras
@@ -71,11 +93,11 @@ def main(args) -> None:
     K.set_session(sess)
 
     # Create CNN, loading config and then weights
-    cnn_logit = OurCNN.fromconfigfile()
-    cnn_logit.load_weights(args.modelweights)
+    cnn_logit = OurCNN.fromconfigfile(cnn_file)
+    cnn_logit.load_weights(os.path.join(args.modelbase, args.modelweights))
 
     # Get data and generator factory
-    (x_train, y_train), (_, _) = data.mnist.load_data(args.trim)
+    (x_train, y_train), (_, _) = data.mnist.load_data(trim)
     gen_fact = GenFactory(x_train, y_train)
     #x_train, y_train = None, None  # Release data pointers for space
 
@@ -96,16 +118,16 @@ def main(args) -> None:
     # Create empty results list {part: {metric: [trial_1, trial_2, ...]}}
     trials_list = defaultdict(lambda: defaultdict(list))
 
-    for _rep in range(args.repeats):
-      print('repeat {}'.format(_rep))
+    #for _rep in range(args.repeats):
+    #  print('repeat {}'.format(_rep))
 
-      # Evaluate (Train and Validation)
-      for (part, my_gen, batches) in [
-          ('train', gen_fact.train(as_tuple=False), gen_fact.train_batches),
-          ('valid', gen_fact.valid(as_tuple=False), gen_fact.valid_batches)]:
-        metrics = model_soft.evaluate_generator(my_gen, batches)
-        assert model_soft.metrics_names[1] == 'acc'
-        trials_list[part]['acc'].append(metrics[1])
+    # Evaluate (Train and Validation)
+    for (part, my_gen, batches) in [
+        ('train', gen_fact.train(as_tuple=False), gen_fact.train_batches),
+        ('valid', gen_fact.valid(as_tuple=False), gen_fact.valid_batches)]:
+      metrics = model_soft.evaluate_generator(my_gen, batches)
+      assert model_soft.metrics_names[1] == 'acc'
+      trials_list[part]['acc'].append(metrics[1])
 
     # Report accuracy
     print(' '.join(model_soft.metrics_names), 'standard deviations')
@@ -114,7 +136,7 @@ def main(args) -> None:
         trials_list[part][met] = (np.mean(vals), np.std(vals))
       print_rates(part, trials_list[part], model_soft.metrics_names)
 
-    predicts = model_int.predict_generator(
+    predicts = model_soft.predict_generator(
       gen_fact.valid(as_tuple=True), gen_fact.valid_batches)
     print('Attack predicts', predicts)
 
@@ -135,8 +157,8 @@ def main(args) -> None:
       #valid = None
       #valid = np.ones((1, IM_SZ, IM_SZ, IM_C))
       valid = np.zeros((1, IM_SZ, IM_SZ, IM_C))
-      #valid[0, 4:24, 4:24, 0] = 1  # works
-      valid[0, 8:21, 8:21, 0] = 1  # works, x20
+      valid[0, 4:24, 4:24, 0] = 1  # works
+      #valid[0, 8:21, 8:21, 0] = 1  # works, x20
       #valid[0, 9:20, 9:20, 0] = 1  # fails twice
       #valid[0, 10:19, 10:19, 0] = 1  # fails twice
       #valid[0, 10:16, 10:16, 0] = 1  # fails twice  6x6
@@ -185,23 +207,27 @@ def main(args) -> None:
 
 def parse_args() -> None:
   """Parse arguments. Interface from command line to argument passing."""
-  parser = argparse.ArgumentParser(add_help=True, description=__doc__)
+  parser = argparse.ArgumentParser(
+    add_help=True, description=__doc__,
+    formatter_class=argparse.RawDescriptionHelpFormatter)
   parser.add_argument(
-    '-modelconfig', metavar='modelconfig', dest='modelconfig', type=str,
-    default='',
-    help="Model config file.",
+    '-modelbase', default=DEFAULT_MODELBASE,
+    help="Base directory with: config and models"
+    " (default: %(default)s)",
   )
   parser.add_argument(
-    '-modelweights', metavar='modelweights', dest='modelweights', type=str,
-    default='',
-    help="Model weights file.",
+    '-modelconfig', default=DEFAULT_MODELCONFIG,
+    help="Model config file (default: %(default)s)",
+  )
+  parser.add_argument(
+    '-trainconfig', default=DEFAULT_TRAINCONFIG,
+    help="Train config file (default: %(default)s)",
+  )
+  parser.add_argument(
+    '-modelweights', default=DEFAULT_MODELWEIGHTS,
+    help="Model weights file (default: %(default)s)",
   )
 
-  parser.add_argument(
-    '-trim', metavar='trim', dest='trim', type=int,
-    default=DEFAULT_TRIM,  # 700 fast, 6000 decent,  None full data
-    help="When to stop reading data for train/val sets.",
-  )
   args = parser.parse_args()
 
   main(args)
