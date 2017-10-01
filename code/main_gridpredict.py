@@ -8,16 +8,17 @@
 """
 Make grid of softmax predictions based on obscured input and saved models.
 
-# Input
-Predict, by models in ../results/models/, from either:
-a) restored validation set from saved ratio and train/validation indexes, or
-b) directory of attack images.
+Input:
+  Predict, by models in ../results/models/, from either:
+  a) restored validation set from saved ratio and train/validation indexes, or
+  b) directory of attack images.
 
-# Output
-Store, to ../results/predicts/, a .npz file with:
-- true<repeat>: np.uint8, shape: (images,)
-- full_net<repeat>: np.float16 shape: (images, labels)
-- grid<repeat>: np.float16 shape: (images, predict_cols, predict_rows, labels)
+Output:
+  Store, to ../results/predicts/, a .npz file with:
+  - config: with parameters from train and here
+  - true<repeat>: np.uint8, shape: (images,)
+  - full_net<repeat>: np.float16 shape: (images, labels)
+  - grid<repeat>: np.float16 shape: (images, predict_cols, predict_rows, labels)
 
 
 Usage:
@@ -26,43 +27,37 @@ Usage:
 
 import argparse
 import configparser
+import contextlib
 from contextlib import ExitStack, redirect_stdout
 import datetime
 import os
 import os.path
 
-import keras
 from keras.layers import Input, Activation
 from keras.models import Model
 import numpy as np
 import tensorflow as tf
 
+from config import TIME_FORMAT
+from config import DEFAULT_MODELS, MODELS_REPS_DIR
+from config import DATA_PERMUTE_FILE, MODEL_ALL_PIXELS, MODEL_OBSCURE
+from config import DEFAULT_GRIDSBASE, DEFAULT_GRIDS
 from AreaDropoutLayer import AreaDropOutLayer
 from cnn import OurCNN
 import data.mnist
 from data.generator import GenFactory
 
-# Command line argument defaults
-DEFAULT_MODELBASE = '../results/models/models'
-DEFAULT_GRIDSBASE = '../results/predicts'
-PREDICTION_FILE = 'grids_{0.now}_tr{trim}_rep{rep}_ep{epochs}'
-
-MODEL_NAME = 'LeNet'  # Model BN is not suited for small training sets.
-
-OPTIMIZER = keras.optimizers.Adadelta()  # not really change anymore
-VERBOSE_TRAIN = 0   # 0= nothing,  1: 2 + batches progress,  2: time, results
-VERBOSE_EVAL = 2
+# Prediction output
+PREDICTION_FILE = 'grids_{0.now}_tr{trim}_rep{rep}_ep{epochs}' # auto adds .npz
+PREDICTION_EXTENSION = '.npz' # to find to create symlink
 
 # How many pixels are skipped per iteration
 XSKIP = 1
 YSKIP = 1
 
-TIME_FORMAT = "%Y%m%d_%H%M%S"  # YYYYMMDD_HHMMSS
-
 # Results of each repeat
-REPEAT_DIR = './models{rep}/'
-PERM_FILE = REPEAT_DIR + "data_perm"
-MDL_FILE = REPEAT_DIR + "model_ig_tl_{row}_{col}" # tl = top left
+PERMUTE_FILE = os.path.join(MODELS_REPS_DIR, DATA_PERMUTE_FILE)
+MDL_FILE = os.path.join(MODELS_REPS_DIR, MODEL_OBSCURE)
 
 def confidence(_y_true, y_pred):
   """Return confidence of top output label."""
@@ -79,7 +74,7 @@ def run(args) -> None:
     # Load weights for this ignore area
     if model_file is None:
       model_file = MDL_FILE.format(rep=rep, row=x_pos, col=y_pos)
-    cnn_logit.load_weights(os.path.join(args.modelbase, model_file))
+    cnn_logit.load_weights(os.path.join(args.models, model_file))
 
     # Set appropriate dropout window
     dropout_layer.setCorner((x_pos, y_pos))
@@ -117,10 +112,10 @@ def run(args) -> None:
     print('Repeat', rep)
 
     # Load data permutation
-    with open(os.path.join(args.modelbase,
-                           PERM_FILE.format(rep=rep)), 'r') as perm_file:
+    with open(os.path.join(args.models,
+                           PERMUTE_FILE.format(rep=rep)), 'r') as perm_file:
       gen_fact.load_ratio_perm(perm_file)
-    res_dict['perm{}'.format(rep)] = gen_fact.id  # save to result dict
+    res_dict['perm{}'.format(rep)] = gen_fact.records.id  # save to result dict
 
     # Save correct labels
     gen = gen_fact.valid()
@@ -132,7 +127,8 @@ def run(args) -> None:
     # Find predictions with no dropout window
     dropout_layer.setSize(0)
     res_dict['full_net{}'.format(rep)] = pred_once(
-      rep, 0, 0, model_file=(REPEAT_DIR + "/model_all_pixels").format(rep=rep)
+      rep, 0, 0, model_file=os.path.join(MODELS_REPS_DIR.format(rep=rep),
+                                         MODEL_ALL_PIXELS)
     ).astype(np.float16)
 
     # Set sticker ignore area
@@ -159,8 +155,8 @@ def run(args) -> None:
 
   with ExitStack() as stack:
     # Get needed file objects
-    cnn_file = open(os.path.join(args.modelbase, 'cnn.conf'), 'r')
-    train_file = open(os.path.join(args.modelbase, 'train.conf'), 'r')
+    cnn_file = open(os.path.join(args.models, 'cnn.conf'), 'r')
+    train_file = open(os.path.join(args.models, 'train.conf'), 'r')
 
     # Load config data used in training
     train_cfg = configparser.ConfigParser()
@@ -171,10 +167,6 @@ def run(args) -> None:
     repeats = train_cfg['Train'].getint('repeats')
     epochs = train_cfg['Train'].getint('epochs')
     obscure = train_cfg['Train'].getint('obscure')
-
-    # Todo read reps
-
-    # Copy over config files
 
     # Print time
     args.now = datetime.datetime.now().strftime(TIME_FORMAT)
@@ -189,7 +181,7 @@ def run(args) -> None:
                         'log_predict_{}.txt'.format(args.now)), 'w'))
     stack.enter_context(redirect_stdout(log)) # fix: never exit context
 
-    # Create Model, with initial zero weights
+    # Create CNN, with initial zero weights
     cnn_logit = OurCNN.fromconfigfile(cnn_file)
 
     # Start/End pixel values    # TODO read from disk
@@ -208,8 +200,8 @@ def run(args) -> None:
     # Create dropout layer
     dropout_layer = AreaDropOutLayer()
 
-    # Model: Int prediction
-    # Image -> AreaDrop -> cnn_logit
+    # Model: Softmax prediction
+    # Image -> AreaDrop -> cnn_logit -> softmax
     place_img = Input(shape=cnn_logit.inputshape, name='img')
     lay_drop = dropout_layer(place_img)
     lay_logit = cnn_logit(lay_drop)
@@ -225,29 +217,39 @@ def run(args) -> None:
     res_dict['config'] = config_record_array()
 
     # Save config and predictions to file
-    np.savez_compressed(
-      os.path.join(DEFAULT_GRIDSBASE,
-                   PREDICTION_FILE.format(args, trim=trim, rep=repeats, epochs=epochs)),
-      **res_dict)
-    print('Done\n')
+    preds = PREDICTION_FILE.format(args, trim=trim, rep=repeats, epochs=epochs)
+    np.savez_compressed(os.path.join(DEFAULT_GRIDSBASE, preds), **res_dict)
+
+    # Add symlink to results
+    if not args.no_symlink:
+      link = os.path.join(DEFAULT_GRIDSBASE, DEFAULT_GRIDS)
+      with contextlib.suppress(FileNotFoundError):
+        os.remove(link)
+      os.symlink(preds + PREDICTION_EXTENSION, link)
+
+    print('Done.')
 
 def parse_args():
   """Parse arguments."""
   parser = argparse.ArgumentParser(add_help=True, description=__doc__)
 
   parser.add_argument(
-    '-modelbase', default=DEFAULT_MODELBASE,
+    '-models', default=DEFAULT_MODELS,
     help="Base directory with: [data|cnn].config, models<n> dirs with models.",
   )
-
   parser.add_argument(
     '-doall', action='store_true',
     help="Predict was for all obscure locations not just test code with a few.",
   )
+  parser.add_argument(
+    '-no-symlink', action='store_true',
+    help="Do not create a symlink from <savebase>/models to the produced"
+    " models dir. (default: %(default)s)",
+  )
 
   args = parser.parse_args()
   run(args)
-  print('Done') # which should go to console, regardless of logging.
+  print('Done gridpredict.') # should go to console, regardless of logging.
 
 if __name__ == '__main__':
   parse_args()

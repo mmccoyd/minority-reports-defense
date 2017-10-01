@@ -6,36 +6,59 @@
 ## contained in the LICENCE file in the root code directory.
 
 """
-For <repeats> different experiments,
-train and save models with <epochs> epochs,
-after randomizing the training data
-and saving that experiment's train/validation split and indexes.
-Create models for both the full input images
-and separate models for all possible locations of an <obscure> by <obscure>
-area of the training data whited out.
+For <repeats> different experiments:
+  randomize the training data and save those randomized indexes,
+  train and save models with <epochs> epochs.
+
+Create models for:
+  the full input images,
+  all possible locations of an <obscure> by <obscure> white out area.
+
 Log to file instead of console.
 
 Optionally <trim> down the data set before starting.
 By default, <doall> is false, so only do for a few ignore areas for testing.
-Each repeat takes about 2GB on disk to save the models for all obscure areas.
+By default, symlink results/models/models to the produced models.
+
+Disk use:
+  Each repeat takes about 2GB to save the models for all obscure areas.
 
 Expects to run in ./code/.
-Results go up and over in ./results/models/models<timestamp>/models<repeat>.
+
 After creation,
  manually symlinked saved models you like from: ./results/models/models.
 
 Usage:
   Real
-  python3 -m main_trainmodels -repeats 3 -epochs 20 -doall
+  code$ python3 -m main_trainmodels -repeats 3 -epochs 20 -doall
 
   Testing for making full size predict grids
-  python3 -m main_trainmodels -trim 700 -repeats 2 -epochs 50 -doall
+  code$ python3 -m main_trainmodels -trim 700 -repeats 2 -epochs 50 -doall
 
   Debug
-  python3 -m main_trainmodels -trim 700 -repeats 2 -epochs 4
+  code$ python3 -m main_trainmodels -trim 700 -repeats 2 -epochs 4
+
+Input:
+  Labeled images data
+  ../data/datasets/mnist.npz
+
+Output:
+  Trained models and parameters leading to them.
+  ../results/models/
+    models: symlink to next item
+    models<timestamp>_<parameters>/
+      log_train.txt:  with general data
+      cnn.config:  shape of data
+      train.config:  trim, obscure, repeat, epochs
+      models<repeat>/
+        data_perm:  train/validation ratio and image id permutations
+        log_train.txt:  accuracy and confidence values
+        model_all_pixels:  model trained on full image
+        model_if_tl_x_y:  models trained on obscured images
 """
 import argparse
 import configparser
+import contextlib
 from contextlib import ExitStack, redirect_stdout
 import datetime
 import os
@@ -46,6 +69,10 @@ from keras.layers import Input, Activation
 from keras.models import Model
 import tensorflow as tf
 
+from config import TIME_FORMAT
+from config import CNN_NAME
+from config import DEFAULT_MODELSBASE, DEFAULT_MODELS_DIR, MODELS_REPS_DIR
+from config import DATA_PERMUTE_FILE, MODEL_ALL_PIXELS, MODEL_OBSCURE
 from AreaDropoutLayer import AreaDropOutLayer
 from cnn import OurCNN
 from data import IM_SZ, IM_C, INPUT_SHAPE, NUM_LABELS
@@ -57,12 +84,10 @@ DEFAULT_TRIM = None
 DEFAULT_REPEATS = 1
 DEFAULT_EPOCHS = 1
 DEFAULT_OBSCURE = 8
-DEFAULT_SAVEBASE = ("../results/models/models_"
-                    "{0.now}_trim{0.trim}_r{0.repeats}_ep{0.epochs}{all:}")
+DEFAULT_SAVEBASE = os.path.join(
+  DEFAULT_MODELSBASE,
+  "models_{0.now}_trim{0.trim}_r{0.repeats}_ep{0.epochs}{all:}")
 
-CNN_NAME = 'LeNet'  # Model BN is not suited for small training sets.
-
-OPTIMIZER = keras.optimizers.Adadelta()  # not really change anymore
 VERBOSE_TRAIN = 0   # 0= nothing,  1: 2 + batches progress,  2: time, results
 VERBOSE_EVAL = 2
 
@@ -70,11 +95,11 @@ VERBOSE_EVAL = 2
 XSKIP = 1
 YSKIP = 1
 
-TIME_FORMAT = "%Y%m%d_%H%M%S"  # YYYYMMDD_HHMMSS
+OPTIMIZER = keras.optimizers.Adadelta()  # not really change anymore
+
 # Results of each repeat
-REPEAT_DIR = './models{rep}/'
-PERM_FILE = REPEAT_DIR + "data_perm"      # TODO likely should be in data.?
-MDL_FILE = REPEAT_DIR + "model_ig_tl_{row}_{col}" # tl = top left
+PERMUTE_FILE = os.path.join(MODELS_REPS_DIR, DATA_PERMUTE_FILE)
+MDL_FILE = os.path.join(MODELS_REPS_DIR, MODEL_OBSCURE)
 
 def confidence(_y_true, y_pred):
   """Return confidence of top output label."""
@@ -123,21 +148,22 @@ def run(args) -> None:
   def do_one_experiment(rep) -> None:
     """Pick dataset; train and save models."""
     # Make this experiment's models dir, start training log
-    os.makedirs(REPEAT_DIR.format(rep=rep), exist_ok=True)
+    models_reps_dir = MODELS_REPS_DIR.format(rep=rep)
+    os.makedirs(models_reps_dir, exist_ok=True)
     log = stack.enter_context(
-      open((REPEAT_DIR + 'log_train.txt').format(rep=rep), 'w'))
+      open(os.path.join(models_reps_dir, 'log_train.txt'), 'w'))
     stack.enter_context(redirect_stdout(log)) # fix: never exit context
 
     # Randomize data, save indices
     gen_fact.randomize()
-    with open(PERM_FILE.format(rep=rep), 'w') as perm_file:
+    with open(PERMUTE_FILE.format(rep=rep), 'w') as perm_file:
       gen_fact.save_ratio_perm(perm_file)
 
     # Train and save model with no dropout window
     print('Model with all pixels')
     dropout_layer.setSize(0)
     train_once(
-      rep, 0, 0, save_name=(REPEAT_DIR + "/model_all_pixels").format(rep=rep))
+      rep, 0, 0, save_name=os.path.join(models_reps_dir, MODEL_ALL_PIXELS))
 
     # Set sticker ignore area
     dropout_layer.setSize(args.obscure)
@@ -168,19 +194,13 @@ def run(args) -> None:
     print('x start, end, y start, end: {}, {}, {}, {}'.format(
       x_start, x_end, y_start, y_end))
 
-    # Estimate space needs, ensure have, else halt
-
     # Get data and generator
     (x_train, y_train), (_x_test, _y_test) = data.mnist.load_data(args.trim)
     gen_fact = GenFactory(x_train, y_train)
 
     # Create CNN and save weights
-    cnn_logit = OurCNN(IM_SZ, IM_C, NUM_LABELS, cnn_name=CNN_NAME,
-                       save=True)
+    cnn_logit = OurCNN(IM_SZ, IM_C, NUM_LABELS, cnn_name=CNN_NAME, save=True)
     cnn_logit.save_weights('initial_weights_model.h5')
-
-    # Record parameters
-    print('Epochs: {0.epochs}, Window: {0.obscure}'.format(args))
 
     # Create dropout layer
     dropout_layer = AreaDropOutLayer()
@@ -209,43 +229,60 @@ def run(args) -> None:
     with open('train.conf', 'w') as configfile:
       cfg.write(configfile)
 
+    # Add symlink to results
+    if not args.no_symlink:
+      link = os.path.join(os.pardir, DEFAULT_MODELS_DIR)
+      with contextlib.suppress(FileNotFoundError):
+        os.remove(link)
+      os.symlink(os.getcwd(), link)
+
+    print('Done.')
+
 def parse_args():
   """Parse arguments."""
   parser = argparse.ArgumentParser(
     add_help=True, description=__doc__,
-    formatter_class=argparse.ArgumentDefaultsHelpFormatter)
+    formatter_class=argparse.RawDescriptionHelpFormatter)
 
   parser.add_argument(
     '-trim', type=int, default=DEFAULT_TRIM,
     help="When to stop reading data for train/val sets. "
-    "700 fast, 6000 decent,  None full data",
+    "700 fast, 6000 decent,  None full data. (default: %(default)s)",
   )
   parser.add_argument(
     '-repeats', type=int, default=DEFAULT_REPEATS,
     help="Number of repetitions of experiments to find median. "
-    "3 at minimum for good science, 5 is good, 10 is sufficient",
+    "3 at minimum for good science, 5 is good, 10 is sufficient"
+    " (default: %(default)s)",
   )
   parser.add_argument(
     '-epochs', type=int, default=DEFAULT_EPOCHS,
     help="Number of training steps. "
-    "10 works, 20 good, 30-40 max for MNIST",
+    "10 works, 20 good, 30-40 max for MNIST. (default: %(default)s)",
   )
   parser.add_argument(
     '-obscure', type=int, default=DEFAULT_OBSCURE,
-    help="Size of obscure window. 6x6 sticker seems fun, so 8 obscure.",
+    help="Size of obscure window. 6x6 sticker seems fun, so 8 obscure."
+    " (default: %(default)s)",
   )
   parser.add_argument(
     '-savebase', default=DEFAULT_SAVEBASE,
-    help="Where to save models.",
+    help="Where to save models. (default: %(default)s)",
   )
   parser.add_argument(
     '-doall', action='store_true',
-    help="Predict for all obscure locations or just test code with a few.",
+    help="Predict for all obscure locations or just test code with a few."
+    " (default: %(default)s)",
+  )
+  parser.add_argument(
+    '-no-symlink', action='store_true',
+    help="Do not create a symlink from <savebase>/models to the produced"
+    " models dir. (default: %(default)s)",
   )
 
   args = parser.parse_args()
   run(args)
-  print('Done') # which should go to console, regardless of logging.
+  print('Done trainmodels.')  # should go to console, regardless of logging.
 
 if __name__ == '__main__':
   parse_args()
