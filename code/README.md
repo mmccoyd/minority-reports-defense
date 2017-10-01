@@ -64,7 +64,8 @@ Designed to mirror codeocean.org
 ├── code
 │   ├── LICENSE
 │   ├── README.md
-│   ├── main.py
+│   ├── main_trainmodels.py
+│   ├── main_gridpredict.py
 │   ├── ...
 │   └-  data
 |        |- mnist.py
@@ -73,7 +74,11 @@ Designed to mirror codeocean.org
 │   └── datasets
 |         └── mnist.npz
 └── results
-    └── [your future results]
+    ├── models
+    ├── predicts
+    ├── attacks
+    ├── attacks_predicts
+		
 ```
 
 # Datasets
@@ -86,6 +91,7 @@ They will be downloaded to data/datasets automatically.
 # Use
 
 Run the following commands in sequence as needed.
+See individual command --help for more information. 
 
 
 ## Train
@@ -94,28 +100,8 @@ Run the following commands in sequence as needed.
 $ python3 -m main_trainmodels  -trim 20000  -repeats 3  -epochs 10 -doall
 ```
 
-Which:
-- Saves parameters of the model architeture,
-  including model name, layers and layer sizes.
-- For each repeat, using directory repeat_n:
-  - Saves data parameters
-      including the common data size and train/validate split ratio,
-        and this repeats random permutation
-  - Trains and saves a model with no obscure area
-	- Trains and saves a model for each obscure area
-	  log train and validation accuracy and confidence for each
-
-Produces:
-  - ./results/models/models_<timestamp>_<parameters>/
-      - log_train.txt  - with general data
-		  - cnn.config     - shape of data
-			- train.config   - trim and obscure
-			- models<r>/
-   			 - data_perm       - train/validation ratio and image id permutations
-				 - log_train.txt   - accuracy and confidence values
-				 - model_all_pixels
-				 - model_if_tl_x_y
-
+Which saves to ../results/models/models input paremeters and trained models.
+If you do all the obscure areas, each repeat saves about 2GB of models.
 
 
 ## Attack
