@@ -1,0 +1,61 @@
+## config.py - Common config defaults between modules, should be in __init__.py
+##
+## Copyright (C) 2017, Michael McCoyd <mmccoyd@cs.berkeley.edu>
+##
+## This program is licenced under the BSD 2-Clause licence,
+## contained in the LICENCE file in the root code directory.
+
+"""
+Common configuration defaults, particularly for passing between modules.
+"""
+import os.path
+
+TIME_FORMAT = "%Y%m%d_%H%M%S"  # YYYYMMDD_HHMMSS
+
+# Top Models Base and Dir
+DEFAULT_MODELSBASE = '../results/models'
+"""Directory under which all models are stored."""
+
+DEFAULT_MODELS_DIR = 'models'
+"""Under model base: Default name for models saved."""
+
+DEFAULT_MODELS = os.path.join(DEFAULT_MODELSBASE, DEFAULT_MODELS_DIR)
+"""The default saved models dir. Likely a symlink to a more complex name.
+   So ../results/models/models/"""
+
+# Under Models Dir
+CNN_CONF_FILE = 'cnn.conf'
+"""Under models dir: cnn config file."""
+
+TRAIN_CONF_FILE = 'train.conf'
+"""Under models dir: train config file."""
+
+MODELS_REPS_DIR = 'models{rep}'
+"""Under models dir: directories with each experiment repetitions results.
+   So ../results/models/models_<timestamp>_<args>/models0/"""
+
+# Under Models Rep
+DATA_PERMUTE_FILE = 'data_permute'
+"""Under models rep: permutation indexes of data."""
+
+MODEL_ALL_PIXELS = 'model_all_pixels'
+"""Under models rep: model trained on all pixels"""
+
+MODEL_OBSCURE = "model_ig_tl_{row}_{col}" # tl = top left
+"""Under models rep: model trained on partially obscured pixels"""
+
+# CNN
+CNN_NAME = 'LeNet'  # Model 'BN' is not suited for small training sets.
+
+
+# Grid stuff
+
+DEFAULT_GRIDSBASE = '../results/predicts'
+"""Directory under which all predictions are stored."""
+
+DEFAULT_GRIDS = 'grids.npz'
+"""Under grids base, the prediction file."""
+
+# Attack stuff
+DEFAULT_ATTACKBASE = '../results/attacks'
+"""Directory under which all attacks are stored."""
