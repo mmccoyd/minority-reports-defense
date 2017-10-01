@@ -8,8 +8,10 @@
 """Generate randomized datasets from data for training and validation."""
 
 import json
-from typing import Iterator, List, Tuple, Union
 import numpy as np
+
+IMG_SHAPE = (28, 28, 1)
+REC_DTYPE = [('id', 'i4'), ('label', 'i4'), ('image', 'f4', IMG_SHAPE)]
 
 class GenFactory(object):
   """Create generators that return data for train or validation.
@@ -31,22 +33,26 @@ class GenFactory(object):
 
     batch_size and train ratio may cause orphaned data at end of epoch.
     """
-    # Assert inputs
+    # Assert not softmax, images and labels same length
     assert len(labels.shape) == 1, labels.shape
+    assert len(labels) == len(images), (len(labels), len(images))
 
-    # Save args
-    self.img = images  # np.ndarray
-    self.labels_int = labels # int
+    # Get and test image shape
+    assert images.shape[1:] == IMG_SHAPE, images.shape[1:]
+
+    # Save meta info
     self.batch_size = batch_size
     self.train_ratio = train_ratio
 
-    # Add image ids
-    self.id = np.arange(0, self.labels_int.shape[0])  # np.ndarray
+    # Save labels, images; add ID's
+    self.records = np.rec.array(np.zeros((len(labels),), dtype=REC_DTYPE))
+    self.records.label = labels
+    self.records.image = images
+    self.records.id = np.arange(len(labels))
 
     # Calculate number of batches
-    self.batches = self.labels_int.size // self.batch_size
-    assert self.batch_size < self.labels_int.size, (
-      self.batch_size, self.labels_int.size)
+    self.batches = labels.size // self.batch_size
+    assert self.batch_size < labels.size, (self.batch_size, labels.size)
 
     self._set_split()
     self._describe()
@@ -69,10 +75,10 @@ class GenFactory(object):
     """Print details of data for record of training."""
     print('GenFactory: batch size {}'.format(self.batch_size))
     for (name, elem, bat) in [
-        ('All', self.labels_int.size, self.batches),
+        ('All', self.records.label.size, self.batches),
         ('Train', self.train_end - self.train_start, self.train_batches),
         ('Valid', self.valid_end - self.valid_start, self.valid_batches),
-        ('Extras', self.labels_int.size - self.valid_end, 0),
+        ('Extras', self.records.label.size - self.valid_end, 0),
       ]:
       print('  {name:<20}  {elem:>7,d} elements, {bat:>5,d} batches.'.format(
         name=name, elem=elem, bat=bat))
@@ -83,25 +89,29 @@ class GenFactory(object):
                    "all image indices, train and validation.\n")
     out_file.write(str(self.train_ratio))
     out_file.write("\n")
-    out_file.write(json.dumps(self.id.tolist()))
+    out_file.write(json.dumps(self.records.id.tolist()))
 
   def load_ratio_perm(self, in_file):# TextIOBase):
     """Load ratio and current permutation from file."""
     _comment = in_file.readline()
-    self.ratio = float(in_file.readline())
+    self.train_ratio = float(in_file.readline())
     perm = np.asarray(json.loads(in_file.readline()))
     self.randomize(perm)
 
-  def randomize(self, perm: np.ndarray = None) -> None:
+  def randomize(self, perm: np.ndarray=None) -> None:
     """Randomize the data and labels in sync. Train/Valid split points stay."""
     if perm is None:
-      perm = np.random.permutation(self.labels_int.size)
+      perm = np.random.permutation(self.records.label.size)
     else:
       perm = perm.copy()
-    assert perm.shape == self.id.shape, (perm.shape, self.id.shape)
-    self.img = self.img[self.id[perm]]
-    self.labels_int = self.labels_int[self.id[perm]]
-    self.id = perm
+    assert perm.shape == self.records.id.shape, (
+      perm.shape, self.records.id.shape)
+
+    # Randomize based on image ids, not array locations.
+    #   perm is id desired in each array location
+    argsort_indx = self.records.argsort(order='id') # where each id is
+    perm_on_existing = argsort_indx[perm]  # where to get each id of perm
+    self.records = self.records[perm_on_existing]
 
   def gen(self, from_train: bool = True, as_tuple: bool = True,
           batch_size: int = None
@@ -119,7 +129,7 @@ class GenFactory(object):
     while True:
       for cur in range(start, end, step):
         batch = slice(cur, cur+step)
-        tup = self.img[batch], self.labels_int[batch]
+        tup = self.records.image[batch], self.records.label[batch]
         yield tup if as_tuple else list(tup)
 
   def train(self, as_tuple=True, batch_size=None):
