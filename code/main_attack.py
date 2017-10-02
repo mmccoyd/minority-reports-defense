@@ -30,6 +30,11 @@ import numpy as np
 import tensorflow as tf
 
 from cnn import OurCNN
+from config import TIME_FORMAT
+from config import DEFAULT_MODELS
+from config import CNN_CONF_FILE, TRAIN_CONF_FILE, MODELS_REPS_DIR
+from config import DATA_PERMUTE_FILE, MODEL_ALL_PIXELS
+from config import DEFAULT_ATTACKBASE
 from data import IM_SZ, IM_C, INPUT_SHAPE, PARTS, NUM_LABELS
 import data.mnist
 import data.util
@@ -42,21 +47,16 @@ from layer_report import find_rates, print_rates, print_rates_head
 from ncrobust.l0_attack import CarliniL0
 
 # Command line argument defaults
-DEFAULT_MODELBASE = '../results/models/models'
-DEFAULT_MODELCONFIG = 'cnn.conf'
-DEFAULT_TRAINCONFIG = 'train.conf'
-DEFAULT_MODELWEIGHTS = 'models0/model_all_pixels'
+REP_PERMUTE_FILE = os.path.join(MODELS_REPS_DIR, DATA_PERMUTE_FILE)
+REP_MODEL_WEIGHTS = os.path.join(MODELS_REPS_DIR, MODEL_ALL_PIXELS)
 
-LOG_DIR = '../results/attacks/'
+
 OPTIMIZER = keras.optimizers.Adadelta()  # not really change anymore
-VERBOSE_EVAL = 2
-TIME_FORMAT = "%Y%m%d_%H%M%S"  # YYYYMMDD_HHMMSS
 
-
-def softmax(x): # -> [[.. .. ..]]
-    """Compute softmax for scores in x."""
-    e_x = np.exp(x - np.max(x))
-    return e_x / e_x.sum()
+def softmax(log): # -> [[.. .. ..]]
+  """Compute softmax for scores in log."""
+  e_log = np.exp(log - np.max(log))
+  return e_log / e_log.sum()
 
 def confidence(_y_true, y_pred):
   """Return confidence of top output label."""
@@ -70,56 +70,81 @@ def main(args) -> None:
   args.now = datetime.datetime.now().strftime(TIME_FORMAT)
   print(args.now)
 
-  with ExitStack() as stack:
-    # Get needed file objects
-    cnn_file = open(os.path.join(args.modelbase, args.modelconfig), 'r')
-    train_file = open(os.path.join(args.modelbase, args.trainconfig), 'r')
-    weights_file = open(os.path.join(args.modelbase, args.modelweights ), 'r')
+  def attack() -> None:
+    """ """
+    print('attack')
 
-    # Load config data used in training
-    train_cfg = configparser.ConfigParser()
-    with train_file as in_file:
-      train_cfg.read_file(in_file)
-    trim = train_cfg['Data'].getint('trim')
+    # Get some images and correct labels
+    images = gen_fact.records.image[0:10]
+    labels = gen_fact.records.label[0:10]
+    targets = (labels + 1) % cnn_logit.num_labels
 
-    # Start log
-    os.makedirs(LOG_DIR, exist_ok=True)
-    log = stack.enter_context(
-      open(os.path.join(LOG_DIR, args.now) + '.txt', 'w'))
-    stack.enter_context(redirect_stdout(log))
+    # Prep model
+    K.set_learning_phase(0)
 
-    # Set session for Keras
-    sess = stack.enter_context(tf.Session())
-    K.set_session(sess)
+    # Create attack
+    attack = CarliniL0(sess, cnn_logit,
+                       max_iterations=100,
+                       abort_early=False,
+                      )
 
-    # Create CNN, loading config and then weights
-    cnn_logit = OurCNN.fromconfigfile(cnn_file)
-    cnn_logit.load_weights(os.path.join(args.modelbase, args.modelweights))
+    # Set valid array of pixels for attack to change
+    #valid = None
+    #valid = np.ones((1, IM_SZ, IM_SZ, IM_C))
+    valid = np.zeros((1, IM_SZ, IM_SZ, IM_C))
+    valid[0, 4:24, 4:24, 0] = 1  # works
+    #valid[0, 8:21, 8:21, 0] = 1  # works, x20
+    #valid[0, 9:20, 9:20, 0] = 1  # fails twice
+    #valid[0, 10:19, 10:19, 0] = 1  # fails twice
+    #valid[0, 10:16, 10:16, 0] = 1  # fails twice  6x6
 
-    # Get data and generator factory
-    (x_train, y_train), (_, _) = data.mnist.load_data(trim)
-    gen_fact = GenFactory(x_train, y_train)
-    #x_train, y_train = None, None  # Release data pointers for space
+    # Print array of valid change pixels as reference
+    print("valid array", img_to_str(valid-0.5))
 
-    # TODO Load data permutation used to train
+    inputs, targets = (images,
+                       np.eye(cnn_logit.num_labels)[targets]) # create one-hots
 
-    # Log parameters of CNN use
-    #print('Epochs: {0.epochs}, Repeats: {0.repeats}'.format(args))
 
-    # Model: Softmax prediction
-    # Image -> cnn_logit -> softmax
-    place_img = Input(shape=cnn_logit.inputshape, name='img')
-    lay_logit = cnn_logit(place_img)
-    model_soft = Model(inputs=place_img,
-                       outputs=Activation('softmax')(lay_logit))
-    model_soft.compile(loss=keras.losses.sparse_categorical_crossentropy,
-                       optimizer=OPTIMIZER, metrics=['accuracy', confidence])
+    # Attack
+    _adv = attack.attack(inputs, targets) # BUG re add valid, valid)
 
+
+    print('attacks shape', _adv.shape)
+    #assert _adv.size == a_data.size, (_adv.size, a_data.size)
+
+    print('attack images')
+    for i, (orig, attack) in enumerate(zip(images, _adv)):
+      #att_img, att_score = attack   BUG restore
+      att_img = attack
+      print(att_img.shape) #, att_score.shape)  BUG
+      if att_img.any():
+        print('Attack image\n{}'.format(img_to_str(orig, att_img)))
+      if False: # BUG   att_score.any():
+
+        # Print predicted label and full softmax
+        soft = softmax(att_score)[0]
+        pred = np.argmax(soft)
+        print('predicted: {}, attack scores '.format(pred), end='')
+        for s in soft:
+          print('{:4.2f} '.format(s), end='')
+        print()
+        # Save attack image
+        data.util.save_png(att_img, 'attack{}_as{}'.format(i, pred))
+        # Print L0, L2
+        diff = att_img - orig
+        L0 = np.sum(np.all(np.abs(diff) > 0.0001, axis=2))
+        # v.s. np.count_nonzero(diff)
+        print("L0 {} L2? {}".format(L0, np.linalg.norm(diff, None)))
+
+    # Send attack to model
+    #attack_predicts = model_int.predict_on_batch([_adv, K.learning_phase()])
+    #predicts = model_int.predict_generator(
+    #   gen_fact.valid(as_tuple=True), gen_fact.valid_batches)
+    #print('Attack predicts', attack_predicts)
+
+  def evaluation() -> None:
     # Create empty results list {part: {metric: [trial_1, trial_2, ...]}}
     trials_list = defaultdict(lambda: defaultdict(list))
-
-    #for _rep in range(args.repeats):
-    #  print('repeat {}'.format(_rep))
 
     # Evaluate (Train and Validation)
     for (part, my_gen, batches) in [
@@ -134,74 +159,68 @@ def main(args) -> None:
     for part, dic in [(p, trials_list[p]) for p in PARTS]:
       for met, vals in dic.items():
         trials_list[part][met] = (np.mean(vals), np.std(vals))
-      print_rates(part, trials_list[part], model_soft.metrics_names)
+    print_rates(part, trials_list[part], model_soft.metrics_names)
 
-    predicts = model_soft.predict_generator(
-      gen_fact.valid(as_tuple=True), gen_fact.valid_batches)
-    print('Attack predicts', predicts)
+    #predicts = model_soft.predict_generator(
+    #  gen_fact.valid(as_tuple=True), gen_fact.valid_batches)
+    #    print('Original predicts', predicts)
 
-    #####
-    # Attack
-    if True:
-      K.set_learning_phase(0)
-      a_data = x_train[0:30]
-      a_cnn = cnn_logit
-      a_tgt = [0, 1, 2, 3, 4, 5, 6, 7, 8, 9] * 3 # just 'random' targets
+  def one_experiment(rep):
+    """Use one experiment's model."""
+    print('Repeat', rep)
 
-      attack = CarliniL0(sess, a_cnn,
-                         max_iterations=100,
-                         abort_early=False,
-      )
+    # Load data permutation
+    with open(os.path.join(
+        args.models, REP_PERMUTE_FILE.format(rep=rep)), 'r') as perm_file:
+      gen_fact.load_ratio_perm(perm_file)
 
-      # Set valid array of pixels for attack to change
-      #valid = None
-      #valid = np.ones((1, IM_SZ, IM_SZ, IM_C))
-      valid = np.zeros((1, IM_SZ, IM_SZ, IM_C))
-      valid[0, 4:24, 4:24, 0] = 1  # works
-      #valid[0, 8:21, 8:21, 0] = 1  # works, x20
-      #valid[0, 9:20, 9:20, 0] = 1  # fails twice
-      #valid[0, 10:19, 10:19, 0] = 1  # fails twice
-      #valid[0, 10:16, 10:16, 0] = 1  # fails twice  6x6
+    # Load weights
+    cnn_logit.load_weights(os.path.join(
+      args.models, args.modelweights.format(rep=rep)))
 
-      # Print array of valid change pixels as reference
-      print("valid array", img_to_str(valid-0.5))
+    #evaluation()
+    attack()
 
-      inputs, targets = (a_data,
-                         np.eye(a_cnn.num_labels)[a_tgt]) # create one-hots
-      _adv = attack.attack(inputs, targets) # BUG re add valid, valid)
+  with ExitStack() as stack:
+    # Get needed file objects
+    cnn_file = open(os.path.join(args.models, args.cnnconfig), 'r')
+    train_file = open(os.path.join(args.models, args.trainconfig), 'r')
 
-      #print('attacks shape', _adv.shape)
-      #assert _adv.size == a_data.size, (_adv.size, a_data.size)
+    # Load config data used in training
+    train_cfg = configparser.ConfigParser()
+    with train_file as in_file:
+      train_cfg.read_file(in_file)
+    trim = train_cfg['Data'].getint('trim')
 
-      print('attack images')
-      for i, (orig, attack) in enumerate(zip(a_data, _adv)):
-        #att_img, att_score = attack   BUG restore
-        att_img = attack
-        print(att_img.shape) #, att_score.shape)  BUG
-        if att_img.any():
-          print('Attack image\n{}'.format(img_to_str(orig, att_img)))
-        if False: # BUG   att_score.any():
+    # Start log
+    os.makedirs(DEFAULT_ATTACKBASE, exist_ok=True)
+    log = stack.enter_context(
+      open(os.path.join(DEFAULT_ATTACKBASE, args.now) + '.txt', 'w'))
+    stack.enter_context(redirect_stdout(log))
 
-          # Print predicted label and full softmax
-          soft = softmax(att_score)[0]
-          pred = np.argmax(soft)
-          print('predicted: {}, attack scores '.format(pred), end='')
-          for s in soft:
-            print('{:4.2f} '.format(s), end='')
-          print()
-          # Save attack image
-          data.util.save_png(att_img, 'attack{}_as{}'.format(i, pred))
-          # Print L0, L2
-          diff = att_img - orig
-          L0 = np.sum(np.all(np.abs(diff)>0.0001,axis=2))
-          # v.s. np.count_nonzero(diff)
-          print("L0 {} L2? {}".format(L0, np.linalg.norm(diff, None)))
+    # Set session for Keras
+    sess = stack.enter_context(tf.Session())
+    K.set_session(sess)
 
-      # Send attack to model
-      #attack_predicts = model_int.predict_on_batch([_adv, K.learning_phase()])
-      #predicts = model_int.predict_generator(
-      #   gen_fact.valid(as_tuple=True), gen_fact.valid_batches)
-      #print('Attack predicts', attack_predicts)
+    # Create CNN from config
+    cnn_logit = OurCNN.fromconfigfile(cnn_file)
+
+    # Get data and generator factory
+    (x_train, y_train), (_, _) = data.mnist.load_data(trim)
+    gen_fact = GenFactory(x_train, y_train)
+
+    # Model: Softmax prediction
+    # Image -> cnn_logit -> softmax
+    place_img = Input(shape=cnn_logit.inputshape, name='img')
+    lay_logit = cnn_logit(place_img)
+    model_soft = Model(inputs=place_img,
+                       outputs=Activation('softmax')(lay_logit))
+    model_soft.compile(loss=keras.losses.sparse_categorical_crossentropy,
+                       optimizer=OPTIMIZER, metrics=['accuracy', confidence])
+
+    # Attack each experiment's main model
+    for rep in range(train_cfg['Train'].getint('repeats')):
+      one_experiment(rep)
 
     print('Done\n')
 
@@ -211,25 +230,23 @@ def parse_args() -> None:
     add_help=True, description=__doc__,
     formatter_class=argparse.RawDescriptionHelpFormatter)
   parser.add_argument(
-    '-modelbase', default=DEFAULT_MODELBASE,
-    help="Base directory with: config and models"
-    " (default: %(default)s)",
+    '-models', default=DEFAULT_MODELS,
+    help="Base directory with: config and models (default: %(default)s)",
   )
   parser.add_argument(
-    '-modelconfig', default=DEFAULT_MODELCONFIG,
-    help="Model config file (default: %(default)s)",
+    '-cnnconfig', default=CNN_CONF_FILE,
+    help="Model config file under -models (default: %(default)s)",
   )
   parser.add_argument(
-    '-trainconfig', default=DEFAULT_TRAINCONFIG,
-    help="Train config file (default: %(default)s)",
+    '-trainconfig', default=TRAIN_CONF_FILE,
+    help="Train config file under -models (default: %(default)s)",
   )
   parser.add_argument(
-    '-modelweights', default=DEFAULT_MODELWEIGHTS,
-    help="Model weights file (default: %(default)s)",
+    '-modelweights', default=REP_MODEL_WEIGHTS,
+    help="Model weights file, under -models (default: %(default)s)",
   )
 
   args = parser.parse_args()
-
   main(args)
   print('Done.')
 
