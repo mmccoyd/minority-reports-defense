@@ -53,9 +53,20 @@ CNN_NAME = 'LeNet'  # Model 'BN' is not suited for small training sets.
 DEFAULT_GRIDSBASE = '../results/predicts'
 """Directory under which all predictions are stored."""
 
-DEFAULT_GRIDS = 'grids.npz'
-"""Under grids base, the prediction file."""
+DEFAULT_GRIDS_VERIFICATION = 'grids_verification.npz'
+"""Under grids base, the prediction file for verification sets."""
+
+DEFAULT_GRIDS_ATTACK = 'grids_attacks.npz'
+"""Under grids base, the prediction file for attack sets."""
+
 
 # Attack stuff
 DEFAULT_ATTACKBASE = '../results/attacks'
 """Directory under which all attacks are stored."""
+
+DEFAULT_ATTACKS_DIR = 'attacks'
+"""Under attacks base: Default name for attacks saved."""
+
+DEFAULT_ATTACKS = os.path.join(DEFAULT_ATTACKBASE, DEFAULT_ATTACKS_DIR)
+"""The default saved attacks dir. Likely a symlink to a more complex name.
+   So ../results/attacks/attacks/"""
