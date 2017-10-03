@@ -1,6 +1,7 @@
-# Overview
+# Minority Reports Defense: Ensemble Against Adversarial Sticker
 
-Project for working on Area Defense for adversarial examples on MNIST.
+Using an ensemble of CNNs that each see a different obscured view of an image
+to detect an adversaial sticker attack.
 
 # How to run
 
@@ -14,79 +15,10 @@ Run from code/:
 (tensorflow)$ python3 -m main -epochs 10 -repeats 3 -trim 6000 -log True
 ```
 
-# Committing
-
-First run pylint:
-
-```
-$ python3 -m pylint *.py data kerasmods
-```
-
-## for scipy.misc.imsave utility png saves
-Linux: apt-get install python3-pil 
-OS X: $ xcode-select --install
-      # pip3 install pillow
-
-# Code standards
-
-Follow the python, google python, and tersorflow standards:
-- https://www.python.org/dev/peps/pep-0008/
-- https://google.github.io/styleguide/pyguide.html
-- https://www.tensorflow.org/community/style_guide
-
-Extra comments:
-- keep all the imports together in order of: 
-    python libs, extra libs (keras, numpy, tensorflow), our modules.
-- Write good one line method descriptions that are the best one line summary.
-- limit lines to 80 chars max.
-- no magic constant litterals in code, define them up front:
-    e.g. 12, ‘result_file’, etc.
-    the idea is to write them in one place only, and to make it obvious where.
-
-Run pylint. Other checker options are pyflakes, flake8, Pychecker.
-
-# Type Checking
-
-To help keep things straight, I've added type annotations
-see:
-http://mypy.readthedocs.io/en/latest/cheat_sheet_py3.html
-
-Install:    `# pip3 install mypy`
-Use: `$ mypy foo.py`
-  also editors: atom and PyCharm.
-
-# File structure
-
-Designed to mirror codeocean.org
-
-```
-/ [root]
-├── code
-│   ├── LICENSE
-│   ├── README.md
-│   ├── main_trainmodels.py
-│   ├── main_gridpredict.py
-│   ├── ...
-│   └-  data
-|        |- mnist.py
-|        |- util.py
-├── data
-│   └── datasets
-|         └── mnist.npz
-└── results
-    ├── models
-    ├── predicts
-    ├── attacks
-    ├── attacks_predicts
-		
-```
 
 # Datasets
 
-Do not check these into git.
-
 They will be downloaded to data/datasets automatically.
-
 
 # Use
 
@@ -135,6 +67,31 @@ Produces:
 				- log_predict_<datetime>.txt
 				- pred_softmax_<datetime>.npz
 
+# File structure
+
+Designed to mirror codeocean.org
+
+```
+/ [root]
+├── code
+│   ├── LICENSE
+│   ├── README.md
+│   ├── main_trainmodels.py
+│   ├── main_gridpredict.py
+│   ├── ...
+│   └-  data
+|        |- mnist.py
+|        |- util.py
+├── data
+│   └── datasets
+|         └── mnist.npz
+└── results
+    ├── models
+    ├── predicts
+    ├── attacks
+    ├── attacks_predicts
+		
+```
 
 
 ## License
