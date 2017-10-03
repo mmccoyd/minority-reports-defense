@@ -50,13 +50,17 @@ from ncrobust.l0_attack import CarliniL0
 REP_PERMUTE_FILE = os.path.join(MODELS_REPS_DIR, DATA_PERMUTE_FILE)
 REP_MODEL_WEIGHTS = os.path.join(MODELS_REPS_DIR, MODEL_ALL_PIXELS)
 
+NUM_IMAGES = 3
 
 OPTIMIZER = keras.optimizers.Adadelta()  # not really change anymore
 
-def softmax(log): # -> [[.. .. ..]]
-  """Compute softmax for scores in log."""
-  e_log = np.exp(log - np.max(log))
-  return e_log / e_log.sum()
+def softmax_from_logit(logit): # -> [[.. .. ..]]
+  """Compute softmax for scores in logit.
+  logits can be one set [., ., ...] or several [[., ., ., ...]]
+  return has same shape as input
+  """
+  e_logit = np.exp(logit - logit.max(axis=-1, keepdims=True))
+  return e_logit / e_logit.sum(axis=-1, keepdims=True)
 
 def confidence(_y_true, y_pred):
   """Return confidence of top output label."""
@@ -75,8 +79,10 @@ def main(args) -> None:
     print('attack')
 
     # Get some images and correct labels
-    images = gen_fact.records.image[0:10]
-    labels = gen_fact.records.label[0:10]
+    images = gen_fact.records.image[:NUM_IMAGES]
+    labels = gen_fact.records.label[:NUM_IMAGES]
+
+    # Pick target labels different from correct
     targets = (labels + 1) % cnn_logit.num_labels
 
     # Prep model
@@ -84,49 +90,64 @@ def main(args) -> None:
 
     # Create attack
     attack = CarliniL0(sess, cnn_logit,
-                       max_iterations=100,
-                       abort_early=False,
+                       #max_iterations=100,
+                       #abort_early=False,
                       )
+    if False:
+      # Set valid array of pixels for attack to change
+      #valid = None
+      #valid = np.ones((1, IM_SZ, IM_SZ, IM_C))
+      valid = np.zeros((1, IM_SZ, IM_SZ, IM_C))
+      #valid[0, 4:24, 4:24, 0] = 1  # works
+      #valid[0, 8:21, 8:21, 0] = 1  # works, x20
+      #valid[0, 9:20, 9:20, 0] = 1  # fails twice
+      #valid[0, 10:19, 10:19, 0] = 1  # fails twice
+      #valid[0, 10:16, 10:16, 0] = 1  # fails twice  6x6
 
-    # Set valid array of pixels for attack to change
-    #valid = None
-    #valid = np.ones((1, IM_SZ, IM_SZ, IM_C))
-    valid = np.zeros((1, IM_SZ, IM_SZ, IM_C))
-    valid[0, 4:24, 4:24, 0] = 1  # works
-    #valid[0, 8:21, 8:21, 0] = 1  # works, x20
-    #valid[0, 9:20, 9:20, 0] = 1  # fails twice
-    #valid[0, 10:19, 10:19, 0] = 1  # fails twice
-    #valid[0, 10:16, 10:16, 0] = 1  # fails twice  6x6
+      # Print array of valid change pixels as reference
+      print("valid array", img_to_str(valid-0.5))
 
-    # Print array of valid change pixels as reference
-    print("valid array", img_to_str(valid-0.5))
-
-    inputs, targets = (images,
-                       np.eye(cnn_logit.num_labels)[targets]) # create one-hots
+    inputs, targets_hot = (images,
+                           np.eye(cnn_logit.num_labels)[targets])
 
 
     # Attack
-    _adv = attack.attack(inputs, targets) # BUG re add valid, valid)
+    _adv, logits = attack.attack(inputs, targets_hot)# BUG re add valid, valid)
 
-
-    print('attacks shape', _adv.shape)
+    # Basic info about result
+    print('Return type ', type(_adv))
+    print('Attacks shape', _adv.shape)
+    print('Logits shape', logits.shape)
     #assert _adv.size == a_data.size, (_adv.size, a_data.size)
 
+    attack_softmax = softmax_from_logit(logits)
+
+    # Check for success
     print('attack images')
-    for i, (orig, attack) in enumerate(zip(images, _adv)):
+    for i, (orig, o_lab, t_lab, attack, soft) in enumerate(zip(
+        images, labels, targets, _adv, attack_softmax)):
       #att_img, att_score = attack   BUG restore
+
       att_img = attack
-      print(att_img.shape) #, att_score.shape)  BUG
+      print(('\nImage {} '
+             'true: {} target {} classified as {} '
+             'confidence {:6.4f}').format(
+               i,
+               o_lab, t_lab, np.argmax(soft),
+               np.max(soft)))
+
+      # If any pixel is non-zero, print attack image
       if att_img.any():
         print('Attack image\n{}'.format(img_to_str(orig, att_img)))
+
       if False: # BUG   att_score.any():
 
         # Print predicted label and full softmax
         soft = softmax(att_score)[0]
         pred = np.argmax(soft)
         print('predicted: {}, attack scores '.format(pred), end='')
-        for s in soft:
-          print('{:4.2f} '.format(s), end='')
+        for soft_val in soft:
+          print('{:4.2f} '.format(soft_val), end='')
         print()
         # Save attack image
         data.util.save_png(att_img, 'attack{}_as{}'.format(i, pred))
@@ -219,7 +240,7 @@ def main(args) -> None:
                        optimizer=OPTIMIZER, metrics=['accuracy', confidence])
 
     # Attack each experiment's main model
-    for rep in range(train_cfg['Train'].getint('repeats')):
+    for rep in [0]: #range(train_cfg['Train'].getint('repeats')):
       one_experiment(rep)
 
     print('Done\n')
