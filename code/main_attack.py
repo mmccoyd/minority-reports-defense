@@ -50,7 +50,9 @@ from ncrobust.l0_attack import CarliniL0
 REP_PERMUTE_FILE = os.path.join(MODELS_REPS_DIR, DATA_PERMUTE_FILE)
 REP_MODEL_WEIGHTS = os.path.join(MODELS_REPS_DIR, MODEL_ALL_PIXELS)
 
-NUM_IMAGES = 3
+DEFAULT_SAVEBASE = os.path.join(DEFAULT_ATTACKBASE, "attacks_{0.now}")
+
+NUM_IMAGES = 6
 
 OPTIMIZER = keras.optimizers.Adadelta()  # not really change anymore
 
@@ -70,10 +72,6 @@ def main(args) -> None:
   """Attack CNN loaded from file."""
   # pylint: disable=too-many-locals,too-many-branches
 
-  # Get timestamp, and print
-  args.now = datetime.datetime.now().strftime(TIME_FORMAT)
-  print(args.now)
-
   def attack() -> None:
     """ """
     print('attack')
@@ -81,6 +79,7 @@ def main(args) -> None:
     # Get some images and correct labels
     images = gen_fact.records.image[:NUM_IMAGES]
     labels = gen_fact.records.label[:NUM_IMAGES]
+    ids = gen_fact.records.id[:NUM_IMAGES]
 
     # Pick target labels different from correct
     targets = (labels + 1) % cnn_logit.num_labels
@@ -92,27 +91,30 @@ def main(args) -> None:
     attack = CarliniL0(sess, cnn_logit,
                        #max_iterations=100,
                        #abort_early=False,
+                       largest_const=2e30,
+                       confidence=5,
                       )
-    if False:
-      # Set valid array of pixels for attack to change
-      #valid = None
-      #valid = np.ones((1, IM_SZ, IM_SZ, IM_C))
-      valid = np.zeros((1, IM_SZ, IM_SZ, IM_C))
-      #valid[0, 4:24, 4:24, 0] = 1  # works
-      #valid[0, 8:21, 8:21, 0] = 1  # works, x20
-      #valid[0, 9:20, 9:20, 0] = 1  # fails twice
-      #valid[0, 10:19, 10:19, 0] = 1  # fails twice
-      #valid[0, 10:16, 10:16, 0] = 1  # fails twice  6x6
 
-      # Print array of valid change pixels as reference
-      print("valid array", img_to_str(valid-0.5))
+    # Set valid array of pixels for attack to change
+    #valid = None
+    #valid = np.ones((1, IM_SZ, IM_SZ, IM_C))
+    valid = np.zeros((1, IM_SZ, IM_SZ, IM_C))
+    #valid[0, 4:24, 4:24, 0] = 1  # works
+    #valid[0, 8:21, 8:21, 0] = 1  # works, x20
+    #valid[0, 9:20, 9:20, 0] = 1  # fails twice   works 5 of 6
+    valid[0, 10:20, 10:20, 0] = 1  # 5 of 6 works w/ confidence 9 ->99.95% conf
+    #valid[0, 10:19, 10:19, 0] = 1  # fails twice  fails 6 of 6 w/ conf 9
+    #valid[0, 10:16, 10:16, 0] = 1  # fails twice  6x6  fails 6 of 6
+
+    # Print array of valid change pixels as reference
+    print("valid array", img_to_str(valid-0.5))
 
     inputs, targets_hot = (images,
                            np.eye(cnn_logit.num_labels)[targets])
 
 
     # Attack
-    _adv, logits = attack.attack(inputs, targets_hot)# BUG re add valid, valid)
+    _adv, logits = attack.attack(inputs, targets_hot, valid)
 
     # Basic info about result
     print('Return type ', type(_adv))
@@ -124,8 +126,8 @@ def main(args) -> None:
 
     # Check for success
     print('attack images')
-    for i, (orig, o_lab, t_lab, attack, soft) in enumerate(zip(
-        images, labels, targets, _adv, attack_softmax)):
+    for i, (orig, o_lab, t_lab, attack, soft, id_) in enumerate(zip(
+        images, labels, targets, _adv, attack_softmax, ids)):
       #att_img, att_score = attack   BUG restore
 
       att_img = attack
@@ -140,19 +142,14 @@ def main(args) -> None:
       if att_img.any():
         print('Attack image\n{}'.format(img_to_str(orig, att_img)))
 
-      if False: # BUG   att_score.any():
-
-        # Print predicted label and full softmax
-        soft = softmax(att_score)[0]
-        pred = np.argmax(soft)
-        print('predicted: {}, attack scores '.format(pred), end='')
-        for soft_val in soft:
-          print('{:4.2f} '.format(soft_val), end='')
-        print()
         # Save attack image
-        data.util.save_png(att_img, 'attack{}_as{}'.format(i, pred))
+        data.util.save_png(
+          att_img, os.path.join(savedir,
+                                'attack{}_id{}_true{}_as{}'.format(
+                                  i, id_, o_lab, t_lab)))
+
         # Print L0, L2
-        diff = att_img - orig
+        diff = attack - orig
         L0 = np.sum(np.all(np.abs(diff) > 0.0001, axis=2))
         # v.s. np.count_nonzero(diff)
         print("L0 {} L2? {}".format(L0, np.linalg.norm(diff, None)))
@@ -203,6 +200,10 @@ def main(args) -> None:
     attack()
 
   with ExitStack() as stack:
+    # Get timestamp, and print
+    args.now = datetime.datetime.now().strftime(TIME_FORMAT)
+    print(args.now)
+
     # Get needed file objects
     cnn_file = open(os.path.join(args.models, args.cnnconfig), 'r')
     train_file = open(os.path.join(args.models, args.trainconfig), 'r')
@@ -213,10 +214,12 @@ def main(args) -> None:
       train_cfg.read_file(in_file)
     trim = train_cfg['Data'].getint('trim')
 
+    # Create results dir
+    savedir = DEFAULT_SAVEBASE.format(args)
+    os.makedirs(savedir)
+
     # Start log
-    os.makedirs(DEFAULT_ATTACKBASE, exist_ok=True)
-    log = stack.enter_context(
-      open(os.path.join(DEFAULT_ATTACKBASE, args.now) + '.txt', 'w'))
+    log = stack.enter_context(open(os.path.join(savedir, 'log.txt'), 'w'))
     stack.enter_context(redirect_stdout(log))
 
     # Set session for Keras
