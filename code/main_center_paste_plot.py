@@ -253,5 +253,8 @@ if __name__ == '__main__':
   parse_args()
 
 # TODO:
-# 1. "pickle" attack_succ dict to temp file.
-# 2. re-use model weights at each repeat.
+# 1. plots of percentage of images w/ best confidence (already have), confidence over 80%, 90%.
+# on the same 90-plot add 80%, 90%.
+# 90-plot: success rate vs. size for multiple confidence thresholds.
+# 2. "pickle" attack_succ dict to temp file.
+# 3. re-use model weights at each repeat.
