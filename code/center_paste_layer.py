@@ -34,25 +34,21 @@ class CenterPasteLayer(Layer):
     """A (self.center_size x self.center_size) mask
        to zero out center area of the original image. """
     mask = np.ones(INPUT_SHAPE)
+    mask[self._top_left[0] : self._top_left[0]+self._center_size,
+         self._top_left[1] : self._top_left[1]+self._center_size,
+         0] = 0
 
-    for i in range(self._center_size):
-      for j in range(self._center_size):
-        row = self._top_left[0] + i
-        col = self._top_left[1] + j
-        mask[row][col][0] = 0
-
+    # creates and saves tensor
     self._mask_zero = tf.constant(mask, dtype=tf.float32)
 
   def _make_mask_one(self):
     """A (self.center_size x self.center_size) mask to crop out center area of the target image. """
     mask = np.zeros(INPUT_SHAPE)
+    mask[self._top_left[0] : self._top_left[0]+self._center_size,
+         self._top_left[1] : self._top_left[1]+self._center_size,
+         0] = 1
 
-    for i in range(self._center_size):
-      for j in range(self._center_size):
-        row = self._top_left[0] + i
-        col = self._top_left[1] + j
-        mask[row][col][0] = 1
-
+    # creates and saves tensor
     self._mask_one = tf.constant(mask, dtype=tf.float32)
 
   def _make_target_center(self):

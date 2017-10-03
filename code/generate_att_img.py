@@ -21,11 +21,8 @@ def make_mask_zero(top_left):
   """A (CENTER_SIZE x CENTER_SIZE) mask to zero out center area of the original image. """
   mask_zero = np.ones((IM_SZ, IM_SZ))
 
-  for i in range(CENTER_SIZE):
-    for j in range(CENTER_SIZE):
-      x = top_left[0] + i
-      y = top_left[1] + j
-      mask_zero[x][y] = 0
+  mask_zero[top_left[0] : top_left[0]+CENTER_SIZE, 
+           top_left[1] : top_left[1]+CENTER_SIZE] = 0
 
   return mask_zero
 
@@ -33,11 +30,8 @@ def make_mask_one(top_left):
   """A (CENTER_SIZE x CENTER_SIZE) mask to crop out center area of the target image. """
   mask_one = np.zeros((IM_SZ, IM_SZ))
 
-  for i in range(CENTER_SIZE):
-    for j in range(CENTER_SIZE):
-      x = top_left[0] + i
-      y = top_left[1] + j
-      mask_one[x][y] = 1
+  mask_one[top_left[0] : top_left[0]+CENTER_SIZE, 
+           top_left[1] : top_left[1]+CENTER_SIZE] = 1
 
   return mask_one
 
