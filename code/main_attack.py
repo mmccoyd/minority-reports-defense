@@ -53,6 +53,7 @@ REP_MODEL_WEIGHTS = os.path.join(MODELS_REPS_DIR, MODEL_ALL_PIXELS)
 DEFAULT_SAVEBASE = os.path.join(DEFAULT_ATTACKBASE, "attacks_{0.now}")
 
 NUM_IMAGES = 6
+OBSCURE_SIZE = 6
 
 OPTIMIZER = keras.optimizers.Adadelta()  # not really change anymore
 
@@ -72,6 +73,22 @@ def main(args) -> None:
   """Attack CNN loaded from file."""
   # pylint: disable=too-many-locals,too-many-branches
 
+  def get_valid(col, row, size) -> np.ndarray:
+    """Create a valid array of needed size.
+    Old results
+    #valid[0, 10:20, 10:20, 0] = 1  # 5 of 6 works w/ confidence 9 ->99.95% conf
+    #valid[0, 10:19, 10:19, 0] = 1  # 9x9 works 5 of 6 w/ conf 5
+    #valid[0, 10:18, 10:18, 0] = 1  # 8x8  works  5 of 6 w/ conf 5
+    #valid[0, 10:17, 10:17, 0] = 1  # 7x7  w/ conf .5
+    #valid[0, 10:16, 10:16, 0] = 1  #  6x6  fails 6 of 6 w/ conf .5
+    """
+    valid = np.zeros((1, IM_SZ, IM_SZ, IM_C))
+    valid[0, col:col+OBSCURE_SIZE, row:row+OBSCURE_SIZE, 0] = 1
+
+    # Print array of valid change pixels as reference
+    print("valid array", img_to_str(valid-0.5))
+    return valid
+
   def attack() -> None:
     """ """
     print('attack')
@@ -89,76 +106,61 @@ def main(args) -> None:
 
     # Create attack
     attack = CarliniL0(sess, cnn_logit,
-                       #max_iterations=100,
+                       max_iterations=20,
                        #abort_early=False,
                        largest_const=2e30,
-                       confidence=5,
+                       confidence=.5, # 5->98% conf  9-> 99.95%
                       )
-
-    # Set valid array of pixels for attack to change
-    #valid = None
-    #valid = np.ones((1, IM_SZ, IM_SZ, IM_C))
-    valid = np.zeros((1, IM_SZ, IM_SZ, IM_C))
-    #valid[0, 4:24, 4:24, 0] = 1  # works
-    #valid[0, 8:21, 8:21, 0] = 1  # works, x20
-    #valid[0, 9:20, 9:20, 0] = 1  # fails twice   works 5 of 6
-    valid[0, 10:20, 10:20, 0] = 1  # 5 of 6 works w/ confidence 9 ->99.95% conf
-    #valid[0, 10:19, 10:19, 0] = 1  # fails twice  fails 6 of 6 w/ conf 9
-    #valid[0, 10:16, 10:16, 0] = 1  # fails twice  6x6  fails 6 of 6
-
-    # Print array of valid change pixels as reference
-    print("valid array", img_to_str(valid-0.5))
 
     inputs, targets_hot = (images,
                            np.eye(cnn_logit.num_labels)[targets])
 
+    for col in range(9, 20):
+      for row in range(5, 22):
+        print('col {}, row {}'.format(col, row), flush=True)
+        valid = get_valid(col, row, OBSCURE_SIZE)
 
-    # Attack
-    _adv, logits = attack.attack(inputs, targets_hot, valid)
+        # Attack
+        stickers, logits = attack.attack(inputs, targets_hot, valid)
 
-    # Basic info about result
-    print('Return type ', type(_adv))
-    print('Attacks shape', _adv.shape)
-    print('Logits shape', logits.shape)
-    #assert _adv.size == a_data.size, (_adv.size, a_data.size)
+        # Basic info about result
+        print('Return type ', type(stickers))
+        print('Attacks shape', stickers.shape)
+        print('Logits shape', logits.shape)
+        #assert stickers.size == a_data.size, (stickers.size, a_data.size)
 
-    attack_softmax = softmax_from_logit(logits)
+        attack_softmax = softmax_from_logit(logits)
 
-    # Check for success
-    print('attack images')
-    for i, (orig, o_lab, t_lab, attack, soft, id_) in enumerate(zip(
-        images, labels, targets, _adv, attack_softmax, ids)):
-      #att_img, att_score = attack   BUG restore
 
-      att_img = attack
-      print(('\nImage {} '
-             'true: {} target {} classified as {} '
-             'confidence {:6.4f}').format(
-               i,
-               o_lab, t_lab, np.argmax(soft),
-               np.max(soft)))
+        # Check for success
+        print('attack images')
+        for i, (orig, o_lab, t_lab, sticker, soft, id_) in enumerate(zip(
+            images, labels, targets, stickers, attack_softmax, ids)):
+          #att_img, att_score = attack   BUG restore
 
-      # If any pixel is non-zero, print attack image
-      if att_img.any():
-        print('Attack image\n{}'.format(img_to_str(orig, att_img)))
+          print(('\nImage {} '
+                 'true: {} target {} classified as {} '
+                 'confidence {:6.4f}').format(
+                   i,
+                   o_lab, t_lab, np.argmax(soft),
+                   np.max(soft)))
 
-        # Save attack image
-        data.util.save_png(
-          att_img, os.path.join(savedir,
-                                'attack{}_id{}_true{}_as{}'.format(
-                                  i, id_, o_lab, t_lab)))
+          # If any pixel is non-zero, print attack image
+          if sticker.any():
+            print('Attack image\n{}'.format(img_to_str(orig, sticker)))
 
-        # Print L0, L2
-        diff = attack - orig
-        L0 = np.sum(np.all(np.abs(diff) > 0.0001, axis=2))
-        # v.s. np.count_nonzero(diff)
-        print("L0 {} L2? {}".format(L0, np.linalg.norm(diff, None)))
+            # Save attack image
+            data.util.save_png(sticker, os.path.join(
+              savedir,
+              'col{}_row{}_size{}_attack{}_id{}_true{}_as{}'.format(
+                col, row, OBSCURE_SIZE, i, id_, o_lab, t_lab)))
 
-    # Send attack to model
-    #attack_predicts = model_int.predict_on_batch([_adv, K.learning_phase()])
-    #predicts = model_int.predict_generator(
-    #   gen_fact.valid(as_tuple=True), gen_fact.valid_batches)
-    #print('Attack predicts', attack_predicts)
+            # Print L0, L2
+            diff = sticker - orig
+            L0 = np.sum(np.all(np.abs(diff) > 0.0001, axis=2))
+            # v.s. np.count_nonzero(diff)
+            print("L0 {} L2? {}".format(L0, np.linalg.norm(diff, None)))
+
 
   def evaluation() -> None:
     # Create empty results list {part: {metric: [trial_1, trial_2, ...]}}
