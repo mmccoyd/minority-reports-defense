@@ -16,15 +16,15 @@ from functools import reduce
 import math
 
 import numpy as np
+import matplotlib.pyplot as plt
 
 # IMPORT_FILE = "../results/2017_08_24_Thu_195817_PDT.txt"
-IMPORT_FILE = "../results/2017_09_19_Tue_094450_PDT_predictAttack.txt"
-IMPORT_FILE = "../results/2017_09_18_Mon_233223_PDT_predictLog.txt"
+IMPORT_FILE = "../results/grids_20171001_113019_tr20000_rep3_ep30.npz"
 OUTPUT_FILE = IMPORT_FILE[:-4] + "_CrossEntropies.txt"
 
 
 
-def create_cross_entropy_grid(size, predictions):
+def create_cross_entropy_grid(size, predictions, use_softmax=True):
   """
   Creates the cross-entropy grid
 
@@ -33,22 +33,20 @@ def create_cross_entropy_grid(size, predictions):
   Returns: a 3D cross entropy grid that preserves order of data
 
   """
-  #Obtain the number of elements in validation set
-  num_predictions = len(predictions[0][0])
-
   #Create array to hold all cross-entropy values across all images
   cross_entropy_grid = []
 
-
+  
   #Loop through all the images in validation set
-  for image_num in range(num_predictions):
-    #Obtain the image_num-th image
-    image = predictions[..., image_num]
-
-    cross_entropy_image = cross_entropy_per_image(size, image)
+  for image in predictions:
+    if use_softmax:
+      cross_entropy_image = cross_entropy_per_image_softmax(size, image)
+    else:
+      cross_entropy_image = cross_entropy_per_image(size, image)
 
     cross_entropy_grid.append(cross_entropy_image)
 
+  print(np.shape(cross_entropy_grid))
   return cross_entropy_grid
 
 
@@ -56,56 +54,113 @@ def cross_entropy_per_image(size, image):
   """
   Returns a cross-entropy grid of the image
   Inputs: size: size of voting window
-          image: a 2D numpy array of classifications for an image
+          image: a 3D numpy array of softmax classifications for an image
   Returns: a cross entropy grid for the given image classification
   """
 
-  #Get number of occurences of each prediction on entire image
-  unique, counts = np.unique(image, return_counts=True)
-
-  #Obatain the distribution of predictions for the entire image
-  outside_distr = dict(zip(unique, counts))
+  #Convert form softmax to single value
+  image = np.argmax(image, 2)
 
   cross_entropy_image = []
 
   #Loop through all the pixels
-  for x in range(len(image) - size + 1):
+  for y in range(len(image) - size + 1):
 
     cross_entropy_row = []
-    for y in range(len(image[0]) - size + 1):
+    for x in range(len(image[0]) - size + 1):
 
-      #Create a dictionary for distribution q
-      inside_distr = dict()
+      mask_rows = []
+      mask_columns = []
 
-      for i in range(size):
-        for j in range(size):
-          val = image[x + i][y + j]
-
-          if val not in inside_distr:
-            inside_distr[val] = 0
-          inside_distr[val] += 1
-
-      #We need to subtract the counts occuring the inside distribution from the outside distribution
-      for item in inside_distr:
-        outside_distr[item] -= inside_distr[item]
-
-      #Convert each into probability distribution
-      for distr in [inside_distr, outside_distr]:
-        total = sum(list(distr.values()))
-        for key in distr:
-          distr[key] = distr[key] / total
+      for j in range(size):
+        for i in range(size):
+          mask_rows.append(x + i)
+          mask_columns.append(y+j)
 
 
-      #Calculate the cross-entropy
-      all_dicts = [outside_distr, inside_distr]
-      all_keys = reduce(set.union, map(set, map(dict.keys, all_dicts)))
+      mask_array_outside = np.zeros((len(image), len(image[0])) , dtype=bool)
+      mask_array_outside[mask_rows, mask_columns] = True
+
+      mask_array_inside = np.logical_not(mask_array_outside)
+
+
+      outside_window = np.ma.masked_array(image, mask_array_outside)
+      inside_window = np.ma.masked_array(image, mask_array_inside)
+
+      #Flatted array and get rid of Mask
+      flat_outside = np.ma.MaskedArray.compressed(outside_window)
+      flat_inside = np.ma.MaskedArray.compressed(inside_window)
+
+
+      #Obtain a probability distribution
+      values, counts = np.unique(flat_outside, return_counts=True)
+      prob = [count / len(flat_outside) for count in counts]
+      outside_dist = dict(zip(values, prob))
+  
+      values, counts = np.unique(flat_inside, return_counts=True)
+      prob = [count / len(flat_inside) for count in counts]
+      inside_dist = dict(zip(values, prob))      
+
 
       cross_entropy_val = 0
 
-      for key in all_keys:
-        if key not in outside_distr or key not in inside_distr:
-          continue
-        cross_entropy_val += -1 * outside_distr[key] * math.log(inside_distr[key])
+      for value in outside_dist.keys():
+        if value in inside_dist:
+          cross_entropy_val -= outside_dist[value] * math.log(inside_dist[value])
+
+      cross_entropy_row.append(cross_entropy_val)
+
+    cross_entropy_image.append(cross_entropy_row)
+
+  return cross_entropy_image
+
+def cross_entropy_per_image_softmax(size, image):
+  """
+  Returns a cross-entropy grid of the image
+  Inputs: size: size of voting window
+          image: a 3D numpy array of softmax classifications for an image
+  Returns: a cross entropy grid for the given image classification
+  """
+
+
+  cross_entropy_image = []
+
+  #Loop through all the pixels
+  for y in range(len(image) - size + 1):
+
+    cross_entropy_row = []
+    for x in range(len(image[0]) - size + 1):
+
+
+      mask_rows = []
+      mask_columns = []
+
+      for j in range(size):
+        for i in range(size):
+          mask_rows.append(x + i)
+          mask_columns.append(y+j)
+
+
+      mask_array_outside = np.zeros((len(image), len(image[0]), len(image[0][0])) , dtype=bool)
+      mask_array_outside[mask_rows, mask_columns] = True
+
+      mask_array_inside = np.logical_not(mask_array_outside)
+
+
+      outside_window = np.ma.masked_array(image, mask_array_outside)
+      inside_window = np.ma.masked_array(image, mask_array_inside)
+
+    
+
+      outside_dist = np.ma.average(outside_window, axis=(0,1))
+      inside_dist = np.ma.average(inside_window, axis=(0,1))
+      
+      cross_entropy_val = 0
+
+      for i in range(len(outside_dist)):
+        if outside_dist[i] != 0 and inside_dist[i]!= 0:
+          cross_entropy_val -= outside_dist[i] * math.log(inside_dist[i])
+
       cross_entropy_row.append(cross_entropy_val)
 
     cross_entropy_image.append(cross_entropy_row)
@@ -128,6 +183,17 @@ def calc_max_cross_entropy(grid, perc):
 
   return max_entropies, np.percentile(max_entropies, perc)
 
+
+def plot_percentiles(max_percentiles=None):
+  if max_percentiles == None:
+    with open(OUTPUT_FILE, 'r') as fil:
+      contents = fil.readlines()[0]
+  max_percentiles = contents
+  print(len(max_percentiles))
+  # plt.hist(max_percentiles,bins='sqrt')
+  # plt.save('foo.png')
+  # plt.show()
+
 def parse_input_file(args):
   """
   Parses input file
@@ -135,24 +201,18 @@ def parse_input_file(args):
 
   voting_window_size = args.size
 
-  with open(IMPORT_FILE, 'r') as input_data:
-    lines = input_data.readlines()
+  #Read .npz file
+  input_data = np.load(IMPORT_FILE)
 
-  with open(OUTPUT_FILE, 'w') as output_file:
+  cross_entropy_grid = create_cross_entropy_grid(voting_window_size, input_data["grid0"])
+  
+  # with open(OUTPUT_FILE, 'w') as output_file:
+  #   max_entropy_list, max_entropy_percentile = calc_max_cross_entropy(cross_entropy_grid,\
+  #                                                  args.perc)
+  #   print(max_entropy_percentile)
 
-
-    count = 0 #Used to count repeats
-    for i in range(len(lines)):
-      if "Predicted grid" in lines[i]:
-        cross_entropy_grid = create_cross_entropy_grid(voting_window_size, \
-                                          np.array(literal_eval(lines[i+1])))
-        max_entropy_list, max_entropy_percentile = calc_max_cross_entropy(cross_entropy_grid,\
-                                                       args.perc)
-        print(max_entropy_percentile)
-
-        output_file.write(str(max_entropy_list) + "\n")
-        output_file.write(str(max_entropy_percentile)  + "\n")
-        count += 1
+  #   output_file.write(str(max_entropy_list) + "\n")
+  #   output_file.write(str(max_entropy_percentile)  + "\n")
 
 
 
@@ -178,3 +238,4 @@ def parse_args():
 
 if __name__ == '__main__':
   parse_args()
+  # plot_percentiles()
