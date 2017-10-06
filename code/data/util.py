@@ -47,6 +47,7 @@ def img_to_str(img1: np.ndarray,
   len_map = len(intensity_map)
   index = (img + 0.5) * len_map # plus the 10 off end.
   index = np.floor(np.clip(index, 0, len_map - 0.1)).astype(int)
+  np.clip(index, 0, 9, index)  # BUG TODO
   chars = intensity_map[index]
   lines = [''.join(l) for l in chars]
   return '\n'.join(lines)
