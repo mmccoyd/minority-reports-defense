@@ -24,6 +24,7 @@ def load_data(train_trim: int = None) -> Tuple[np.ndarray, np.ndarray]:
 
   Returns:
     ((x_train, y_train), (x_test, y_test))  trimmed to front of train dataset.
+    MNIST images shape (<num images>, <num ROWS>, <num COLS>, 1).
   """
   train_range = slice(None, train_trim)
 

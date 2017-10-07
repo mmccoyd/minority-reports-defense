@@ -27,9 +27,12 @@ def test_code():
     (x_train, y_train), (x_test, y_test) = keras.datasets.mnist.load_data()
 
     print('Keras load')
-    print(type(x_train))
-    print(type(y_train))
-    print(x_train.shape, y_train.shape, x_test.shape, y_test.shape)
+    print('type of train image', type(x_train))
+    print('type of train label', type(y_train))
+    print('images shape:', x_train.shape,
+          'labels shape:', y_train.shape,
+          'test images shape', x_test.shape,
+          'test labels shape', y_test.shape)
 
   # Our hacked cache dir
   (x_train, y_train), (x_test, y_test) = data.mnist.load_data()
@@ -41,6 +44,15 @@ def test_code():
 
   print('first labels', y_train[0:10])
   print_imgs_in_rows(x_train[0:10])
+
+  print('top 2/3 of image',
+        img_to_str(x_train[0, 0:20]),
+        '\nEnd image')
+
+  print('left 1/2 of image',
+        img_to_str(x_train[0, :, 0:14]),
+        '\nEnd image')
+
 
 if __name__ == '__main__':
   test_code()
