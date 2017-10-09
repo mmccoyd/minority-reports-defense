@@ -41,14 +41,15 @@ import tensorflow as tf
 from config import TIME_FORMAT
 from config import DEFAULT_MODELS, MODELS_REPS_DIR
 from config import DATA_PERMUTE_FILE, MODEL_ALL_PIXELS, MODEL_OBSCURE
-from config import DEFAULT_GRIDSBASE, DEFAULT_GRIDS
+from config import DEFAULT_GRIDSBASE, DEFAULT_GRIDS_VERIFICATION
 from AreaDropoutLayer import AreaDropOutLayer
 from cnn import OurCNN
 import data.mnist
 from data.generator import GenFactory
 
 # Prediction output
-PREDICTION_FILE = 'grids_{0.now}_tr{trim}_rep{rep}_ep{epochs}' # auto adds .npz
+#PREDICTION_FILE = 'grids_{0.now}_tr{trim}_rep{rep}_ep{epochs}' # auto adds .npz
+PREDICTION_FILE_END = '_grids_{0.now}{all:}' # auto adds .npz
 PREDICTION_EXTENSION = '.npz' # to find to create symlink
 
 # How many pixels are skipped per iteration
@@ -153,7 +154,12 @@ def run(args) -> None:
 
     res_dict['grid{}'.format(rep)] = preds_grid
 
+
   with ExitStack() as stack:
+    # Get real input source name
+    args.models = os.path.realpath(args.models)
+    _, models_tail = os.path.split(args.models)
+
     # Get needed file objects
     cnn_file = open(os.path.join(args.models, 'cnn.conf'), 'r')
     train_file = open(os.path.join(args.models, 'train.conf'), 'r')
@@ -217,12 +223,14 @@ def run(args) -> None:
     res_dict['config'] = config_record_array()
 
     # Save config and predictions to file
-    preds = PREDICTION_FILE.format(args, trim=trim, rep=repeats, epochs=epochs)
+    preds = models_tail + PREDICTION_FILE_END.format(
+      args, all='_doall' if args.doall else '')
+    #preds = PREDICTION_FILE.format(args, trim=trim, rep=repeats, epochs=epochs)
     np.savez_compressed(os.path.join(DEFAULT_GRIDSBASE, preds), **res_dict)
 
     # Add symlink to results
     if not args.no_symlink:
-      link = os.path.join(DEFAULT_GRIDSBASE, DEFAULT_GRIDS)
+      link = os.path.join(DEFAULT_GRIDSBASE, DEFAULT_GRIDS_VERIFICATION)
       with contextlib.suppress(FileNotFoundError):
         os.remove(link)
       os.symlink(preds + PREDICTION_EXTENSION, link)
