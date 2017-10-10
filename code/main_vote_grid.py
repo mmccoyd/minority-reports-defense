@@ -19,19 +19,34 @@ import numpy as np
 from config import DEFAULT_GRIDSBASE, DEFAULT_GRIDS
 
 OUTPUT_FILE = "_cross.npz"
-EPSILON = 1e-20
+EPSILON = 1e-10
+
+STICKER_SIZE = 6
+
 
 def create_cross_entropy_grid_softmax(predictions, vote_size) -> np.ndarray:
   """Measure cross entropy between all voting areas and rest of image.
 
   Predictions should be shape (<num_images>, <rows>, <cols>, <labels>)
   """
+
+  def partial_rows(vote_top):
+    """Find partially obscure range for the sticker,
+    assumes vote size of three"""
+    top = max(vote_top - 1 - STICKER_SIZE, 0)
+    bottom = min(vote_top + 1 + STICKER_SIZE, pred_rows)
+    return slice(top, bottom), bottom - top
+
+  def partial_cols(vote_left):
+    left = max(vote_left - 1 - STICKER_SIZE, 0)
+    right = min(vote_left + 1 + STICKER_SIZE, pred_cols)
+    return slice(left, right), right - left
+
   # Get image shape. Calc number of obscured and visible predictions
   pred_shape = predictions.shape
   _, pred_rows, pred_cols, _ = pred_shape
   num_preds = pred_rows * pred_cols  # number of predictions per image
   num_obs = vote_size * vote_size  # number of predictions in obscure area
-  num_vis = num_preds - num_obs  # number of predictions in attack visible area
 
   cross_rows = pred_rows - vote_size + 1
   cross_cols = pred_cols - vote_size + 1
@@ -44,12 +59,28 @@ def create_cross_entropy_grid_softmax(predictions, vote_size) -> np.ndarray:
 
   # Find cross entropy for each voting grid position
   for row in range(cross_rows):
+    part_row_slice, part_rows = partial_rows(row)
+    # print('row', row, part_row_slice, part_rows)
+
     for col in range(cross_cols):
-      # Mean softmax for obscured and visible parts
+      part_col_slice, part_cols = partial_cols(col)
+      # print('col', col, part_col_slice, part_cols)
+
+      # number of partial and fully obscured
+      num_part_and_full = part_rows * part_cols
+
+      # Sums of softmax within fully and partially obscured areas
       obs_soft_sum = predictions[
           :, row:row+vote_size, col:col+vote_size, :].sum(axis=(1, 2))
+      obs_and_partial_soft_sum = predictions[
+          :, part_row_slice, part_col_slice, :].sum(axis=(1, 2))
+      partial_soft_sum = obs_and_partial_soft_sum - obs_soft_sum
+      visible_soft_sum = all_soft_sum - obs_and_partial_soft_sum
+
+      # Mean softmax
       obs_soft = obs_soft_sum / num_obs
-      vis_soft = (all_soft_sum - obs_soft_sum) / num_vis
+      partial_soft = partial_soft_sum / (num_part_and_full - num_obs)
+      vis_soft = visible_soft_sum / (num_preds - num_part_and_full)
 
       # Clip vis_soft
       vis_soft = vis_soft.clip(EPSILON, 1 - EPSILON)
@@ -151,6 +182,8 @@ def parse_input_file(args):
   """
   Parse input file, save cross entropy to new file.
   """
+  # Get real predicts file name
+  args.predicts = os.path.realpath(args.predicts)
 
   # Read .npz file
   input_data = np.load(args.predicts)
@@ -158,9 +191,9 @@ def parse_input_file(args):
 
   # Find cross of prediction for each repeat
   res_dict = {}
-  for rep in range(config.repeats):
+  for rep in [0]:#range(config.repeats):
 
-    predictions = input_data['grid{}'.format(rep)]
+    predictions = input_data['grid{}'.format(rep)].astype(np.float32)
     if (args.uselabel):
       cross_entropy_grid = create_cross_entropy_grid(predictions,
                                                      args.votesize)
