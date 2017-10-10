@@ -52,7 +52,7 @@ REP_MODEL_WEIGHTS = os.path.join(MODELS_REPS_DIR, MODEL_ALL_PIXELS)
 
 DEFAULT_SAVEBASE = os.path.join(DEFAULT_ATTACKBASE, "attacks_{0.now}")
 
-NUM_IMAGES = 6
+NUM_IMAGES = 20
 OBSCURE_SIZE = 6
 
 OPTIMIZER = keras.optimizers.Adadelta()  # not really change anymore
@@ -109,7 +109,7 @@ def main(args) -> None:
                        max_iterations=20,
                        #abort_early=False,
                        largest_const=2e30,
-                       confidence=.5, # 5->98% conf  9-> 99.95%
+                       confidence=4, # 5->98% conf  9-> 99.95%
                       )
 
     inputs, targets_hot = (images,
