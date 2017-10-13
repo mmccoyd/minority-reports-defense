@@ -1,0 +1,93 @@
+## main_vote_grid.py - Print predict grids and cross grids as diagnosis
+##
+## Copyright (C) 2017, Michael McCoyd <mmccoyd@cs.berkeley.edu>
+##
+## This program is licenced under the BSD 2-Clause licence,
+## contained in the LICENCE file in the root code directory.
+
+"""
+Load predict grid file and print some image predictions.
+
+"""
+
+import numpy as np
+
+import data.util
+
+PRED_FILE = "../results/predicts/grids_validation.npz"
+CROSS_FILE = "../results/predicts/grids_validation_cross.npz"
+
+#PRED_FILE = "../results/predicts/grids_attacks.npz"
+#CROSS_FILE = "../results/predicts/grids_attacks_cross.npz"
+
+def print_predict(image_predict) -> None:
+  """Print labels for one slice of predict grid."""
+  rows, cols, labels = image_predict.shape
+  labels = image_predict.argmax(axis=2)
+  conf = np.amax(image_predict, axis=2)
+  for row in range(rows):
+    for col in range(cols):
+      print('{lab:d} {conf:5.4f}  '.format(lab=labels[row, col],
+                                           conf=conf[row, col]), end='')
+    print()
+
+def print_cross(cross_grid) -> None:
+  """Print cross entropy grid for one image."""
+  rows, cols = cross_grid.shape
+  for row in range(rows):
+    for col in range(cols):
+      print('{:3.2f}  '.format(cross_grid[row, col]), end='')
+    print()
+
+def print_least_max():
+  """Old code to print least and max, need to fix"""
+  # print least and most cross entropy
+  least = cross_maxes.argmin()
+  print('Least cross', least, cross_maxes[least])
+  #print_predict(predictions[least])
+  most = cross_maxes.argmax()
+  print('Most cross', most, cross_maxes[most])
+  #print_predict(predictions[most])
+
+
+def main():
+  # Load files with prediction and cross
+  soft_data = np.load(PRED_FILE)
+  cross_data = np.load(CROSS_FILE)
+
+  # Get soft and cross
+  soft = soft_data['grid0']
+  cross = cross_data['cross0']
+
+  # Asserts
+  print('soft shape', soft.shape)
+  num_imgs = soft.shape[0]
+
+  # Get max cross
+  maxes = np.amax(cross, axis=(1, 2))
+  assert maxes.shape == (num_imgs,)
+  print('maxes shape', maxes.shape, maxes[:5])
+
+  # Sort soft and cross
+  arg_sort = np.argsort(maxes)
+  print('arg soft shape', arg_sort.shape)
+  #soft = soft[arg_sort]
+  #maxes = maxes[arg_sort]
+
+  # Select just those with high cross
+  odds = maxes > 0.25
+  odd_ims = soft[odds]
+  print('odd images shape', odd_ims.shape)
+  odd_cross = cross[odds]
+
+  for img, max_cross, cross in zip(odd_ims, maxes[odds], odd_cross):
+    print('max cross is', max_cross)
+    print_predict(img)
+    print_cross(cross)
+    cross = (cross - 1)/2
+    print(data.util.img_to_str(
+      cross, intensity_map=np.array(list(" ▁▂▃▄▅▆▇█"))))
+
+
+if __name__ == '__main__':
+  main()
