@@ -41,11 +41,13 @@ import tensorflow as tf
 from config import TIME_FORMAT
 from config import DEFAULT_MODELS, MODELS_REPS_DIR
 from config import DATA_PERMUTE_FILE, MODEL_ALL_PIXELS, MODEL_OBSCURE
-from config import DEFAULT_GRIDSBASE, DEFAULT_GRIDS_VERIFICATION
+from config import DEFAULT_GRIDSBASE
+from config import DEFAULT_GRIDS_VERIFICATION, DEFAULT_GRIDS_ATTACK
 from AreaDropoutLayer import AreaDropOutLayer
 from cnn import OurCNN
 import data.mnist
 from data.generator import GenFactory
+from data.generatordir import GenFactoryDir
 
 # Prediction output
 #PREDICTION_FILE = 'grids_{0.now}_tr{trim}_rep{rep}_ep{epochs}' # auto adds .npz
@@ -113,10 +115,16 @@ def run(args) -> None:
     print('Repeat', rep)
 
     # Load data permutation
-    with open(os.path.join(args.models,
-                           PERMUTE_FILE.format(rep=rep)), 'r') as perm_file:
-      gen_fact.load_ratio_perm(perm_file)
+    if not args.attacks:
+      with open(os.path.join(args.models,
+                             PERMUTE_FILE.format(rep=rep)), 'r') as perm_file:
+        gen_fact.load_ratio_perm(perm_file)
     res_dict['perm{}'.format(rep)] = gen_fact.records.id  # save to result dict
+
+    # Save attack meta data
+    if args.attacks:
+      meta = gen_fact.records[['col', 'row', 'size', 'target']]
+      res_dict['attack{}'.format(rep)] = meta
 
     # Save correct labels
     gen = gen_fact.valid()
@@ -156,9 +164,14 @@ def run(args) -> None:
 
 
   with ExitStack() as stack:
-    # Get real input source name
+    # Get real model input name
     args.models = os.path.realpath(args.models)
     _, models_tail = os.path.split(args.models)
+
+    # Get real attack input name, if present
+    if args.attacks is not None:
+      args.attacks = os.path.realpath(args.attacks)
+      _, attacks_tail = os.path.split(args.attacks)
 
     # Get needed file objects
     cnn_file = open(os.path.join(args.models, 'cnn.conf'), 'r')
@@ -201,7 +214,10 @@ def run(args) -> None:
 
     # Get data and generator factory
     (x_train, y_train), (_x_test, _y_test) = data.mnist.load_data(trim)
-    gen_fact = GenFactory(x_train, y_train)
+    if args.attacks:
+      gen_fact = GenFactoryDir(args.attacks)
+    else:
+      gen_fact = GenFactory(x_train, y_train)
 
     # Create dropout layer
     dropout_layer = AreaDropOutLayer()
@@ -216,21 +232,29 @@ def run(args) -> None:
 
     # Do each experiment
     res_dict = {}
-    for rep in range(repeats):
+    for rep in [0] if args.attacks else range(repeats):
       do_one_experiment(rep)
 
     # Store config history
     res_dict['config'] = config_record_array()
 
     # Save config and predictions to file
-    preds = models_tail + PREDICTION_FILE_END.format(
-      args, all='_doall' if args.doall else '')
+    if args.attacks is None:
+      preds = models_tail + PREDICTION_FILE_END.format(
+        args, all='_doall' if args.doall else '')
+    else:
+      preds = attacks_tail + PREDICTION_FILE_END.format(
+        args, all='_doall' if args.doall else '')
+
     #preds = PREDICTION_FILE.format(args, trim=trim, rep=repeats, epochs=epochs)
     np.savez_compressed(os.path.join(DEFAULT_GRIDSBASE, preds), **res_dict)
 
     # Add symlink to results
     if not args.no_symlink:
-      link = os.path.join(DEFAULT_GRIDSBASE, DEFAULT_GRIDS_VERIFICATION)
+      if args.attacks is None:
+        link = os.path.join(DEFAULT_GRIDSBASE, DEFAULT_GRIDS_VERIFICATION)
+      else:
+        link = os.path.join(DEFAULT_GRIDSBASE, DEFAULT_GRIDS_ATTACK)
       with contextlib.suppress(FileNotFoundError):
         os.remove(link)
       os.symlink(preds + PREDICTION_EXTENSION, link)
@@ -253,6 +277,11 @@ def parse_args():
     '-no-symlink', action='store_true',
     help="Do not create a symlink from <savebase>/models to the produced"
     " models dir. (default: %(default)s)",
+  )
+  parser.add_argument(
+    '-attacks', metavar='attacks', dest='attacks',
+    default=None,
+    help="Directory to read attack images from.",
   )
 
   args = parser.parse_args()
