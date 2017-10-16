@@ -52,6 +52,7 @@ class GenFactoryDir(object):
 
     # Enumerate .png files in dir
     attack_files = glob.glob(join(self.dir_name, '*.png'))
+    attack_files.sort()
 
     # Make record array
     self.records = np.rec.array(np.zeros((len(attack_files),), dtype=REC_DTYPE))
@@ -61,7 +62,7 @@ class GenFactoryDir(object):
       # Parse file name
       (head, tail) = split(png_path)
       (root, _) = splitext(tail)
-      print(root)
+      print('Generator Dir', root)
 
       # Read image
       png = read_png(join(head, root))
