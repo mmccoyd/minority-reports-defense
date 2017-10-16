@@ -42,7 +42,7 @@ from config import TIME_FORMAT
 from config import DEFAULT_MODELS, MODELS_REPS_DIR
 from config import DATA_PERMUTE_FILE, MODEL_ALL_PIXELS, MODEL_OBSCURE
 from config import DEFAULT_GRIDSBASE
-from config import DEFAULT_GRIDS_VERIFICATION, DEFAULT_GRIDS_ATTACK
+from config import DEFAULT_GRIDS_VALIDATION, DEFAULT_GRIDS_ATTACK
 from AreaDropoutLayer import AreaDropOutLayer
 from cnn import OurCNN
 import data.mnist
@@ -252,7 +252,7 @@ def run(args) -> None:
     # Add symlink to results
     if not args.no_symlink:
       if args.attacks is None:
-        link = os.path.join(DEFAULT_GRIDSBASE, DEFAULT_GRIDS_VERIFICATION)
+        link = os.path.join(DEFAULT_GRIDSBASE, DEFAULT_GRIDS_VALIDATION)
       else:
         link = os.path.join(DEFAULT_GRIDSBASE, DEFAULT_GRIDS_ATTACK)
       with contextlib.suppress(FileNotFoundError):

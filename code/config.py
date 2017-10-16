@@ -53,8 +53,8 @@ CNN_NAME = 'LeNet'  # Model 'BN' is not suited for small training sets.
 DEFAULT_GRIDSBASE = '../results/predicts'
 """Directory under which all predictions are stored."""
 
-DEFAULT_GRIDS_VERIFICATION = 'grids_verification.npz'
-"""Under grids base, the prediction file for verification sets."""
+DEFAULT_GRIDS_VALIDATION = 'grids_validation.npz'
+"""Under grids base, the prediction file for validation sets."""
 
 DEFAULT_GRIDS_ATTACK = 'grids_attacks.npz'
 """Under grids base, the prediction file for attack sets."""
