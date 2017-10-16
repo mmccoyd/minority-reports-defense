@@ -11,12 +11,14 @@ Find vote area cross entropies from classification file
 """
 
 import argparse
+import contextlib
 import math
 import os
 
 import numpy as np
 
-from config import DEFAULT_GRIDSBASE, DEFAULT_GRIDS
+from config import DEFAULT_GRIDSBASE
+from config import DEFAULT_GRIDS_VALIDATION, DEFAULT_GRIDS_ATTACK
 
 OUTPUT_FILE = "_cross.npz"
 EPSILON = 1e-10
@@ -182,6 +184,18 @@ def parse_input_file(args):
   """
   Parse input file, save cross entropy to new file.
   """
+  # Choose validation or attack predicts
+  if args.use_attack:
+    args.predicts = os.path.join(DEFAULT_GRIDSBASE, DEFAULT_GRIDS_ATTACK)
+    link = os.path.join(
+      DEFAULT_GRIDSBASE,
+      os.path.splitext(DEFAULT_GRIDS_ATTACK)[0] + '_cross.npz')
+  else:
+    args.predicts = os.path.join(DEFAULT_GRIDSBASE, DEFAULT_GRIDS_VALIDATION)
+    link = os.path.join(
+      DEFAULT_GRIDSBASE,
+      os.path.splitext(DEFAULT_GRIDS_VALIDATION)[0] + '_cross.npz')
+
   # Get real predicts file name
   args.predicts = os.path.realpath(args.predicts)
 
@@ -191,7 +205,7 @@ def parse_input_file(args):
 
   # Find cross of prediction for each repeat
   res_dict = {}
-  for rep in [0]:#range(config.repeats):
+  for rep in [0] if args.use_attack else range(config.repeats):
 
     predictions = input_data['grid{}'.format(rep)].astype(np.float32)
     if (args.uselabel):
@@ -206,7 +220,12 @@ def parse_input_file(args):
   # Save cross entropy
   head, tail = os.path.split(args.predicts)
   base, _ = os.path.splitext(tail)
-  np.savez_compressed(os.path.join(head, base + '_cross.npz'), **res_dict)
+  npz_file = os.path.join(head, base + '_cross.npz')
+  np.savez_compressed(npz_file, **res_dict)
+  with contextlib.suppress(FileNotFoundError):
+    os.remove(link)
+  os.symlink(npz_file, link)
+
 
 def parse_args():
   """Parse arguments."""
@@ -217,8 +236,8 @@ def parse_args():
     help="Size of vote are that sees none of attack sticker.",
   )
   parser.add_argument(
-    '-predicts', default=os.path.join(DEFAULT_GRIDSBASE, DEFAULT_GRIDS),
-    help="Prediction input file.",
+    '-use-attack', action='store_true',
+    help="Use attack prediction file, not validation prediction file.",
   )
   parser.add_argument(
     '-uselabel', action='store_true',
