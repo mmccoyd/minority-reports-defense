@@ -8,17 +8,26 @@
 """
 Load predict grid file and print some image predictions.
 
+Usage:
+
+On validation in ../results/predicts/grids_validation[_cross].npz
+ python3 -m plot.report_predicts
+
+On attacks in ../results/predicts/grids_attacks[_cross].npz
+ python3 -m plot.report_predicts -attacks
+
 """
 
+import argparse
 import numpy as np
 
 import data.util
 
-#PRED_FILE = "../results/predicts/grids_validation.npz"
-#CROSS_FILE = "../results/predicts/grids_validation_cross.npz"
+PRED_FILE = "../results/predicts/grids_validation.npz"
+CROSS_FILE = "../results/predicts/grids_validation_cross.npz"
 
-PRED_FILE = "../results/predicts/grids_attacks.npz"
-CROSS_FILE = "../results/predicts/grids_attacks_cross.npz"
+PRED_FILE_ATTACK = "../results/predicts/grids_attacks.npz"
+CROSS_FILE_ATTACK = "../results/predicts/grids_attacks_cross.npz"
 
 VOTE_SIZE = 3
 
@@ -61,10 +70,11 @@ def print_least_max():
   #print_predict(predictions[most])
 
 
-def main():
+def main(args):
+
   # Load files with prediction and cross
-  soft_data = np.load(PRED_FILE)
-  cross_data = np.load(CROSS_FILE)
+  soft_data = np.load(PRED_FILE_ATTACK if args.attacks else PRED_FILE)
+  cross_data = np.load(CROSS_FILE_ATTACK if args.attacks else CROSS_FILE)
 
   # If pred has attacks, load their info
   print(soft_data.files)
@@ -73,6 +83,8 @@ def main():
     attacks = soft_data['attack0'].view(np.recarray)
 
   # Get soft and cross
+  true_label = soft_data['true0']
+  full_net = soft_data['full_net0']
   soft = soft_data['grid0']
   cross = cross_data['cross0']
 
@@ -85,9 +97,11 @@ def main():
   assert maxes.shape == (num_imgs,)
   print('maxes shape', maxes.shape, maxes[:5])
 
-  # Sort soft and cross
+  # Get indexes to sort by maxcross
   arg_sort = np.argsort(maxes)
   print('arg soft shape', arg_sort.shape)
+
+  # Sort soft and cross by max cross
   #soft = soft[arg_sort]
   #maxes = maxes[arg_sort]
 
@@ -97,9 +111,10 @@ def main():
   print('odd images shape', odd_ims.shape)
   odd_cross = cross[odds]
 
-  for i, (img, max_cross, cross) in enumerate(
-      zip(odd_ims, maxes[odds], odd_cross)):
-    print('max cross is', max_cross)
+  for i, (img, true_lab, pred_lab, max_cross, cross) in enumerate(
+      zip(odd_ims, true_label[odds], full_net[odds], maxes[odds], odd_cross)):
+    print('True Label: {}, Pred Label: {}, Max cross {}'.format(
+      true_lab, pred_lab, max_cross))
     if attacks is not None:
       print_predict(img, attacks[i].col, attacks[i].row, attacks[i].target)
     else:
@@ -110,5 +125,22 @@ def main():
       cross, intensity_map=np.array(list(" ▁▂▃▄▅▆▇█"))))
 
 
+def parse_args() -> None:
+  """Parse arguments. Interface from command line to argument passing."""
+  parser = argparse.ArgumentParser(
+    add_help=True, description=__doc__,
+    formatter_class=argparse.RawDescriptionHelpFormatter)
+  parser.add_argument(
+    '-attacks', action='store_true',
+    help="Use attack prediction and cross validation grids"
+    "(default: %(default)s)",
+  )
+
+  args = parser.parse_args()
+  main(args)
+  print('Done. Report predicts.')
+
+
+
 if __name__ == '__main__':
-  main()
+  parse_args()
