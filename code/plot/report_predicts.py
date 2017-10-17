@@ -14,20 +14,31 @@ import numpy as np
 
 import data.util
 
-PRED_FILE = "../results/predicts/grids_validation.npz"
-CROSS_FILE = "../results/predicts/grids_validation_cross.npz"
+#PRED_FILE = "../results/predicts/grids_validation.npz"
+#CROSS_FILE = "../results/predicts/grids_validation_cross.npz"
 
-#PRED_FILE = "../results/predicts/grids_attacks.npz"
-#CROSS_FILE = "../results/predicts/grids_attacks_cross.npz"
+PRED_FILE = "../results/predicts/grids_attacks.npz"
+CROSS_FILE = "../results/predicts/grids_attacks_cross.npz"
 
-def print_predict(image_predict) -> None:
+VOTE_SIZE = 3
+
+def print_predict(image_predict, attack_col = None, attack_row = None,
+                  target = None) -> None:
   """Print labels for one slice of predict grid."""
   rows, cols, labels = image_predict.shape
   labels = image_predict.argmax(axis=2)
   conf = np.amax(image_predict, axis=2)
+  if target:
+    print('attack col {}, target {}'.format(attack_col, target))
   for row in range(rows):
+    if attack_row and (row == attack_row - VOTE_SIZE + 1 or
+                       row == attack_row + 1):
+      print()
     for col in range(cols):
-      print('{lab:d} {conf:5.4f}  '.format(lab=labels[row, col],
+      if attack_col and (col == attack_col - VOTE_SIZE + 1 or
+                         col == attack_col + 1):
+        print('  ', end='')
+      print('{lab:d} {conf:3.2f}  '.format(lab=labels[row, col],
                                            conf=conf[row, col]), end='')
     print()
 
@@ -55,6 +66,12 @@ def main():
   soft_data = np.load(PRED_FILE)
   cross_data = np.load(CROSS_FILE)
 
+  # If pred has attacks, load their info
+  print(soft_data.files)
+  attacks = None
+  if 'attack0' in soft_data.files:
+    attacks = soft_data['attack0'].view(np.recarray)
+
   # Get soft and cross
   soft = soft_data['grid0']
   cross = cross_data['cross0']
@@ -80,9 +97,13 @@ def main():
   print('odd images shape', odd_ims.shape)
   odd_cross = cross[odds]
 
-  for img, max_cross, cross in zip(odd_ims, maxes[odds], odd_cross):
+  for i, (img, max_cross, cross) in enumerate(
+      zip(odd_ims, maxes[odds], odd_cross)):
     print('max cross is', max_cross)
-    print_predict(img)
+    if attacks is not None:
+      print_predict(img, attacks[i].col, attacks[i].row, attacks[i].target)
+    else:
+      print_predict(img)
     print_cross(cross)
     cross = (cross - 1)/2
     print(data.util.img_to_str(
