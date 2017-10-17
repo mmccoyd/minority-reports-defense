@@ -8,6 +8,15 @@
 
 """
 Find vote area cross entropies from classification file
+
+Usage:
+
+On validation in ../results/models/models:
+ python3 -m main_vote_grid
+
+On attack images in ../results/attacks/
+ python3 -m main_vote_grid -use-attack
+
 """
 
 import argparse
@@ -21,9 +30,10 @@ from config import DEFAULT_GRIDSBASE
 from config import DEFAULT_GRIDS_VALIDATION, DEFAULT_GRIDS_ATTACK
 
 OUTPUT_FILE = "_cross.npz"
-EPSILON = 1e-10
+EPSILON = 1e-10  # use: taking log
 
 STICKER_SIZE = 6
+DEFAULT_VOTE_SIZE = 3
 
 
 def create_cross_entropy_grid_softmax(predictions, vote_size) -> np.ndarray:
@@ -217,7 +227,7 @@ def parse_input_file(args):
 
     res_dict['cross{}'.format(rep)] = cross_entropy_grid
 
-  # Save cross entropy
+  # Save cross entropy. Symlink it.
   head, tail = os.path.split(args.predicts)
   base, _ = os.path.splitext(tail)
   npz_file = os.path.join(head, base + '_cross.npz')
@@ -232,7 +242,7 @@ def parse_args():
   parser = argparse.ArgumentParser(add_help=True, description=__doc__)
 
   parser.add_argument(
-    '-votesize', type=int, default=3,
+    '-votesize', type=int, default=DEFAULT_VOTE_SIZE,
     help="Size of vote are that sees none of attack sticker.",
   )
   parser.add_argument(
