@@ -54,6 +54,12 @@ DEFAULT_SAVEBASE = os.path.join(DEFAULT_ATTACKBASE, "attacks_{0.now}")
 
 NUM_IMAGES = 20
 OBSCURE_SIZE = 6
+COL_RANGE = range(13, 14)
+ROW_RANGE = range(5, 12)
+CONFIDENCE = 5   # 5->98% conf  9-> 99.95%
+LARGEST_CONST = 2e30
+MAX_ITERS = 20
+
 
 OPTIMIZER = keras.optimizers.Adadelta()  # not really change anymore
 
@@ -106,17 +112,18 @@ def main(args) -> None:
 
     # Create attack
     attack = CarliniL0(sess, cnn_logit,
-                       max_iterations=20,
+                       max_iterations=MAX_ITERS,
                        #abort_early=False,
-                       largest_const=2e30,
-                       confidence=4, # 5->98% conf  9-> 99.95%
+                       #initial_const=2e25,
+                       largest_const=LARGEST_CONST,
+                       confidence=CONFIDENCE,
                       )
 
     inputs, targets_hot = (images,
                            np.eye(cnn_logit.num_labels)[targets])
 
-    for col in range(9, 20):
-      for row in range(5, 22):
+    for col in COL_RANGE:
+      for row in ROW_RANGE:
         print('col {}, row {}'.format(col, row), flush=True)
         valid = get_valid(col, row, OBSCURE_SIZE)
 
