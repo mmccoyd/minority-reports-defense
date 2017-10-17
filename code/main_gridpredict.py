@@ -22,7 +22,11 @@ Output:
 
 
 Usage:
+On validation images  left over from model training:
   python3 -m main_gridpredict -doall
+
+On attack images in ../results/attacks/attacks:
+  python3 -m main_gridpredict -doall -attacks ../results/attacks/attacks
 """
 
 import argparse
@@ -48,6 +52,7 @@ from cnn import OurCNN
 import data.mnist
 from data.generator import GenFactory
 from data.generatordir import GenFactoryDir
+import data.util
 
 # Prediction output
 #PREDICTION_FILE = 'grids_{0.now}_tr{trim}_rep{rep}_ep{epochs}' # auto adds .npz
@@ -133,6 +138,12 @@ def run(args) -> None:
       labels.extend(next(gen)[1].tolist())
     res_dict['true{}'.format(rep)] = np.asarray(labels, dtype=np.uint8)
 
+    # Log first few images, to check they are not inverted
+    some_imgs, some_labels = next(gen_fact.valid())
+    for i, (img, lab) in enumerate(zip(some_imgs, some_labels)):
+      print('Image {}, True Label {}'.format(i, lab))
+      print(data.util.img_to_str(img))
+
     # Find predictions with no dropout window
     dropout_layer.setSize(0)
     res_dict['full_net{}'.format(rep)] = pred_once(
@@ -164,11 +175,11 @@ def run(args) -> None:
 
 
   with ExitStack() as stack:
-    # Get real model input name
+    # Update models path to real path, not symlink
     args.models = os.path.realpath(args.models)
     _, models_tail = os.path.split(args.models)
 
-    # Get real attack input name, if present
+    # Update attacks path to real path, not symlink
     if args.attacks is not None:
       args.attacks = os.path.realpath(args.attacks)
       _, attacks_tail = os.path.split(args.attacks)
@@ -194,10 +205,14 @@ def run(args) -> None:
     # Make predict dir
     os.makedirs(DEFAULT_GRIDSBASE, exist_ok=True)
 
+    # Create output name
+    preds = attacks_tail if args.attacks else models_tail
+    preds = preds + PREDICTION_FILE_END.format(
+      args, all='_doall' if args.doall else '')
+
     # Start log
     log = stack.enter_context(
-      open(os.path.join(DEFAULT_GRIDSBASE,
-                        'log_predict_{}.txt'.format(args.now)), 'w'))
+      open(os.path.join(DEFAULT_GRIDSBASE, preds + '_log.txt'), 'w'))
     stack.enter_context(redirect_stdout(log)) # fix: never exit context
 
     # Create CNN, with initial zero weights
@@ -239,13 +254,6 @@ def run(args) -> None:
     res_dict['config'] = config_record_array()
 
     # Save config and predictions to file
-    if args.attacks is None:
-      preds = models_tail + PREDICTION_FILE_END.format(
-        args, all='_doall' if args.doall else '')
-    else:
-      preds = attacks_tail + PREDICTION_FILE_END.format(
-        args, all='_doall' if args.doall else '')
-
     #preds = PREDICTION_FILE.format(args, trim=trim, rep=repeats, epochs=epochs)
     np.savez_compressed(os.path.join(DEFAULT_GRIDSBASE, preds), **res_dict)
 
