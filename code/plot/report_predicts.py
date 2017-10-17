@@ -38,7 +38,8 @@ def print_predict(image_predict, attack_col = None, attack_row = None,
   labels = image_predict.argmax(axis=2)
   conf = np.amax(image_predict, axis=2)
   if target:
-    print('attack col {}, target {}'.format(attack_col, target))
+    print(' Target {}, attack col {} row {}'.format(
+      target, attack_col, attack_row))
   for row in range(rows):
     if attack_row and (row == attack_row - VOTE_SIZE + 1 or
                        row == attack_row + 1):
@@ -84,7 +85,8 @@ def main(args):
 
   # Get soft and cross
   true_label = soft_data['true0']
-  full_net = soft_data['full_net0']
+  full_net = np.argmax(soft_data['full_net0'], 1)
+  full_conf = np.max(soft_data['full_net0'], 1)
   soft = soft_data['grid0']
   cross = cross_data['cross0']
 
@@ -111,10 +113,13 @@ def main(args):
   print('odd images shape', odd_ims.shape)
   odd_cross = cross[odds]
 
-  for i, (img, true_lab, pred_lab, max_cross, cross) in enumerate(
-      zip(odd_ims, true_label[odds], full_net[odds], maxes[odds], odd_cross)):
-    print('True Label: {}, Pred Label: {}, Max cross {}'.format(
-      true_lab, pred_lab, max_cross))
+  for i, (img, true_lab, pred_lab, pred_conf,  max_cross, cross) in enumerate(
+      zip(odd_ims, true_label[odds], full_net[odds], full_conf[odds],
+          maxes[odds], odd_cross)):
+    print(('True Label: {}\n'
+           ' Pred Label: {}, conf: {:3.2f} for full network\n'
+           ' Max cross {}').format(
+             true_lab, pred_lab, pred_conf, max_cross))
     if attacks is not None:
       print_predict(img, attacks[i].col, attacks[i].row, attacks[i].target)
     else:
