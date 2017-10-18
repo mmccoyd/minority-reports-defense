@@ -20,13 +20,12 @@ Output:
   - full_net<repeat>: np.float16 shape: (images, labels)
   - grid<repeat>: np.float16 shape: (images, predict_cols, predict_rows, labels)
 
-
 Usage:
-On validation images  left over from model training:
-  python3 -m main_gridpredict -doall
+  Validation images, left over from model training:
+  $ python3 -m main_gridpredict -doall
 
-On attack images in ../results/attacks/attacks:
-  python3 -m main_gridpredict -doall -attacks ../results/attacks/attacks
+  Attack images, in ../results/attacks/attacks:
+  $ python3 -m main_gridpredict -doall -attacks ../results/attacks/attacks
 """
 
 import argparse
