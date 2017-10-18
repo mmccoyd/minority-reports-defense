@@ -12,6 +12,9 @@ Attack is limited to small area.
 Input:
   Model(s) in ../results/models/models
 
+Usage:
+  $ python3 main_attack.py
+
 """
 
 import argparse
