@@ -30,7 +30,7 @@ After creation,
 
 Usage:
   Real
-  code$ python3 -m main_trainmodels -repeats 3 -epochs 20 -doall
+  code$ python3 -m main_trainmodels -repeats 3 -epochs 30 -doall
 
   Testing for making full size predict grids
   code$ python3 -m main_trainmodels -trim 700 -repeats 2 -epochs 50 -doall
@@ -65,6 +65,7 @@ import os
 from time import time
 
 import keras
+from keras import backend as K
 from keras.layers import Input, Activation
 from keras.models import Model
 import tensorflow as tf
@@ -117,7 +118,7 @@ def run(args) -> None:
     cnn_logit.load_weights('initial_weights_model.h5')
 
     # Set obscure window
-    dropout_layer.setCorner((x_pos, y_pos))
+    obscure_layer.set_corner((x_pos, y_pos))
 
     # Train model
     model_soft.fit_generator(
@@ -143,7 +144,8 @@ def run(args) -> None:
            'Took {time:5.0f} seconds').format(
              x=x_pos, y=y_pos,
              t_a=train_metrics[1],
-             v_a=val_metrics[1], v_c=val_metrics[2], time=time()-_timestart))
+             v_a=val_metrics[1], v_c=val_metrics[2], time=time()-_timestart),
+          flush=True)
 
   def do_one_experiment(rep) -> None:
     """Pick dataset; train and save models."""
@@ -161,12 +163,12 @@ def run(args) -> None:
 
     # Train and save model with no dropout window
     print('Model with all pixels')
-    dropout_layer.setSize(0)
+    obscure_layer.set_size(0)
     train_once(
       rep, 0, 0, save_name=os.path.join(models_reps_dir, MODEL_ALL_PIXELS))
 
     # Set sticker ignore area
-    dropout_layer.setSize(args.obscure)
+    obscure_layer.set_size(args.obscure)
 
     # Train and save at each obscure location
     print('Models with obscure areas')
@@ -194,6 +196,10 @@ def run(args) -> None:
     print('x start, end, y start, end: {}, {}, {}, {}'.format(
       x_start, x_end, y_start, y_end))
 
+    # Set session for Keras
+    sess = stack.enter_context(tf.Session())
+    K.set_session(sess)
+
     # Get data and generator
     (x_train, y_train), (_x_test, _y_test) = data.mnist.load_data(args.trim)
     gen_fact = GenFactory(x_train, y_train)
@@ -203,17 +209,21 @@ def run(args) -> None:
     cnn_logit.save_weights('initial_weights_model.h5')
 
     # Create dropout layer
-    dropout_layer = AreaDropOutLayer()
+    obscure_layer = AreaDropOutLayer(sess)
 
     # Model: Softmax training
     # Image -> AreaDrop -> cnn_logit-> softmax
     place_img = Input(shape=INPUT_SHAPE, name='img')
-    lay_drop = dropout_layer(place_img)
+    lay_drop = obscure_layer(place_img)
     lay_logit = cnn_logit(lay_drop)
     model_soft = Model(inputs=place_img,
                        outputs=Activation('softmax')(lay_logit))
     model_soft.compile(loss=keras.losses.sparse_categorical_crossentropy,
                        optimizer=OPTIMIZER, metrics=['accuracy', confidence])
+
+    # Init variables
+    init = tf.variables_initializer(var_list=[obscure_layer.mask])
+    sess.run(init)
 
     # Do each experiment
     for rep in range(args.repeats):
