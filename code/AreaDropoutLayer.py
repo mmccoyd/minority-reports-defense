@@ -1,10 +1,13 @@
-## Copyright (C) 2017, Won Park <wonpark@berkeley.edu>.
+## AreaDropoutLayer.py - Obscure part of [-0.5, 0.5] input by setting to 0
+##
+## Copyright (C) 2017, Won Park <wonpark@berkeley.edu>,
+##                     Michael McCoyd <mmccoyd@cs.berkeley.edu>.
 ##
 ## This program is licenced under the BSD 2-Clause licence,
 ## contained in the LICENCE file in the root code directory.
 
 """
-This program creates a Layer that will whiteout a desired portion of the MNIST image.
+Layer that obscures part of the input image by setting pixels to 0.
 """
 
 import numpy as np
@@ -12,38 +15,65 @@ import tensorflow as tf
 from keras.engine.topology import Layer
 
 from data import INPUT_SHAPE
-import layer_report
+from util_tensor import img_to_str, mask_to_str
+
+DEBUG = False
 
 class AreaDropOutLayer(Layer):
+  """Layer to obscure part of its input."""
 
-	def __init__(self, upper_left = (0,0), size = 0,**kwargs):
-		super(AreaDropOutLayer, self).__init__(**kwargs)
-		self.upper_left = upper_left
-		self.size = size
+  def __init__(self, sess: tf.Session,
+               upper_left=(0, 0), size: int = 0, **kwargs):
+    """Save args, create tf.Variable self.mask"""
+    super(AreaDropOutLayer, self).__init__(**kwargs)
 
-		self._createMask()
+    # Save args
+    self.sess = sess
+    self.upper_left = upper_left
+    self.size = size
 
-	def _createMask(self):
-		temp_mask = np.ones(INPUT_SHAPE)
-		temp_mask[self.upper_left[0]:self.upper_left[0]+self.size,
-			  self.upper_left[1]:self.upper_left[1]+self.size,
-			  0] = 0
+    # Variable for mask
+    self.mask = tf.Variable(np.ones(INPUT_SHAPE, dtype=np.float32),
+                            trainable=False, name='obscure_mask')
+    # Placeholder to mask
+    self.assign_mask = tf.placeholder(np.float32, INPUT_SHAPE)
 
-		#temp_mask is now a 3D numpy array of shape: (28, 28, 1)
+    self._update_mask()
 
-		#creates and saves tensor
-		self.mask = tf.cast(tf.constant(temp_mask), tf.float32)
+  def _update_mask(self):
+    """Update mask for new obscure area."""
+    temp_mask = np.ones(INPUT_SHAPE, dtype=np.float32)
+    temp_mask[self.upper_left[0]:self.upper_left[0] + self.size,
+              self.upper_left[1]:self.upper_left[1] + self.size,
+              :] = 0
+    #temp_mask is now a 3D numpy array of shape: (28, 28, 1)
 
-	#Sets size for dropout window and recreates window
-	def setSize(self, size):
-		self.size = size
-		self._createMask()
+    # Update mask
+    self.sess.run(tf.assign(self.mask, self.assign_mask),
+                  {self.assign_mask: temp_mask})
 
-	#Sets upper left corner for dropout window and recreates window
-	def setCorner(self, corner):
-		self.upper_left = corner
-		self._createMask()
+  def set_size(self, size: int):
+    """Set size for obscure area and update area"""
+    self.size = size
+    self._update_mask()
 
-	def call(self, input, mask=None):
-		y =  tf.multiply(self.mask, input)
-		return y
+  def set_corner(self, corner):
+    """Set upper left corner for obscure area and update area."""
+    self.upper_left = corner
+    self._update_mask()
+
+  def call(self, inputs, **kwargs):
+    if DEBUG: # print inputs and mask as strings
+      inputs = tf.Print(inputs, [img_to_str(inputs)], 'Drop in    ',
+                        first_n=300, summarize=10)
+      inputs = tf.Print(inputs, [mask_to_str(self.mask)], 'Drop mask  ',
+                        first_n=300, summarize=10)
+
+    # Do masking
+    output = tf.multiply(self.mask, inputs)
+
+    if DEBUG: # print output as string
+      output = tf.Print(output, [img_to_str(output)], 'Drop out   ',
+                        first_n=300, summarize=10)
+
+    return output
