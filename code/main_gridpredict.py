@@ -37,6 +37,7 @@ import datetime
 import os
 import os.path
 
+from keras import backend as K
 from keras.layers import Input, Activation
 from keras.models import Model
 import numpy as np
@@ -85,7 +86,7 @@ def run(args) -> None:
     cnn_logit.load_weights(os.path.join(args.models, model_file))
 
     # Set appropriate dropout window
-    dropout_layer.setCorner((x_pos, y_pos))
+    obscure_layer.set_corner((x_pos, y_pos))
 
     # Get validation predictions
     my_gen, batches = (gen_fact.valid(as_tuple=True),
@@ -145,14 +146,14 @@ def run(args) -> None:
       print(data.util.img_to_str(img))
 
     # Find predictions with no dropout window
-    dropout_layer.setSize(0)
+    obscure_layer.set_size(0)
     res_dict['full_net{}'.format(rep)] = pred_once(
       rep, 0, 0, model_file=os.path.join(MODELS_REPS_DIR.format(rep=rep),
                                          MODEL_ALL_PIXELS)
     ).astype(np.float16)
 
     # Set sticker ignore area
-    dropout_layer.setSize(obscure)
+    obscure_layer.set_size(obscure)
 
     # Array for predictions
     pred_cols = cnn_logit.image_size - obscure + 1
@@ -215,6 +216,10 @@ def run(args) -> None:
       open(os.path.join(DEFAULT_GRIDSBASE, preds + '_log.txt'), 'w'))
     stack.enter_context(redirect_stdout(log)) # fix: never exit context
 
+    # Set session for Keras
+    sess = stack.enter_context(tf.Session())
+    K.set_session(sess)
+
     # Create CNN, with initial zero weights
     cnn_logit = OurCNN.fromconfigfile(cnn_file)
 
@@ -235,15 +240,19 @@ def run(args) -> None:
       gen_fact = GenFactory(x_train, y_train)
 
     # Create dropout layer
-    dropout_layer = AreaDropOutLayer()
+    obscure_layer = AreaDropOutLayer(sess)
 
     # Model: Softmax prediction
     # Image -> AreaDrop -> cnn_logit -> softmax
     place_img = Input(shape=cnn_logit.inputshape, name='img')
-    lay_drop = dropout_layer(place_img)
+    lay_drop = obscure_layer(place_img)
     lay_logit = cnn_logit(lay_drop)
     model_soft = Model(inputs=place_img,
                        outputs=Activation('softmax')(lay_logit))
+
+    # Init variables
+    init = tf.variables_initializer(var_list=[obscure_layer.mask])
+    sess.run(init)
 
     # Do each experiment
     res_dict = {}
