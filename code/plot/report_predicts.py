@@ -88,14 +88,15 @@ def main(args):
   full_net = np.argmax(soft_data['full_net0'], 1)
   full_conf = np.max(soft_data['full_net0'], 1)
   soft = soft_data['grid0']
-  cross = cross_data['cross0']
+  cross_partfull = cross_data['cross_partfull0']
+  cross_full = cross_data['cross_full0']
 
   # Asserts
   print('soft shape', soft.shape)
   num_imgs = soft.shape[0]
 
   # Get max cross
-  maxes = np.amax(cross, axis=(1, 2))
+  maxes = np.amax(cross_partfull, axis=(1, 2))
   assert maxes.shape == (num_imgs,)
   print('maxes shape', maxes.shape, maxes[:5])
 
@@ -111,11 +112,11 @@ def main(args):
   odds = maxes > 0.25
   odd_ims = soft[odds]
   print('odd images shape', odd_ims.shape)
-  odd_cross = cross[odds]
 
-  for i, (img, true_lab, pred_lab, pred_conf,  max_cross, cross) in enumerate(
+  for i, (img, true_lab, pred_lab, pred_conf,  max_cross,
+          cross_partfull, cross_full) in enumerate(
       zip(odd_ims, true_label[odds], full_net[odds], full_conf[odds],
-          maxes[odds], odd_cross)):
+          maxes[odds], cross_partfull[odds], cross_full[odds])):
     print(('True Label: {}\n'
            ' Pred Label: {}, conf: {:3.2f} for full network\n'
            ' Max cross {}').format(
@@ -124,10 +125,14 @@ def main(args):
       print_predict(img, attacks[i].col, attacks[i].row, attacks[i].target)
     else:
       print_predict(img)
-    print_cross(cross)
-    cross = (cross - 1)/2
-    print(data.util.img_to_str(
-      cross, intensity_map=np.array(list(" ▁▂▃▄▅▆▇█"))))
+
+    for lab, cros in zip(['vs part and fully', 'vs fully'],
+                    [cross_partfull, cross_full]):
+      print(lab)
+      print_cross(cros)
+      cross = (cros - 1)/2
+      print(data.util.img_to_str(
+        cros, intensity_map=np.array(list(" ▁▂▃▄▅▆▇█"))))
 
 
 def parse_args() -> None:
