@@ -16,12 +16,17 @@ Two CNNs:
 from keras.layers import Input
 from keras.layers import Dense, Dropout, Activation, Flatten
 from keras.layers import Conv2D, MaxPooling2D
+from keras.layers import Lambda
 from keras.layers import BatchNormalization
 from keras.models import Model
+import tensorflow as tf
 
 from data import NORMALIZATION_AXIS  # for batch normalization
+from util_tensor import LayerImgToStr
 
 CONF_FILE = 'cnn.conf'
+
+DEBUG = False
 
 class OurCNN(Model):
   """Prediction CNN.
@@ -97,6 +102,11 @@ class OurCNN(Model):
       drop = 0.5
       print('CNN {}: con:{} con:{} dense:{} drop:{:4.2f}'.format(
         cnn_name, con1, con2, den1, drop))
+
+      if DEBUG: # print first 10 rows of first image in each batch
+        inputs = Lambda(
+          lambda p: tf.Print(p[0], [p[1]], 'CNN image rows ', first_n=300,
+                             summarize=10))([inputs, LayerImgToStr()(inputs)])
 
       lay = Conv2D(con1, (5, 5), use_bias=True)(inputs)
       lay = Activation('relu')(lay)
