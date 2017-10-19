@@ -8,14 +8,17 @@ given normal and target labels to demonstrate center paste attack on a single im
 """
 
 import numpy as np
+import os
 import matplotlib.pyplot as plt
+import matplotlib.patches as patches
 import data.mnist
+import pickle
 
-from data import IM_SZ #28
+from data import IM_SZ # 28
 
 NORMAL_LABEL = 1
 TARGET_LABEL = 8
-CENTER_SIZE = 10
+CENTER_SIZE = 6
 
 def make_mask_zero(top_left):
   """A (CENTER_SIZE x CENTER_SIZE) mask to zero out center area of the original image. """
@@ -58,11 +61,38 @@ if __name__ == '__main__':
   target_center = make_target_center(target_image, mask_one)
   attack_image = np.add(attack_image, target_center)
 
+  # Save attack_image.
+  fname = os.path.abspath(__file__ + '/../../../areadefense_experiments/center_paste/attack_img')
+  pickle.dump(attack_image, open(fname, 'wb'))
+
+  # Set colormap such that digit is black, background is white.
+  cmap = plt.cm.OrRd
+  cmap.set_over(color='black')
+  cmap.set_under(color='white')
+
+  # Display attack image.
+  fig, axe = plt.subplots(nrows=1, ncols=1)
+  axe.imshow(attack_image, cmap=cmap, vmin=0, vmax=0.0000001)
+  box_size = (top_left[0]-0.5, top_left[0]-0.5)
+  bounding_box = patches.Rectangle(box_size, CENTER_SIZE, CENTER_SIZE, 
+                 linewidth=1.2, edgecolor='r', facecolor='none')
+  axe.add_patch(bounding_box)
+  plt.show()
+
+  # Diaply and save normal, target and attack images.
   fig, axes = plt.subplots(nrows=1, ncols=3)
+  fig.set_size_inches((10, 8))
   axes[0].set_title('Normal Image w/ Label: {}.'.format(NORMAL_LABEL))
-  axes[0].imshow(normal_image, cmap='gray')
+  axes[0].imshow(normal_image, cmap=cmap, vmin=0, vmax=0.0000001)
   axes[1].set_title('Target Image w/ label: {}.'.format(TARGET_LABEL))
-  axes[1].imshow(target_image, cmap='gray')
+  axes[1].imshow(target_image, cmap=cmap, vmin=0, vmax=0.0000001)
   axes[2].set_title('Attack Image')
-  axes[2].imshow(attack_image, cmap='gray')
+  axes[2].imshow(attack_image, cmap=cmap, vmin=0, vmax=0.0000001)
+  # add a boudning box around center area.
+  box_size = (top_left[0]-0.5, top_left[0]-0.5)
+  bounding_box = patches.Rectangle(box_size, CENTER_SIZE, CENTER_SIZE, 
+                 linewidth=1.2, edgecolor='r', facecolor='none')
+  axes[2].add_patch(bounding_box)
+  fname = os.path.abspath(__file__ + '/../../../areadefense_experiments/center_paste/normal_to_attack.png')
+  plt.savefig(fname)
   plt.show()
