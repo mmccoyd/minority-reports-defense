@@ -57,8 +57,8 @@ DEFAULT_SAVEBASE = os.path.join(DEFAULT_ATTACKBASE, "attacks_{0.now}")
 
 NUM_IMAGES = 20
 OBSCURE_SIZE = 6
-COL_RANGE = range(13, 14)
-ROW_RANGE = range(5, 12)
+COL_RANGE = range(10, 18)
+ROW_RANGE = range(10, 18)
 CONFIDENCE = 5   # 5->98% conf  9-> 99.95%
 LARGEST_CONST = 2e30
 MAX_ITERS = 20
@@ -162,8 +162,8 @@ def main(args) -> None:
             # Save attack image
             data.util.save_png(sticker, os.path.join(
               savedir,
-              'col{}_row{}_size{}_attack{}_id{}_true{}_as{}'.format(
-                col, row, OBSCURE_SIZE, i, id_, o_lab, t_lab)))
+              'id{}_true{}_col{}_row{}_size{}_attack{}_as{}'.format(
+                id_, o_lab, col, row, OBSCURE_SIZE, i, t_lab)))
 
             # Print L0, L2
             diff = sticker - orig
