@@ -19,6 +19,8 @@ On attacks in ../results/predicts/grids_attacks[_cross].npz
 """
 
 import argparse
+from typing import Tuple
+from math import ceil, floor
 import numpy as np
 
 import data.util
@@ -31,26 +33,29 @@ CROSS_FILE_ATTACK = "../results/predicts/grids_attacks_cross.npz"
 
 VOTE_SIZE = 3
 
-def print_predict(image_predict, attack_col = None, attack_row = None,
-                  target = None) -> None:
-  """Print labels for one slice of predict grid."""
-  rows, cols, labels = image_predict.shape
-  labels = image_predict.argmax(axis=2)
-  conf = np.amax(image_predict, axis=2)
-  if target:
-    print(' Target {}, attack col {} row {}'.format(
-      target, attack_col, attack_row))
+def vote_start_end(attack_pos: int, vote_size) -> Tuple[int, int]:
+  """(start, end) of vote top/left that cover attack at pos top/left."""
+  return attack_pos - vote_size + 1, attack_pos + 1
+
+def print_in_grid(vals, labels = None,
+                  attack_col = None, attack_row = None) -> None:
+  """Print floats and labels separating out any attack area."""
+  # Parse input
+  rows, cols = vals.shape
+  if labels is None:
+    lables = np.array([[' '] * cols for _ in range(rows)])
+
+  # Print in grid
   for row in range(rows):
-    if attack_row and (row == attack_row - VOTE_SIZE + 1 or
-                       row == attack_row + 1):
+    if attack_row and row in vote_start_end(attack_row, VOTE_SIZE):
       print()
     for col in range(cols):
-      if attack_col and (col == attack_col - VOTE_SIZE + 1 or
-                         col == attack_col + 1):
+      if attack_col and col in vote_start_end(attack_col, VOTE_SIZE):
         print('  ', end='')
-      print('{lab:d} {conf:3.2f}  '.format(lab=labels[row, col],
-                                           conf=conf[row, col]), end='')
+      print('{lab:s} {val:3.2f}  '.format(lab=labels[row, col],
+                                           val=vals[row, col]), end='')
     print()
+
 
 def print_cross(cross_grid) -> None:
   """Print cross entropy grid for one image."""
@@ -77,12 +82,6 @@ def main(args):
   soft_data = np.load(PRED_FILE_ATTACK if args.attacks else PRED_FILE)
   cross_data = np.load(CROSS_FILE_ATTACK if args.attacks else CROSS_FILE)
 
-  # If pred has attacks, load their info
-  print(soft_data.files)
-  attacks = None
-  if 'attack0' in soft_data.files:
-    attacks = soft_data['attack0'].view(np.recarray)
-
   # Get soft and cross
   true_label = soft_data['true0']
   full_net = np.argmax(soft_data['full_net0'], 1)
@@ -90,6 +89,9 @@ def main(args):
   soft = soft_data['grid0']
   cross_partfull = cross_data['cross_partfull0']
   cross_full = cross_data['cross_full0']
+
+  # Get grid size
+  _, rows, cols, _ = soft.shape
 
   # Asserts
   print('soft shape', soft.shape)
@@ -111,28 +113,55 @@ def main(args):
   # Select just those with high cross
   odds = maxes > 0.25
   odd_ims = soft[odds]
-  print('odd images shape', odd_ims.shape)
+  print('odd images shape', soft[odds].shape)
 
-  for i, (img, true_lab, pred_lab, pred_conf,  max_cross,
-          cross_partfull, cross_full) in enumerate(
-      zip(odd_ims, true_label[odds], full_net[odds], full_conf[odds],
-          maxes[odds], cross_partfull[odds], cross_full[odds])):
+  # If pred has attacks, load their info
+  print(soft_data.files)
+  attacks = None
+  if 'attack0' in soft_data.files:
+    attacks = soft_data['attack0'].view(np.recarray)
+    attacks = attacks[odds]
+
+  col, row, target = None, None, None
+  for i, (
+      true_lab, pred_lab, pred_conf,
+      max_cross,
+      soft_,
+      cross_partfull, cross_full) in enumerate(
+      zip(
+        true_label[odds], full_net[odds], full_conf[odds],
+        maxes[odds],
+        soft[odds],
+        cross_partfull[odds], cross_full[odds])):
+
     print(('True Label: {}\n'
            ' Pred Label: {}, conf: {:3.2f} for full network\n'
            ' Max cross {}').format(
              true_lab, pred_lab, pred_conf, max_cross))
-    if attacks is not None:
-      print_predict(img, attacks[i].col, attacks[i].row, attacks[i].target)
-    else:
-      print_predict(img)
 
-    for lab, cros in zip(['vs part and fully', 'vs fully'],
-                    [cross_partfull, cross_full]):
-      print(lab)
-      print_cross(cros)
-      cross = (cros - 1)/2
-      print(data.util.img_to_str(
-        cros, intensity_map=np.array(list(" ▁▂▃▄▅▆▇█"))))
+    # Get attack data, if attack
+    if attacks is not None:
+      col, row, target = attacks[i].col, attacks[i].row, attacks[i].target
+
+    # Predicts
+    print('Predictions')
+    labels = soft_.argmax(axis=2)
+    labels = np.array([[str(l) for l in r] for r in labels])
+    print_in_grid(np.amax(soft_, axis=2), labels, col, row)
+
+    # Cross part full
+    print('Cross vs part and full')
+    labels = np.array([[' '] * cols for _ in range(rows)])
+    print_in_grid(cross_partfull, labels, col, row)
+
+    # Cross full
+    print('Cross vs full')
+    labels = np.array([[' '] * cols for _ in range(rows)])
+    print_in_grid(cross_full, labels, col, row)
+
+      #cross = (cros - 1)/2
+      #print(data.util.img_to_str(
+      #  cros, intensity_map=np.array(list(" ▁▂▃▄▅▆▇█"))))
 
 
 def parse_args() -> None:
