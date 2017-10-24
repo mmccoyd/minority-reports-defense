@@ -18,18 +18,19 @@ from data.util import read_png
 
 IMG_SHAPE = (28, 28, 1)
 REC_DTYPE = [
+  ('id', 'i4'), ('label', 'i4'),
   ('col', 'i2'), ('row', 'i2'), ('size', 'i2'),
-  ('id', 'i4'), ('label', 'i4'), ('target', 'i1'),
+  ('target', 'i1'),
   ('image', 'f4', IMG_SHAPE)]
 """Data to provide from file name, as member."""
 
 # pylint: disable=anomalous-backslash-in-string
 FILE_RE = re.compile(
-  "^col(\d+)_row(\d+)_size(\d+)_attack\d+_id(\d+)_true(\d+)_as(\d+)$")
+  "^id(\d+)_true(\d+)_col(\d+)_row(\d+)_size(\d+)_attack\d+_as(\d+)$")
 """RE to get attack data from file name."""
 
 def parse_file_name(name: str) -> Tuple[int, int, int, int, int]:
-  """From file name return: (col, row, size, id, true, target)"""
+  """From file name return: (id, true, col, row, size, target)"""
   match = FILE_RE.match(name)
   if not match:
     raise ValueError("File name not expected pattern", name)
