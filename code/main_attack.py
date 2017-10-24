@@ -55,10 +55,11 @@ REP_MODEL_WEIGHTS = os.path.join(MODELS_REPS_DIR, MODEL_ALL_PIXELS)
 
 DEFAULT_SAVEBASE = os.path.join(DEFAULT_ATTACKBASE, "attacks_{0.now}")
 
-NUM_IMAGES = 20
+NUM_IMAGES = 200
 OBSCURE_SIZE = 6
-COL_RANGE = range(10, 18)
-ROW_RANGE = range(10, 18)
+COL_RANGE = range(12, 18)
+ROW_RANGE = range(7, 12)
+# Attack parameters
 CONFIDENCE = 5   # 5->98% conf  9-> 99.95%
 LARGEST_CONST = 2e30
 MAX_ITERS = 20
@@ -109,6 +110,7 @@ def main(args) -> None:
 
     # Pick target labels different from correct
     targets = (labels + 1) % cnn_logit.num_labels
+    targets_hot = np.eye(cnn_logit.num_labels)[targets]
 
     # Prep model
     K.set_learning_phase(0)
@@ -122,16 +124,13 @@ def main(args) -> None:
                        confidence=CONFIDENCE,
                       )
 
-    inputs, targets_hot = (images,
-                           np.eye(cnn_logit.num_labels)[targets])
-
     for col in COL_RANGE:
       for row in ROW_RANGE:
         print('col {}, row {}'.format(col, row), flush=True)
         valid = get_valid(col, row, OBSCURE_SIZE)
 
         # Attack
-        stickers, logits = attack.attack(inputs, targets_hot, valid)
+        stickers, logits = attack.attack(images, targets_hot, valid)
 
         # Basic info about result
         print('Return type ', type(stickers))
@@ -141,9 +140,9 @@ def main(args) -> None:
 
         attack_softmax = softmax_from_logit(logits)
 
-
         # Check for success
         print('attack images')
+        still_need_attack = np.ones(images.shape[0], dtype=bool)
         for i, (orig, o_lab, t_lab, sticker, soft, id_) in enumerate(zip(
             images, labels, targets, stickers, attack_softmax, ids)):
           #att_img, att_score = attack   BUG restore
@@ -165,11 +164,21 @@ def main(args) -> None:
               'id{}_true{}_col{}_row{}_size{}_attack{}_as{}'.format(
                 id_, o_lab, col, row, OBSCURE_SIZE, i, t_lab)))
 
+            # Mark as not need attack
+            still_need_attack[i] = False
+
             # Print L0, L2
             diff = sticker - orig
             L0 = np.sum(np.all(np.abs(diff) > 0.0001, axis=2))
             # v.s. np.count_nonzero(diff)
             print("L0 {} L2? {}".format(L0, np.linalg.norm(diff, None)))
+
+        # Trim from images those already found attack images for TODO structured
+        images = images[still_need_attack]
+        labels = labels[still_need_attack]
+        ids = ids[still_need_attack]
+        targets = targets[still_need_attack]
+        targets_hot = targets_hot[still_need_attack]
 
 
   def evaluation() -> None:
@@ -233,6 +242,11 @@ def main(args) -> None:
     # Start log
     log = stack.enter_context(open(os.path.join(savedir, 'log.txt'), 'w'))
     stack.enter_context(redirect_stdout(log))
+
+    # Log attack parameters
+    print('Attack: num images {}, col range {}, row range {}'.format(
+      NUM_IMAGES, COL_RANGE, ROW_RANGE))
+    print('obscure', OBSCURE_SIZE)
 
     # Set session for Keras
     sess = stack.enter_context(tf.Session())
