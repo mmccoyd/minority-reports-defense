@@ -27,26 +27,23 @@ def calc_max_cross_entropy(grid, perc):
   return max_entropies, np.percentile(max_entropies, perc)
 
 
-VERIFICATION = '../../areadefense_experiments/gridpredicts/trim20000/grids_20171001_113019_tr20000_rep3_ep30_cross.npz'
-
-VERIFICATION = '../results/predicts/models_20171001_001249_trim20000_r3_ep30_doall_grids_20171009_152445_doall_cross.npz'
-
-ATTACKS = '../results/predicts/attacks_20171006_235740_obs6_full_grids_20171009_174910_doall_cross.npz'
-ATTACKS = '../results/predicts/attacks_20171010_001029_obs6_conf4_full_grids_20171010_090353_doall_cross.npz'
+VALIDATION = '../results/predicts/grids_validation_cross.npz'
+ATTACKS = '../results/predicts/grids_attacks_cross.npz'
+DATA = 'cross_full'
 
 def main(args):
   """Create histogram of validation vs attack cross entropies."""
 
-  z_data = np.load(VERIFICATION)
+  z_data = np.load(VALIDATION)
   #config.repeats = z_data['config'][0].view(np.recarray)
 
-  edges = np.linspace(0, 2, num=9)
+  edges = np.linspace(0, 10, num=20)
   print('edges', edges)
 
   series = {}
-  for rep in range(3): #config.repeats):
+  for rep in [0]:#range(3): #config.repeats):
     print('rep', rep)
-    cross = z_data['cross{}'.format(rep)]
+    cross = z_data[DATA + '{}'.format(rep)]
 
     # Find max cross entropy for each image
 
@@ -66,7 +63,7 @@ def main(args):
   cross_data = np.load(ATTACKS)
   print(cross_data)
   print(cross_data.files)
-  cross = cross_data['cross0']
+  cross = cross_data[DATA + '0']
   maxes = np.amax(cross, axis=(1, 2))
   frq, edges =  np.histogram(maxes, bins=edges)
   #print('attack maxes', frq)
@@ -74,13 +71,13 @@ def main(args):
   attacks = frq * 100
 
   # Plot
-  colors = ['red', 'tan', 'lime']
-  crosses = [series[0], series[1], series[2]]
+  colors = ['red']#, 'tan', 'lime']
+  crosses = [series[0]]#, series[1], series[2]]
   width = 0.2 * (edges[1] - edges[0])
 
   plt.bar(edges[:-1]      , series[0], width=width, align='edge')
-  plt.bar(edges[:-1] + width, series[1], width=width, align='edge')
-  plt.bar(edges[:-1] + 2 * width, series[2], width=width, align='edge')
+  #plt.bar(edges[:-1] + width, series[1], width=width, align='edge')
+  #plt.bar(edges[:-1] + 2 * width, series[2], width=width, align='edge')
   plt.bar(edges[:-1] + 3 * width, attacks, width=width, align='edge')
 
 
@@ -88,7 +85,8 @@ def main(args):
   plt.title('Max cross entropy distributions for validation and attack sets.')
   plt.ylabel('Percent of Dataset')
   plt.xlabel('Image Max Cross Entropy')
-  plt.legend(['Validation 0', 'Validation 1', 'Validation 2', 'Attack'])
+  #plt.legend(['Validation 0', 'Validation 1', 'Validation 2', 'Attack'])
+  plt.legend(['Validation 0', 'Attack'])
   plt.legend(prop={'size': 10})
   # plt.save('foo.png')
   plt.show()
