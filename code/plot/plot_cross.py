@@ -31,13 +31,15 @@ VALIDATION = '../results/predicts/grids_validation_cross.npz'
 ATTACKS = '../results/predicts/grids_attacks_cross.npz'
 DATA = 'cross_full'
 
+CLIP_MAX = 60000
+
 def main(args):
   """Create histogram of validation vs attack cross entropies."""
 
   z_data = np.load(VALIDATION)
   #config.repeats = z_data['config'][0].view(np.recarray)
 
-  edges = np.linspace(0, 10, num=20)
+  edges = np.linspace(0, CLIP_MAX, num=100)
   print('edges', edges)
 
   series = {}
@@ -49,6 +51,8 @@ def main(args):
 
     # max cross per image
     maxes = np.amax(cross, axis=(1, 2))
+
+    maxes = np.clip(maxes, 0, CLIP_MAX)  # hack
 
     # counts, then percent mass per bin
     frq, edges =  np.histogram(maxes, bins=edges)
@@ -65,6 +69,7 @@ def main(args):
   print(cross_data.files)
   cross = cross_data[DATA + '0']
   maxes = np.amax(cross, axis=(1, 2))
+  maxes = np.clip(maxes, 0, CLIP_MAX)  # hack
   frq, edges =  np.histogram(maxes, bins=edges)
   #print('attack maxes', frq)
   frq = frq/len(cross)
