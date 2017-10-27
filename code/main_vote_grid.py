@@ -34,7 +34,113 @@ EPSILON = 1e-10  # use: taking log
 
 STICKER_SIZE = 6
 DEFAULT_VOTE_SIZE = 3
+NUM_LABELS = 10
 
+def create_sd_grid(grid, vote_size) -> np.ndarray:
+  """Measure increase in standard deviation outside vote area.
+
+  Predictions grid should be shape (<num_images>, <rows>, <cols>, <labels>)
+
+  Find SD of each component of softmax within and outside vote area.
+    outside allows range of full and partial
+  Convert out side SD to units of inside SD.
+  Sum component SDs.
+    Options are taking SD of most likely label, but what if differ?
+
+  """
+  # Get image shape. Calc number of no sticker pixel and all predictions
+  pred_shape = grid.shape
+  _, pred_rows, pred_cols, pred_labels = pred_shape
+  num_vote = vote_size * vote_size  # number of predictions with no sticker pix
+  num_all = pred_rows * pred_cols  # number of predictions per image
+  num_nonvote = num_all - num_vote
+
+  num_cross_rows = pred_rows - vote_size + 1
+  num_cross_cols = pred_cols - vote_size + 1
+
+  # For each image, sum of softmaxes across all obscure networks
+  soft_sum_all = grid.sum(axis=(1, 2), keepdims=True)  # -> (images, labels)
+
+  # Arrays to hold cross entropies
+  no_to_full = np.zeros((pred_shape[0], num_cross_rows, num_cross_cols),
+                        dtype=np.float16)
+
+  # Find cross entropy for each voting grid position
+  for row in range(num_cross_rows):
+    row_slice = slice(row, row + vote_size)
+
+    for col in range(num_cross_cols):
+      col_slice = slice(col, col + vote_size)
+
+      # Voting part of grid
+      grid_vote = grid[:, row_slice, col_slice, :]
+
+      # Sum of vote and non-vote  (for getting means)
+      soft_sum_vote = grid_vote.sum(axis=(1, 2), keepdims=True)
+      assert soft_sum_vote.shape[1:] == (1, 1, pred_labels,)
+      soft_sum_nonvote = soft_sum_all - soft_sum_vote
+      assert soft_sum_nonvote.shape[1:] == (1, 1, pred_labels,)
+
+      # Mean of each
+      soft_mean_vote = soft_sum_vote / num_vote
+      assert soft_mean_vote.shape[1:] == (1, 1, pred_labels,)
+      soft_mean_nonvote = soft_sum_nonvote / num_nonvote
+
+      # Deviations squared
+      dev_from_vote = np.square(grid_vote - soft_mean_vote)  # vote grid
+      assert dev_from_vote.shape[1:] == (vote_size, vote_size, pred_labels)
+      dev_from_nonvote = np.square(grid - soft_mean_nonvote) # all grid
+      assert dev_from_nonvote.shape[1:] == (pred_rows, pred_cols, pred_labels)
+
+      # sums
+      sum_devs_vote = dev_from_vote.sum(axis=(1, 2), keepdims=True)
+      assert sum_devs_vote.shape[1:] == (1, 1, pred_labels,),\
+             sum_devs_vote.shape
+
+      sum_devs_all = dev_from_nonvote.sum(axis=(1, 2), keepdims=True) # all
+      assert sum_devs_all.shape[1:] == (1, 1, pred_labels,),\
+             sum_devs_all.shape
+
+      sum_devs_all_vote = (dev_from_nonvote[:, row_slice, col_slice, :]
+                           .sum(axis=(1, 2), keepdims=True)) # vote
+      assert sum_devs_all_vote.shape[1:] == (1, 1, pred_labels,),\
+             sum_devs_all_vote.shape
+
+      sum_devs_nonvote = np.subtract(sum_devs_all, sum_devs_all_vote)
+      assert sum_devs_nonvote.shape[1:] == (1, 1, pred_labels,),\
+             sum_devs_nonvote.shape
+
+      # means of sums-of-squares
+      mean_devs_vote = np.divide(sum_devs_vote, num_vote)
+      assert mean_devs_vote.shape[1:] == (1, 1, pred_labels,),\
+              mean_devs_vote.shape
+      mean_devs_nonvote = np.divide(sum_devs_nonvote, num_nonvote)
+      assert mean_devs_nonvote.shape[1:] == (1, 1, pred_labels,),\
+              mean_devs_nonvote.shape
+
+      # Standard deviations
+      sd_vote = np.sqrt(mean_devs_vote)
+      assert sd_vote.shape[1:] == (1, 1, pred_labels,)
+      sd_vote = np.clip(sd_vote, EPSILON, None)
+      sd_nonvote = np.sqrt(mean_devs_nonvote)
+
+      # Soft max difference | vote - nonvote | / SD
+      soft_diff = np.absolute(soft_mean_vote - soft_mean_nonvote)
+      assert soft_diff.shape[1:] == (1, 1, pred_labels,),\
+              soft_diff.shape
+      soft_diff_scaled = np.divide(soft_diff, sd_vote)
+      assert soft_diff_scaled.shape[1:] == (1, 1, pred_labels,),\
+              soft_diff_scaled.shape
+
+      # Take magnitude of scaled softmax differences
+      soft_diff_mag = np.linalg.norm(soft_diff_scaled, axis=3)
+      assert soft_diff_mag.shape[1:] == (1, 1),\
+              soft_diff_mag.shape
+
+      # Save softmax diff scaled by SD
+      no_to_full[:, row, col] = np.squeeze(soft_diff_mag)
+
+  return no_to_full
 
 def create_cross_entropy_grid_softmax(grid, vote_size) -> np.ndarray:
   """Measure cross entropy between all voting areas and rest of image.
@@ -184,7 +290,6 @@ def cross_entropy_per_image(image, size):
       prob = [count / len(flat_inside) for count in counts]
       inside_dist = dict(zip(values, prob))
 
-
       cross_entropy_val = 0
 
       for value in outside_dist.keys():
@@ -221,14 +326,17 @@ def parse_input_file(args):
   for rep in [0] if args.use_attack else range(config.repeats):
 
     predictions_grid = input_data['grid{}'.format(rep)].astype(np.float32)
-    if (args.uselabel):
+    if args.usesd:
+      cross_full = create_sd_grid(predictions_grid, args.votesize)
+
+    elif args.uselabel:
       cross_partfull, cross_full = create_cross_entropy_grid(predictions_grid,
                                                              args.votesize)
     else:
       cross_partfull, cross_full = create_cross_entropy_grid_softmax(
         predictions_grid, args.votesize)
 
-    res_dict['cross_partfull{}'.format(rep)] = cross_partfull
+    #res_dict['cross_partfull{}'.format(rep)] = cross_partfull
     res_dict['cross_full{}'.format(rep)] = cross_full
 
   # Save cross entropy. Symlink it.
@@ -252,6 +360,10 @@ def parse_args():
   parser.add_argument(
     '-use-attack', action='store_true',
     help="Use attack prediction file, not validation prediction file.",
+  )
+  parser.add_argument(
+    '-usesd', action='store_true',
+    help="Use standard deviation.",
   )
   parser.add_argument(
     '-uselabel', action='store_true',
