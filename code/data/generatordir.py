@@ -14,27 +14,17 @@ import re
 from typing import Tuple
 import numpy as np
 
+from config import ATTACK_RE
 from data.util import read_png
+from main_attack import parse_file_name
 
 IMG_SHAPE = (28, 28, 1)
 REC_DTYPE = [
   ('id', 'i4'), ('label', 'i4'),
-  ('col', 'i2'), ('row', 'i2'), ('size', 'i2'),
+  ('row', 'i2'), ('col', 'i2'), ('size', 'i2'),
   ('target', 'i1'),
   ('image', 'f4', IMG_SHAPE)]
 """Data to provide from file name, as member."""
-
-# pylint: disable=anomalous-backslash-in-string
-FILE_RE = re.compile(
-  "^id(\d+)_true(\d+)_col(\d+)_row(\d+)_size(\d+)_attack\d+_as(\d+)$")
-"""RE to get attack data from file name."""
-
-def parse_file_name(name: str) -> Tuple[int, int, int, int, int]:
-  """From file name return: (id, true, col, row, size, target)"""
-  match = FILE_RE.match(name)
-  if not match:
-    raise ValueError("File name not expected pattern", name)
-  return match.groups()
 
 class GenFactoryDir(object):
   """Create generators to return existing (attack) images, as 'validation' set.
