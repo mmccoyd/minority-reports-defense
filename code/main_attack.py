@@ -83,7 +83,7 @@ def main(args) -> None:
   """Attack CNN loaded from file."""
   # pylint: disable=too-many-locals,too-many-branches
 
-  def get_valid(col, row, size) -> np.ndarray:
+  def get_valid(row, col, size) -> np.ndarray:
     """Create a valid array of needed size.
     Old results
     #valid[0, 10:20, 10:20, 0] = 1  # 5 of 6 works w/ confidence 9 ->99.95% conf
@@ -93,7 +93,7 @@ def main(args) -> None:
     #valid[0, 10:16, 10:16, 0] = 1  #  6x6  fails 6 of 6 w/ conf .5
     """
     valid = np.zeros((1, IM_SZ, IM_SZ, IM_C))
-    valid[0, col:col+OBSCURE_SIZE, row:row+OBSCURE_SIZE, 0] = 1
+    valid[0, row:row+OBSCURE_SIZE, col:col+OBSCURE_SIZE, 0] = 1
 
     # Print array of valid change pixels as reference
     print("valid array", img_to_str(valid-0.5))
@@ -124,10 +124,10 @@ def main(args) -> None:
                        confidence=CONFIDENCE,
                       )
 
-    for col in COL_RANGE:
-      for row in ROW_RANGE:
-        print('col {}, row {}'.format(col, row), flush=True)
-        valid = get_valid(col, row, OBSCURE_SIZE)
+    for row in ROW_RANGE:
+      for col in COL_RANGE:
+        print('row {} col {}'.format(row, col), flush=True)
+        valid = get_valid(row, col, OBSCURE_SIZE)
 
         # Attack
         stickers, logits = attack.attack(images, targets_hot, valid)
