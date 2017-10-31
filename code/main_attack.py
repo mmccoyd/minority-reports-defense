@@ -1,4 +1,4 @@
-## main_attack.py -- Attack saved mnist CNN
+## main_attack.py -- Create attack images on mnist CNN
 ##
 ## Copyright (C) 2017, Michael McCoyd <mmccoyd@cs.berkeley.edu>.
 ##
@@ -31,20 +31,21 @@ from keras.layers import Input, Activation, Lambda
 from keras.models import Model
 import numpy as np
 import tensorflow as tf
+from typing import Tuple
 
 from cnn import OurCNN
 from config import TIME_FORMAT
 from config import DEFAULT_MODELS
 from config import CNN_CONF_FILE, TRAIN_CONF_FILE, MODELS_REPS_DIR
 from config import DATA_PERMUTE_FILE, MODEL_ALL_PIXELS
-from config import DEFAULT_ATTACKBASE
+from config import DEFAULT_ATTACKBASE, DEFAULT_ATTACKS_ORIG_DIR
+from config import ATTACK_FMT, ATTACK_RE, ORIG_FMT
 from data import IM_SZ, IM_C, INPUT_SHAPE, PARTS, NUM_LABELS
 import data.mnist
 import data.util
 from data.generator import GenFactory
 
 from data.util import img_to_str
-#from layer_report import LayerClassRate
 from layer_report import find_rates, print_rates, print_rates_head
 
 from ncrobust.l0_attack import CarliniL0
@@ -61,11 +62,19 @@ COL_RANGE = range(12, 18)
 ROW_RANGE = range(7, 12)
 # Attack parameters
 CONFIDENCE = 5   # 5->98% conf  9-> 99.95%
+INITIAL_CONST = 1e-3
 LARGEST_CONST = 2e30
 MAX_ITERS = 20
 
 
 OPTIMIZER = keras.optimizers.Adadelta()  # not really change anymore
+
+def parse_file_name(name: str) -> Tuple[int, int, int, int, int]:
+  """From attack file name return: (id, true, row, col, size, target)"""
+  match = ATTACK_RE.match(name)
+  if not match:
+    raise ValueError("File name not expected pattern", name)
+  return match.groups()
 
 def softmax_from_logit(logit): # -> [[.. .. ..]]
   """Compute softmax for scores in logit.
@@ -96,7 +105,7 @@ def main(args) -> None:
     valid[0, row:row+OBSCURE_SIZE, col:col+OBSCURE_SIZE, 0] = 1
 
     # Print array of valid change pixels as reference
-    print("valid array", img_to_str(valid-0.5))
+    print("valid array\n", img_to_str(valid-0.5))
     return valid
 
   def attack() -> None:
@@ -119,7 +128,7 @@ def main(args) -> None:
     attack = CarliniL0(sess, cnn_logit,
                        max_iterations=MAX_ITERS,
                        #abort_early=False,
-                       #initial_const=2e25,
+                       initial_const=INITIAL_CONST,
                        largest_const=LARGEST_CONST,
                        confidence=CONFIDENCE,
                       )
@@ -161,8 +170,14 @@ def main(args) -> None:
             # Save attack image
             data.util.save_png(sticker, os.path.join(
               savedir,
-              'id{}_true{}_col{}_row{}_size{}_attack{}_as{}'.format(
-                id_, o_lab, col, row, OBSCURE_SIZE, i, t_lab)))
+              ATTACK_FMT.format(
+                id=id_, true=o_lab,
+                col=col, row=row, size=OBSCURE_SIZE, target=t_lab)))
+
+            # Save base image
+            data.util.save_png(orig, os.path.join(
+              savedir, DEFAULT_ATTACKS_ORIG_DIR,
+              ORIG_FMT.format(id=id_, true=o_lab)))
 
             # Mark as not need attack
             still_need_attack[i] = False
@@ -238,6 +253,7 @@ def main(args) -> None:
     # Create results dir
     savedir = DEFAULT_SAVEBASE.format(args)
     os.makedirs(savedir)
+    os.makedirs(os.path.join(savedir, DEFAULT_ATTACKS_ORIG_DIR))
 
     # Start log
     log = stack.enter_context(open(os.path.join(savedir, 'log.txt'), 'w'))
@@ -298,7 +314,7 @@ def parse_args() -> None:
 
   args = parser.parse_args()
   main(args)
-  print('Done.')
+  print('Done, attack.')
 
 if __name__ == '__main__':
   parse_args()

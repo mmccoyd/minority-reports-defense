@@ -9,8 +9,12 @@
 Common configuration defaults, particularly for passing between modules.
 """
 import os.path
+import re
+from typing import Tuple
 
 TIME_FORMAT = "%Y%m%d_%H%M%S"  # YYYYMMDD_HHMMSS
+
+STICKER_SIZE = 6
 
 # Top Models Base and Dir
 DEFAULT_MODELSBASE = '../results/models'
@@ -66,6 +70,19 @@ DEFAULT_ATTACKBASE = '../results/attacks'
 
 DEFAULT_ATTACKS_DIR = 'attacks'
 """Under attacks base: Default name for attacks saved."""
+
+ATTACK_FMT = 'id{id}_true{true}_row{row}_col{col}_size{size}_target{target}'
+"""File format of attack files."""
+
+# pylint: disable=anomalous-backslash-in-string
+ATTACK_RE = re.compile(
+  "^id(\d+)_true(\d+)_row(\d+)_col(\d+)_size(\d+)_target(\d+)$")
+"""RE to get attack data from file name."""
+
+DEFAULT_ATTACKS_ORIG_DIR = 'orig'
+"""Under attacks dir: Default folder for original images."""
+
+ORIG_FMT = 'id{id}_true{true}'
 
 DEFAULT_ATTACKS = os.path.join(DEFAULT_ATTACKBASE, DEFAULT_ATTACKS_DIR)
 """The default saved attacks dir. Likely a symlink to a more complex name.
