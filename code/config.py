@@ -3,7 +3,7 @@
 ## Copyright (C) 2017, Michael McCoyd <mmccoyd@cs.berkeley.edu>
 ##
 ## This program is licenced under the BSD 2-Clause licence,
-## contained in the LICENCE file in the root code directory.
+## contained in the LICENSE file in the root code directory.
 
 """
 Common configuration defaults, particularly for passing between modules.
@@ -62,6 +62,13 @@ DEFAULT_GRIDS_VALIDATION = 'grids_validation.npz'
 
 DEFAULT_GRIDS_ATTACK = 'grids_attacks.npz'
 """Under grids base, the prediction file for attack sets."""
+
+
+# Cross stuff
+
+CROSS_VALIDATION = '../results/predicts/grids_validation_cross.npz'
+CROSS_ATTACKS = '../results/predicts/grids_attacks_cross.npz'
+
 
 
 # Vote stuff

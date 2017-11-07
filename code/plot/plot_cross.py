@@ -4,11 +4,16 @@
 ##                     Michael McCoyd <mmccoyd@cs.berkeley.edu>
 ##
 ## This program is licenced under the BSD 2-Clause licence,
-## contained in the LICENCE file in the root code directory.
+## contained in the LICENSE file in the root code directory.
+
+"""Plot cross entropy within validation set vs within attack set."""
 
 import argparse
 import numpy as np
 import matplotlib.pyplot as plt
+
+from config import CROSS_VALIDATION, CROSS_ATTACKS
+
 
 def calc_max_cross_entropy(grid, perc):
   """
@@ -26,20 +31,18 @@ def calc_max_cross_entropy(grid, perc):
 
   return max_entropies, np.percentile(max_entropies, perc)
 
-
-VALIDATION = '../results/predicts/grids_validation_cross.npz'
-ATTACKS = '../results/predicts/grids_attacks_cross.npz'
 DATA = 'cross_full'
 
-CLIP_MAX = 60000
+CLIP_MAX = 10
+EDGES = 20
 
-def main(args):
+def main(_args):
   """Create histogram of validation vs attack cross entropies."""
 
-  z_data = np.load(VALIDATION)
+  z_data = np.load(CROSS_VALIDATION)
   #config.repeats = z_data['config'][0].view(np.recarray)
 
-  edges = np.linspace(0, CLIP_MAX, num=100)
+  edges = np.linspace(0, CLIP_MAX, num=EDGES)
   print('edges', edges)
 
   series = {}
@@ -55,7 +58,7 @@ def main(args):
     maxes = np.clip(maxes, 0, CLIP_MAX)  # hack
 
     # counts, then percent mass per bin
-    frq, edges =  np.histogram(maxes, bins=edges)
+    frq, edges = np.histogram(maxes, bins=edges)
     print(frq)
     frq = frq/len(cross)
     print(frq)
@@ -64,23 +67,23 @@ def main(args):
     series[rep] = frq * 100
 
   # Attacks
-  cross_data = np.load(ATTACKS)
+  cross_data = np.load(CROSS_ATTACKS)
   print(cross_data)
   print(cross_data.files)
   cross = cross_data[DATA + '0']
   maxes = np.amax(cross, axis=(1, 2))
   maxes = np.clip(maxes, 0, CLIP_MAX)  # hack
-  frq, edges =  np.histogram(maxes, bins=edges)
+  frq, edges = np.histogram(maxes, bins=edges)
   #print('attack maxes', frq)
   frq = frq/len(cross)
   attacks = frq * 100
 
   # Plot
-  colors = ['red']#, 'tan', 'lime']
-  crosses = [series[0]]#, series[1], series[2]]
+  #colors = ['red']#, 'tan', 'lime']
+  #crosses = [series[0]]#, series[1], series[2]]
   width = 0.2 * (edges[1] - edges[0])
 
-  plt.bar(edges[:-1]      , series[0], width=width, align='edge')
+  plt.bar(edges[:-1], series[0], width=width, align='edge')
   #plt.bar(edges[:-1] + width, series[1], width=width, align='edge')
   #plt.bar(edges[:-1] + 2 * width, series[2], width=width, align='edge')
   plt.bar(edges[:-1] + 3 * width, attacks, width=width, align='edge')
