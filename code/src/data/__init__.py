@@ -75,6 +75,14 @@ def restore_store(store_base: str):#TODO merge w/ get_store with new = False arg
 PX_MIN = -0.5  # pixel min value
 PX_MAX = 0.5  # pixel max value
 
+
+# Parameter associated with GTSRB dataset.
+G_IM_SZ = 48  # image width and height
+G_IM_C = 3  # image channels
+G_INPUT_SHAPE = (G_IM_SZ, G_IM_SZ, G_IM_C)
+G_NUM_LABELS = 43
+
+
 # BELOW is MNIST specific
 
 # Data raw
