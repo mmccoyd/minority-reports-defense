@@ -1,3 +1,8 @@
+## Copyright (C) 2017, Xinyu Liu <xinyuliu@berkeley.edu>.
+##
+## This program is licenced under the BSD 2-Clause licence,
+## contained in the LICENCE file in the root code directory.
+
 """
 Test gtsrb.py: downloaded and resized GTSRB dataset; split train/valid and test
 """

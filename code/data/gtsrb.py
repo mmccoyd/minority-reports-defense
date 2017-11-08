@@ -4,6 +4,7 @@
 ##
 ## This program is licenced under the BSD 2-Clause licence,
 ## contained in the LICENCE file in the root code directory.
+
 """
 Get, preprocess (crop and resize), then provide access to GTSRB dataset.
 """

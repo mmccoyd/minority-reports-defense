@@ -1,3 +1,10 @@
+## gtsrb_main_trainmodels.py -- training script for CNN on GTSRB images/labels
+##
+## Copyright (C) 2017, Xinyu Liu <xinyuliu@berkeley.edu>.
+##
+## This program is licenced under the BSD 2-Clause licence,
+## contained in the LICENCE file in the root code directory.
+
 """
 Train a CNN model on GTSRB dataset.
 """
