@@ -2,19 +2,16 @@
 ##
 ## Copyright (C) 2017, Michael McCoyd <mmccoyd@cs.berkeley.edu>.
 ##
-## This program is licenced under the BSD 2-Clause licence,
-## contained in the LICENCE file in the root code directory.
+## This program is licensed under the BSD 2-Clause license,
+## contained in the LICENSE file in the root code directory.
 
 """Provide (attack) images from directory as generator."""
 
 import glob
 from  os.path import join, split, splitext
-import re
 
-from typing import Tuple
 import numpy as np
 
-from config import ATTACK_RE
 from data.util import read_png
 from main_attack import parse_file_name
 
