@@ -66,10 +66,10 @@ DEFAULT_GRIDS_ATTACK = 'grids_attacks.npz'
 
 # Cross stuff
 
-CROSS_VALIDATION = 'grids_validation_cross.npz'
+DEFAULT_CROSS_VALIDATION = 'grids_validation_cross.npz'
 """Under grids base, the cross file for validation sets."""
 
-CROSS_ATTACKS = 'grids_attacks_cross.npz'
+DEFAULT_CROSS_ATTACK = 'grids_attacks_cross.npz'
 """Under grids base, the cross file for attack sets."""
 
 
