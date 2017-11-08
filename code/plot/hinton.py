@@ -12,13 +12,23 @@ Save Hinton diagram showing grid of labels and confidences,
 import os.path
 
 import matplotlib as mpl
+import matplotlib.cm as cmx
+import matplotlib.patches as patches
 import matplotlib.pyplot as plt
 import numpy as np
 
 from config import vote_start_end
 
-HINTON_COLORS = ['white', 'black', 'green', 'blue', 'purple', 'pink']
-DIGIT_COLORS = ['black', 'white', 'white', 'white', 'white']
+#cm = plt.get_cmap('viridis', 6)
+cm = plt.get_cmap('magma', 6)
+
+# perceptually uniform colormap
+HINTON_COLORS = [cm(0), cm(0.2), cm(0.4), cm(0.6), cm(0.8), cm(1.0)]
+DIGIT_COLORS = ['white', 'white', 'white', 'white', 'white', 'black']
+MARG = 0.2  # Extra gray margin around data/labels
+INDENT = 0.2  # Indent for prediction labels row
+
+
 
 def _get_color(place):
   """Color based on place of label in frequency list."""
@@ -82,42 +92,90 @@ def _get_lab_freq(labels_grid):
 
 def _make_confidence_grid(axi, conf_grid: np.ndarray,
                           labels_grid: np.ndarray,
-                          lab_to_place: np.ndarray) -> None: # use: grid_picture
+                          lab_to_place: np.ndarray, # lookup array lab->place
+                          metric_grid: np.ndarray) -> None: # use: grid_picture
   """Plot array of confidences."""
   for (row, col) in np.ndindex(conf_grid.shape):
-    lab = labels_grid[row, col]
-    con = conf_grid[row, col]
+    lab, con = labels_grid[row, col], conf_grid[row, col]
     lab_place = lab_to_place[lab]
     #print('lab {}, con {}, place {}'.format(lab, con, lab_place))
     color = _get_color(lab_place)
     size = np.sqrt(con)
-    rect = plt.Rectangle([col - size / 2, row - size / 2], size, size,
-                         facecolor=color,
-                         linestyle=None,
-                         linewidth=0, # no extra edge width changing the size
-                        )
+    rect = plt.Rectangle([col - size / 2, row - size / 2],
+                         size, size, color=color,
+                         linewidth=0.001,)# using 0 creates gaps between squares
     axi.add_patch(rect)
+    if metric_grid is not None:
+      met = metric_grid[row, col]
+      if met != 0:
+        arrow = patches.FancyArrow(col, row, met/10, 0, width=0.05,
+                                   head_width=0, head_length=0, color='orange')
+        axi.add_patch(arrow)
 
 def _show_key(axi, rows_in_grid, lab_freqs) -> None: # use: grid_picture
   """Show key of label colors and frequencies."""
   for place, (lab, freq) in enumerate(lab_freqs[:5]):
-    color = _get_color(place)
-    dig_color = DIGIT_COLORS[place]
-    pnt = [place * 4.5 - 0.5, rows_in_grid + 0.9]
-    rect = plt.Rectangle(pnt, 1, 1, facecolor=color, edgecolor=color)
-    axi.add_patch(rect)
-    axi.text(pnt[0] + 0.2, pnt[1] + 0.8, '{}'.format(lab), color=dig_color)
-    axi.text(pnt[0] + 1.2, pnt[1] + 0.8,
-             '{:.2f}'.format(freq).lstrip('0'), color='white')
+    color, dig_color = _get_color(place), DIGIT_COLORS[place]
+    loc = [INDENT + place * 4.5 - 0.5, rows_in_grid + 0.9]
+    axi.text(loc[0], loc[1], '{}'.format(lab),
+             color=dig_color, va='top',
+             bbox=dict(facecolor=color, edgecolor=color, pad=0))
+    axi.text(loc[0] + 1.3, loc[1], # label might have been 2 digits
+             '{:.2f}'.format(freq).lstrip('0'), color='white', va='top')
 
-def grid_picture(softs, max_cross, outdir: str,
+def _show_soft_max(axi, y, soft_max, lab_to_place, msg) -> None:
+  """Show full image label in diagram footer."""  # TODO: show second highest
+  axi.text(-0.5, y, msg, color='white', va='center')
+  soft_max = soft_max.copy()
+  for i in range(4):
+    # Label and confidence
+    lab, con = np.argmax(soft_max), np.max(soft_max)
+    if con < .1: break
+    # Colors
+    lab_place = lab_to_place[lab]
+    color, dig_color = _get_color(lab_place), DIGIT_COLORS[lab_place]
+    # Location
+    x = 5.5 + i
+    size = np.sqrt(con)
+    # Put box and full label
+    axi.add_patch(plt.Rectangle([x - size / 2, y - size / 2],
+                                size, size, color=color,
+                                linewidth=0.001,))#0 leaves gaps between squares
+    axi.text(x, y, '{}'.format(lab), color=dig_color, va='center', ha='center')
+    soft_max[lab] = 0
+
+def _show_true_label(axi, y, lab, lab_to_place) -> None:
+  """Show true label in diagram footer."""
+  # Colors
+  lab_place = lab_to_place[lab]
+  color, dig_color = _get_color(lab_place), DIGIT_COLORS[lab_place]
+  # Location
+  x = 5.5
+  size = 1
+  # Put box and true label
+  axi.text(-0.5, y, 'True label:', color='white', va='center')
+  axi.add_patch(plt.Rectangle([x - size / 2, y - size / 2],
+                              size, size, color=color,
+                              linewidth=0.001))
+  axi.text(x, y, '{}'.format(lab), color=dig_color, va='center', ha='center')
+
+def grid_picture(grid_soft: np.ndarray, # shape (rows, cols, num_labels)
+                 full_img_soft: np.ndarray, # shape (num_labels,)
+                 true_lab: int,
+                 outdir: str,
+                 max_metric: int,
+                 metric_grid: np.ndarray=None,#int in [0, 5],shape(rows, cols)
                  attack_col: int = None, attack_row: int = None,
                  vote_size: int = None, sticker_size: int = None):
-  """Save Hinton diagram of predictions."""
+  """Save Hinton diagram of predictions.
+
+  grid_soft: prediction and confidence at each location.
+  metric: quantized metric to display at each or most locations, 0 = no display
+  """
   # pylint: disable=too-many-arguments, too-many-locals
   # Get labels
-  rows, _, num_labels = softs.shape
-  labels_grid = softs.argmax(axis=2)
+  rows, cols, num_labels = grid_soft.shape
+  labels_grid = grid_soft.argmax(axis=2)
   assert labels_grid.ndim == 2
 
   # Get labels frequency list
@@ -125,45 +183,81 @@ def grid_picture(softs, max_cross, outdir: str,
 
   # Create lookup from label to place in frequency, for plotting points
   lab_to_place = np.zeros(num_labels, dtype=np.int8)
+  lab_to_place[:] = lab_freqs.size  # default to one place past last used label
   for i, lab in enumerate(lab_freqs.lab):
     lab_to_place[lab] = i
 
   # Get confidence
-  conf_grid = np.amax(softs, axis=2)
+  conf_grid = np.amax(grid_soft, axis=2)
   assert conf_grid.ndim == 2
 
   assert labels_grid.shape == conf_grid.shape
 
+  # Use Latex
+  #mpl.verbose.level = 'debug-annoying'
+  plt.rc('text', usetex=True)
+  plt.rc('font', family='serif')
+
   axi = plt.gca()
 
+  axi.invert_yaxis()
   axi.patch.set_facecolor('gray')
-  axi.set_aspect('equal', 'box')
+  axi.set_aspect('equal', 'box') # axis equal size units
+  axi.margins(x=0.0, y=0.0)
+
+  # Top background, to keep border there
+  axi.add_patch(plt.Rectangle([-0.5 + -MARG, -1.5 + -MARG],
+                              cols + 0.4, 1, color='gray',
+                              linewidth=0.001))
+  # Do not show axis
+  for side in ['top', 'right', 'bottom', 'left']:
+    axi.spines[side].set_visible(False)
+
   axi.xaxis.set_major_locator(plt.NullLocator())
   axi.yaxis.set_major_locator(plt.NullLocator())
-  axi.invert_yaxis()
 
-  # Make confidence grid
-  _make_confidence_grid(axi, conf_grid, labels_grid, lab_to_place)
 
-  # If attack, mark where sticker obscured or visible
+  # Legend for confidence grid
+  axi.text(-0.5, -0.7, r'Prediction and confidence:', color='white')
+
+  # Confidence grid
+  _make_confidence_grid(axi, conf_grid, labels_grid, lab_to_place, metric_grid)
+
+  # Mark where sticker obscured or visible, if attack,
   if attack_col is not None:
     _mark_attack_in_grid(axi, attack_row, attack_col,
                          rows, vote_size, sticker_size)
 
-  # Legend for confidence grid
-  axi.text(-0.5, -0.7, 'Prediction and confidence:', color='white')
-
-  # Legend for label frequency
-  axi.text(-0.5, rows + .6, 'Prediction label and frequency:', color='white')
-
   # Label frequency and colors
+  axi.text(-0.5, rows + .6, 'Prediction labels and frequencies:', color='white')
   _show_key(axi, rows, lab_freqs)
+
+  # Full image prediction
+  _show_soft_max(axi, rows + 3, full_img_soft, lab_to_place, 'Full pred.:')
+
+  # Bottom background, to show data algorithm neither know nor produce
+  axi.add_patch(plt.Rectangle([-0.5 + -MARG, rows + 3.5],
+                              cols + MARG * 2, 1.0 + MARG, color='0.3',
+                              linewidth=0.001))
+  # True label
+  _show_true_label(axi, rows + 4, true_lab, lab_to_place)
+
+  if attack_col is not None:
+    axi.text(7, rows + 4, 'Attack: visible, obscured', color='white',
+             va='center')
+    axi.add_patch(plt.Rectangle([11, rows + 4 - 0.5], 3, 1,
+                              color='r', fill=False, hatch='\\\\',
+                              linewidth=0))
+    axi.add_patch(plt.Rectangle([14, rows + 4 - 0.5], 4, 1,
+                              color='g', fill=False, hatch='////',
+                              linewidth=0))
+
 
   axi.autoscale_view()
 
   # Save or show
   plt.draw()
-  plt.savefig(os.path.join(outdir, 'max{max:4.2f}.pdf'.format(max=max_cross)),
-              bbox_inches='tight',
+  plt.savefig(os.path.join(outdir, 'max{max:4.2f}.pdf'.format(max=max_metric)),
+              bbox_inches='tight', pad_inches=0,
               dpi=900)
   plt.clf()
