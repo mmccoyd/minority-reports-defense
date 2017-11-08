@@ -2,7 +2,7 @@
 ##
 ## Copyright (C) 2017, Michael McCoyd <mmccoyd@cs.berkeley.edu>
 ##
-## This program is licenced under the BSD 2-Clause licence,
+## This program is licensed under the BSD 2-Clause license,
 ## contained in the LICENSE file in the root code directory.
 
 """
@@ -20,21 +20,23 @@ On attacks in ../results/predicts/grids_attacks[_cross].npz
 
 import argparse
 import os.path
-from typing import Tuple
 
 import numpy as np
 
 from config import VOTE_SIZE, vote_start_end
+from config import DEFAULT_GRIDSBASE
+from config import DEFAULT_GRIDS_VALIDATION, DEFAULT_GRIDS_ATTACK
+from config import DEFAULT_CROSS_VALIDATION, DEFAULT_CROSS_ATTACK
 from config import PLOTS_VALIDATION, PLOTS_ATTACKS
 from plot.hinton import grid_picture
 
 STICKER_SIZE = 6
 
-PRED_FILE = "../results/predicts/grids_validation.npz"
-CROSS_FILE = "../results/predicts/grids_validation_cross.npz"
+PRED_FILE = os.path.join(DEFAULT_GRIDSBASE, DEFAULT_GRIDS_VALIDATION)
+CROSS_FILE = os.path.join(DEFAULT_GRIDSBASE, DEFAULT_CROSS_VALIDATION)
 
-PRED_FILE_ATTACK = "../results/predicts/grids_attacks.npz"
-CROSS_FILE_ATTACK = "../results/predicts/grids_attacks_cross.npz"
+PRED_FILE_ATTACK = os.path.join(DEFAULT_GRIDSBASE, DEFAULT_GRIDS_ATTACK)
+CROSS_FILE_ATTACK = os.path.join(DEFAULT_GRIDSBASE, DEFAULT_CROSS_ATTACK)
 
 def print_in_grid(vals: np.ndarray, labels: np.ndarray=None,
                   attack_col: int = None, attack_row: int = None) -> None:
@@ -103,7 +105,7 @@ def main(args):
   #maxes = maxes[arg_sort]
 
   # Select just those with high cross
-  odds = maxes > 0.5
+  odds = maxes > 4
   _odd_ims = soft[odds]
   print('odd images shape', soft[odds].shape)
 
