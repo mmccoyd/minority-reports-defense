@@ -2,7 +2,7 @@
 ##
 ## Copyright (C) 2017, Michael McCoyd <mmccoyd@cs.berkeley.edu>
 ##
-## This program is licenced under the BSD 2-Clause licence,
+## This program is licensed under the BSD 2-Clause license,
 ## contained in the LICENSE file in the root code directory.
 
 """

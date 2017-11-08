@@ -3,8 +3,8 @@
 ## Copyright (C) 2017, Won Park <wonpark@berkeley.edu>,
 ##                     Michael McCoyd <mmccoyd@cs.berkeley.edu>
 ##
-## This program is licenced under the BSD 2-Clause licence,
-## contained in the LICENCE file in the root code directory.
+## This program is licensed under the BSD 2-Clause license,
+## contained in the LICENSE file in the root code directory.
 
 """
 Find vote area cross entropies from classification file
