@@ -19,7 +19,6 @@ Usage:
 
 import argparse
 import configparser
-from time import localtime, strftime
 from collections import defaultdict
 from contextlib import ExitStack, redirect_stdout
 import datetime
@@ -27,7 +26,7 @@ import os
 
 import keras
 from keras import backend as K
-from keras.layers import Input, Activation, Lambda
+from keras.layers import Input, Activation
 from keras.models import Model
 import numpy as np
 import tensorflow as tf
@@ -40,13 +39,13 @@ from config import CNN_CONF_FILE, TRAIN_CONF_FILE, MODELS_REPS_DIR
 from config import DATA_PERMUTE_FILE, MODEL_ALL_PIXELS
 from config import DEFAULT_ATTACKBASE, DEFAULT_ATTACKS_ORIG_DIR
 from config import ATTACK_FMT, ATTACK_RE, ORIG_FMT
-from data import IM_SZ, IM_C, INPUT_SHAPE, PARTS, NUM_LABELS
+from data import IM_SZ, IM_C, PARTS
 import data.mnist
 import data.util
 from data.generator import GenFactory
 
 from data.util import img_to_str
-from layer_report import find_rates, print_rates, print_rates_head
+from layer_report import print_rates
 
 from ncrobust.l0_attack import CarliniL0
 
@@ -92,7 +91,7 @@ def main(args) -> None:
   """Attack CNN loaded from file."""
   # pylint: disable=too-many-locals,too-many-branches
 
-  def get_valid(row, col, size) -> np.ndarray:
+  def get_valid(row, col, _size) -> np.ndarray:
     """Create a valid array of needed size.
     Old results
     #valid[0, 10:20, 10:20, 0] = 1  # 5 of 6 works w/ confidence 9 ->99.95% conf
@@ -109,7 +108,7 @@ def main(args) -> None:
     return valid
 
   def attack() -> None:
-    """ """
+    """Iterate over positions trying to find attacks for base images."""
     print('attack')
 
     # Get some images and correct labels
@@ -184,7 +183,8 @@ def main(args) -> None:
 
             # Print L0, L2
             diff = sticker - orig
-            L0 = np.sum(np.all(np.abs(diff) > 0.0001, axis=2))
+            L0 = np.sum( #pylint: disable=invalid-name
+              np.all(np.abs(diff) > 0.0001, axis=2))
             # v.s. np.count_nonzero(diff)
             print("L0 {} L2? {}".format(L0, np.linalg.norm(diff, None)))
 
@@ -196,7 +196,7 @@ def main(args) -> None:
         targets_hot = targets_hot[still_need_attack]
 
 
-  def evaluation() -> None:
+  def _evaluation() -> None:
     # Create empty results list {part: {metric: [trial_1, trial_2, ...]}}
     trials_list = defaultdict(lambda: defaultdict(list))
 
@@ -225,7 +225,7 @@ def main(args) -> None:
 
     # Load data permutation
     with open(os.path.join(
-        args.models, REP_PERMUTE_FILE.format(rep=rep)), 'r') as perm_file:
+      args.models, REP_PERMUTE_FILE.format(rep=rep)), 'r') as perm_file:
       gen_fact.load_ratio_perm(perm_file)
 
     # Load weights

@@ -108,6 +108,7 @@ def confidence(_y_true, y_pred):
 
 def run(args) -> None:
   """Train and save models for all ignore area locations."""
+  # pylint: disable=too-many-locals, too-many-statements
 
   def train_once(rep: int, x_pos: int, y_pos: int,
                  save_name: str = None) -> None:
