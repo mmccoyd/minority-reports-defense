@@ -51,6 +51,7 @@ def create_sd_grid(grid, vote_size) -> np.ndarray:
     Options are taking SD of most likely label, but what if differ?
 
   """
+  # pylint: disable=too-many-locals
   # Get image shape. Calc number of no sticker pixel and all predictions
   pred_shape = grid.shape
   _, pred_rows, pred_cols, pred_labels = pred_shape
@@ -125,7 +126,7 @@ def create_sd_grid(grid, vote_size) -> np.ndarray:
       sd_vote = np.sqrt(mean_devs_vote)
       assert sd_vote.shape[1:] == (1, 1, pred_labels,)
       sd_vote = np.clip(sd_vote, EPSILON, None)
-      sd_nonvote = np.sqrt(mean_devs_nonvote)
+      _sd_nonvote = np.sqrt(mean_devs_nonvote)
 
       # Soft max difference | vote - nonvote | / SD
       soft_diff = np.absolute(soft_mean_vote - soft_mean_nonvote)
@@ -145,12 +146,13 @@ def create_sd_grid(grid, vote_size) -> np.ndarray:
 
   return no_to_full
 
-def create_cross_entropy_grid_softmax(grid, vote_size, full_net_preds
-  ) -> np.ndarray:
+def cross_entropy_grid_softmax(grid, vote_size, full_net_preds
+                              ) -> np.ndarray:
   """Measure cross entropy between all voting areas and rest of image.
 
   Predictions grid should be shape (<num_images>, <rows>, <cols>, <labels>)
   """
+  # pylint: disable=too-many-locals
 
   # Center of vote area 'centers' the sticker
   def obscure_rows(vote_top) -> slice:
@@ -181,9 +183,9 @@ def create_cross_entropy_grid_softmax(grid, vote_size, full_net_preds
   # Made of disjoint components: no, part, full.
   # Based on how much of sticker is visible. 'All' includes everything.
   no_to_full = np.zeros((pred_shape[0], cross_rows, cross_cols),
-                              dtype=np.float16)
+                        dtype=np.float16)
 
-  mask_zeros = np.zeros(pred_shape, dtype=np.bool)
+  _mask_zeros = np.zeros(pred_shape, dtype=np.bool)
   mask_ones = np.ones(pred_shape, dtype=np.bool)
 
   grid = ma.asarray(grid)
@@ -207,19 +209,20 @@ def create_cross_entropy_grid_softmax(grid, vote_size, full_net_preds
       obs_stat = STAT(grid, axis=(1, 2))
 
       # For fully visible. Mask out all but fully visible
-      if False:
-        full_mask = mask_zeros.copy()
-        full_mask[:, part_row_slice, part_col_slice, :] = 1
-        grid.mask = full_mask
-        full_stat = STAT(grid, axis=(1, 2))
-      else:
-        full_stat = full_net_preds
+      #full_mask = mask_zeros.copy()
+      #full_mask[:, part_row_slice, part_col_slice, :] = 1
+      #grid.mask = full_mask
+      #full_stat = STAT(grid, axis=(1, 2))
+
+      # For fully visible, use model trained on full images
+      full_stat = full_net_preds
 
       # Clip full, as use in log
       full_stat = full_stat.clip(EPSILON, 1 - EPSILON)
 
       # Save cross entropy
-      no_to_full[:, row, col] = -np.sum(obs_stat * np.log(full_stat), axis=1)
+      no_to_full[:, row, col] = (
+        -1 * np.sum(obs_stat * np.log(full_stat), axis=1))
 
   return no_to_full
 
@@ -252,6 +255,7 @@ def cross_entropy_per_image(image, size):
           image: a 3D numpy array of softmax classifications for an image
   Returns: a cross entropy grid for the given image classification
   """
+  # pylint: disable=too-many-locals
 
   #Convert form softmax to single value
   image = np.argmax(image, 2)
@@ -301,7 +305,7 @@ def cross_entropy_per_image(image, size):
       for value in outside_dist.keys():
         if value in inside_dist:
           cross_entropy_val -= outside_dist[value] * log(
-              inside_dist[value])
+            inside_dist[value])
 
       cross_entropy_row.append(cross_entropy_val)
 
@@ -314,6 +318,7 @@ def parse_input_file(args):
   """
   Parse input file, save cross entropy to new file.
   """
+  # pylint: disable=too-many-locals
   # Set file for validation or attack predicts
   file = DEFAULT_GRIDS_ATTACK if args.use_attack else DEFAULT_GRIDS_VALIDATION
   args.predicts = os.path.join(DEFAULT_GRIDSBASE, file)
@@ -337,10 +342,10 @@ def parse_input_file(args):
       cross_full = create_sd_grid(predictions_grid, args.votesize)
 
     elif args.uselabel:
-      cross_partfull, cross_full = create_cross_entropy_grid(predictions_grid,
-                                                             args.votesize)
+      cross_full = create_cross_entropy_grid(predictions_grid, args.votesize)
+
     else:
-      cross_full = create_cross_entropy_grid_softmax(
+      cross_full = cross_entropy_grid_softmax(
         predictions_grid, args.votesize, full_net_preds)
 
     #res_dict['cross_partfull{}'.format(rep)] = cross_partfull
