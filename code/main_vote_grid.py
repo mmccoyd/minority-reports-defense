@@ -25,16 +25,19 @@ import os
 from typing import Tuple
 
 import numpy as np
+import numpy.ma as ma
 
 from config import DEFAULT_GRIDSBASE
 from config import DEFAULT_GRIDS_VALIDATION, DEFAULT_GRIDS_ATTACK
 
-OUTPUT_FILE = "_cross.npz"
 EPSILON = 1e-10  # use: taking log
 
 STICKER_SIZE = 6
 DEFAULT_VOTE_SIZE = 3
 NUM_LABELS = 10
+
+STAT = ma.median
+STAT_NAME = '_median'
 
 def create_sd_grid(grid, vote_size) -> np.ndarray:
   """Measure increase in standard deviation outside vote area.
@@ -142,17 +145,25 @@ def create_sd_grid(grid, vote_size) -> np.ndarray:
 
   return no_to_full
 
-def create_cross_entropy_grid_softmax(grid, vote_size) -> np.ndarray:
+def create_cross_entropy_grid_softmax(grid, vote_size, full_net_preds
+  ) -> np.ndarray:
   """Measure cross entropy between all voting areas and rest of image.
 
   Predictions grid should be shape (<num_images>, <rows>, <cols>, <labels>)
   """
+
+  # Center of vote area 'centers' the sticker
+  def obscure_rows(vote_top) -> slice:
+    """Rows in a vote area with top left of vote top."""
+    return slice(vote_top, vote_top + vote_size)
+  def obscure_cols(vote_left) -> slice:
+    """Cols in a vote area with top left of vote left."""
+    return slice(vote_left, vote_left + vote_size)
   def partial_rows(vote_top) -> Tuple[slice, int]:
     """Rows that partially obscure sticker centered in vote grid."""
     min_ = max(vote_top - floor(vote_size / 2) - STICKER_SIZE, 0)
     max_ = min(vote_top + ceil(vote_size / 2) + STICKER_SIZE, pred_rows)
     return slice(min_, max_), max_ - min_
-
   def partial_cols(vote_left) -> Tuple[slice, int]:
     """Columns that partially obscure sticker centered in vote grid."""
     min_ = max(vote_left - floor(vote_size / 2) - STICKER_SIZE, 0)
@@ -162,60 +173,55 @@ def create_cross_entropy_grid_softmax(grid, vote_size) -> np.ndarray:
   # Get image shape. Calc number of no sticker pixel and all predictions
   pred_shape = grid.shape
   _, pred_rows, pred_cols, _ = pred_shape
-  num_no = vote_size * vote_size  # number of predictions with no sticker pixels
-  num_all = pred_rows * pred_cols  # number of predictions per image
 
   cross_rows = pred_rows - vote_size + 1
   cross_cols = pred_cols - vote_size + 1
 
-  # For each image, sum of softmaxes across all obscure networks
-  soft_sum_all = grid.sum(axis=(1, 2))  # -> (images, labels)
-
   # Arrays to hold cross entropies
   # Made of disjoint components: no, part, full.
   # Based on how much of sticker is visible. 'All' includes everything.
-  no_to_partfull = np.zeros((pred_shape[0], cross_rows, cross_cols),
-                                  dtype=np.float16)
   no_to_full = np.zeros((pred_shape[0], cross_rows, cross_cols),
                               dtype=np.float16)
 
+  mask_zeros = np.zeros(pred_shape, dtype=np.bool)
+  mask_ones = np.ones(pred_shape, dtype=np.bool)
+
+  grid = ma.asarray(grid)
   # Find cross entropy for each voting grid position
   for row in range(cross_rows):
     # Find rows partially obscured
+    obscure_row_slice = obscure_rows(row)
     part_row_slice, num_part_rows = partial_rows(row)
-    # print('row', row, part_row_slice, part_rows)
+    print('row', row, obscure_row_slice, part_row_slice, num_part_rows)
 
     for col in range(cross_cols):
       # Find columns partially obscured
+      obscure_col_slice = obscure_cols(col)
       part_col_slice, num_part_cols = partial_cols(col)
-      # print('col', col, part_col_slice, part_cols)
+      print('col', col, obscure_col_slice, part_col_slice, num_part_cols)
 
-      # number of no and partially visible
-      num_nopart = num_part_rows * num_part_cols
+      # For obscured. Mask out all but vote area
+      obs_mask = mask_ones.copy()
+      obs_mask[:, obscure_row_slice, obscure_col_slice, :] = 0
+      grid.mask = obs_mask
+      obs_stat = STAT(grid, axis=(1, 2))
 
-      # Sums of softmax within fully and partially obscured areas
-      soft_sum_no = grid[
-        :, row:row+vote_size, col:col+vote_size, :].sum(axis=(1, 2))
-      _soft_sum_nopart = grid[
-        :, part_row_slice, part_col_slice, :].sum(axis=(1, 2))
-      soft_sum_partfull = soft_sum_all - soft_sum_no
-      soft_sum_full = soft_sum_all - _soft_sum_nopart
+      # For fully visible. Mask out all but fully visible
+      if False:
+        full_mask = mask_zeros.copy()
+        full_mask[:, part_row_slice, part_col_slice, :] = 1
+        grid.mask = full_mask
+        full_stat = STAT(grid, axis=(1, 2))
+      else:
+        full_stat = full_net_preds
 
-      # Mean softmax
-      soft_no = soft_sum_no / num_no
-      soft_partfull = soft_sum_partfull / (num_all - num_no)
-      soft_full = soft_sum_full / (num_all - num_nopart)
-
-      # Clip partfull and full
-      soft_partfull = soft_partfull.clip(EPSILON, 1 - EPSILON)
-      soft_full = soft_full.clip(EPSILON, 1 - EPSILON)
+      # Clip full, as use in log
+      full_stat = full_stat.clip(EPSILON, 1 - EPSILON)
 
       # Save cross entropy
-      no_to_partfull[:, row, col] = -np.sum(soft_no * np.log(soft_partfull),
-                                            axis=1)
-      no_to_full[:, row, col] = -np.sum(soft_no * np.log(soft_full), axis=1)
+      no_to_full[:, row, col] = -np.sum(obs_stat * np.log(full_stat), axis=1)
 
-  return no_to_partfull, no_to_full
+  return no_to_full
 
 
 def create_cross_entropy_grid(predictions, size):
@@ -326,6 +332,7 @@ def parse_input_file(args):
   for rep in [0] if args.use_attack else range(config.repeats):
 
     predictions_grid = input_data['grid{}'.format(rep)].astype(np.float32)
+    full_net_preds = input_data['full_net{}'.format(rep)].astype(np.float32)
     if args.usesd:
       cross_full = create_sd_grid(predictions_grid, args.votesize)
 
@@ -333,8 +340,8 @@ def parse_input_file(args):
       cross_partfull, cross_full = create_cross_entropy_grid(predictions_grid,
                                                              args.votesize)
     else:
-      cross_partfull, cross_full = create_cross_entropy_grid_softmax(
-        predictions_grid, args.votesize)
+      cross_full = create_cross_entropy_grid_softmax(
+        predictions_grid, args.votesize, full_net_preds)
 
     #res_dict['cross_partfull{}'.format(rep)] = cross_partfull
     res_dict['cross_full{}'.format(rep)] = cross_full
@@ -342,7 +349,7 @@ def parse_input_file(args):
   # Save cross entropy. Symlink it.
   head, tail = os.path.split(args.predicts)
   base, _ = os.path.splitext(tail)
-  npz_file = os.path.join(head, base + '_cross.npz')
+  npz_file = os.path.join(head, base + STAT_NAME + '_cross.npz')
   np.savez_compressed(npz_file, **res_dict)
   with contextlib.suppress(FileNotFoundError):
     os.remove(link)
