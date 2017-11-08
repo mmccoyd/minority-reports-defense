@@ -1,60 +1,5 @@
-## main_trainmodels.py - Train models for all ignore areas with same train data
-##
-## Copyright (C) 2017, Michael McCoyd <mmccoyd@cs.berkeley.edu>
-##
-## This program is licenced under the BSD 2-Clause licence,
-## contained in the LICENCE file in the root code directory.
-
 """
-For <repeats> different experiments:
-  randomize the training data and save those randomized indexes,
-  train and save models with <epochs> epochs.
-
-Create models for:
-  the full input images,
-  all possible locations of an <obscure> by <obscure> white out area.
-
-Log to file instead of console.
-
-Optionally <trim> down the data set before starting.
-By default, <doall> is false, so only do for a few ignore areas for testing.
-By default, symlink results/models/models to the produced models.
-
-Disk use:
-  Each repeat takes about 2GB to save the models for all obscure areas.
-
-Expects to run in ./code/.
-
-After creation,
- manually symlinked saved models you like from: ./results/models/models.
-
-Usage:
-  Real
-  code$ python3 -m main_trainmodels -repeats 3 -epochs 20 -doall
-
-  Testing for making full size predict grids
-  code$ python3 -m main_trainmodels -trim 700 -repeats 2 -epochs 50 -doall
-
-  Debug
-  code$ python3 -m main_trainmodels -trim 700 -repeats 2 -epochs 4
-
-Input:
-  Labeled images data
-  ../data/datasets/mnist.npz
-
-Output:
-  Trained models and parameters leading to them.
-  ../results/models/
-    models: symlink to next item
-    models<timestamp>_<parameters>/
-      log_train.txt:  with general data
-      cnn.config:  shape of data
-      train.config:  trim, obscure, repeat, epochs
-      models<repeat>/
-        data_perm:  train/validation ratio and image id permutations
-        log_train.txt:  accuracy and confidence values
-        model_all_pixels:  model trained on full image
-        model_if_tl_x_y:  models trained on obscured images
+Train a CNN model on GTSRB dataset.
 """
 import argparse
 import configparser
@@ -63,10 +8,13 @@ from contextlib import ExitStack, redirect_stdout
 import datetime
 import os
 from time import time
+import h5py
+import pickle
 
 import keras
 from keras.layers import Input, Activation
 from keras.models import Model
+from keras.utils import plot_model
 import tensorflow as tf
 
 from config import TIME_FORMAT
@@ -74,10 +22,10 @@ from config import CNN_NAME
 from config import DEFAULT_MODELSBASE, DEFAULT_MODELS_DIR, MODELS_REPS_DIR
 from config import DATA_PERMUTE_FILE, MODEL_ALL_PIXELS, MODEL_OBSCURE
 from AreaDropoutLayer import AreaDropOutLayer
-from cnn import OurCNN
-from data import IM_SZ, IM_C, INPUT_SHAPE, NUM_LABELS
-import data.mnist
-from data.generator import GenFactory
+from gtsrb_cnn import OurCNN
+from data import G_IM_SZ, G_IM_C, G_INPUT_SHAPE, G_NUM_LABELS
+import data.gtsrb
+from data.gtsrb_generator import GenFactory
 
 # Command line argument defaults
 DEFAULT_TRIM = None
@@ -101,39 +49,37 @@ OPTIMIZER = keras.optimizers.Adadelta()  # not really change anymore
 PERMUTE_FILE = os.path.join(MODELS_REPS_DIR, DATA_PERMUTE_FILE)
 MDL_FILE = os.path.join(MODELS_REPS_DIR, MODEL_OBSCURE)
 
+DEBUG = True
+
 def confidence(_y_true, y_pred):
-  """Return confidence of top output label."""
+  """Return confidence of top output label. """
   return tf.reduce_mean(tf.reduce_max(y_pred, axis=1), name='confidence')
 
-def run(args) -> None:
-  """Train and save models for all ignore area locations."""
+def run(args):
+  """Train and save models for all ignore area locations. """
 
-  def train_once(rep: int, x_pos: int, y_pos: int,
-                 save_name: str = None) -> None:
-    """Train and save for one obscure area."""
+  def train_once(rep, x_pos, y_pos):
+    # Train model
     _timestart = time()
 
-    # Reload initial weights
-    cnn_logit.load_weights('initial_weights_model.h5')
+    print('start fit generator')
 
-    # Set obscure window
-    dropout_layer.setCorner((x_pos, y_pos))
-
-    # Train model
     model_soft.fit_generator(
       gen_fact.train(), gen_fact.train_batches,
       validation_data=gen_fact.valid(),
       validation_steps=gen_fact.valid_batches,
       epochs=args.epochs, verbose=VERBOSE_TRAIN,)
 
-    # Save model
-    if save_name is None:
-      save_name = MDL_FILE.format(rep=rep, row=x_pos, col=y_pos)
-    cnn_logit.save_weights(save_name)
+    print('finish fit generator')
+
+    # # Save model
+    # if save_name is None:
+    #   save_name = MDL_FILE.format(rep=rep, row=x_pos, col=y_pos)
+    # gtsrb_cnn.save_weights(save_name)
 
     # For debug, log accuracies
-    assert model_soft.metrics_names[1] == 'acc'
-    assert model_soft.metrics_names[2] == 'confidence'
+    # assert model_soft.metrics_names[1] == 'acc'
+    # assert model_soft.metrics_names[2] == 'confidence'
     train_metrics = model_soft.evaluate_generator(
       gen_fact.train(as_tuple=False), gen_fact.train_batches)
     val_metrics = model_soft.evaluate_generator(
@@ -144,99 +90,73 @@ def run(args) -> None:
              x=x_pos, y=y_pos,
              t_a=train_metrics[1],
              v_a=val_metrics[1], v_c=val_metrics[2], time=time()-_timestart))
-
-  def do_one_experiment(rep) -> None:
-    """Pick dataset; train and save models."""
-    # Make this experiment's models dir, start training log
-    models_reps_dir = MODELS_REPS_DIR.format(rep=rep)
-    os.makedirs(models_reps_dir, exist_ok=True)
-    log = stack.enter_context(
-      open(os.path.join(models_reps_dir, 'log_train.txt'), 'w'))
-    stack.enter_context(redirect_stdout(log)) # fix: never exit context
-
-    # Randomize data, save indices
-    gen_fact.randomize()
-    with open(PERMUTE_FILE.format(rep=rep), 'w') as perm_file:
-      gen_fact.save_ratio_perm(perm_file)
-
+ 
+  def do_one_experiment(rep):
     # Train and save model with no dropout window
     print('Model with all pixels')
-    dropout_layer.setSize(0)
-    train_once(
-      rep, 0, 0, save_name=os.path.join(models_reps_dir, MODEL_ALL_PIXELS))
-
-    # Set sticker ignore area
-    dropout_layer.setSize(args.obscure)
-
-    # Train and save at each obscure location
-    print('Models with obscure areas')
-    for x_pos in range(x_start, x_end, XSKIP):
-      for y_pos in range(y_start, y_end, YSKIP):
-        train_once(rep, x_pos, y_pos)
+    # dropout_layer.setSize(0)
+    train_once(rep, 0, 0)
 
   with ExitStack() as stack:
-    # Create save base dir, cd to it, print date-time to console
     args.now = datetime.datetime.now().strftime(TIME_FORMAT)
     print(args.now)
-    savedir = args.savebase.format(args, all='_doall' if args.doall else '')
-    os.makedirs(savedir)
-    os.chdir(savedir)
 
-    log = stack.enter_context(open('log_train.txt', 'w'))
-    stack.enter_context(redirect_stdout(log)) # fix: never exit context
-
-    # Start/End pixel values
-    x_start, x_end = 10, 15 # have at least 3x3 voting area of ignore areas
-    y_start, y_end = 10, 15
-    if args.doall:
-      x_start, x_end = 0, IM_SZ - args.obscure + 1
-      y_start, y_end = 0, IM_SZ - args.obscure + 1
-    print('x start, end, y start, end: {}, {}, {}, {}'.format(
-      x_start, x_end, y_start, y_end))
-
-    # Get data and generator
-    (x_train, y_train), (_x_test, _y_test) = data.mnist.load_data(args.trim)
-    gen_fact = GenFactory(x_train, y_train)
+    if DEBUG: 
+      path_gen_cache = '/Users/JasonLiu/research/security/area_defense/areadefense/code/gen_cache.h5'
+      if os.path.isfile(path_gen_cache):
+        # Get data from cache.
+        h5f = h5py.File(path_gen_cache, 'r')
+        x_train = h5f['x_train'][:]
+        y_train = h5f['y_train'][:]
+        track_train = h5f['track_train'][:]
+        _x_test = h5f['x_test'][:]
+        _y_test = h5f['y_test'][:]
+        _track_test = h5f['track_test'][:]
+        gen_fact = pickle.load(open('gen_fact.p', 'rb'))
+        print('Use cached data.')
+      else:
+        # Get data and generator
+        (x_train, y_train, track_train), (_x_test, _y_test, _track_test) = data.gtsrb.load_data(args.trim)
+        gen_fact = GenFactory(x_train, y_train, track_train) 
+        
+        # Save GTSRB data to cache.
+        h5f = h5py.File('gen_cache.h5', 'w')
+        h5f.create_dataset('x_train', data = x_train)
+        h5f.create_dataset('y_train', data = y_train)
+        h5f.create_dataset('track_train', data = track_train)
+        h5f.create_dataset('x_test', data = _x_test)
+        h5f.create_dataset('y_test', data = _y_test)
+        h5f.create_dataset('track_test', data = _track_test)
+        h5f.close()
+        pickle.dump(gen_fact, open('gen_fact.p', 'wb'))
+    else: 
+      # Get data and generator
+      (x_train, y_train, track_train), (_x_test, _y_test, _track_test) = data.gtsrb.load_data(args.trim)
+      gen_fact = GenFactory(x_train, y_train, track_train) 
 
     # Create CNN and save weights
-    cnn_logit = OurCNN(IM_SZ, IM_C, NUM_LABELS, cnn_name=CNN_NAME, save=True)
-    cnn_logit.save_weights('initial_weights_model.h5')
+    gtsrb_cnn = OurCNN(G_IM_SZ, G_IM_C, G_NUM_LABELS, nn_name='CNN', save=True)
+    # gtsrb_cnn.save_weights('initial_weights_model.h5')
 
-    # Create dropout layer
-    dropout_layer = AreaDropOutLayer()
+    # # Create dropout layer
+    # dropout_layer = AreaDropOutLayer()
 
     # Model: Softmax training
-    # Image -> AreaDrop -> cnn_logit-> softmax
-    place_img = Input(shape=INPUT_SHAPE, name='img')
-    lay_drop = dropout_layer(place_img)
-    lay_logit = cnn_logit(lay_drop)
-    model_soft = Model(inputs=place_img,
-                       outputs=Activation('softmax')(lay_logit))
+    # Image -> AreaDrop -> gtsrb_cnn -> softmax
+    # place_img = Input(shape=G_INPUT_SHAPE, name='img')
+    # lay_drop = dropout_layer(place_img)
+    # lay = gtsrb_cnn(place_img)
+    model_soft = Model(inputs=gtsrb_cnn.inputs,
+                       outputs=Activation('softmax')(gtsrb_cnn.outputs[0]))
     model_soft.compile(loss=keras.losses.sparse_categorical_crossentropy,
                        optimizer=OPTIMIZER, metrics=['accuracy', confidence])
 
+    model_soft.summary()
+
     # Do each experiment
     for rep in range(args.repeats):
+      print('experiment {}'.format(rep))
       do_one_experiment(rep)
-
-    # Save parameters as config file for data and train
-    cfg = configparser.ConfigParser()
-    cfg['Data'] = {'trim': str(len(y_train)),
-                   'ratio': str(gen_fact.train_ratio)}
-    cfg['Train'] = {'obscure': str(args.obscure),
-                    'repeats': str(args.repeats),
-                    'epochs': str(args.epochs),}
-    with open('train.conf', 'w') as configfile:
-      cfg.write(configfile)
-
-    # Add symlink to results
-    if not args.no_symlink:
-      link = os.path.join(os.pardir, DEFAULT_MODELS_DIR)
-      with contextlib.suppress(FileNotFoundError):
-        os.remove(link)
-      os.symlink(os.getcwd(), link)
-
-    print('Done.')
 
 def parse_args():
   """Parse arguments."""
@@ -286,3 +206,5 @@ def parse_args():
 
 if __name__ == '__main__':
   parse_args()
+
+# TODO: use dropout_layer 28x28x1 -> 48x48x3
