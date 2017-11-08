@@ -64,6 +64,23 @@ DEFAULT_GRIDS_ATTACK = 'grids_attacks.npz'
 """Under grids base, the prediction file for attack sets."""
 
 
+# Vote stuff
+
+VOTE_SIZE = 3
+
+def vote_start_end(attack_pos: int, vote_size) -> Tuple[int, int]:
+  """(start, end) of vote top/left that cover attack at pos top/left."""
+  return attack_pos - vote_size + 1, attack_pos + 1
+
+
+# Plot/Report stuff
+
+PLOTS_VALIDATION = '../results/plots/validation'
+PLOTS_ATTACKS = '../results/plots/attacks'
+
+
+
+
 # Attack stuff
 DEFAULT_ATTACKBASE = '../results/attacks'
 """Directory under which all attacks are stored."""
