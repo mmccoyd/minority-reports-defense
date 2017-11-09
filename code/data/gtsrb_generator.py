@@ -65,41 +65,44 @@ class GenFactory(object):
     images, labels associated with other tracks appear only in valid
     (they forms the second part of new self.images, self.labels),.
     """
-    x = self.records.image
-    y = self.records.label
+    x_all = self.records.image
+    y_all = self.records.label
     tracks = self.records.track
     x_train, y_train, tracks_train, x_valid, y_valid, tracks_valid = ([] for _ in range(6))
     num_classes = np.unique(self.records.label).size
-    for c in range(num_classes):
+    for cls in range(num_classes):
       # Select all images and tracks from a class.
-      x_c = x[y == c]
-      tracks_c = tracks[y == c]
+      x_c = x_all[y_all == cls]
+      tracks_c = tracks[y_all == cls]
       # Randomize tracks.
       unique_tracks = np.unique(tracks_c)
       perm = np.random.permutation(unique_tracks)
 
-      num_tracks_train = int(unique_tracks.size * self.train_ratio) # num of tracks only appear in test.
-      perm_tracks_train = perm[:num_tracks_train] # first num_tracks_test tracks only appear in train.
-      perm_tracks_valid = perm[num_tracks_train:] # rest of tracks only appear in valid.
+      # num of tracks only appear in test.
+      num_tracks_train = int(unique_tracks.size * self.train_ratio)
+      # first num_tracks_test tracks only appear in train.
+      perm_tracks_train = perm[:num_tracks_train]
+      # rest of tracks only appear in valid.
+      perm_tracks_valid = perm[num_tracks_train:]
 
       # Split train/valid and test based on tracks_train, perm_test and save.
       for track in perm_tracks_train:
         if len(x_train) == 0:
           x_train = x_c[tracks_c == track]
-          y_train = np.repeat(c, len(x_c[tracks_c == track]))
+          y_train = np.repeat(cls, len(x_c[tracks_c == track]))
           tracks_train = tracks_c[tracks_c == track]
         else:
           x_train = np.concatenate((x_train, x_c[tracks_c == track]))
-          y_train = np.concatenate((y_train, np.repeat(c, len(x_c[tracks_c == track]))))
+          y_train = np.concatenate((y_train, np.repeat(cls, len(x_c[tracks_c == track]))))
           tracks_train = np.concatenate((tracks_train, tracks_c[tracks_c == track]))
       for track in perm_tracks_valid:
         if len(x_valid) == 0:
           x_valid = x_c[tracks_c == track]
-          y_valid = np.repeat(c, len(x_c[tracks_c == track]))
+          y_valid = np.repeat(cls, len(x_c[tracks_c == track]))
           tracks_valid = tracks_c[tracks_c == track]
         else:
           x_valid = np.concatenate((x_valid, x_c[tracks_c == track]))
-          y_valid = np.concatenate((y_valid, np.repeat(c, len(x_c[tracks_c == track]))))
+          y_valid = np.concatenate((y_valid, np.repeat(cls, len(x_c[tracks_c == track]))))
           tracks_valid = np.concatenate((tracks_valid, tracks_c[tracks_c == track]))
 
     # Randomize train and valid sets.

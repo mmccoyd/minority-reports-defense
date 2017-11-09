@@ -14,11 +14,14 @@ sys.path.append(os.path.dirname(CURRENT_DIR))
 # sys.path.append('/Users/JasonLiu/research/security/area_defense/areadefense/code/')
 
 import time
-import numpy as np
+# import numpy as np
 import data.gtsrb
-from data.util import img_to_str, print_imgs_in_rows
+# from data.util import img_to_str, print_imgs_in_rows
 
 def test_code():
+  """
+  Test load_data in gtsrb.py and print parameters.
+  """
   (x_train, y_train, tracks_train), (x_test, y_test, tracks_test) = \
   data.gtsrb.load_data()
 
@@ -39,6 +42,6 @@ def test_code():
         '\ntracks labels shape: {}'.format(tracks_test.shape))
 
 if __name__ == '__main__':
-  start_time = time.time()
+  START_TIME = time.time()
   test_code()
-  print('test code took {}s.'.format(time.time()-start_time))
+  print('test code took {}s.'.format(time.time()-START_TIME))

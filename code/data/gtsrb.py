@@ -79,9 +79,9 @@ def read_dataset(path_dir):
   labels = [] # corresponding labels.
   tracks = [] # track numbers, represent which video the image was from.
   # loop over all 43 classes.
-  for c in range(NUM_CLASSES):
-    prefix = path_dir + '/' + format(c, '05d') + '/' # subdirectory for a specific class.
-    gtFile = open(prefix + 'GT-'+ format(c, '05d') + '.csv') # annotations file.
+  for cls in range(NUM_CLASSES):
+    prefix = path_dir + '/' + format(cls, '05d') + '/' # subdirectory for a specific class.
+    gtFile = open(prefix + 'GT-'+ format(cls, '05d') + '.csv') # annotations file.
     gtReader = csv.reader(gtFile, delimiter=';') # csv parser for annotations file.
     next(gtReader) # skip header.
     # loop over all images in current annotations file.
@@ -101,17 +101,16 @@ def preprocess(path_gtsrb_train_dir, size=48):
   os.path.abspath(__file__ + '/../../../data/GTSRB/Processed_Final_Training/images')
 
   # Crop, rescale and save images in new dir.
-  path_dir = path_gtsrb_train_dir
-  new_path_dir = path_new_gtsrb_train_dir
   # Loop over all 43 classes.
-  for c in range(NUM_CLASSES):
+  for cls in range(NUM_CLASSES):
     # If not already done it, create new dir to store cropped and resized images.
-    new_prefix = new_path_dir + '/' + format(c, '05d') + '/'
+    new_prefix = path_new_gtsrb_train_dir + '/' + format(cls, '05d') + '/'
     if not os.path.isdir(new_prefix):
       os.makedirs(new_prefix)
     # Read original GTSRB images.
-    prefix = path_dir + '/' + format(c, '05d') + '/' # subdirectory for a specific class.
-    metadata_file = prefix + 'GT-'+ format(c, '05d') + '.csv' # annotations file.
+    prefix = path_gtsrb_train_dir + '/' \
+             + format(cls, '05d') + '/' # subdirectory for a specific class.
+    metadata_file = prefix + 'GT-'+ format(cls, '05d') + '.csv' # annotations file.
     gtFile = open(metadata_file)
     gtReader = csv.reader(gtFile, delimiter=';') # csv parser for annotations file.
     next(gtReader) # skip header.
@@ -124,22 +123,22 @@ def preprocess(path_gtsrb_train_dir, size=48):
       new_image.save(new_prefix + row[0]) # save cropped, resized image at new dir.
     gtFile.close()
     # Copy annotation file.
-    new_metadata_file = new_prefix + 'GT-'+ format(c, '05d') + '.csv'
+    new_metadata_file = new_prefix + 'GT-'+ format(cls, '05d') + '.csv'
     shutil.copy(metadata_file, new_metadata_file)
 
   return path_new_gtsrb_train_dir
 
-def train_test_split(x, y, tracks, test_ratio=0.3):
+def train_test_split(x_all, y_all, tracks, test_ratio=0.3):
   """
   For each class, reserve test_ratio amount of data as holdout test set based on tracks,
              i.e. data associated with some tracks appear only in train/valid,
                   data associated with other tracks appear only in test.
   """
-  x_train, y_train, track_train, x_test, y_test, track_test = ([] for _ in range(6))
-  for c in range(NUM_CLASSES):
+  x_train, y_train, tracks_train, x_test, y_test, tracks_test = ([] for _ in range(6))
+  for cls in range(NUM_CLASSES):
     # Select all images and tracks from a class.
-    x_c = x[y == c]
-    tracks_c = tracks[y == c]
+    x_c = x_all[y_all == cls]
+    tracks_c = tracks[y_all == cls]
     # Randomize tracks.
     num_tracks = np.max(tracks_c) + 1
     perm = np.random.permutation(num_tracks)
@@ -151,23 +150,23 @@ def train_test_split(x, y, tracks, test_ratio=0.3):
     for track in perm_train:
       if len(x_train) == 0:
         x_train = x_c[tracks_c == track]
-        y_train = np.repeat(c, len(x_c[tracks_c == track]))
-        track_train = tracks_c[tracks_c == track]
+        y_train = np.repeat(cls, len(x_c[tracks_c == track]))
+        tracks_train = tracks_c[tracks_c == track]
       else:
         x_train = np.concatenate((x_train, x_c[tracks_c == track]))
-        y_train = np.concatenate((y_train, np.repeat(c, len(x_c[tracks_c == track]))))
-        track_train = np.concatenate((track_train, tracks_c[tracks_c == track]))
+        y_train = np.concatenate((y_train, np.repeat(cls, len(x_c[tracks_c == track]))))
+        tracks_train = np.concatenate((tracks_train, tracks_c[tracks_c == track]))
     for track in perm_test:
       if len(x_test) == 0:
         x_test = x_c[tracks_c == track]
-        y_test = np.repeat(c, len(x_c[tracks_c == track]))
+        y_test = np.repeat(cls, len(x_c[tracks_c == track]))
         tracks_test = tracks_c[tracks_c == track]
       else:
         x_test = np.concatenate((x_test, x_c[tracks_c == track]))
-        y_test = np.concatenate((y_test, np.repeat(c, len(x_c[tracks_c == track]))))
+        y_test = np.concatenate((y_test, np.repeat(cls, len(x_c[tracks_c == track]))))
         tracks_test = np.concatenate((tracks_test, tracks_c[tracks_c == track]))
 
-  return x_train, y_train, track_train, x_test, y_test, tracks_test
+  return x_train, y_train, tracks_train, x_test, y_test, tracks_test
 
 def load_data(train_trim=1000):
   """
@@ -211,33 +210,34 @@ def load_data(train_trim=1000):
 
   # Split training set to train/valid and test.
   start_time = time.time()
-  x_train, y_train, track_train, x_test, y_test, track_test = \
+  x_train, y_train, tracks_train, x_test, y_test, tracks_test = \
   train_test_split(x_train, y_train, tracks, TEST_RATIO)
   print('Train/valid and test sets split took {}s'.format(time.time()-start_time))
 
   # Trim train dataset.
   train_range = slice(None, train_trim)
 
-  # return ((make_float(x_train[train_range]), y_train[train_range], track_train[train_range]),
-  #         (make_float(x_test), y_test, track_test))
-  return (x_train, y_train, track_train), (x_test, y_test, track_test)
+  # return ((make_float(x_train[train_range]), y_train[train_range], tracks_train[train_range]),
+  #         (make_float(x_test), y_test, tracks_test))
+  return (x_train[train_range], y_train[train_range], tracks_train[train_range]), \
+         (x_test, y_test, tracks_test)
 
 
 # For testing purpose.
 if __name__ == '__main__':
-  (x_train, y_train, track_train), (x_test, y_test, track_test) = load_data()
+  (x_train, y_train, tracks_train), (x_test, y_test, tracks_test) = load_data()
 
   # print(y_train[200])
-  # print(track_train[200])
+  # print(tracks_train[200])
   # plt.imshow(x_train[200])
   # plt.show()
 
-  # print(x_train.shape, y_train.shape, track_train.shape)
-  # print(x_test.shape, y_test.shape, track_test.shape)
+  # print(x_train.shape, y_train.shape, tracks_train.shape)
+  # print(x_test.shape, y_test.shape, tracks_test.shape)
 
-  # for c in range(NUM_CLASSES):
-  #   print(track_train[y_train==c])
-  #   print(track_test[y_test==c])
+  # for cls in range(NUM_CLASSES):
+  #   print(tracks_train[y_train==cls])
+  #   print(tracks_test[y_test==cls])
 
 
   # File system:

@@ -66,6 +66,7 @@ def run(args):
   """Train and save models for all ignore area locations. """
 
   def train_once(rep, x_pos, y_pos):
+    """Train and save for one obscure area."""
     # Train model
     _timestart = time()
 
@@ -99,6 +100,7 @@ def run(args):
              v_a=val_metrics[1], v_c=val_metrics[2], time=time()-_timestart))
 
   def do_one_experiment(rep):
+    """Pick dataset; train and save models."""
     # Train and save model with no dropout window
     print('Model with all pixels')
     # dropout_layer.setSize(0)

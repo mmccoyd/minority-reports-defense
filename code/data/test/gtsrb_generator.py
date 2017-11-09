@@ -14,11 +14,11 @@ sys.path.append(os.path.dirname(CURRENT_DIR))
 # sys.path.append('/Users/JasonLiu/research/security/area_defense/areadefense/code/')
 
 import h5py
-import numpy as np
+# import numpy as np
 import matplotlib.pyplot as plt
 from data.gtsrb import load_data
 from data.gtsrb_generator import GenFactory
-from data.util import print_imgs_in_rows
+# from data.util import print_imgs_in_rows
 
 # import keras
 # from keras.layers import Input, Activation
@@ -71,18 +71,17 @@ def main():
 
   # Test train generator
   gen_train = gen_fact.train(True)
-  train_batches = gen_fact.train_batches
 
   count = 0
   while True:
     print(count)
     try:
-      x, y, track = next(gen_train)
-      print(x.shape, y.shape, track.shape)
-      plt.imshow(x[0])
+      x_batch, y_batch, track = next(gen_train)
+      print(x_batch.shape, y_batch.shape, track.shape)
+      plt.imshow(x_batch[0])
       plt.show()
 
-      print('y: {}, track: {}'.format(y[0], track[0]))
+      print('y: {}, track: {}'.format(y_batch[0], track[0]))
       count += 1
     except StopIteration:
       print('Reach end of GTSRB generator.')
