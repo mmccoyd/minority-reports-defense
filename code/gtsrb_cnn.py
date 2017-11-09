@@ -6,11 +6,11 @@
 ## contained in the LICENCE file in the root code directory.
 
 """
-Keras based GTSRB NNs, presented in the paper 
+Keras based GTSRB NNs, presented in the paper
 A Committee of Neural Networks for Traffic Sign Classification.
 
-CNN: 
-MLP: 
+CNN:
+MLP:
 """
 
 from keras.layers import Input
@@ -26,7 +26,7 @@ CONF_FILE = 'gtsrb_nn.conf'
 
 class OurCNN(Model):
   """
-  Neural Network models used in the paper, 
+  Neural Network models used in the paper,
   "A Committee of Neural Networks for Traffic Sign Classification,"
   to classify GTSRB dataset.
 
@@ -42,7 +42,7 @@ class OurCNN(Model):
     (img_size, channels, num_labels, nn_name) = line
     return cls(int(img_size), int(channels), int(num_labels), nn_name)
 
-  def __init__(self, img_size, channels, num_labels, nn_name = 'CNN', save = False):
+  def __init__(self, img_size, channels, num_labels, nn_name='CNN', save=False):
     """Build the NN, CNN or MLP from parameter arguments."""
     # Save parameters to file
     if save:
@@ -96,4 +96,4 @@ class OurCNN(Model):
     super(OurCNN, self).__init__(inputs=inputs, outputs=lay)
 
 # TODO:
-# Explore BatchNormalization, other activation functions, 
+# Explore BatchNormalization, other activation functions,

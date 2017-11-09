@@ -8,17 +8,17 @@
 """
 Get, preprocess (crop and resize), then provide access to GTSRB dataset.
 """
-from data.util import make_float
-from PIL import Image
-
-import matplotlib.pyplot as plt
-import numpy as np
 import os
-import urllib.request
 import zipfile
 import shutil
 import csv
 import time
+import urllib.request
+import numpy as np
+import matplotlib.pyplot as plt
+
+from data.util import make_float
+from PIL import Image
 
 NUM_CLASSES = 43 # GTSRB has 43 classes, labelled 0 - 42.
 NEW_SIZE = 48 # Crop and resize all GTSRB images to 48x48.
@@ -96,8 +96,9 @@ def preprocess(path_gtsrb_train_dir, size=48):
   """
   Crop out image in bounding box, then resize new image to (size, size).
   """
-  path_gtsrb_dir = os.path.abspath(__file__ + '/../../../data/GTSRB')
-  path_new_gtsrb_train_dir = os.path.abspath(__file__ + '/../../../data/GTSRB/Processed_Final_Training/images')
+  # path_gtsrb_dir = os.path.abspath(__file__ + '/../../../data/GTSRB')
+  path_new_gtsrb_train_dir = \
+  os.path.abspath(__file__ + '/../../../data/GTSRB/Processed_Final_Training/images')
 
   # Crop, rescale and save images in new dir.
   path_dir = path_gtsrb_train_dir
@@ -137,8 +138,8 @@ def train_test_split(x, y, tracks, test_ratio=0.3):
   x_train, y_train, track_train, x_test, y_test, track_test = ([] for _ in range(6))
   for c in range(NUM_CLASSES):
     # Select all images and tracks from a class.
-    x_c = x[y==c]
-    tracks_c = tracks[y==c]
+    x_c = x[y == c]
+    tracks_c = tracks[y == c]
     # Randomize tracks.
     num_tracks = np.max(tracks_c) + 1
     perm = np.random.permutation(num_tracks)
@@ -191,7 +192,8 @@ def load_data(train_trim=1000):
   # plt.show()
 
   # Crop then resize images in gtsrb.
-  path_new_gtsrb_train_dir = os.path.abspath(__file__ + '/../../../data/GTSRB/Processed_Final_Training/images')
+  path_new_gtsrb_train_dir = \
+  os.path.abspath(__file__ + '/../../../data/GTSRB/Processed_Final_Training/images')
   start_time = time.time()
   if not os.path.isdir(path_new_gtsrb_train_dir):
     path_new_gtsrb_train_dir = preprocess(path_train_dir, NEW_SIZE)

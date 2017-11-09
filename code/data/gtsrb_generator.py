@@ -5,7 +5,7 @@
 ## This program is licenced under the BSD 2-Clause licence,
 ## contained in the LICENCE file in the root code directory.
 
-"""Generate randomized trainning, validation datasets 
+"""Generate randomized trainning, validation datasets
    from GTSRB training data.
 """
 import numpy as np
@@ -23,12 +23,12 @@ class GenFactory(object):
     Tracks are ints.
   """
 
-  def __init__(self, images, labels, tracks, batch_size = 128, train_ratio = 0.9):
+  def __init__(self, images, labels, tracks, batch_size=128, train_ratio=0.9):
     """Save data.
     args:
       images: array of images in format desired, e.g. [-0.5, 0.5] or [0, 255]
       labels: array of int labels
-      tracks: split images, labels to train and valid based on tracks. 
+      tracks: split images, labels to train and valid based on tracks.
               images and labels assoicated train_ratio amount of tracks are in train.
               images and labels assoicated 1-train_ratio amount of tracks are in valid.
     batch_size and train_ratio may cause orphaned data at end of epoch.
@@ -60,7 +60,7 @@ class GenFactory(object):
 
   def randomize(self):
     """Re-arrange images, labels based on train and valid split, i.e.
-    images, labels associated with some tracks appear only in train 
+    images, labels associated with some tracks appear only in train
     (they forms the first part of new self.images, self.labels);
     images, labels associated with other tracks appear only in valid
     (they forms the second part of new self.images, self.labels),.
@@ -72,8 +72,8 @@ class GenFactory(object):
     num_classes = np.unique(self.records.label).size
     for c in range(num_classes):
       # Select all images and tracks from a class.
-      x_c = x[y==c]
-      tracks_c = tracks[y==c]
+      x_c = x[y == c]
+      tracks_c = tracks[y == c]
       # Randomize tracks.
       unique_tracks = np.unique(tracks_c)
       perm = np.random.permutation(unique_tracks)
@@ -154,10 +154,8 @@ class GenFactory(object):
       print('  {name:<20}  {elem:>7,d} elements, {bat:>5,d} batches.'.format(
         name=name, elem=elem, bat=bat))
 
-  def gen(self, from_train = True, as_tuple = True,
-          batch_size = None
-         ):  # -> Iterator[Union[Tuple[np.ndarray, np.ndarray],
-                       #      List[np.ndarray]]]:
+  def gen(self, from_train=True, as_tuple=True, batch_size=None):
+    # -> Iterator[Union[Tuple[np.ndarray, np.ndarray], List[np.ndarray]]]:
     """Flow batches as (img, lab) or [img, lab]. Lose any end partial batch."""
     step = batch_size or self.batch_size
 

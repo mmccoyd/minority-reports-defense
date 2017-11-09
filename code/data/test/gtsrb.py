@@ -7,7 +7,8 @@
 Test gtsrb.py: downloaded and resized GTSRB dataset; split train/valid and test
 """
 # Add code direcotry to path, so import data works.
-import os, sys
+import os
+import sys
 CURRENT_DIR = os.path.dirname(os.path.abspath(__file__+'../../'))
 sys.path.append(os.path.dirname(CURRENT_DIR))
 # sys.path.append('/Users/JasonLiu/research/security/area_defense/areadefense/code/')
@@ -18,7 +19,7 @@ import data.gtsrb
 from data.util import img_to_str, print_imgs_in_rows
 
 def test_code():
-  x_train, y_train, tracks_train, x_test, y_test, tracks_test = \
+  (x_train, y_train, tracks_train), (x_test, y_test, tracks_test) = \
   data.gtsrb.load_data()
 
   print('Test gtsrb.load_data: load resized GTSRB train and test sets',

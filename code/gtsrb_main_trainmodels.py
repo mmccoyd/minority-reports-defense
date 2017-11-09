@@ -15,8 +15,8 @@ from contextlib import ExitStack, redirect_stdout
 import datetime
 import os
 from time import time
-import h5py
 import pickle
+import h5py
 
 import keras
 from keras.layers import Input, Activation
@@ -97,7 +97,7 @@ def run(args):
              x=x_pos, y=y_pos,
              t_a=train_metrics[1],
              v_a=val_metrics[1], v_c=val_metrics[2], time=time()-_timestart))
- 
+
   def do_one_experiment(rep):
     # Train and save model with no dropout window
     print('Model with all pixels')
@@ -108,8 +108,9 @@ def run(args):
     args.now = datetime.datetime.now().strftime(TIME_FORMAT)
     print(args.now)
 
-    if DEBUG: 
-      path_gen_cache = '/Users/JasonLiu/research/security/area_defense/areadefense/code/gen_cache.h5'
+    if DEBUG:
+      path_gen_cache = \
+      '/Users/JasonLiu/research/security/area_defense/areadefense/code/gen_cache.h5'
       if os.path.isfile(path_gen_cache):
         # Get data from cache.
         h5f = h5py.File(path_gen_cache, 'r')
@@ -123,23 +124,25 @@ def run(args):
         print('Use cached data.')
       else:
         # Get data and generator
-        (x_train, y_train, track_train), (_x_test, _y_test, _track_test) = data.gtsrb.load_data(args.trim)
-        gen_fact = GenFactory(x_train, y_train, track_train) 
-        
+        (x_train, y_train, track_train), (_x_test, _y_test, _track_test) \
+        = data.gtsrb.load_data(args.trim)
+        gen_fact = GenFactory(x_train, y_train, track_train)
+
         # Save GTSRB data to cache.
         h5f = h5py.File('gen_cache.h5', 'w')
-        h5f.create_dataset('x_train', data = x_train)
-        h5f.create_dataset('y_train', data = y_train)
-        h5f.create_dataset('track_train', data = track_train)
-        h5f.create_dataset('x_test', data = _x_test)
-        h5f.create_dataset('y_test', data = _y_test)
-        h5f.create_dataset('track_test', data = _track_test)
+        h5f.create_dataset('x_train', data=x_train)
+        h5f.create_dataset('y_train', data=y_train)
+        h5f.create_dataset('track_train', data=track_train)
+        h5f.create_dataset('x_test', data=_x_test)
+        h5f.create_dataset('y_test', data=_y_test)
+        h5f.create_dataset('track_test', data=_track_test)
         h5f.close()
         pickle.dump(gen_fact, open('gen_fact.p', 'wb'))
-    else: 
+    else:
       # Get data and generator
-      (x_train, y_train, track_train), (_x_test, _y_test, _track_test) = data.gtsrb.load_data(args.trim)
-      gen_fact = GenFactory(x_train, y_train, track_train) 
+      (x_train, y_train, track_train), (_x_test, _y_test, _track_test) \
+      = data.gtsrb.load_data(args.trim)
+      gen_fact = GenFactory(x_train, y_train, track_train)
 
     # Create CNN and save weights
     gtsrb_cnn = OurCNN(G_IM_SZ, G_IM_C, G_NUM_LABELS, nn_name='CNN', save=True)
@@ -214,4 +217,4 @@ def parse_args():
 if __name__ == '__main__':
   parse_args()
 
-# TODO: use dropout_layer 28x28x1 -> 48x48x3
+# TODO: save model (weights); dropout_layer 28x28x1 -> 48x48x3; center_paste_layer.
