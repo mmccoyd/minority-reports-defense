@@ -9,10 +9,13 @@
 """Plot cross entropy within validation set vs within attack set."""
 
 import argparse
+import os.path
+
 import numpy as np
 import matplotlib.pyplot as plt
 
-from config import CROSS_VALIDATION, CROSS_ATTACKS
+from config import DEFAULT_GRIDSBASE
+from config import DEFAULT_CROSS_VALIDATION, DEFAULT_CROSS_ATTACK
 
 
 def calc_max_cross_entropy(grid, perc):
@@ -39,7 +42,7 @@ EDGES = 20
 def main(_args):
   """Create histogram of validation vs attack cross entropies."""
 
-  z_data = np.load(CROSS_VALIDATION)
+  z_data = np.load(os.path.join(DEFAULT_GRIDSBASE, DEFAULT_CROSS_VALIDATION))
   #config.repeats = z_data['config'][0].view(np.recarray)
 
   edges = np.linspace(0, CLIP_MAX, num=EDGES)
@@ -67,7 +70,7 @@ def main(_args):
     series[rep] = frq * 100
 
   # Attacks
-  cross_data = np.load(CROSS_ATTACKS)
+  cross_data = np.load(os.path.join(DEFAULT_GRIDSBASE, DEFAULT_CROSS_ATTACK))
   print(cross_data)
   print(cross_data.files)
   cross = cross_data[DATA + '0']
