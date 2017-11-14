@@ -6,7 +6,7 @@
 ## contained in the LICENSE file in the root code directory.
 
 """
-Load predict grid file and print some image predictions.
+Load prediction and cross entropy files and print some image predictions.
 
 Usage:
 
@@ -15,20 +15,21 @@ On validation in ../results/predicts/grids_validation[_cross].npz
 
 On attacks in ../results/predicts/grids_attacks[_cross].npz
  python3 -m plot.report_predicts -attacks
-
 """
 
 import argparse
 import os.path
+from os import makedirs
 
 import numpy as np
 
-from config import VOTE_SIZE, vote_start_end
+from config import VOTE_SIZE
 from config import DEFAULT_GRIDSBASE
 from config import DEFAULT_GRIDS_VALIDATION, DEFAULT_GRIDS_ATTACK
 from config import DEFAULT_CROSS_VALIDATION, DEFAULT_CROSS_ATTACK
 from config import PLOTS_VALIDATION, PLOTS_ATTACKS
 from plot.hinton import grid_picture
+from plot.util import print_in_grid, cross_ent_details
 
 STICKER_SIZE = 6
 
@@ -38,124 +39,97 @@ CROSS_FILE = os.path.join(DEFAULT_GRIDSBASE, DEFAULT_CROSS_VALIDATION)
 PRED_FILE_ATTACK = os.path.join(DEFAULT_GRIDSBASE, DEFAULT_GRIDS_ATTACK)
 CROSS_FILE_ATTACK = os.path.join(DEFAULT_GRIDSBASE, DEFAULT_CROSS_ATTACK)
 
-def print_in_grid(vals: np.ndarray, labels: np.ndarray=None,
-                  attack_col: int = None, attack_row: int = None) -> None:
-  """Print floats and labels separating out any attack area."""
-  # Parse input
-  rows, cols = vals.shape
-  if labels is None:
-    labels = np.array([[' '] * cols for _ in range(rows)])
-
-  # Print in grid
-  for row in range(rows):
-    if attack_row and row in vote_start_end(attack_row, VOTE_SIZE):
-      print()
-    for col in range(cols):
-      if attack_col and col in vote_start_end(attack_col, VOTE_SIZE):
-        print('  ', end='')
-      print('{lab:s} {val:3.2f}  '.format(lab=labels[row, col],
-                                          val=vals[row, col]), end='')
-    print()
-
-def print_cross(cross_grid) -> None:
-  """Print cross entropy grid for one image."""
-  rows, cols = cross_grid.shape
-  for row in range(rows):
-    for col in range(cols):
-      print('{:3.2f}  '.format(cross_grid[row, col]), end='')
-    print()
-
 def main(args):
   """Present grid prediction data and derived information."""
   # pylint: disable=too-many-locals
-  # Load files with prediction and cross
+
+  # Make output directory
+  makedirs(PLOTS_ATTACKS if args.attacks else PLOTS_VALIDATION, exist_ok=True)
+
+  # Load prediction and cross entropy files
   soft_data = np.load(PRED_FILE_ATTACK if args.attacks else PRED_FILE)
   cross_data = np.load(CROSS_FILE_ATTACK if args.attacks else CROSS_FILE)
 
-  # Get soft data
-  true_label = soft_data['true0']
-  full_net = np.argmax(soft_data['full_net0'], 1)
-  full_conf = np.max(soft_data['full_net0'], 1)
-  soft = soft_data['grid0']
-  num_imgs = true_label.shape[0]
+  # Access prediction data
+  soft_max = soft_data['grid0']
+  num_preds, rows, cols, _ = soft_max.shape
 
-  # Get cross data
-  cross_full = cross_data['cross_full0']
-  assert cross_full.shape[0] == num_imgs, ('pred:', num_imgs,
-                                           'cross:', cross_full.shape)
+  # Check same number of images
+  assert cross_data['cross_full0'].shape[0] == num_preds, (
+    'pred:', num_preds, 'cross:', cross_data['cross_full0'].shape)
 
-  # Make output directories
-  os.makedirs(PLOTS_VALIDATION, exist_ok=True)
-  os.makedirs(PLOTS_ATTACKS, exist_ok=True)
-
-  # Get grid size
-  _, rows, cols, _ = soft.shape
-
-  # Get max cross
-  maxes = np.amax(cross_full, axis=(1, 2))
-  assert maxes.shape == (num_imgs,), maxes.shape
-  print('maxes shape', maxes.shape, maxes[:5])
-
-  # Get indexes to sort by maxcross
-  arg_sort = np.argsort(maxes)
-  print('arg soft shape', arg_sort.shape)
-
-  # Sort soft and cross by max cross
-  #soft = soft[arg_sort]
-  #maxes = maxes[arg_sort]
-
-  # Select just those with high cross
-  odds = maxes > 4
-  _odd_ims = soft[odds]
-  print('odd images shape', soft[odds].shape)
-
-  # If pred has attacks, load their info
-  print(soft_data.files)
+  # Access attack data, if attacks
   attacks = None
   if 'attack0' in soft_data.files:
     attacks = soft_data['attack0'].view(np.recarray)
-    attacks = attacks[odds]
+    assert attacks.dtype.names[:2] == ('col', 'row'), attacks.dtype.names
+
+
+  # Find max cross entropy
+  max_cross = np.amax(cross_data['cross_full0'], axis=(1, 2))
+  assert max_cross.shape == (num_preds,), max_cross.shape
+
+  # Select just those with high cross
+  odds = max_cross > 2
+  print('odd predictions shape', soft_max[odds].shape)
 
   col, row, _target = None, None, None
+  metric_grid = np.zeros(soft_max.shape[1:3], dtype=np.int8)
   for i, (
-      true_lab, pred_lab, pred_conf,
+      img_num, true_lab,
+      full_img_soft, full_img_lab, full_img_conf,
       max_cross,
-      soft_,
-      cross_full) in enumerate(
-        zip(
-          true_label[odds], full_net[odds], full_conf[odds],
-          maxes[odds],
-          soft[odds],
-          cross_full[odds])):
+      grid_soft,
+      cross
+  ) in enumerate(
+    zip(
+      soft_data['perm0'][odds], soft_data['true0'][odds],
 
-    print(('True Label: {}\n'
+      soft_data['full_net0'][odds],
+      np.argmax(soft_data['full_net0'][odds], 1),
+      np.max(soft_data['full_net0'][odds], 1),
+
+      max_cross[odds],
+      soft_max[odds],
+      cross_data['cross_full0'][odds])):
+
+    print(('Id: {}, True Label: {}\n'
            ' Pred Label: {}, conf: {:3.2f} for full network\n'
            ' Max cross {}').format(
-             true_lab, pred_lab, pred_conf, max_cross))
+             img_num, true_lab, full_img_lab, full_img_conf, max_cross))
 
     # Get attack data, if attack
     if attacks is not None:
-      col, row, _target = attacks[i].col, attacks[i].row, attacks[i].target
+      col, row, _size, _target = attacks[odds][i] # need to swap define order
 
-    # Predicts
+    # Print predictions
     print('Predictions')
-    labels = soft_.argmax(axis=2)
+    labels = grid_soft.argmax(axis=2)
     labels = np.array([[str(l) for l in r] for r in labels])
-    print_in_grid(np.amax(soft_, axis=2), labels, col, row)
+    print_in_grid(np.amax(grid_soft, axis=2), labels, row, col, VOTE_SIZE)
 
-    # Cross full
+    # Print cross entropy
     print('Cross vs full')
     labels = np.array([[' '] * cols for _ in range(rows)])
-    print_in_grid(cross_full, labels, col, row)
+    print_in_grid(cross, labels, row, col, VOTE_SIZE)
+
+
+    arg_max_cross = np.unravel_index(np.argmax(cross), cross.shape)
+    print(arg_max_cross)
+    cross_ent_details(grid_soft, arg_max_cross, VOTE_SIZE, full_img_soft)
 
     # Show some pictures
     if i < 100:
+      metric_grid[1:1 + rows - 2, 1:1 + cols - 2] = (
+        np.clip(np.floor(cross), 0, 5))
       outdir = PLOTS_VALIDATION if col is None else PLOTS_ATTACKS
-      grid_picture(soft_, max_cross, outdir, col, row, VOTE_SIZE, STICKER_SIZE)
-
-      #cross = (cros - 1)/2
-      #print(data.util.img_to_str(
-      #  cros, intensity_map=np.array(list(" ▁▂▃▄▅▆▇█"))))
+      grid_picture(grid_soft,
+                   full_img_soft,
+                   true_lab,
+                   outdir,
+                   max_cross,
+                   metric_grid,
+                   col, row, VOTE_SIZE, STICKER_SIZE)
 
 
 def parse_args() -> None:
