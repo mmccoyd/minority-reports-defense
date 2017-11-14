@@ -151,6 +151,7 @@ def cross_entropy_grid_softmax(grid, vote_size, full_net_preds
   """Measure cross entropy between all voting areas and rest of image.
 
   Predictions grid should be shape (<num_images>, <rows>, <cols>, <labels>)
+  Results are shape (<num_images>, <pred rows>, <pred cols>)
   """
   # pylint: disable=too-many-locals
 
@@ -161,6 +162,8 @@ def cross_entropy_grid_softmax(grid, vote_size, full_net_preds
   def obscure_cols(vote_left) -> slice:
     """Cols in a vote area with top left of vote left."""
     return slice(vote_left, vote_left + vote_size)
+
+  # These two are not really used anymore
   def partial_rows(vote_top) -> Tuple[slice, int]:
     """Rows that partially obscure sticker centered in vote grid."""
     min_ = max(vote_top - floor(vote_size / 2) - STICKER_SIZE, 0)
@@ -174,7 +177,7 @@ def cross_entropy_grid_softmax(grid, vote_size, full_net_preds
 
   # Get image shape. Calc number of no sticker pixel and all predictions
   pred_shape = grid.shape
-  _, pred_rows, pred_cols, _ = pred_shape
+  pred_images, pred_rows, pred_cols, _ = pred_shape
 
   cross_rows = pred_rows - vote_size + 1
   cross_cols = pred_cols - vote_size + 1
@@ -207,6 +210,8 @@ def cross_entropy_grid_softmax(grid, vote_size, full_net_preds
       obs_mask[:, obscure_row_slice, obscure_col_slice, :] = 0
       grid.mask = obs_mask
       obs_stat = STAT(grid, axis=(1, 2))
+      assert obs_stat.shape == (pred_images, NUM_LABELS), obs_stat.shape
+      obs_stat = obs_stat / np.sum(obs_stat, axis=1, keepdims=True)
 
       # For fully visible. Mask out all but fully visible
       #full_mask = mask_zeros.copy()
@@ -224,6 +229,7 @@ def cross_entropy_grid_softmax(grid, vote_size, full_net_preds
       no_to_full[:, row, col] = (
         -1 * np.sum(obs_stat * np.log(full_stat), axis=1))
 
+  assert no_to_full.shape == (pred_shape[0], cross_rows, cross_cols)
   return no_to_full
 
 
