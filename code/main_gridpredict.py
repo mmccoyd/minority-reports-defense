@@ -128,7 +128,7 @@ def run(args) -> None:
 
     # Save attack meta data
     if args.attacks:
-      meta = gen_fact.records[['col', 'row', 'size', 'target']]
+      meta = gen_fact.records[['row', 'col', 'size', 'target']]
       res_dict['attack{}'.format(rep)] = meta
 
     # Save correct labels
