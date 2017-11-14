@@ -7,6 +7,9 @@
 
 """
 Get, preprocess (crop and resize), then provide access to GTSRB dataset.
+
+
+Returns pixels in range [TODO, TODO]   want [-0.5, 0.5]
 """
 import os
 import zipfile
@@ -41,8 +44,10 @@ def dowload_dataset(url):
   # Creat paths.
   path_data_dir = os.path.abspath(__file__ + '/../../../data/')
   path_gtsrb_dir = os.path.abspath(__file__ + '/../../../data/GTSRB')
-  path_gtsrb_train_dir = os.path.abspath(__file__ + '/../../../data/GTSRB/Final_Training/images')
-  path_gtsrb_test_dir = os.path.abspath(__file__ + '/../../../data/GTSRB/Final_Test/images')
+  path_gtsrb_train_dir = os.path.abspath(
+    __file__ + '/../../../data/GTSRB/Final_Training/images')
+  path_gtsrb_test_dir = os.path.abspath(
+    __file__ + '/../../../data/GTSRB/Final_Test/images')
 
   # First check if there is a data directory that stores datasets.
   if not os.path.isdir(path_data_dir):
@@ -80,9 +85,9 @@ def read_dataset(path_dir):
   tracks = [] # track numbers, represent which video the image was from.
   # loop over all 43 classes.
   for cls in range(NUM_CLASSES):
-    prefix = path_dir + '/' + format(cls, '05d') + '/' # subdirectory for a specific class.
-    gtFile = open(prefix + 'GT-'+ format(cls, '05d') + '.csv') # annotations file.
-    gtReader = csv.reader(gtFile, delimiter=';') # csv parser for annotations file.
+    prefix = path_dir + '/' + format(cls, '05d') + '/' # subdir for a class.
+    gtFile = open(prefix + 'GT-'+ format(cls, '05d') + '.csv')#annotations file
+    gtReader = csv.reader(gtFile, delimiter=';') #csv parser  annotations file.
     next(gtReader) # skip header.
     # loop over all images in current annotations file.
     for row in gtReader:
@@ -98,7 +103,8 @@ def preprocess(path_gtsrb_train_dir, size=48):
   """
   # path_gtsrb_dir = os.path.abspath(__file__ + '/../../../data/GTSRB')
   path_new_gtsrb_train_dir = \
-  os.path.abspath(__file__ + '/../../../data/GTSRB/Processed_Final_Training/images')
+  os.path.abspath(__file__ +
+                  '/../../../data/GTSRB/Processed_Final_Training/images')
 
   # Crop, rescale and save images in new dir.
   # Loop over all 43 classes.
@@ -168,12 +174,21 @@ def train_test_split(x_all, y_all, tracks, test_ratio=0.3):
 
   return x_train, y_train, tracks_train, x_test, y_test, tracks_test
 
-def load_data(train_trim=1000):
+def load_data(train_trim=1000) -> Tuple[
+    Tuple[np.ndarray, # x_train TODO TYPE (num_images, 48, 48, 3) the pixels
+          np.ndarray, # y_train ints shape (num_images) the class
+          np.ndarray],# tracks of ints shape (num_images) the track id
+                      # we will have multiple images with same class and track
+    Tuple[np.ndarray, np.ndarray, np.ndarray]
+]:
   """
+  TODO want output as -0.5 0.5
+
   If not already stored locally, download GTSRB dataset.
-  If not arealy done it, crop and resize images in GTSRB to 48x48. Then store new dataset.
+  If not arealy done it, crop and resize images in GTSRB to 48x48.
+   Then store new dataset.
   Return:
-    (x_train, y_train).
+    (x_train, y_train, tracks_test)
     Possible to use a part of training dataset.
   """
   # Download.
