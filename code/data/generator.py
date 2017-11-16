@@ -10,9 +10,6 @@
 import json
 import numpy as np
 
-IMG_SHAPE = (28, 28, 1)
-REC_DTYPE = [('id', 'i4'), ('label', 'i4'), ('image', 'f4', IMG_SHAPE)]
-
 class GenFactory(object):
   """Create generators that return data for train or validation.
 
@@ -37,15 +34,20 @@ class GenFactory(object):
     assert len(labels.shape) == 1, labels.shape
     assert len(labels) == len(images), (len(labels), len(images))
 
-    # Get and test image shape
-    assert images.shape[1:] == IMG_SHAPE, images.shape[1:]
+    # Get shape and num_labels, and print
+    self.shape = images.shape[1:]
+    assert self.shape[0] == self.shape[1], self.shape
+    self.num_labels = np.unique(labels).size
+    print('Image shape: {}, num labels {}'.format(self.shape, self.num_labels))
 
     # Save meta info
     self.batch_size = batch_size
     self.train_ratio = train_ratio
 
     # Save labels, images; add ID's
-    self.records = np.rec.array(np.zeros((len(labels),), dtype=REC_DTYPE))
+    self.rec_dtype = [
+      ('id', 'i4'), ('label', 'i4'), ('image', 'f4', self.shape)]
+    self.records = np.rec.array(np.zeros((len(labels),), dtype=self.rec_dtype))
     self.records.label = labels
     self.records.image = images
     self.records.id = np.arange(len(labels))
