@@ -39,7 +39,7 @@ from config import CNN_CONF_FILE, TRAIN_CONF_FILE, MODELS_REPS_DIR
 from config import DATA_PERMUTE_FILE, MODEL_ALL_PIXELS
 from config import DEFAULT_ATTACKBASE, DEFAULT_ATTACKS_ORIG_DIR
 from config import ATTACK_FMT, ATTACK_RE, ORIG_FMT
-from data import IM_SZ, IM_C, PARTS
+from data import PARTS
 import data.mnist
 import data.util
 from data.generator import GenFactory
@@ -100,7 +100,7 @@ def main(args) -> None:
     #valid[0, 10:17, 10:17, 0] = 1  # 7x7  w/ conf .5
     #valid[0, 10:16, 10:16, 0] = 1  #  6x6  fails 6 of 6 w/ conf .5
     """
-    valid = np.zeros((1, IM_SZ, IM_SZ, IM_C))
+    valid = np.zeros((1, im_sz, im_sz, im_c))
     valid[0, row:row+OBSCURE_SIZE, col:col+OBSCURE_SIZE, 0] = 1
 
     # Print array of valid change pixels as reference
@@ -274,6 +274,8 @@ def main(args) -> None:
     # Get data and generator factory
     (x_train, y_train), (_, _) = data.mnist.load_data(trim)
     gen_fact = GenFactory(x_train, y_train)
+    im_sz = gen_fact.shape[0]
+    im_c =  gen_fact.shape[2]
 
     # Model: Softmax prediction
     # Image -> cnn_logit -> softmax
