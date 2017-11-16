@@ -12,6 +12,7 @@ Save Hinton diagram showing grid of labels and confidences,
 import os.path
 
 import matplotlib as mpl
+from matplotlib.backends.backend_pdf import PdfPages
 import matplotlib.cm as cmx
 import matplotlib.patches as patches
 import matplotlib.pyplot as plt
@@ -19,16 +20,16 @@ import numpy as np
 
 from config import vote_start_end
 
-#cm = plt.get_cmap('viridis', 6)
-cm = plt.get_cmap('magma', 6)
+cm = plt.get_cmap('magma', 100)
 
-# perceptually uniform colormap
-HINTON_COLORS = [cm(0), cm(0.2), cm(0.4), cm(0.6), cm(0.8), cm(1.0)]
-DIGIT_COLORS = ['white', 'white', 'white', 'white', 'white', 'black']
+# Perceptually uniform color map
+#HINTON_COLORS = [cm(0.0), cm(0.2), cm(0.4), cm(0.6), cm(0.8), cm(1.0)]
+#HINTON_COLORS = [cm(0.0), cm(1.0), cm(0.8), cm(0.6), cm(0.4), cm(0.32)]
+# Use black as not-care, then white as biggest minority, then darker minor tail
+HINTON_COLORS = [cm(0.0), cm(1.0), cm(0.85), cm(0.70), cm(0.55), cm(0.40)]
+DIGIT_COLORS = ['white', 'black', 'black', 'white', 'white', 'white']
 MARG = 0.2  # Extra gray margin around data/labels
 INDENT = 0.2  # Indent for prediction labels row
-
-
 
 def _get_color(place):
   """Color based on place of label in frequency list."""
@@ -162,6 +163,7 @@ def _show_true_label(axi, y, lab, lab_to_place) -> None:
 def grid_picture(grid_soft: np.ndarray, # shape (rows, cols, num_labels)
                  full_img_soft: np.ndarray, # shape (num_labels,)
                  true_lab: int,
+                 report_str: str, # used to create second page of pdf
                  outdir: str,
                  max_metric: int,
                  metric_grid: np.ndarray=None,#int in [0, 5],shape(rows, cols)
@@ -172,6 +174,14 @@ def grid_picture(grid_soft: np.ndarray, # shape (rows, cols, num_labels)
   grid_soft: prediction and confidence at each location.
   metric: quantized metric to display at each or most locations, 0 = no display
   """
+
+  def remove_axis_lines(axi):
+    """Turn off axis ticks and lines."""
+    axi.xaxis.set_major_locator(plt.NullLocator())
+    axi.yaxis.set_major_locator(plt.NullLocator())
+    for side in ['top', 'right', 'bottom', 'left']:
+      axi.spines[side].set_visible(False)
+
   # pylint: disable=too-many-arguments, too-many-locals
   # Get labels
   rows, cols, num_labels = grid_soft.shape
@@ -193,10 +203,10 @@ def grid_picture(grid_soft: np.ndarray, # shape (rows, cols, num_labels)
 
   assert labels_grid.shape == conf_grid.shape
 
-  # Use Latex
-  #mpl.verbose.level = 'debug-annoying'
-  plt.rc('text', usetex=True)
-  plt.rc('font', family='serif')
+  # Use Latex, in final version
+  # mpl.verbose.level = 'debug-annoying'
+  # plt.rc('text', usetex=True)
+  # plt.rc('font', family='serif')
 
   axi = plt.gca()
 
@@ -209,13 +219,8 @@ def grid_picture(grid_soft: np.ndarray, # shape (rows, cols, num_labels)
   axi.add_patch(plt.Rectangle([-0.5 + -MARG, -1.5 + -MARG],
                               cols + 0.4, 1, color='gray',
                               linewidth=0.001))
-  # Do not show axis
-  for side in ['top', 'right', 'bottom', 'left']:
-    axi.spines[side].set_visible(False)
 
-  axi.xaxis.set_major_locator(plt.NullLocator())
-  axi.yaxis.set_major_locator(plt.NullLocator())
-
+  remove_axis_lines(axi)
 
   # Legend for confidence grid
   axi.text(-0.5, -0.7, r'Prediction and confidence:', color='white')
@@ -252,12 +257,19 @@ def grid_picture(grid_soft: np.ndarray, # shape (rows, cols, num_labels)
                               color='g', fill=False, hatch='////',
                               linewidth=0))
 
-
   axi.autoscale_view()
-
-  # Save or show
   plt.draw()
-  plt.savefig(os.path.join(outdir, 'max{max:4.2f}.pdf'.format(max=max_metric)),
-              bbox_inches='tight', pad_inches=0,
-              dpi=900)
-  plt.clf()
+
+  with PdfPages(
+      os.path.join(outdir, 'max{max:4.2f}.pdf'.format(max=max_metric))) as pdf:
+
+    # Save hinton diagram
+    pdf.savefig(bbox_inches='tight', pad_inches=0, dpi=900)
+    plt.clf()
+
+    # Create log page, write log, save
+    axi = plt.gca()
+    remove_axis_lines(axi)
+    plt.text(0, 1, report_str)
+    pdf.savefig(bbox_inches='tight', pad_inches=0, dpi=900)
+    plt.clf()
