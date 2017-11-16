@@ -13,17 +13,14 @@ A Committee of Neural Networks for Traffic Sign Classification.
 CNN:
 MLP:
 """
-
 from keras.layers import Input
 from keras.layers import Dense, Dropout, Activation, Flatten
 from keras.layers import Conv2D, MaxPooling2D
 from keras.layers import BatchNormalization
 from keras.models import Model
-
 from data import NORMALIZATION_AXIS  # for batch normalization
 
-CONF_FILE = 'gtsrb_nn.conf'
-
+from config import GTSRB_CONF_FILE, GTSRB_CNN_NAME
 
 class OurCNN(Model):
   """
@@ -37,19 +34,19 @@ class OurCNN(Model):
 
   @classmethod
   def fromconfigfile(cls, cfg_file_obj):
-    """Build the NN from config file."""
+    """Build the CNN from config file."""
     with cfg_file_obj as conf_file:
       line = conf_file.readline().split(' ')
-    (img_size, channels, num_labels, nn_name) = line
-    return cls(int(img_size), int(channels), int(num_labels), nn_name)
+    (img_size, channels, num_labels, cnn_name) = line
+    return cls(int(img_size), int(channels), int(num_labels), cnn_name)
 
-  def __init__(self, img_size, channels, num_labels, nn_name='CNN', save=False):
-    """Build the NN, CNN or MLP from parameter arguments."""
+  def __init__(self, img_size, channels, num_labels, cnn_name=GTSRB_CNN_NAME, save=False):
+    """Build the CNN, CNN or MLP from parameter arguments."""
     # Save parameters to file
     if save:
-      with open(CONF_FILE, 'w') as conf_file:
+      with open(GTSRB_CONF_FILE, 'w') as conf_file:
         conf_file.write("{} {} {} {}".format(
-          img_size, channels, num_labels, nn_name))
+          img_size, channels, num_labels, cnn_name))
 
     # Save properties needed by Carlini attack.
     self.image_size = img_size
@@ -57,19 +54,19 @@ class OurCNN(Model):
     self.num_labels = num_labels
     # Helper properties
     self.inputshape = (img_size, img_size, channels)
-    self.nn_name = nn_name
+    self.cnn_name = cnn_name
 
     # Inputs
     inputs = Input(shape=(img_size, img_size, channels))
 
     # Build the CNN
-    if nn_name == 'CNN':
+    if cnn_name == GTSRB_CNN_NAME:
       con1 = 100
       con2 = 150
       con3 = 250
       den1 = 200
-      print('NN {}: con {} con {} con {} dense {}'.format(
-        nn_name, con1, con2, con3, den1))
+      print('CNN {}: con {} con {} con {} dense {}'.format(
+        cnn_name, con1, con2, con3, den1))
 
       lay = Conv2D(con1, (3, 3), use_bias=True)(inputs)
       lay = Activation('tanh')(lay)
