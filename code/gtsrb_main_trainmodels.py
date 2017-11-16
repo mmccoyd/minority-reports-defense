@@ -70,17 +70,18 @@ import pickle
 import h5py
 
 import keras
+from keras import backend as K
 from keras.layers import Input, Activation
 from keras.models import Model
 from keras.utils import plot_model
 import tensorflow as tf
 
-from config import TIME_FORMAT
-from config import GTSRB_CNN_NAME
-from config import DEFAULT_GTSRB_MODELSBASE, DEFAULT_MODELS_DIR, MODELS_REPS_DIR
-from config import DATA_PERMUTE_FILE, MODEL_ALL_PIXELS, MODEL_OBSCURE
-from AreaDropoutLayer import AreaDropOutLayer
+from config import TIME_FORMAT, \
+                   GTSRB_CNN_NAME, \
+                   DEFAULT_GTSRB_MODELSBASE, DEFAULT_MODELS_DIR, MODELS_REPS_DIR, \
+                   DATA_PERMUTE_FILE, MODEL_ALL_PIXELS, MODEL_OBSCURE
 from gtsrb_cnn import OurCNN
+from AreaDropoutLayer import AreaDropOutLayer
 from data import G_IM_SZ, G_IM_C, G_INPUT_SHAPE, G_NUM_LABELS
 import data.gtsrb
 from data.gtsrb_generator import GenFactory
@@ -157,6 +158,13 @@ def run(args):
              x=x_pos, y=y_pos,
              t_a=train_metrics[1],
              v_a=val_metrics[1], v_c=val_metrics[2], time=time()-_timestart))
+    print(('({x:2d},{y:2d}): Train acc: {t_a:7.5f} '
+           'Validation acc: {v_a:7.5f}  con: {v_c:7.5f} '
+           'Took {time:5.0f} seconds').format(
+             x=x_pos, y=y_pos,
+             t_a=train_metrics[1],
+             v_a=val_metrics[1], v_c=val_metrics[2], time=time()-_timestart),
+          file=log)
     # print(('({x:2d},{y:2d}): Train acc: {t_a:7.5f} '
     #        'Validation acc: {v_a:7.5f}  con: {v_c:7.5f} '
     #        'Took {time:5.0f} seconds').format(
@@ -203,17 +211,18 @@ def run(args):
     os.makedirs(savedir)
     os.chdir(savedir)
 
-    # log = stack.enter_context(open('log_train.txt', 'w'))
+    log = stack.enter_context(open('log_train.txt', 'w'))
+    # https://stackoverflow.com/questions/35370052/is-contextlib-redirect-stdout-always-a-good-idea
     # stack.enter_context(redirect_stdout(log)) # fix: never exit context
 
-    # # Start/End pixel values
-    # x_start, x_end = 10, 15 # have at least 3x3 voting area of ignore areas
-    # y_start, y_end = 10, 15
-    # if args.doall:
-    #   x_start, x_end = 0, IM_SZ - args.obscure + 1
-    #   y_start, y_end = 0, IM_SZ - args.obscure + 1
-    # print('x start, end, y start, end: {}, {}, {}, {}'.format(
-    #   x_start, x_end, y_start, y_end))
+    # Start/End pixel values
+    x_start, x_end = 10, 15 # have at least 3x3 voting area of ignore areas
+    y_start, y_end = 10, 15
+    if args.doall:
+      x_start, x_end = 0, IM_SZ - args.obscure + 1
+      y_start, y_end = 0, IM_SZ - args.obscure + 1
+    print('x start, end, y start, end: {}, {}, {}, {}'.format(
+      x_start, x_end, y_start, y_end), file=log)
 
     # # Set session for Keras
     # sess = stack.enter_context(tf.Session())
@@ -249,9 +258,7 @@ def run(args):
     # Do each experiment
     for rep in range(args.repeats):
       print('experiment {}'.format(rep))
-      start_time = time()
       do_one_experiment(rep)
-      print('experiment {} took {}'.format(rep, time()-start_time))
 
     # Save parameters as config file for data and train
     cfg = configparser.ConfigParser()
@@ -319,4 +326,4 @@ def parse_args():
 if __name__ == '__main__':
   parse_args()
 
-# TODO: save model (weights); dropout_layer 28x28x1 -> 48x48x3; center_paste_layer.
+# TODO: obscure_layer: 28x28x1 -> 48x48x3; center_paste_layer; save model.
