@@ -76,7 +76,6 @@ from config import DEFAULT_MODELSBASE, DEFAULT_MODELS_DIR, MODELS_REPS_DIR
 from config import DATA_PERMUTE_FILE, MODEL_ALL_PIXELS, MODEL_OBSCURE
 from AreaDropoutLayer import AreaDropOutLayer
 from cnn import OurCNN
-from data import IM_SZ, IM_C, INPUT_SHAPE, NUM_LABELS
 import data.mnist
 from data.generator import GenFactory
 
@@ -188,15 +187,6 @@ def run(args) -> None:
     log = stack.enter_context(open('log_train.txt', 'w'))
     stack.enter_context(redirect_stdout(log)) # fix: never exit context
 
-    # Start/End pixel values
-    x_start, x_end = 10, 15 # have at least 3x3 voting area of ignore areas
-    y_start, y_end = 10, 15
-    if args.doall:
-      x_start, x_end = 0, IM_SZ - args.obscure + 1
-      y_start, y_end = 0, IM_SZ - args.obscure + 1
-    print('x start, end, y start, end: {}, {}, {}, {}'.format(
-      x_start, x_end, y_start, y_end))
-
     # Set session for Keras
     sess = stack.enter_context(tf.Session())
     K.set_session(sess)
@@ -204,17 +194,29 @@ def run(args) -> None:
     # Get data and generator
     (x_train, y_train), (_x_test, _y_test) = data.mnist.load_data(args.trim)
     gen_fact = GenFactory(x_train, y_train)
+    im_sz = gen_fact.shape[0]
+    im_c =  gen_fact.shape[2]
+
+    # Start/End pixel values
+    x_start, x_end = 10, 15 # have at least 3x3 voting area of ignore areas
+    y_start, y_end = 10, 15
+    if args.doall:
+      x_start, x_end = 0, im_sz - args.obscure + 1
+      y_start, y_end = 0, im_sz - args.obscure + 1
+    print('x start, end, y start, end: {}, {}, {}, {}'.format(
+      x_start, x_end, y_start, y_end))
 
     # Create CNN and save weights
-    cnn_logit = OurCNN(IM_SZ, IM_C, NUM_LABELS, cnn_name=CNN_NAME, save=True)
+    cnn_logit = OurCNN(im_sz, im_c, gen_fact.num_labels,
+                       cnn_name=CNN_NAME, save=True)
     cnn_logit.save_weights('initial_weights_model.h5')
 
     # Create dropout layer
-    obscure_layer = AreaDropOutLayer(sess)
+    obscure_layer = AreaDropOutLayer(sess, gen_fact.shape)
 
     # Model: Softmax training
     # Image -> AreaDrop -> cnn_logit-> softmax
-    place_img = Input(shape=INPUT_SHAPE, name='img')
+    place_img = Input(shape=gen_fact.shape, name='img')
     lay_drop = obscure_layer(place_img)
     lay_logit = cnn_logit(lay_drop)
     model_soft = Model(inputs=place_img,
