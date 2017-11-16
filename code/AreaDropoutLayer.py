@@ -9,12 +9,12 @@
 """
 Layer that obscures part of the input image by setting pixels to 0.
 """
+from typing import Tuple
 
 import numpy as np
 import tensorflow as tf
 from keras.engine.topology import Layer
 
-from data import INPUT_SHAPE
 from util_tensor import img_to_str, mask_to_str
 
 DEBUG = False
@@ -22,27 +22,28 @@ DEBUG = False
 class AreaDropOutLayer(Layer):
   """Layer to obscure part of its input."""
 
-  def __init__(self, sess: tf.Session,
+  def __init__(self, sess: tf.Session, img_shape: Tuple[int, int, int],
                upper_left=(0, 0), size: int = 0, **kwargs):
     """Save args, create tf.Variable self.mask"""
     super(AreaDropOutLayer, self).__init__(**kwargs)
 
     # Save args
     self.sess = sess
+    self.img_shape = img_shape
     self.upper_left = upper_left
     self.size = size
 
     # Variable for mask
-    self.mask = tf.Variable(np.ones(INPUT_SHAPE, dtype=np.float32),
+    self.mask = tf.Variable(np.ones(self.img_shape, dtype=np.float32),
                             trainable=False, name='obscure_mask')
     # Placeholder to mask
-    self.assign_mask = tf.placeholder(np.float32, INPUT_SHAPE)
+    self.assign_mask = tf.placeholder(np.float32, self.img_shape)
 
     self._update_mask()
 
   def _update_mask(self):
     """Update mask for new obscure area."""
-    temp_mask = np.ones(INPUT_SHAPE, dtype=np.float32)
+    temp_mask = np.ones(self.img_shape, dtype=np.float32)
     temp_mask[self.upper_left[0]:self.upper_left[0] + self.size,
               self.upper_left[1]:self.upper_left[1] + self.size,
               :] = 0
