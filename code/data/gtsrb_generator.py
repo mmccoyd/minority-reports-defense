@@ -11,8 +11,8 @@
 """
 import numpy as np
 
-IMG_SHAPE = (48, 48, 3)
-REC_DTYPE = [('image', 'f4', IMG_SHAPE), ('label', 'i4'), ('track', 'i4')]
+# IMG_SHAPE = (48, 48, 3)
+# REC_DTYPE = [('image', 'f4', IMG_SHAPE), ('label', 'i4'), ('track', 'i4')]
 
 class GenFactory(object):
   """Create generators that return data for train or validation.
@@ -38,15 +38,24 @@ class GenFactory(object):
     assert len(labels.shape) == 1, labels.shape
     assert len(labels) == len(images), (len(labels), len(images))
 
-    # Get and test image shape
-    assert images.shape[1:] == IMG_SHAPE, images.shape[1:]
+    # # Get and test image shape
+    # assert images.shape[1:] == IMG_SHAPE, images.shape[1:]
+
+    # Get and test shape, num_labels, then print
+    self.shape = images.shape[1:] # (48, 48, 3)
+    assert self.shape[0] == self.shape[1], self.shape
+    self.num_labels = np.unique(labels).size
+    print('Image shape: {}, num labels {}'.format(self.shape, self.num_labels))
 
     # Save meta info
     self.batch_size = batch_size
     self.train_ratio = train_ratio
 
     # Save labels, images, tracks
-    self.records = np.rec.array(np.zeros((len(labels),), dtype=REC_DTYPE))
+    self.rec_dtype = [
+      ('image', 'f4', self.shape), ('label', 'i4'), ('track', 'i4')]
+    self.records = np.rec.array(np.zeros((len(labels),), dtype=self.rec_dtype))
+    # self.records = np.rec.array(np.zeros((len(labels),), dtype=REC_DTYPE))
     self.records.image = images
     self.records.label = labels
     self.records.track = tracks

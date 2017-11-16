@@ -122,14 +122,13 @@ def run(args):
   # def train_once(rep: int, x_pos: int, y_pos: int,
   #                save_name: str = None):
     """Train and save for one obscure area."""
-    # Train model
     _timestart = time()
 
     # Reload initial weights
     gtsrb_cnn.load_weights('initial_weights_gtsrb_model.h5')
 
-    # # Set obscure window
-    # obscure_layer.set_corner((x_pos, y_pos))
+    # Set obscure window
+    obscure_layer.set_corner((x_pos, y_pos))
 
     # Train model
     print('start fit generator')
@@ -178,8 +177,8 @@ def run(args):
     # Make this experiment's models dir, start training log
     models_reps_dir = MODELS_REPS_DIR.format(rep=rep)
     os.makedirs(models_reps_dir, exist_ok=True)
-    # log = stack.enter_context(
-    #   open(os.path.join(models_reps_dir, 'log_train.txt'), 'w'))
+    log = stack.enter_context(
+      open(os.path.join(models_reps_dir, 'log_train.txt'), 'w'))
     # stack.enter_context(redirect_stdout(log)) # fix: never exit context
 
     # # Randomize data, save indices
@@ -189,19 +188,18 @@ def run(args):
 
     # Train and save model with no dropout window
     print('Model with all pixels')
-    # dropout_layer.setSize(0)
-    train_once(rep, 0, 0)
-    # train_once(
-    #   rep, 0, 0, save_name=os.path.join(models_reps_dir, MODEL_ALL_PIXELS))
+    obscure_layer.set_size(0)
+    train_once(
+      rep, 0, 0, save_name=os.path.join(models_reps_dir, MODEL_ALL_PIXELS))
 
-    # # Set sticker ignore area
-    # obscure_layer.set_size(args.obscure)
+    # Set sticker ignore area
+    obscure_layer.set_size(args.obscure)
 
-    # # Train and save at each obscure location
-    # print('Models with obscure areas')
-    # for x_pos in range(x_start, x_end, XSKIP):
-    #   for y_pos in range(y_start, y_end, YSKIP):
-    #     train_once(rep, x_pos, y_pos)
+    # Train and save at each obscure location
+    print('Models with obscure areas')
+    for x_pos in range(x_start, x_end, XSKIP):
+      for y_pos in range(y_start, y_end, YSKIP):
+        train_once(rep, x_pos, y_pos)
 
   with ExitStack() as stack:
     # Create save base dir, cd to it, print date-time to console
@@ -212,8 +210,8 @@ def run(args):
     os.chdir(savedir)
 
     log = stack.enter_context(open('log_train.txt', 'w'))
-    # https://stackoverflow.com/questions/35370052/is-contextlib-redirect-stdout-always-a-good-idea
     # stack.enter_context(redirect_stdout(log)) # fix: never exit context
+    # https://stackoverflow.com/questions/35370052/is-contextlib-redirect-stdout-always-a-good-idea
 
     # Start/End pixel values
     x_start, x_end = 10, 15 # have at least 3x3 voting area of ignore areas
@@ -224,9 +222,9 @@ def run(args):
     print('x start, end, y start, end: {}, {}, {}, {}'.format(
       x_start, x_end, y_start, y_end), file=log)
 
-    # # Set session for Keras
-    # sess = stack.enter_context(tf.Session())
-    # K.set_session(sess)
+    # Set session for Keras
+    sess = stack.enter_context(tf.Session())
+    K.set_session(sess)
 
     # Get data and generator
     (x_train, y_train, track_train), (_x_test, _y_test, _track_test) \
@@ -234,26 +232,32 @@ def run(args):
     gen_fact = GenFactory(x_train, y_train, track_train)
 
     # Create CNN and save weights
-    gtsrb_cnn = OurCNN(G_IM_SZ, G_IM_C, G_NUM_LABELS, cnn_name=GTSRB_CNN_NAME, save=True)
+    gtsrb_cnn = OurCNN(G_IM_SZ, G_IM_C, G_NUM_LABELS,
+                       cnn_name=GTSRB_CNN_NAME, save=True)
     gtsrb_cnn.save_weights('initial_weights_gtsrb_model.h5')
 
-    # # Create dropout layer
-    # dropout_layer = AreaDropOutLayer()
+    # Create dropout layer
+    obscure_layer = AreaDropOutLayer(sess, gen_fact.shape)
 
     # Model: Softmax training
     # Image -> AreaDrop -> gtsrb_cnn -> softmax
-    # place_img = Input(shape=G_INPUT_SHAPE, name='img')
-    # lay_drop = dropout_layer(place_img)
-    # lay = gtsrb_cnn(place_img)
-    model_soft = Model(inputs=gtsrb_cnn.inputs,
-                       outputs=Activation('softmax')(gtsrb_cnn.outputs[0]))
+    place_img = Input(shape=gen_fact.shape, name='img')
+    lay_drop = obscure_layer(place_img)
+    lay = gtsrb_cnn(lay_drop)
+    model_soft = Model(inputs=place_img,
+                       outputs=Activation('softmax')(lay))
     model_soft.compile(loss=keras.losses.sparse_categorical_crossentropy,
                        optimizer=OPTIMIZER, metrics=['accuracy', confidence])
+    # # Use code below to see layer info in gtsrb_cnn after calling model_soft.summary()
+    # model_soft = Model(inputs=gtsrb_cnn.inputs,
+    #                    outputs=Activation('softmax')(gtsrb_cnn.outputs[0]))
+    # model_soft.compile(loss=keras.losses.sparse_categorical_crossentropy,
+    #                    optimizer=OPTIMIZER, metrics=['accuracy', confidence])
     model_soft.summary()
 
-    # # Init variables
-    # init = tf.variables_initializer(var_list=[obscure_layer.mask])
-    # sess.run(init)
+    # Init variables
+    init = tf.variables_initializer(var_list=[obscure_layer.mask])
+    sess.run(init)
 
     # Do each experiment
     for rep in range(args.repeats):
@@ -325,5 +329,3 @@ def parse_args():
 
 if __name__ == '__main__':
   parse_args()
-
-# TODO: obscure_layer: 28x28x1 -> 48x48x3; center_paste_layer; save model.
