@@ -42,7 +42,7 @@ PLOTS_VALIDATION = os.path.join(RESULTS_BASE, 'plots/validation')
 PLOTS_ATTACKS = os.path.join(RESULTS_BASE, 'plots/attacks')
 
 
-###### GTSRB configurations. #####
+######  GTSRB Dataset Configurations.  #####
 NEW_SIZE = 48 # Crop and resize all GTSRB images to 48x48.
 TEST_RATIO = 0.3 # 70% traning set -> train/valid; 30% training set -> test.
 
@@ -58,5 +58,17 @@ PATH_GTSRB_TEST_DIR = '../../data/GTSRB/Final_Test/images/'
 PATH_NEW_GTSRB_TRAIN_DIR = '../../data/GTSRB/Processed_Final_Training/images'
 
 # Model dir
-GTSRB_CONF_FILE = 'gtsrb_nn.conf'
->>>>>>> 592825d... - config update
+GTSRB_CONF_FILE = 'gtsrb_cnn.conf'
+
+
+#####  GTSRB Model Parameters.  #####
+# Top Models Base and Dir
+DEFAULT_GTSRB_MODELSBASE = '../results/gtsrb_models'
+"""Directory under which all models are stored."""
+
+DEFAULT_GTSRB_MODELS = os.path.join(DEFAULT_GTSRB_MODELSBASE, DEFAULT_MODELS_DIR)
+"""The default saved models dir. Likely a symlink to a more complex name.
+   So ../results/gtsrb_models/models/"""
+
+# GTSRB_CNN
+GTSRB_CNN_NAME = 'gtsrb_cnn'
