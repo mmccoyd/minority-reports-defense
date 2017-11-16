@@ -29,7 +29,7 @@ from config import DEFAULT_GRIDS_VALIDATION, DEFAULT_GRIDS_ATTACK
 from config import DEFAULT_CROSS_VALIDATION, DEFAULT_CROSS_ATTACK
 from config import PLOTS_VALIDATION, PLOTS_ATTACKS
 from plot.hinton import grid_picture
-from plot.util import print_in_grid, cross_ent_details
+from plot.util import grid2str, cross_ent2str
 
 STICKER_SIZE = 6
 
@@ -93,30 +93,40 @@ def main(args):
       soft_max[odds],
       cross_data['cross_full0'][odds])):
 
-    print(('Id: {}, True Label: {}\n'
+    header = ('Id: {}, True Label: {}\n'
            ' Pred Label: {}, conf: {:3.2f} for full network\n'
            ' Max cross {}').format(
-             img_num, true_lab, full_img_lab, full_img_conf, max_cross))
+             img_num, true_lab, full_img_lab, full_img_conf, max_cross)
+    print(header)
+
+    #if int(max_cross * 100) != 457:
+    #  continue
 
     # Get attack data, if attack
     if attacks is not None:
       col, row, _size, _target = attacks[odds][i] # need to swap define order
 
+
     # Print predictions
     print('Predictions')
     labels = grid_soft.argmax(axis=2)
     labels = np.array([[str(l) for l in r] for r in labels])
-    print_in_grid(np.amax(grid_soft, axis=2), labels, row, col, VOTE_SIZE)
+    pred_str = grid2str(np.amax(grid_soft, axis=2), labels, row, col, VOTE_SIZE)
+    print(pred_str)
 
     # Print cross entropy
     print('Cross vs full')
     labels = np.array([[' '] * cols for _ in range(rows)])
-    print_in_grid(cross, labels, row, col, VOTE_SIZE)
+    cross_str = grid2str(cross, labels, row, col, VOTE_SIZE)
+    print(cross_str)
 
 
     arg_max_cross = np.unravel_index(np.argmax(cross), cross.shape)
     print(arg_max_cross)
-    cross_ent_details(grid_soft, arg_max_cross, VOTE_SIZE, full_img_soft)
+    cross_det = cross_ent2str(grid_soft, arg_max_cross, VOTE_SIZE,
+                              full_img_soft)
+    print(cross_det)
+
 
     # Show some pictures
     if i < 100:
@@ -126,6 +136,10 @@ def main(args):
       grid_picture(grid_soft,
                    full_img_soft,
                    true_lab,
+                   (header +
+                    '\nPrediction grid\n' + pred_str +
+                    'Metric grid\n' + cross_str + '\n' +
+                    'Cross entropy details \n' + cross_det),
                    outdir,
                    max_cross,
                    metric_grid,
