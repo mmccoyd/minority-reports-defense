@@ -30,6 +30,8 @@ import numpy as np
 from config import DEFAULT_GRIDSBASE
 from config import DEFAULT_GRIDS_VALIDATION, DEFAULT_GRIDS_ATTACK
 
+METRICS = ['ones', 'second_full_soft',]
+
 def main(args):
   """
   Parse input file, create metrics file from it.
@@ -57,9 +59,11 @@ def main(args):
 
     print('len', full_net_preds.shape)
 
-    # For metric in metrics:
-    res_dict['metric_ones{}'.format(rep)] = np.ones(full_net_preds.shape[0])
-    #res_dict['metric_bar{}'.format(rep)] = ...
+    # For metric in METRICS:
+    # instantiate that class
+    for _ in [0]:
+      res_dict['metric_ones{}'.format(rep)] = np.ones(full_net_preds.shape[0])
+      #res_dict['metric_bar{}'.format(rep)] = ...
 
   # Save metrics. Symlink it.
   head, tail = os.path.split(args.predicts)
