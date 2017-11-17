@@ -62,7 +62,7 @@ def main(args):
   attacks = None
   if 'attack0' in soft_data.files:
     attacks = soft_data['attack0'].view(np.recarray)
-    assert attacks.dtype.names[:2] == ('col', 'row'), attacks.dtype.names
+    assert attacks.dtype.names[:2] == ('row', 'col'), attacks.dtype.names
 
 
   # Find max cross entropy
@@ -104,7 +104,7 @@ def main(args):
 
     # Get attack data, if attack
     if attacks is not None:
-      col, row, _size, _target = attacks[odds][i] # need to swap define order
+      row, col, _size, _target = attacks[odds][i]
 
 
     # Print predictions
