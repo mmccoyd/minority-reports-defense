@@ -13,7 +13,7 @@ Input:
   Model(s) in ../results/models/models
 
 Usage:
-  $ python3 main_attack.py
+  src$ python3 main_attack.py
 
 """
 

@@ -36,7 +36,7 @@ import numpy as np
 from tensorflow.contrib.keras.python.keras.utils.data_utils import get_file
 
 
-def load_data(path='mnist.npz', cache_dir='../data'):  # mjm
+def load_data(path='mnist.npz', cache_dir='../../data'):# mjm # TODO Not cache??
   """Loads the MNIST dataset.
   Arguments:
       path: path where to cache the dataset locally

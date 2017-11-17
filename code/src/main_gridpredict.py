@@ -9,12 +9,12 @@
 Make grid of softmax predictions based on obscured input and saved models.
 
 Input:
-  Predict, by models in ../results/models/, from either:
+  Predict, by models in ../../results/models/, from either:
   a) restored validation set from saved ratio and train/validation indexes, or
   b) directory of attack images.
 
 Output:
-  Store, to ../results/predicts/, a .npz file with:
+  Store, to ../../results/predicts/, a .npz file with:
   - config: with parameters from train and here
   - true<repeat>: np.uint8, shape: (images,)
   - full_net<repeat>: np.float16 shape: (images, labels)
@@ -24,8 +24,8 @@ Usage:
   Validation images, left over from model training:
   $ python3 -m main_gridpredict -doall
 
-  Attack images, in ../results/attacks/attacks:
-  $ python3 -m main_gridpredict -doall -attacks ../results/attacks/attacks
+  Attack images, in ../../results/attacks/attacks:
+  $ python3 -m main_gridpredict -doall -attacks ../../results/attacks/attacks
 """
 
 import argparse

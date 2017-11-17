@@ -23,28 +23,28 @@ By default, symlink results/models/models to the produced models.
 Disk use:
   Each repeat takes about 2GB to save the models for all obscure areas.
 
-Expects to run in ./code/.
+Expects to run in ./code/src.
 
 After creation,
  manually symlinked saved models you like from: ./results/models/models.
 
 Usage:
   Real
-  code$ python3 -m main_trainmodels -repeats 3 -epochs 30 -doall
+  src$ python3 -m main_trainmodels -repeats 3 -epochs 30 -doall
 
   Testing for making full size predict grids
-  code$ python3 -m main_trainmodels -trim 700 -repeats 2 -epochs 50 -doall
+  src$ python3 -m main_trainmodels -trim 700 -repeats 2 -epochs 50 -doall
 
   Debug
-  code$ python3 -m main_trainmodels -trim 700 -repeats 2 -epochs 4
+  src$ python3 -m main_trainmodels -trim 700 -repeats 2 -epochs 4
 
 Input:
   Labeled images data
-  ../data/datasets/mnist.npz
+  ../../data/datasets/mnist.npz
 
 Output:
   Trained models and parameters leading to them.
-  ../results/models/
+  ../../results/models/
     models: symlink to next item
     models<timestamp>_<parameters>/
       log_train.txt:  with general data

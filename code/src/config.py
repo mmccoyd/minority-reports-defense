@@ -17,7 +17,7 @@ TIME_FORMAT = "%Y%m%d_%H%M%S"  # YYYYMMDD_HHMMSS
 STICKER_SIZE = 6
 
 # Top Models Base and Dir
-DEFAULT_MODELSBASE = '../results/models'
+DEFAULT_MODELSBASE = '../../results/models'
 """Directory under which all models are stored."""
 
 DEFAULT_MODELS_DIR = 'models'
@@ -54,7 +54,7 @@ CNN_NAME = 'LeNet'  # Model 'BN' is not suited for small training sets.
 
 # Grid stuff
 
-DEFAULT_GRIDSBASE = '../results/predicts'
+DEFAULT_GRIDSBASE = '../../results/predicts'
 """Directory under which all predictions are stored."""
 
 DEFAULT_GRIDS_VALIDATION = 'grids_validation.npz'
@@ -85,14 +85,14 @@ def vote_start_end(attack_pos: int, vote_size) -> Tuple[int, int]:
 
 # Plot/Report stuff
 
-PLOTS_VALIDATION = '../results/plots/validation'
-PLOTS_ATTACKS = '../results/plots/attacks'
+PLOTS_VALIDATION = '../../results/plots/validation'
+PLOTS_ATTACKS = '../../results/plots/attacks'
 
 
 
 
 # Attack stuff
-DEFAULT_ATTACKBASE = '../results/attacks'
+DEFAULT_ATTACKBASE = '../../results/attacks'
 """Directory under which all attacks are stored."""
 
 DEFAULT_ATTACKS_DIR = 'attacks'
