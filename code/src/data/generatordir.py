@@ -16,11 +16,6 @@ from data.util import read_png
 from main_attack import parse_file_name
 
 IMG_SHAPE = (28, 28, 1)
-REC_DTYPE = [
-  ('id', 'i4'), ('label', 'i4'),
-  ('row', 'i2'), ('col', 'i2'), ('size', 'i2'),
-  ('target', 'i1'),
-  ('image', 'f4', IMG_SHAPE)]
 """Data to provide from file name, as member."""
 
 class GenFactoryDir(object):
@@ -42,9 +37,6 @@ class GenFactoryDir(object):
     attack_files = glob.glob(join(self.dir_name, '*.png'))
     attack_files.sort()
 
-    # Make record array
-    self.records = np.rec.array(np.zeros((len(attack_files),), dtype=REC_DTYPE))
-
     # Load and save images, positions, and labels
     for i, png_path in enumerate(attack_files):
       # Parse file name
@@ -54,7 +46,21 @@ class GenFactoryDir(object):
 
       # Read image
       png = read_png(join(head, root))
-      assert png.shape == (28, 28, 1)
+
+      # From first image, store and print shape, create proper shape array
+      if i == 0:
+        self.shape = png.shape
+        print('Image shape:', self.shape)
+        self.rec_dtype = [
+          ('id', 'i4'), ('label', 'i4'),
+          ('row', 'i2'), ('col', 'i2'), ('size', 'i2'),
+          ('target', 'i1'),
+          ('image', 'f4', self.shape)]
+        self.records = np.rec.array(
+          np.zeros((len(attack_files),), dtype=self.rec_dtype))
+
+      # Check image has proper shape
+      assert png.shape == self.shape, (self.shape, png.shape)
 
       # Store in array
       self.records[i] = parse_file_name(root) + (png,)

@@ -239,7 +239,7 @@ def run(args) -> None:
       gen_fact = GenFactory(x_train, y_train)
 
     # Create dropout layer
-    obscure_layer = AreaDropOutLayer(sess)
+    obscure_layer = AreaDropOutLayer(sess, gen_fact.shape)
 
     # Model: Softmax prediction
     # Image -> AreaDrop -> cnn_logit -> softmax
