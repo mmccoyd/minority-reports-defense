@@ -200,7 +200,7 @@ def main(args):
             if part == 'valid':
               print('Target: {}; True: {}; Size: {}; Attack success rate mean: {}, std: {}'.
                     format(target, true, center_sz, np.mean(accs), np.std(accs)))
-    print(attack_succ['valid'])
+    # print(attack_succ['valid'])
 
     plot_acc(attack_succ['valid'])
     # with open('attack_succ.pkl', 'wb') as f:

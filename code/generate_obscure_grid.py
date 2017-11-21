@@ -1,3 +1,7 @@
+## Copyright (C) 2017, Xinyu Liu <xinyuliu@berkeley.edu>.
+##
+## This program is licenced under the BSD 2-Clause licence,
+## contained in the LICENCE file in the root code directory.
 """
 Generates a grid of obscure images to illustrate the effect of dropout, 
 i.e. zero-out (size, size) windows across an attack image with stride 1.

@@ -1,3 +1,7 @@
+## Copyright (C) 2017, Xinyu Liu <xinyuliu@berkeley.edu>.
+##
+## This program is licenced under the BSD 2-Clause licence,
+## contained in the LICENCE file in the root code directory.
 """
 Carries out the essential part of Center Paste Attack,
 replace the center area of an input image by the center area of a target image.
@@ -36,7 +40,7 @@ class CenterPasteLayer(Layer):
     mask = np.ones(INPUT_SHAPE)
     mask[self._top_left[0] : self._top_left[0]+self._center_size,
          self._top_left[1] : self._top_left[1]+self._center_size,
-         0] = 0
+         :] = 0
 
     # creates and saves tensor
     self._mask_zero = tf.constant(mask, dtype=tf.float32)
@@ -46,7 +50,7 @@ class CenterPasteLayer(Layer):
     mask = np.zeros(INPUT_SHAPE)
     mask[self._top_left[0] : self._top_left[0]+self._center_size,
          self._top_left[1] : self._top_left[1]+self._center_size,
-         0] = 1
+         :] = 1
 
     # creates and saves tensor
     self._mask_one = tf.constant(mask, dtype=tf.float32)
