@@ -6,7 +6,8 @@
 ## contained in the LICENSE file in the root code directory.
 
 """
-Get, preprocess (crop and resize), then provide access to GTSRB dataset.
+Get, preprocess (crop and resize), then provide access to GTSRB training set.
+(GTSRB has 39,209 train, 12,639 test. Labels not available for test set).
 
 Original GTSRB pixel values in [0, 255], cast to [-0.5, 0.5].
 """
@@ -25,70 +26,61 @@ import csv
 import time
 import urllib.request
 import numpy as np
+import matplotlib.pyplot as plt
+
 
 from PIL import Image
 from data import G_NUM_LABELS
 from data.util import make_float
-from gtsrbmods.readTrafficSigns import read_dataset
+from gtsrbmods.readTrafficSigns import read_dataset, read_processed_dataset
 from config import URL_TRAIN, URL_TEST, \
-                   PATH_DATA_DIR, PATH_GTSRB_DIR, PATH_GTSRB_TRAIN_DIR, \
+                   PATH_DATA_DIR, PATH_GTSRB_TRAIN_DIR, \
                    PATH_GTSRB_TEST_DIR, PATH_NEW_GTSRB_TRAIN_DIR, \
                    NEW_SIZE, TEST_RATIO
 
 def download_file(url, path):
   """
   Download and upzip a zip file from url, then store it at path.
+  Create directories in path, if not exist.
   """
   zip_filename, _ = urllib.request.urlretrieve(url)
   zip_file_obj = zipfile.ZipFile(zip_filename, 'r')
-  zipfile.ZipFile.extractall(zip_file_obj, path)
+  zip_file_obj.extractall(path)
+  # zipfile.ZipFile.extractall(zip_file_obj, path)
 
-def dowload_dataset():
+def download_dataset_if_not_exist():
   """
-  If not already stored locally, download GTSRB dataset.
+  If not already stored locally, download GTSRB train and test sets.
   """
-  # First check if there is a data directory that stores datasets.
-  if not os.path.isdir(PATH_DATA_DIR):
-    print('Data dir does not exist.')
-
-  # Check gtsrb_training and gtsrb_testing dir exist. If not, download.
-  if not os.path.isdir(PATH_GTSRB_DIR):
-    print('GTSRB dir does not exist. Download training and testing sets.')
-    # download both train and test.
+  # Check if gtsrb_training dir exists. If not, download.
+  if not os.path.isdir(PATH_GTSRB_TRAIN_DIR):
+    print('GTSRB training set does not exist. download.')
     download_file(URL_TRAIN, PATH_DATA_DIR)
+  # Check if gtsrb_testing dir exists. If not, download.
+  if not os.path.isdir(PATH_GTSRB_TEST_DIR):
+    print('GTSRB testing set does not exist. download.')
     download_file(URL_TEST, PATH_DATA_DIR)
-  elif not os.path.isdir(PATH_GTSRB_TRAIN_DIR):
-    print('GTSRB dir exists. Training set do not exist. download.')
-    # download train.
-    download_file(URL_TRAIN, PATH_DATA_DIR)
-  elif not os.path.isdir(PATH_GTSRB_TEST_DIR):
-    print('GTSRB dir exists. Testing set do not exist. download.')
-    # download test.
-    download_file(URL_TEST, PATH_DATA_DIR)
-  else:
-    print('GTSRB dir exists. Training and testing sets exist.')
 
   print('Download complete.')
 
 def preprocess(size=48):
   """
-  Crop out image in bounding box, then resize new image to (size, size).
+  Crop out image in bounding box, resize new image to (size, size), then save.
   """
-  # Crop, rescale and save images in new dir.
   # Loop over all 43 classes.
   for cls in range(G_NUM_LABELS):
     # If not already done it, create new dir to store cropped, resized images.
     new_prefix = PATH_NEW_GTSRB_TRAIN_DIR + '/' + format(cls, '05d') + '/'
     if not os.path.isdir(new_prefix):
       os.makedirs(new_prefix)
-    # Read original GTSRB images.
+    # Create CSV reader for annotation file of original GTSRB images.
     prefix = PATH_GTSRB_TRAIN_DIR + '/' \
              + format(cls, '05d') + '/' # subdirectory for a specific class.
-    metadata_file = prefix + 'GT-'+ format(cls, '05d') + '.csv' # annotations file.
+    metadata_file = prefix + 'GT-'+ format(cls, '05d') + '.csv' # annotation file.
     gt_file = open(metadata_file)
-    gt_reader = csv.reader(gt_file, delimiter=';') # csv parser for annotations file.
+    gt_reader = csv.reader(gt_file, delimiter=';') # csv parser for annotation file.
     next(gt_reader) # skip header.
-    # Loop over all images in current annotations file.
+    # Loop over all images in current annotation file.
     for row in gt_reader:
       old_image = Image.open(prefix + row[0]) # 1th col: filename.
       bounding_box = (int(row[3]), int(row[4]), int(row[5]), int(row[6]))
@@ -96,72 +88,61 @@ def preprocess(size=48):
       new_image = new_image.resize((size, size))
       new_image.save(new_prefix + row[0]) # save cropped, resized image at new dir.
     gt_file.close()
-    # Copy annotation file.
-    new_metadata_file = new_prefix + 'GT-'+ format(cls, '05d') + '.csv'
-    shutil.copy(metadata_file, new_metadata_file)
 
   print('Preprocess complete.')
 
-def train_test_split(x_all, y_all, tracks, test_ratio=0.3):
+def train_test_split(images, labels, tracks, test_ratio=0.3):
   """
-  For each class, reserve test_ratio amount of data as holdout test set based on tracks,
-             i.e. data associated with some tracks appear only in train/valid,
-                  data associated with other tracks appear only in test.
+  For each class, reserve test_ratio data as holdout test set based on tracks,
+  i.e. data associated with some tracks appear only in train/valid,
+       data associated with other tracks appear only in test.
   """
-  x_train, y_train, tracks_train, x_test, y_test, tracks_test = ([] for _ in range(6))
+  x_train, y_train, track_train, x_test, y_test, track_test = ([] for _ in range(6))
   for cls in range(G_NUM_LABELS):
     # Select all images and tracks from a class.
-    x_c = x_all[y_all == cls]
-    tracks_c = tracks[y_all == cls]
+    x_c = images[labels == cls]
+    track_c = tracks[labels == cls]
     # Randomize tracks.
-    num_tracks = np.max(tracks_c) + 1
+    num_tracks = np.max(track_c) + 1
     perm = np.random.permutation(num_tracks)
     num_tracks_test = int(num_tracks * test_ratio) # num of tracks only appear in test.
     perm_test = perm[:num_tracks_test] # first num_tracks_test tracks only appear in test.
     perm_train = perm[num_tracks_test:] # rest of tracks only appear in train/valid.
 
-    # Split train/valid and test based on perm_train, perm_test and save.
+    # Split train/valid & test based on perm_train, perm_test.
     for track in perm_train:
-      if len(x_train) == 0:
-        x_train = x_c[tracks_c == track]
-        y_train = np.repeat(cls, len(x_c[tracks_c == track]))
-        tracks_train = tracks_c[tracks_c == track]
+      if not len(x_train):
+        x_train = x_c[track_c == track]
+        y_train = np.repeat(cls, len(x_c[track_c == track]))
+        track_train = track_c[track_c == track]
       else:
-        x_train = np.concatenate((x_train, x_c[tracks_c == track]))
-        y_train = np.concatenate((y_train, np.repeat(cls, len(x_c[tracks_c == track]))))
-        tracks_train = np.concatenate((tracks_train, tracks_c[tracks_c == track]))
+        x_train = np.concatenate((x_train, x_c[track_c == track]))
+        y_train = np.concatenate((y_train, np.repeat(cls, len(x_c[track_c == track]))))
+        track_train = np.concatenate((track_train, track_c[track_c == track]))
     for track in perm_test:
-      if len(x_test) == 0:
-        x_test = x_c[tracks_c == track]
-        y_test = np.repeat(cls, len(x_c[tracks_c == track]))
-        tracks_test = tracks_c[tracks_c == track]
+      if not len(x_test):
+        x_test = x_c[track_c == track]
+        y_test = np.repeat(cls, len(x_c[track_c == track]))
+        track_test = track_c[track_c == track]
       else:
-        x_test = np.concatenate((x_test, x_c[tracks_c == track]))
-        y_test = np.concatenate((y_test, np.repeat(cls, len(x_c[tracks_c == track]))))
-        tracks_test = np.concatenate((tracks_test, tracks_c[tracks_c == track]))
+        x_test = np.concatenate((x_test, x_c[track_c == track]))
+        y_test = np.concatenate((y_test, np.repeat(cls, len(x_c[track_c == track]))))
+        track_test = np.concatenate((track_test, track_c[track_c == track]))
 
-  return x_train, y_train, tracks_train, x_test, y_test, tracks_test
+  return x_train, y_train, track_train, x_test, y_test, track_test
 
-def load_data(train_trim=1000):
+def load_data(train_trim=0):
   """
   If not already stored locally, download GTSRB dataset.
-  If not arealy done it, crop and resize images in GTSRB to 48x48.
-   Then store new dataset.
+  If not arealy done it, crop and resize images in GTSRB to 48x48,
+    then store new dataset.
   Return:
-    (x_train, y_train, tracks_train, x_test, y_test, tracks_test)
-    Possible to use a part of training dataset.
+    ((x_train, y_train, track_train), (x_test, y_test, track_test))
   """
-  # Download.
+  # Download gtsrb dataset.
   start_time = time.time()
-  dowload_dataset()
+  download_dataset_if_not_exist()
   print('Downloading datasets took {}s'.format(time.time()-start_time))
-
-  # # Read original images and labels from training set (labels not available for test set).
-  # start_time = time.time()
-  # x_train, y_train, tracks = read_dataset(path_train_dir)
-  # print('Reading datasets took {}s'.format(time.time()-start_time))
-  # plt.imshow(x_train[20])
-  # plt.show()
 
   # Crop then resize images in gtsrb.
   start_time = time.time()
@@ -171,73 +152,68 @@ def load_data(train_trim=1000):
     print('Training set already processed.')
   print('Preprocess datasets took {}s'.format(time.time()-start_time))
 
-  # Read pre-processed images and labels from train set (labels not available for test set).
+  # Read pre-processed images, labels from train set.
   start_time = time.time()
-  x_train, y_train, tracks = read_dataset(PATH_NEW_GTSRB_TRAIN_DIR)
+  x_train, y_train, tracks = read_processed_dataset(PATH_NEW_GTSRB_TRAIN_DIR)
   print('Reading datasets took {}s'.format(time.time()-start_time))
-  # print(x_train.shape, y_train.shape, tracks.shape)
+  # print(x_train.shape, y_train.shape, track.shape)
   # plt.imshow(x_train[20])
   # plt.show()
 
   # Split train set to train/valid and test.
   start_time = time.time()
-  x_train, y_train, tracks_train, x_test, y_test, tracks_test = \
+  x_train, y_train, track_train, x_test, y_test, track_test = \
   train_test_split(x_train, y_train, tracks, TEST_RATIO)
-  print('Train/valid and test sets split took {}s'.format(time.time()-start_time))
+  print('Train/valid & test set split took {}s'.format(time.time()-start_time))
 
-  # Trim train dataset.
-  train_range = slice(None, train_trim)
-
-  return ((make_float(x_train[train_range]), y_train[train_range], tracks_train[train_range]),
-          (make_float(x_test), y_test, tracks_test))
+  # Trim train dataset if specified.
+  if train_trim:
+    train_range = slice(None, train_trim)
+    return ((make_float(x_train[train_range]), y_train[train_range], \
+             track_train[train_range]),
+            (make_float(x_test), y_test, track_test))
+  else:
+    return ((make_float(x_train), y_train, track_train), \
+            (make_float(x_test), y_test, track_test))
 
 # For testing purpose.
 if __name__ == '__main__':
-  (x_train, y_train, tracks_train), (x_test, y_test, tracks_test) = load_data()
+  (x_train, y_train, track_train), (x_test, y_test, track_test) = load_data()
 
   print(len(x_train.shape))
   print('pixel intensity ragne: [{}, {}].'.format(np.amin(x_train), np.amax(x_train)))
 
-  # print(y_train[200])
-  # print(tracks_train[200])
-  # plt.imshow(x_train[200])
-  # plt.show()
 
-  # print(x_train.shape, y_train.shape, tracks_train.shape)
-  # print(x_test.shape, y_test.shape, tracks_test.shape)
-
-  # for cls in range(G_NUM_LABELS):
-  #   print(tracks_train[y_train==cls])
-  #   print(tracks_test[y_test==cls])
-
-
-  # File system:
-  # - areadefense/
-  #   - code/
-  #     - data/
-  #       mnist.py: load_data()
-  #       generator.py: GenFactory
-  #       gtsrb.py: load_data()
-  #       gtsrb_generator.py
-  #       util.py: make_float, img_to_str, print_imgs_in_rows, save_png, read_png
-  #       - test/
-  #         mnist.py
-  #         generator.py
-  #         gtsrb.py
-  #         gtsrb_generator.py
-  #         util.py
-  #
-  #     - kerasmods/
-  #       mnist.py: load_data()
-  #
-  #     cnn.py
-  #     gtsrb_cnn.py
-  #
-  #   - data/
-  #     - GTSRB/
-  #       - Final_Training/
-  #         - images/...
-  #       - Processed_Final_Training/
-  #         - images/...
-  #       - Final_Test/
-  #         - images/...
+# File system:
+# areadefense/
+#   code/
+#     data/
+#       mnist.py: load_data()
+#       generator.py: GenFactory
+#       gtsrb.py: load_data()
+#       gtsrb_generator.py
+#       util.py: make_float, img_to_str, print_imgs_in_rows, save_png, read_png
+#       test/
+#         mnist.py
+#         generator.py
+#         gtsrb.py
+#         gtsrb_generator.py
+#         util.py
+#
+#     kerasmods/
+#       mnist.py: load_data()
+#
+#     gtsrbmods/
+#       readTrafficSigns.py: read_dataset(), read_processed_dataset
+#
+#     cnn.py
+#     gtsrb_cnn.py
+#
+#   data/
+#     GTSRB/
+#       Final_Training/
+#         images/...
+#       Processed_Final_Training/
+#         images/...
+#       Final_Test/
+#         images/...
