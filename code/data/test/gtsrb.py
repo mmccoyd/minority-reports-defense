@@ -52,7 +52,7 @@ def test_preprocess():
 
   for y, track, py, ptrack in zip(y_train, track_train, y_ptrain, track_ptrain):
     assert y == py, 'labels do not match. original: {}, processed: {}'.format(y, py)
-    assert y == py, 'track ids do not match. original: {}, processed: {}'.format(track, ptrack)
+    assert track == ptrack, 'track ids do not match. original: {}, processed: {}'.format(track, ptrack)
 
   # for img, pimg in zip(x_train, x_ptrain):
   #   f, (ax1, ax2) = plt.subplots(1, 2)
@@ -68,23 +68,22 @@ def test_train_test_split():
   # Get gtsrb data.
   (x_train, y_train, track_train), (x_test, y_test, track_test) = load_data()
 
-  print(x_train.shape, y_train.shape, track_train.shape)
-
   # Loop over all 43 classes.
   for cls in range(G_NUM_LABELS):
     unique_track_train = np.unique(track_train[y_train == cls]) # track ids only in train.
     unique_track_test = np.unique(track_test[y_test == cls]) # track ids only in test.
     track_id = np.concatenate((unique_track_train, unique_track_test)) # all track ids in a class.
 
-    rand_track = np.random.randint(0, len(track_id)) # pick a random track id.
+    # Check neither unique_track_train nor unique_track_test is empty.
+    assert len(unique_track_train), 'unique_track_train is empty.'
+    assert len(unique_track_test), 'unique_track_test is emptys.'
 
-    is_rand_track_in_train = rand_track in unique_track_train and \
-                             rand_track not in unique_track_test
-    is_rand_track_in_test = rand_track not in unique_track_train and \
-                            rand_track in unique_track_test
-    assert (is_rand_track_in_train or is_rand_track_in_test), \
-           'rand_track: {} \nunique_track_train: {}\n unique_track_test: {}'\
-           .format(rand_track, unique_track_train, unique_track_test)
+    # Check unique_track_train and unique_track_test not intersected.
+    intersection = np.intersect1d(unique_track_train, unique_track_test)
+    assert not len(intersection), \
+               'track id both train/valid & test. \
+               \ntracks in train: {}\n tracks in test: {}\n intersection: {}.' \
+                .format(unique_track_train, unique_track_test, intersection)
 
 if __name__ == '__main__':
   start_time = time.time()
