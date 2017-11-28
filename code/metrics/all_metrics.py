@@ -1,0 +1,26 @@
+## metrics.py - Bookkeeping class that tracks all possible metrics
+##
+## Copyright (C) 2017, Steven Chen <scchen@berkeley.edu>
+##
+## This program is licensed under the BSD 2-Clause license,
+## contained in the LICENSE file in the root code directory.
+
+"""
+Contains all current implemented metrics.
+"""
+
+from .ones import *
+from .second_greatest_full_softmax import *
+from .num_grid_predictions import *
+import sys, inspect
+
+from collections import OrderedDict
+
+METRICS = OrderedDict({
+  # 'ones' : OnesMetric,
+  'second_greatest_full_soft' : SecondGreatestSoftMaxMetric,
+  'num_distinct_grid_predictions' : NumGridPredictionsMetric
+})
+
+# clsmembers = inspect.getmembers(sys.modules[__name__], inspect.isclass)
+# print(clsmembers)

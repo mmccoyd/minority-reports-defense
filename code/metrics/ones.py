@@ -8,9 +8,7 @@
 """
 Derives from base to get its nice API.
 
-Constructor given all data from prediction file
-
-Likely given
+Constructor given all data from prediction file:
 - Full image prediction
 - grid of obscured predictions
 - config for any needed meta data
@@ -18,5 +16,17 @@ Likely given
 etc.
 
 
-Returns a predict
+Returns vector(s) of metrics of shape (num_images, num_features_from_metric)
 """
+from .base import *
+
+class OnesMetric(MetricBase):
+
+  def get_metric_name(self):
+    return "ones"
+
+  def get_metrics(self):
+    return np.ones((self.num_images, 1))
+
+
+

@@ -23,16 +23,15 @@ Usage:
 import argparse
 import contextlib
 import os
-from typing import Tuple
+
+from metrics import all_metrics
 
 import numpy as np
 
 from config import DEFAULT_GRIDSBASE
 from config import DEFAULT_GRIDS_VALIDATION, DEFAULT_GRIDS_ATTACK
 
-METRICS = ['ones', 'second_full_soft',]
-
-def main(args):
+def main(args) -> None:
   """
   Parse input file, create metrics file from it.
   """
@@ -56,14 +55,16 @@ def main(args):
   for rep in [0] if args.use_attack else range(config.repeats):
 
     full_net_preds = input_data['full_net{}'.format(rep)].astype(np.float32)
+    grid_preds = input_data['grid{}'.format(rep)].astype(np.float32)
 
-    print('len', full_net_preds.shape)
-
-    # For metric in METRICS:
     # instantiate that class
-    for _ in [0]:
-      res_dict['metric_ones{}'.format(rep)] = np.ones(full_net_preds.shape[0])
-      #res_dict['metric_bar{}'.format(rep)] = ...
+    for metric_type, metric_class in all_metrics.METRICS.items():
+      metric = metric_class(full_net_preds, grid_preds)
+      metric_name = metric.get_metric_name()
+      metrics_vector = metric.get_metrics()
+      res_dict['metric_{}{}'.format(metric_name, rep)] = metrics_vector
+      # features.append(metrics_vector)
+
 
   # Save metrics. Symlink it.
   head, tail = os.path.split(args.predicts)
@@ -73,7 +74,6 @@ def main(args):
   with contextlib.suppress(FileNotFoundError):
     os.remove(link)
   os.symlink(npz_file, link)
-
 
 def parse_args():
   """Parse arguments."""
