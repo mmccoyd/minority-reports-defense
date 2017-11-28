@@ -21,13 +21,10 @@ sys.path.append(CURRENT_DIR)
 
 import os
 import zipfile
-import shutil
 import csv
 import time
 import urllib.request
 import numpy as np
-import matplotlib.pyplot as plt
-
 
 from PIL import Image
 from data import G_NUM_LABELS
@@ -97,41 +94,105 @@ def train_test_split(images, labels, tracks, test_ratio=0.3):
   i.e. data associated with some tracks appear only in train/valid,
        data associated with other tracks appear only in test.
   """
-  x_train, y_train, track_train, x_test, y_test, track_test = ([] for _ in range(6))
+  # Allocate boolean array, initilize to all False.
+  track_bool = np.zeros(tracks.shape, dtype=bool)
+
   for cls in range(G_NUM_LABELS):
+    # Indexer of 1st track id in each class.
+    if not cls:
+      first_track_cls = 0
+    else:
+      first_track_cls += len(track_c)
+
     # Select all images and tracks from a class.
     x_c = images[labels == cls]
     track_c = tracks[labels == cls]
+
     # Randomize tracks.
     num_tracks = np.max(track_c) + 1
     perm = np.random.permutation(num_tracks)
     num_tracks_test = int(num_tracks * test_ratio) # num of tracks only appear in test.
-    perm_test = perm[:num_tracks_test] # first num_tracks_test tracks only appear in test.
-    perm_train = perm[num_tracks_test:] # rest of tracks only appear in train/valid.
+    perm_train = perm[:-num_tracks_test] # first num_tracks_test tracks only appear in train/valid.
+    perm_test = perm[-num_tracks_test:] # rest of tracks only appear in test.
 
-    # Split train/valid & test based on perm_train, perm_test.
-    for track in perm_train:
-      if not len(x_train):
-        x_train = x_c[track_c == track]
-        y_train = np.repeat(cls, len(x_c[track_c == track]))
-        track_train = track_c[track_c == track]
-      else:
-        x_train = np.concatenate((x_train, x_c[track_c == track]))
-        y_train = np.concatenate((y_train, np.repeat(cls, len(x_c[track_c == track]))))
-        track_train = np.concatenate((track_train, track_c[track_c == track]))
-    for track in perm_test:
-      if not len(x_test):
-        x_test = x_c[track_c == track]
-        y_test = np.repeat(cls, len(x_c[track_c == track]))
-        track_test = track_c[track_c == track]
-      else:
-        x_test = np.concatenate((x_test, x_c[track_c == track]))
-        y_test = np.concatenate((y_test, np.repeat(cls, len(x_c[track_c == track]))))
-        track_test = np.concatenate((track_test, track_c[track_c == track]))
+    # For each track id in track_train, set boolean array to True.
+    track_bool_c = np.isin(track_c, perm_train)
+    track_bool[first_track_cls : first_track_cls + len(track_c)] = track_bool_c
+
+  # Split train/valid and test.
+  x_train = images[track_bool]
+  y_train = labels[track_bool]
+  track_train = tracks[track_bool]
+
+  x_test = images[np.invert(track_bool)]
+  y_test = labels[np.invert(track_bool)]
+  track_test = tracks[np.invert(track_bool)]
+
+  print('train {}, {}, {}'.format(x_train.shape, y_train.shape, track_train.shape))
+  print('test {}, {}, {}'.format(x_test.shape, y_test.shape, track_test.shape))
 
   return x_train, y_train, track_train, x_test, y_test, track_test
 
-def load_data(train_trim=0):
+def train_test_split_v1(images, labels, tracks, test_ratio=0.3):
+  """
+  For each class, reserve test_ratio data as holdout test set based on tracks,
+  i.e. data associated with some tracks appear only in train/valid,
+       data associated with other tracks appear only in test.
+  """
+  # Allocate boolean array, initilize to all False.
+  track_bool = np.zeros(tracks.shape, dtype=bool)
+
+  for cls in range(G_NUM_LABELS):
+    # Indexer of 1st track id in each class.
+    if not cls:
+      first_track_cls = 0
+    else:
+      first_track_cls += len(track_c)
+
+    # Select all images and tracks from a class.
+    x_c = images[labels == cls]
+    track_c = tracks[labels == cls]
+
+    # Randomize tracks.
+    num_tracks = np.max(track_c) + 1
+    perm = np.random.permutation(num_tracks)
+    num_tracks_test = int(num_tracks * test_ratio) # num of tracks only appear in test.
+    perm_train = perm[:-num_tracks_test] # first num_tracks_test tracks only appear in train/valid.
+    perm_test = perm[-num_tracks_test:] # rest of tracks only appear in test.
+
+    # For each track id in track_train, set boolean array to True.
+    track_bool_c = np.isin(track_c, perm_train)
+    track_bool[first_track_cls : first_track_cls + len(track_c)] = track_bool_c
+
+  # Create a np record to store train/valid and test sets.
+  # https://docs.scipy.org/doc/numpy-1.13.0/user/basics.rec.html
+  # https://docs.scipy.org/doc/numpy-1.13.0/reference/generated/numpy.recarray.html
+  rec_train_shape = (len(labels[track_bool]), 3) # 
+  rec_train_format = ['f8', 'i4', 'i4']
+  rec_train_col = ['x', 'y', 'track']
+  rec_train = np.recarray(rec_train_shape, rec_train_format, rec_train_col)
+
+  rec_test_shape = (len(labels[track_bool]), 3) # 
+  rec_test_format = ['f8', 'i4', 'i4']
+  rec_test_col = ['x', 'y', 'track']
+  rec_test = np.recarray(rec_test_shape, rec_test_format, rec_test_col)
+
+  # Split train/valid and test.
+  rec_train.x = images[track_bool]
+  rec_train.y = labels[track_bool]
+  rec_train.track = tracks[track_bool]
+
+  rec_test.x = images[np.invert(track_bool)]
+  rec_test.y = labels[np.invert(track_bool)]
+  rec_test.track = tracks[np.invert(track_bool)]
+
+  print('train {}, {}, {}'.format(rec_train.x.shape, rec_train.y.shape, rec_train.track.shape))
+  print('test {}, {}, {}'.format(rec_test.x.shape, rec_test.y.shape, rec_test.track.shape))
+
+  return (rec.x_train, rec.y_train, rec.track_train, 
+          rec.x_test, rec.y_test, rec.track_test)
+
+def load_data(train_trim=None):
   """
   If not already stored locally, download GTSRB dataset.
   If not arealy done it, crop and resize images in GTSRB to 48x48,
@@ -167,14 +228,10 @@ def load_data(train_trim=0):
   print('Train/valid & test set split took {}s'.format(time.time()-start_time))
 
   # Trim train dataset if specified.
-  if train_trim:
-    train_range = slice(None, train_trim)
-    return ((make_float(x_train[train_range]), y_train[train_range], \
-             track_train[train_range]),
-            (make_float(x_test), y_test, track_test))
-  else:
-    return ((make_float(x_train), y_train, track_train), \
-            (make_float(x_test), y_test, track_test))
+  train_range = slice(None, train_trim)
+  return ((make_float(x_train[train_range]), y_train[train_range], \
+           track_train[train_range]),
+          (make_float(x_test), y_test, track_test))
 
 # For testing purpose.
 if __name__ == '__main__':

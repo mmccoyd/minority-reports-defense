@@ -37,9 +37,9 @@ def test_type_shap():
         '\ntype of train label: {}'.format(type(y_train)),
         '\ntype of train track: {}'.format(type(track_train)),
         '\nTest shape',
-        '\ntrain images shape: {}'.format(x_train.shape),
-        '\ntrain labels shape: {}'.format(y_train.shape),
-        '\ntrain tracks shape: {}'.format(track_train.shape))
+        '\nshape of train images: {}'.format(x_train.shape),
+        '\nshape of train labels: {}'.format(y_train.shape),
+        '\nshape of train tracks: {}'.format(track_train.shape))
 
 def test_preprocess():
   """
