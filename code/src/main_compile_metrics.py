@@ -38,12 +38,12 @@ def build_datasets(attack_files, validation_files) -> Tuple[np.recarray, np.reca
 
   # 2) Partition 90% of attack and validation for training, 10% for testing
   attack_num_test = attack_dataset.shape[0] // 10
-  attack_training_dataset = attack_dataset[:attack_num_test]
-  attack_test_dataset = attack_dataset[attack_num_test:]
+  attack_training_dataset = attack_dataset[:-attack_num_test]
+  attack_test_dataset = attack_dataset[-attack_num_test:]
 
   val_num_test = validation_dataset.shape[0] // 10
-  val_training_dataset = validation_dataset[:val_num_test]
-  val_test_dataset = validation_dataset[val_num_test:]
+  val_training_dataset = validation_dataset[:-val_num_test]
+  val_test_dataset = validation_dataset[-val_num_test:]
 
   # 3) Merge 90% of attack with 90% of validation, same for 10%
   training_dataset = np.concatenate((attack_training_dataset, val_training_dataset))

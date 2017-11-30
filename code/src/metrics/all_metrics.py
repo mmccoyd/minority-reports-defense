@@ -9,12 +9,12 @@
 Contains all current implemented metrics.
 """
 
-from .ones import *
-from .second_greatest_full_softmax import *
-from .num_grid_predictions import *
-import sys, inspect
-
+import sys
+import inspect
 from collections import OrderedDict
+from .ones import OnesMetric
+from .second_greatest_full_softmax import SecondGreatestSoftMaxMetric
+from .num_grid_predictions import NumGridPredictionsMetric
 
 METRICS = OrderedDict({
   # 'ones' : OnesMetric,

@@ -1,6 +1,7 @@
 ## main_metrics.py - Make file with many derived metrics from prediction file
 ##
-## Copyright (C) 2017, Michael McCoyd <mmccoyd@cs.berkeley.edu>
+## Copyright (C) 2017, Michael McCoyd <mmccoyd@cs.berkeley.edu>,
+##                     Steven Chen <scchen@berkeley.edu>
 ##
 ## This program is licensed under the BSD 2-Clause license,
 ## contained in the LICENSE file in the root code directory.
@@ -58,11 +59,11 @@ def main(args) -> None:
     grid_preds = input_data['grid{}'.format(rep)].astype(np.float32)
 
     # instantiate that class
-    for metric_type, metric_class in all_metrics.METRICS.items():
+    for _metric_type, metric_class in all_metrics.METRICS.items():
       metric = metric_class(full_net_preds, grid_preds)
-      metric_name = metric.get_metric_name()
+      metric_names = metric.get_metric_names()
       metrics_vector = metric.get_metrics()
-      res_dict['metric_{}{}'.format(metric_name, rep)] = metrics_vector
+      res_dict['metric_{}{}'.format("_".join(metric_names), rep)] = metrics_vector
       # features.append(metrics_vector)
 
 

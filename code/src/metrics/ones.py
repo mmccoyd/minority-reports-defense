@@ -21,12 +21,12 @@ Returns vector(s) of metrics of shape (num_images, num_features_from_metric)
 from .base import *
 
 class OnesMetric(MetricBase):
+  """
+  Returns a value of 1 for each image.
+  """
 
-  def get_metric_name(self):
-    return "ones"
+  def get_metric_names(self):
+    return ["ones"]
 
   def get_metrics(self):
     return np.ones((self.num_images, 1))
-
-
-

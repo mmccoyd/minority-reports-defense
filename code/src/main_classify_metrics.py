@@ -48,12 +48,21 @@ def main(args) -> None:
   print("Training accuracy:", training_acc)
   print("Test accuracy:", test_acc)
 
+  print("Num training samples:", training_data.shape[0])
+  print("Num testing samples:", test_data.shape[0])
+
   print("_____________FEATURES___________________")
   print("Num Features", random_forest.n_features_)
 
   features_and_importances = zip(features, random_forest.feature_importances_)
   for feature, importance in sorted(features_and_importances, reverse=True):
     print(feature, importance)
+
+  #TODO: Save random forest into pickle to resume training
+
+#TODO: Implement another choice to load Random Forest and feed it another set of metrics data to classify
+# And report accuracy
+
 
 def parse_args():
   """Parse arguments."""
