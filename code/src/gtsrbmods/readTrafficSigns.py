@@ -4,7 +4,7 @@
 # corresponding labels
 #
 # example:
-#            
+#
 # trainImages, trainLabels = readTrafficSigns('GTSRB/Training')
 # print len(trainLabels), len(trainImages)
 # plt.imshow(trainImages[42])
@@ -13,7 +13,7 @@
 # have fun, Christian
 
 """
-Modified code to iterate over train set to read the images 
+Modified code to iterate over train set to read the images
   and the corresponding class id and track id.
 Original code from
   http://benchmark.ini.rub.de/Dataset/GTSRB_Final_Training_Images.zip

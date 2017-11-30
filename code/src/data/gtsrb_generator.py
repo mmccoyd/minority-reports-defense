@@ -6,22 +6,19 @@
 ## This program is licensed under the BSD 2-Clause license,
 ## contained in the LICENSE file in the root code directory.
 
-"""Generate randomized trainning, validation datasets
-   from GTSRB training data.
+"""
+Generate randomized trainning, validation datasets from GTSRB training data.
 """
 import numpy as np
 
-# IMG_SHAPE = (48, 48, 3)
-# REC_DTYPE = [('image', 'f4', IMG_SHAPE), ('label', 'i4'), ('track', 'i4')]
 
 class GenFactory(object):
-  """Create generators that return data for train or validation.
-
-    We use the same size of batch for train and validate,
-      though that is not needed.
-    Image values are whatever is in provided arrays.
-    Labels are ints.
-    Tracks are ints.
+  """
+  Create generators that return data for train or validation.
+  We use the same size of batch for train and validate, though not necessary.
+  Image values are whatever it is in provided arrays.
+  Labels are ints.
+  Tracks are ints.
   """
 
   def __init__(self, images, labels, tracks, batch_size=128, train_ratio=0.9):
@@ -29,38 +26,37 @@ class GenFactory(object):
     args:
       images: array of images in format desired, e.g. [-0.5, 0.5] or [0, 255]
       labels: array of int labels
-      tracks: split images, labels to train and valid based on tracks.
-              images and labels assoicated train_ratio amount of tracks are in train.
-              images and labels assoicated 1-train_ratio amount of tracks are in valid.
-    batch_size and train_ratio may cause orphaned data at end of epoch.
+      tracks: split images, labels to train and valid based on track ids.
+              images & labels corresponding to train_ratio tracks in train.
+              images & labels corresponding to 1-train_ratio tracks in valid.
+      batch_size & train_ratio may cause orphaned data at end of epoch.
     """
-    # Assert not softmax, images and labels same length
+    # Assert not softmax, images and labels same length.
     assert len(labels.shape) == 1, labels.shape
     assert len(labels) == len(images), (len(labels), len(images))
 
-    # # Get and test image shape
+    # # Get and test image shape.
     # assert images.shape[1:] == IMG_SHAPE, images.shape[1:]
 
-    # Get and test shape, num_labels, then print
+    # Get and test shape, num_labels, then print.
     self.shape = images.shape[1:] # (48, 48, 3)
     assert self.shape[0] == self.shape[1], self.shape
     self.num_labels = np.unique(labels).size
     print('Image shape: {}, num labels {}'.format(self.shape, self.num_labels))
 
-    # Save meta info
+    # Save meta info.
     self.batch_size = batch_size
     self.train_ratio = train_ratio
 
-    # Save labels, images, tracks
+    # Save labels, images, tracks.
     self.rec_dtype = [
       ('image', 'f4', self.shape), ('label', 'i4'), ('track', 'i4')]
     self.records = np.rec.array(np.zeros((len(labels),), dtype=self.rec_dtype))
-    # self.records = np.rec.array(np.zeros((len(labels),), dtype=REC_DTYPE))
     self.records.image = images
     self.records.label = labels
     self.records.track = tracks
 
-    # Calculate number of batches
+    # Calculate number of batches.
     self.batches = labels.size // self.batch_size
     assert self.batch_size < labels.size, (self.batch_size, labels.size)
 
@@ -69,90 +65,83 @@ class GenFactory(object):
     self._describe()
 
   def randomize(self):
-    """Re-arrange images, labels based on train and valid split, i.e.
-    images, labels associated with some tracks appear only in train
-    (they forms the first part of new self.images, self.labels);
-    images, labels associated with other tracks appear only in valid
-    (they forms the second part of new self.images, self.labels),.
     """
-    x_all = self.records.image
-    y_all = self.records.label
+    Re-arrange images, labels based on train & valid split, i.e.
+    images, labels corresponding to some track ids appear only in train
+    form first part of new self.images, self.labels;
+    images, labels corresponding to other track ids appear only in valid
+    form second part of new self.images, self.labels.
+    """
+    images = self.records.image
+    labels = self.records.label
     tracks = self.records.track
-    x_train, y_train, tracks_train, x_valid, y_valid, tracks_valid = ([] for _ in range(6))
-    num_classes = np.unique(self.records.label).size
-    for cls in range(num_classes):
+    (x_train, y_train, track_train,
+     x_valid, y_valid, track_valid) = ([] for _ in range(6))
+    # Allocate boolean array, initilize to all False.
+    track_bool = np.zeros(tracks.shape, dtype=bool)
+
+    for cls in range(self.num_labels):
+      # Indexer of 1st track id in each class.
+      if not cls:
+        first_track_c = 0
+      else:
+        first_track_c += len(track_c)
+
       # Select all images and tracks from a class.
-      x_c = x_all[y_all == cls]
-      tracks_c = tracks[y_all == cls]
+      x_c = images[labels == cls]
+      track_c = tracks[labels == cls]
+
       # Randomize tracks.
-      unique_tracks = np.unique(tracks_c)
-      perm = np.random.permutation(unique_tracks)
+      num_tracks = np.unique(track_c)
+      perm = np.random.permutation(num_tracks)
+      num_tracks_train = int(num_tracks.size * self.train_ratio) # num of tracks only in train.
+      perm_track_train = perm[:num_tracks_train] # first num_tracks_train track ids only in train.
+      # perm_track_valid = perm[num_tracks_train:] # rest of track ids only in valid.
 
-      # num of tracks only appear in test.
-      num_tracks_train = int(unique_tracks.size * self.train_ratio)
-      # first num_tracks_test tracks only appear in train.
-      perm_tracks_train = perm[:num_tracks_train]
-      # rest of tracks only appear in valid.
-      perm_tracks_valid = perm[num_tracks_train:]
+      # For each track id in track_train, set boolean array to True.
+      track_bool_c = np.isin(track_c, perm_track_train)
+      track_bool[first_track_cls : first_track_cls + len(track_c)] = track_bool_c
 
-      # Split train/valid and test based on tracks_train, perm_test and save.
-      for track in perm_tracks_train:
-        if len(x_train) == 0:
-          x_train = x_c[tracks_c == track]
-          y_train = np.repeat(cls, len(x_c[tracks_c == track]))
-          tracks_train = tracks_c[tracks_c == track]
-        else:
-          x_train = np.concatenate((x_train, x_c[tracks_c == track]))
-          y_train = np.concatenate((y_train, np.repeat(cls, len(x_c[tracks_c == track]))))
-          tracks_train = np.concatenate((tracks_train, tracks_c[tracks_c == track]))
-      for track in perm_tracks_valid:
-        if len(x_valid) == 0:
-          x_valid = x_c[tracks_c == track]
-          y_valid = np.repeat(cls, len(x_c[tracks_c == track]))
-          tracks_valid = tracks_c[tracks_c == track]
-        else:
-          x_valid = np.concatenate((x_valid, x_c[tracks_c == track]))
-          y_valid = np.concatenate((y_valid, np.repeat(cls, len(x_c[tracks_c == track]))))
-          tracks_valid = np.concatenate((tracks_valid, tracks_c[tracks_c == track]))
+
+    # Split train and valid.
+    x_train = images[track_bool]
+    y_train = labels[track_bool]
+    track_train = tracks[track_bool]
+
+    x_valid = images[np.invert(track_bool)]
+    y_valid = labels[np.invert(track_bool)]
+    track_valid = tracks[np.invert(track_bool)]
 
     # Randomize train and valid sets.
     perm_train = np.random.permutation(y_train.size)
     x_train = x_train[perm_train]
     y_train = y_train[perm_train]
-    tracks_train = tracks_train[perm_train]
+    track_train = track_train[perm_train]
+
     perm_valid = np.random.permutation(y_valid.size)
     x_valid = x_valid[perm_valid]
     y_valid = y_valid[perm_valid]
-    tracks_valid = tracks_valid[perm_valid]
+    track_valid = track_valid[perm_valid]
 
-    # Concatenate train and valid.
+    # Concatenate train & valid, then store new image, label, track.
     self.records.image = np.concatenate((x_train, x_valid))
     self.records.label = np.concatenate((y_train, y_valid))
-    self.records.track = np.concatenate((tracks_train, tracks_valid))
+    self.records.track = np.concatenate((track_train, track_valid))
 
     # Set start of valid batches (used in _set_split) to be end of train data.
     self.valid_start = y_train.size
 
-      # # Set split.
-      # # Train
-      # self.train_batches = int(self.batches * self.train_ratio)
-      # self.train_start = 0
-      # self.train_end = self.train_start + self.train_batches * self.batch_size
-      # # Validate
-      # self.valid_batches = self.batches - self.train_batches
-      # self.valid_start = y_train.size
-      # self.valid_end = self.valid_start + self.valid_batches * self.batch_size
-
   def _set_split(self):
     """Set train and validate start end points based on ratio."""
-    # Train
+    # pylint: disable=attribute-defined-outside-init
+
+    # Train.
     self.train_batches = int(self.batches * self.train_ratio)
     self.train_start = 0
     self.train_end = self.train_start + self.train_batches * self.batch_size
 
-    # Validate
+    # Validate. self.valid_start determined in randomize.
     self.valid_batches = self.batches - self.train_batches
-    # self.valid_start = self.train_end # not the right valid_start. set in self.randomize
     self.valid_end = self.valid_start + self.valid_batches * self.batch_size
 
   def _describe(self):

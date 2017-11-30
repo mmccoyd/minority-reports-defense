@@ -43,7 +43,7 @@ def test_type_shap():
 
 def test_preprocess():
   """
-  Test method preprocess. 
+  Test method preprocess.
   For each class, check origianl labels, track ids & processed labels, track ids match respectively,
   and display original and processed images.
   """
@@ -62,7 +62,7 @@ def test_preprocess():
 
 def test_train_test_split():
   """
-  Test method train_test_split. 
+  Test method train_test_split.
   For each class, pick a track, check it exists in either train/valid or test, not both.
   """
   # Get gtsrb data.

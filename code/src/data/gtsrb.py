@@ -109,11 +109,11 @@ def train_test_split(images, labels, tracks, test_ratio=0.3):
     track_c = tracks[labels == cls]
 
     # Randomize tracks.
-    num_tracks = np.max(track_c) + 1
+    num_tracks = np.unique(track_c)
     perm = np.random.permutation(num_tracks)
-    num_tracks_test = int(num_tracks * test_ratio) # num of tracks only appear in test.
+    num_tracks_test = int(num_tracks.size * test_ratio) # num of tracks only appear in test.
     perm_train = perm[:-num_tracks_test] # first num_tracks_test tracks only appear in train/valid.
-    perm_test = perm[-num_tracks_test:] # rest of tracks only appear in test.
+    # perm_test = perm[-num_tracks_test:] # rest of tracks only appear in test.
 
     # For each track id in track_train, set boolean array to True.
     track_bool_c = np.isin(track_c, perm_train)
@@ -167,12 +167,12 @@ def train_test_split_v1(images, labels, tracks, test_ratio=0.3):
   # Create a np record to store train/valid and test sets.
   # https://docs.scipy.org/doc/numpy-1.13.0/user/basics.rec.html
   # https://docs.scipy.org/doc/numpy-1.13.0/reference/generated/numpy.recarray.html
-  rec_train_shape = (len(labels[track_bool]), 3) # 
+  rec_train_shape = (len(labels[track_bool]), 3) #
   rec_train_format = ['f8', 'i4', 'i4']
   rec_train_col = ['x', 'y', 'track']
   rec_train = np.recarray(rec_train_shape, rec_train_format, rec_train_col)
 
-  rec_test_shape = (len(labels[track_bool]), 3) # 
+  rec_test_shape = (len(labels[track_bool]), 3) #
   rec_test_format = ['f8', 'i4', 'i4']
   rec_test_col = ['x', 'y', 'track']
   rec_test = np.recarray(rec_test_shape, rec_test_format, rec_test_col)
@@ -189,7 +189,7 @@ def train_test_split_v1(images, labels, tracks, test_ratio=0.3):
   print('train {}, {}, {}'.format(rec_train.x.shape, rec_train.y.shape, rec_train.track.shape))
   print('test {}, {}, {}'.format(rec_test.x.shape, rec_test.y.shape, rec_test.track.shape))
 
-  return (rec.x_train, rec.y_train, rec.track_train, 
+  return (rec.x_train, rec.y_train, rec.track_train,
           rec.x_test, rec.y_test, rec.track_test)
 
 def load_data(train_trim=None):
