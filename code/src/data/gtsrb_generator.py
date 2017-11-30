@@ -100,8 +100,7 @@ class GenFactory(object):
 
       # For each track id in track_train, set boolean array to True.
       track_bool_c = np.isin(track_c, perm_track_train)
-      track_bool[first_track_cls : first_track_cls + len(track_c)] = track_bool_c
-
+      track_bool[first_track_c : first_track_c + len(track_c)] = track_bool_c
 
     # Split train and valid.
     x_train = images[track_bool]
