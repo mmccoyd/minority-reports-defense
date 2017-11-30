@@ -22,6 +22,7 @@ from data import NORMALIZATION_AXIS  # for batch normalization
 
 from config import GTSRB_CONF_FILE, GTSRB_CNN_NAME
 
+
 class OurCNN(Model):
   """
   Neural Network models used in the paper,

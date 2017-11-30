@@ -35,6 +35,7 @@ from config import URL_TRAIN, URL_TEST, \
                    PATH_GTSRB_TEST_DIR, PATH_NEW_GTSRB_TRAIN_DIR, \
                    NEW_SIZE, TEST_RATIO
 
+
 def download_file(url, path):
   """
   Download and upzip a zip file from url, then store it at path.
@@ -118,6 +119,17 @@ def train_test_split(images, labels, tracks, test_ratio=0.3):
     # For each track id in track_train, set boolean array to True.
     track_bool_c = np.isin(track_c, perm_train)
     track_bool[first_track_cls : first_track_cls + len(track_c)] = track_bool_c
+
+    # Test track_bool_c matches perm_train.
+    if cls == 0:
+      print('track_c: {}'.format(track_c))
+      print('perm_train: {}'.format(perm_train))
+      print('track_bool_c: {}'.format(track_bool_c))
+
+      # Count num of occurances of each track ids.
+      unique, counts = np.unique(track_c, return_counts=True)
+      trk_count_dic = dict(zip(unique, counts))
+      print('class:{}, track: {}'.format(cls, trk_count_dic))
 
   # Split train/valid and test.
   x_train = images[track_bool]
@@ -229,13 +241,17 @@ def load_data(train_trim=None):
 
   # Trim train dataset if specified.
   train_range = slice(None, train_trim)
-  return ((make_float(x_train[train_range]), y_train[train_range], \
-           track_train[train_range]),
-          (make_float(x_test), y_test, track_test))
+  return (make_float(x_train[train_range]), y_train[train_range],
+          track_train[train_range],
+          make_float(x_test), y_test, track_test)
+
+  # return (x_train[train_range], y_train[train_range], track_train[train_range],
+  #         x_test, y_test, track_test)
+
 
 # For testing purpose.
 if __name__ == '__main__':
-  (x_train, y_train, track_train), (x_test, y_test, track_test) = load_data()
+  x_train, y_train, track_train, x_test, y_test, track_test = load_data()
 
   print(len(x_train.shape))
   print('pixel intensity ragne: [{}, {}].'.format(np.amin(x_train), np.amax(x_train)))

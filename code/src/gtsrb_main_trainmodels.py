@@ -110,6 +110,7 @@ MDL_FILE = os.path.join(MODELS_REPS_DIR, MODEL_OBSCURE)
 
 DEBUG = True
 
+
 def confidence(_y_true, y_pred):
   """Return confidence of top output label. """
   return tf.reduce_mean(tf.reduce_max(y_pred, axis=1), name='confidence')
@@ -227,7 +228,7 @@ def run(args):
     K.set_session(sess)
 
     # Get data and generator
-    (x_train, y_train, track_train), (_x_test, _y_test, _track_test) \
+    x_train, y_train, track_train, _x_test, _y_test, _track_test \
     = data.gtsrb.load_data(args.trim)
     gen_fact = GenFactory(x_train, y_train, track_train)
 

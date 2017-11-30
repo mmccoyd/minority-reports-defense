@@ -30,7 +30,7 @@ def test_type_shap():
   Test size and shape of processed GTSRB train set and print parameters.
   """
   # Get gtsrb data.
-  (x_train, y_train, track_train), (x_test, y_test, track_test) = load_data()
+  x_train, y_train, track_train, x_test, y_test, track_test = load_data()
   print('Test size and shape of processed GTSRB train set',
         '\nTest type',
         '\ntype of train image: {}'.format(type(x_train)),
@@ -40,6 +40,11 @@ def test_type_shap():
         '\nshape of train images: {}'.format(x_train.shape),
         '\nshape of train labels: {}'.format(y_train.shape),
         '\nshape of train tracks: {}'.format(track_train.shape))
+
+  test_id = 20
+  print('label: {}, track: {}'.format(y_train[test_id], track_train[test_id]))
+  plt.imshow(x_train[test_id])
+  plt.show()
 
 def test_preprocess():
   """
@@ -66,7 +71,7 @@ def test_train_test_split():
   For each class, pick a track, check it exists in either train/valid or test, not both.
   """
   # Get gtsrb data.
-  (x_train, y_train, track_train), (x_test, y_test, track_test) = load_data()
+  x_train, y_train, track_train, x_test, y_test, track_test = load_data()
 
   # Loop over all 43 classes.
   for cls in range(G_NUM_LABELS):

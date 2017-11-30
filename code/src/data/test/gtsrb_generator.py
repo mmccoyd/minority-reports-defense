@@ -33,7 +33,8 @@ from data.gtsrb_generator import GenFactory
 # TEMP_PERMUTE_FILE = 'temp_permute_tracks'
 # TEST=True
 
-def main():
+
+def tester():
   """Test generator output, by use of quickly trained model."""
   # pylint: disable=too-many-locals.
 
@@ -51,7 +52,7 @@ def main():
     tracks_test = h5f['tracks_test'][:]
   else:
     # Get GTSRB data.
-    (x_train, y_train, tracks_train), (x_test, y_test, tracks_test) = load_data()
+    x_train, y_train, tracks_train, x_test, y_test, tracks_test = load_data()
 
     # Save GTSRB data to cache.
     h5f = h5py.File('gtsrb_cache.h5', 'w')
@@ -78,10 +79,10 @@ def main():
     try:
       x_batch, y_batch, track = next(gen_train)
       print(x_batch.shape, y_batch.shape, track.shape)
-      plt.imshow(x_batch[0])
-      plt.show()
 
-      print('y: {}, track: {}'.format(y_batch[0], track[0]))
+      # plt.imshow(x_batch[0])
+      # plt.show()
+      # print('y: {}, track: {}'.format(y_batch[0], track[0]))
       count += 1
     except StopIteration:
       print('Reach end of GTSRB generator.')
@@ -95,4 +96,4 @@ def main():
   # gen_fact.randomize()
 
 if __name__ == '__main__':
-  main()
+  tester()
