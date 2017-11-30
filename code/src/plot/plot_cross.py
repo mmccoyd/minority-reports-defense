@@ -36,8 +36,8 @@ def calc_max_cross_entropy(grid, perc):
 
 DATA = 'cross_full'
 
-CLIP_MAX = 10
-EDGES = 20
+CLIP_MAX = 5.25
+EDGES = CLIP_MAX * 4 + 1
 
 def main(_args):
   """Create histogram of validation vs attack cross entropies."""
@@ -89,17 +89,16 @@ def main(_args):
   plt.bar(edges[:-1], series[0], width=width, align='edge')
   #plt.bar(edges[:-1] + width, series[1], width=width, align='edge')
   #plt.bar(edges[:-1] + 2 * width, series[2], width=width, align='edge')
-  plt.bar(edges[:-1] + 3 * width, attacks, width=width, align='edge')
-
+  plt.bar(edges[:-1] + 1 * width, attacks, width=width, align='edge')
 
   plt.yscale('log')
+
+  # Label graph
   plt.title('Max cross entropy distributions for validation and attack sets.')
   plt.ylabel('Percent of Dataset')
   plt.xlabel('Image Max Cross Entropy')
-  #plt.legend(['Validation 0', 'Validation 1', 'Validation 2', 'Attack'])
-  plt.legend(['Validation 0', 'Attack'])
+  plt.legend(['Validation', 'Attack'])
   plt.legend(prop={'size': 10})
-  # plt.save('foo.png')
   plt.show()
 
 
