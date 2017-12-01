@@ -63,7 +63,8 @@ def main(args) -> None:
       metric = metric_class(full_net_preds, grid_preds)
       metric_names = metric.get_metric_names()
       metrics_vector = metric.get_metrics()
-      res_dict['metric_{}{}'.format("_".join(metric_names), rep)] = metrics_vector
+      res_dict['metric_{}{}'.format("_".join(metric_names), rep)] = (
+        metrics_vector)
       # features.append(metrics_vector)
 
 

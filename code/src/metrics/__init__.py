@@ -1,2 +1,2 @@
 """Make a module."""
-__all__ = ["base", "ones", "all_metrics"]
+__all__ = ["base", "example", "all_metrics"]
