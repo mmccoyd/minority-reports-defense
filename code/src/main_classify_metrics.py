@@ -1,6 +1,3 @@
-## main_classify_metrics.py - Given metric files from main_metrics,
-## runs them through a random forest classifier
-##
 ## Copyright (C) 2017, Steven Chen <scchen@berkeley.edu>
 ##
 ## This program is licensed under the BSD 2-Clause license,
@@ -18,7 +15,7 @@ Usage:
 """
 
 import argparse
-from main_compile_metrics import build_datasets, dataset_to_random_forest_inputs
+from util_metrics import build_datasets, dataset_to_random_forest_inputs
 
 from sklearn.ensemble import RandomForestClassifier
 
@@ -29,14 +26,13 @@ def main(args) -> None:
   """
   random_forest = RandomForestClassifier(n_estimators=args.num_trees)
 
-  attack_files = args.attack_files
-  validation_files = args.val_files
-
   # TODO: check if any file is a directory, and get all files in that directory
 
-  training_dataset, test_dataset, features = build_datasets(attack_files, validation_files)
+  training_dataset, test_dataset, features = build_datasets(args.attack_files,
+                                                            args.val_files)
 
-  training_data, training_labels = dataset_to_random_forest_inputs(training_dataset)
+  training_data, training_labels = dataset_to_random_forest_inputs(
+    training_dataset)
   test_data, test_labels = dataset_to_random_forest_inputs(test_dataset)
 
   random_forest.fit(training_data, training_labels)
@@ -60,7 +56,8 @@ def main(args) -> None:
 
   #TODO: Save random forest into pickle to resume training
 
-#TODO: Implement another choice to load Random Forest and feed it another set of metrics data to classify
+#TODO: Implement another choice to load Random Forest
+# and feed it another set of metrics data to classify
 # And report accuracy
 
 
@@ -69,12 +66,14 @@ def parse_args():
   parser = argparse.ArgumentParser(add_help=True, description=__doc__)
 
   # Add flag -a for specifying attack files
-  parser.add_argument('--attack-files', nargs='*',
-                      help='metric files/directory of attack images for classifier')
+  parser.add_argument(
+    '--attack-files', nargs='*',
+    help='metric files/directory of attack images for classifier')
 
   # Add flag -v for specifying validation files
-  parser.add_argument('--val-files', nargs='*',
-                      help='metric files/directory of validation images for classifier')
+  parser.add_argument(
+    '--val-files', nargs='*',
+    help='metric files/directory of validation images for classifier')
 
   # Add flag -n for specifying number of decision trees in random forest
   parser.add_argument('--num-trees', type=int, default=10,

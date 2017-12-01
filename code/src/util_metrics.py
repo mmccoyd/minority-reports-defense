@@ -1,12 +1,11 @@
-## main_compile_metrics.py - Compiles metrics into feature vectors for random forest classifier
-##
 ## Copyright (C) 2017, Steven Chen <scchen@berkeley.edu>
 ##
 ## This program is licensed under the BSD 2-Clause license,
 ## contained in the LICENSE file in the root code directory.
 
 """
-Utilities for compiling and preprocessing metric data to feed into random forest classifier.
+Utilities for compiling and preprocessing metric data to feed into random
+forest classifier.
 """
 
 from typing import Tuple
@@ -25,16 +24,19 @@ def dataset_to_random_forest_inputs(dataset) -> Tuple[np.ndarray, np.ndarray]:
 
   return data, labels
 
-def build_datasets(attack_files, validation_files) -> Tuple[np.recarray, np.recarray, Tuple[str]]:
+def build_datasets(attack_files, validation_files
+                  ) -> Tuple[np.recarray, np.recarray, Tuple[str]]:
   """
-  Converts list of attack image and validation image metric files to training and test datasets
-  to feed into a classifier to distinguish attack and validation images.
+  Convert list of attack/validate image metric files to training/test datasets.
+
+  Used to feed into a classifier to distinguish attack and validation images.
   :param attack_files: list of files with attack image metrics
   :param validation_files: list of files with validation image metrics
   :return: a tuple of the training and test datasets as record arrays
   """
-  # 1) Iterate through attack/validation files, build features, concatenate together
-  attack_dataset, validation_dataset, feature_names = build_features(attack_files, validation_files)
+  # 1) Iterate through attack/validation files, build features, concatenate
+  attack_dataset, validation_dataset, feature_names = build_features(
+    attack_files, validation_files)
 
   # 2) Partition 90% of attack and validation for training, 10% for testing
   attack_num_test = attack_dataset.shape[0] // 10
@@ -46,27 +48,35 @@ def build_datasets(attack_files, validation_files) -> Tuple[np.recarray, np.reca
   val_test_dataset = validation_dataset[-val_num_test:]
 
   # 3) Merge 90% of attack with 90% of validation, same for 10%
-  training_dataset = np.concatenate((attack_training_dataset, val_training_dataset))
+  training_dataset = np.concatenate(
+    (attack_training_dataset, val_training_dataset))
   test_dataset = np.concatenate((attack_test_dataset, val_test_dataset))
 
   return training_dataset, test_dataset, feature_names
 
-def build_features(attack_files, validation_files) -> Tuple[np.recarray, np.recarray, Tuple[str]]:
+def build_features(attack_files, validation_files
+                  ) -> Tuple[np.recarray, np.recarray, Tuple[str]]:
   """
-  Compiles all attack and validation metric files into a single attack and validation record array.
+  Compile attack and validation metric files into a single array.
+
   Also validates that given metric files all have the same set of features.
   """
-  attack_dataset, attack_features = _build_features(attack_files, is_attack=True)
-  validation_dataset, validation_features = _build_features(validation_files, is_attack=False)
+  attack_dataset, attack_features = _build_features(attack_files,
+                                                    is_attack=True)
+  validation_dataset, validation_features = _build_features(validation_files,
+                                                            is_attack=False)
 
   assert attack_features == validation_features
   feature_names = attack_features
 
   return attack_dataset, validation_dataset, feature_names
 
-def _build_features(metrics_files, is_attack=False) -> Tuple[np.recarray, Tuple[str]]:
+def _build_features(metrics_files, is_attack=False
+                   ) -> Tuple[np.recarray, Tuple[str]]:
   """
-  Compiles metric files into single record array and validates that all files have same features.
+  Compiles metric files into single record array and validate.
+
+  Check all files have same features.
   """
   all_features = []
   features = build_features_from_file(metrics_files[0], is_attack=is_attack)
@@ -94,6 +104,8 @@ def build_features_from_file(metrics_file: str, is_attack=False) -> np.recarray:
   """
   Reads metric data from file and converts to a record array
   """
+  # pylint: disable=too-many-locals
+
   raw_input_metrics = np.load(metrics_file)
 
   feature_names = []
@@ -107,7 +119,8 @@ def build_features_from_file(metrics_file: str, is_attack=False) -> np.recarray:
     if num_features_in_metric <= 1:
       feature_names.append(metric_name)
     else:
-      feature_names.extend(["{}_{}".format(metric_name, i) for i in range(num_features_in_metric)])
+      feature_names.extend(
+        ["{}_{}".format(metric_name, i) for i in range(num_features_in_metric)])
 
   features = np.concatenate(raw_features, axis=1)
   num_images, num_features = features.shape
@@ -121,6 +134,7 @@ def build_features_from_file(metrics_file: str, is_attack=False) -> np.recarray:
   feature_formats = [np.float64 for _ in range(num_features + 1)]
   datatype = dict(names=feature_names, formats=feature_formats)
 
-  metrics_dataset = metrics_dataset_as_array.view(dtype=datatype, type=np.recarray)
+  metrics_dataset = metrics_dataset_as_array.view(dtype=datatype,
+                                                  type=np.recarray)
 
   return metrics_dataset
