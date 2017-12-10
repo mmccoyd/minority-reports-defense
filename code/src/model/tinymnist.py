@@ -66,10 +66,8 @@ class TinyMnistCNN(Model):
     # Inputs
     inputs = Input(shape=(img_size, img_size, channels))
 
+    # Build the CNN
     if cnn_name == 'LeNet-hack': # Hacked down Le-Net5
-
-      # The model
-      # initially used keras.optimizers.Adam(lr=1e-4) with this
       con1 = 64
       den1 = 1024
       drop = 0.5
