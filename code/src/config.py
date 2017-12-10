@@ -1,5 +1,3 @@
-## config.py - Common config defaults between modules, should be in __init__.py
-##
 ## Copyright (C) 2017, Michael McCoyd <mmccoyd@cs.berkeley.edu>
 ##
 ## This program is licensed under the BSD 2-Clause license,
@@ -15,6 +13,9 @@ from typing import Tuple
 TIME_FORMAT = "%Y%m%d_%H%M%S"  # YYYYMMDD_HHMMSS
 
 STICKER_SIZE = 6
+
+DEFAULT_DATASET = 'MNIST'
+"""Default dataset to use."""
 
 # Top Models Base and Dir
 DEFAULT_MODELSBASE = '../../results/models'

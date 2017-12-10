@@ -1,22 +1,22 @@
-## mnist.py -- MNIST images/labels, maybe train trimmed to initial images
-##
 ## Copyright (C) 2017, Michael McCoyd <mmccoyd@cs.berkeley.edu>.
 ##
-## This program is licenced under the BSD 2-Clause licence,
-## contained in the LICENCE file in the root code directory.
+## This program is licensed under the BSD 2-Clause license,
+## contained in the LICENSE file in the root code directory.
 
 """
-Get and provide access to MNIST dataset.
+load_data(trim):
+  returns trimmed list of train images/labels [-.5, .5], and test images/labels
 """
 
 from typing import Tuple
+import numpy as np  # For np.ndarray
+
 import kerasmods.mnist
-from data.util import make_float
+from data.util import make_float  # dictates returned pixel range
 
-# For data types
-import numpy as np
-
-def load_data(train_trim: int = None) -> Tuple[np.ndarray, np.ndarray]:
+def load_data(train_trim: int = None
+             ) -> Tuple[Tuple[np.ndarray, np.ndarray],
+                        Tuple[np.ndarray, np.ndarray]]:
   """
   Return mnist datasets, as [PX_MIN, PX_MAX], presumably [-0.5, 0.5].
 
