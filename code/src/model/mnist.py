@@ -19,7 +19,6 @@ from keras.layers import BatchNormalization
 from keras.models import Model
 import tensorflow as tf
 
-from data import NORMALIZATION_AXIS  # for batch normalization
 from util_tensor import LayerImgToStr
 
 CONF_FILE = 'cnn.conf'
@@ -29,6 +28,7 @@ DEBUG = False
 IM_SZ = 28
 IM_C  = 1
 LABELS = 10
+NORMALIZATION_AXIS = 3   # The Channel axis, for batch normalization
 
 class MnistCNN(Model):
   """Prediction CNN.

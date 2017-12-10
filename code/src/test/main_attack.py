@@ -15,7 +15,7 @@ from config import DEFAULT_ATTACKBASE, DEFAULT_ATTACKS_DIR
 from config import DEFAULT_ATTACKS_ORIG_DIR
 from config import ATTACK_RE, ORIG_FMT
 from data.util import read_png, img_to_str
-from main_attack import parse_file_name
+from util_attack import parse_file_name
 
 def main(args) -> None:
   """Load attack and orig. Confirm only 6x6 diff."""

@@ -68,13 +68,6 @@ MAX_ITERS = 20
 
 OPTIMIZER = keras.optimizers.Adadelta()  # not really change anymore
 
-def parse_file_name(name: str) -> Tuple[int, int, int, int, int]:
-  """From attack file name return: (id, true, row, col, size, target)"""
-  match = ATTACK_RE.match(name)
-  if not match:
-    raise ValueError("File name not expected pattern", name)
-  return match.groups()
-
 def softmax_from_logit(logit): # -> [[.. .. ..]]
   """Compute softmax for scores in logit.
   logits can be one set [., ., ...] or several [[., ., ., ...]]

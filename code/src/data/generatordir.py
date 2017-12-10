@@ -13,7 +13,7 @@ from  os.path import join, split, splitext
 import numpy as np
 
 from data.util import read_png
-from main_attack import parse_file_name
+from util_attack import parse_file_name
 
 IMG_SHAPE = (28, 28, 1)
 """Data to provide from file name, as member."""

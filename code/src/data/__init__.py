@@ -39,7 +39,6 @@ PX_MAX = 0.5  # pixel max value
 IM_SZ = 28  # image width and height
 IM_C = 1  # image channels
 INPUT_SHAPE = (IM_SZ, IM_SZ, IM_C)
-NORMALIZATION_AXIS = 3   # The Channel axis, for batch normalization
 
 # Data raw
 PIXEL_DEPTH = 255  # pixel values BEFORE rescaled to [PX_MIN, PX_MAX]
