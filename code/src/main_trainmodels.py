@@ -1,11 +1,11 @@
-## main_trainmodels.py - Train models for all ignore areas with same train data
-##
 ## Copyright (C) 2017, Michael McCoyd <mmccoyd@cs.berkeley.edu>
 ##
 ## This program is licensed under the BSD 2-Clause license,
 ## contained in the LICENSE file in the root code directory.
 
 """
+Train models for all ignore areas with same train data
+
 For <repeats> different experiments:
   randomize the training data and save those randomized indexes,
   train and save models with <epochs> epochs.
@@ -71,13 +71,12 @@ from keras.models import Model
 import tensorflow as tf
 
 from config import TIME_FORMAT
-from config import CNN_NAME
+from config import DEFAULT_DATASET
 from config import DEFAULT_MODELSBASE, DEFAULT_MODELS_DIR, MODELS_REPS_DIR
 from config import DATA_PERMUTE_FILE, MODEL_ALL_PIXELS, MODEL_OBSCURE
 from AreaDropoutLayer import AreaDropOutLayer
-from cnn import OurCNN
-import data.mnist
-from data.generator import GenFactory
+import model
+import data
 
 # Command line argument defaults
 DEFAULT_TRIM = None
@@ -86,7 +85,7 @@ DEFAULT_EPOCHS = 1
 DEFAULT_OBSCURE = 8
 DEFAULT_SAVEBASE = os.path.join(
   DEFAULT_MODELSBASE,
-  "models_{0.now}_trim{0.trim}_r{0.repeats}_ep{0.epochs}{all:}")
+  "{0.dataset}_{0.now}_trim{0.trim}_r{0.repeats}_ep{0.epochs}")
 
 VERBOSE_TRAIN = 0   # 0= nothing,  1: 2 + batches progress,  2: time, results
 VERBOSE_EVAL = 2
@@ -109,7 +108,8 @@ def run(args) -> None:
   """Train and save models for all ignore area locations."""
   # pylint: disable=too-many-locals, too-many-statements
 
-  def train_once(rep: int, x_pos: int, y_pos: int,
+  def train_once(gen_fact, #: GenFactoryBase,
+                 rep: int, x_pos: int, y_pos: int,
                  save_name: str = None) -> None:
     """Train and save for one obscure area."""
     _timestart = time()
@@ -157,14 +157,13 @@ def run(args) -> None:
     stack.enter_context(redirect_stdout(log)) # fix: never exit context
 
     # Randomize data, save indices
-    gen_fact.randomize()
-    with open(PERMUTE_FILE.format(rep=rep), 'w') as perm_file:
-      gen_fact.save_ratio_perm(perm_file)
+    gen_fact = dataset.new_gen_factory(PERMUTE_FILE.format(rep=rep))
 
     # Train and save model with no dropout window
     print('Model with all pixels')
     obscure_layer.set_size(0)
     train_once(
+      gen_fact,
       rep, 0, 0, save_name=os.path.join(models_reps_dir, MODEL_ALL_PIXELS))
 
     # Set sticker ignore area
@@ -174,13 +173,13 @@ def run(args) -> None:
     print('Models with obscure areas')
     for x_pos in range(x_start, x_end, XSKIP):
       for y_pos in range(y_start, y_end, YSKIP):
-        train_once(rep, x_pos, y_pos)
+        train_once(gen_fact, rep, x_pos, y_pos)
 
   with ExitStack() as stack:
     # Create save base dir, cd to it, print date-time to console
     args.now = datetime.datetime.now().strftime(TIME_FORMAT)
     print(args.now)
-    savedir = args.savebase.format(args, all='_doall' if args.doall else '')
+    savedir = args.savebase.format(args)
     os.makedirs(savedir)
     os.chdir(savedir)
 
@@ -191,32 +190,24 @@ def run(args) -> None:
     sess = stack.enter_context(tf.Session())
     K.set_session(sess)
 
-    # Get data and generator
-    (x_train, y_train), (_x_test, _y_test) = data.mnist.load_data(args.trim)
-    gen_fact = GenFactory(x_train, y_train)
-    im_sz = gen_fact.shape[0]
-    im_c =  gen_fact.shape[2]
+    # Define dataset, get data shape
+    dataset = data.factory(args.dataset, args.trim)
+    im_sz, _, im_c = dataset.shape
 
     # Start/End pixel values
-    x_start, x_end = 10, 15 # have at least 3x3 voting area of ignore areas
-    y_start, y_end = 10, 15
-    if args.doall:
-      x_start, x_end = 0, im_sz - args.obscure + 1
-      y_start, y_end = 0, im_sz - args.obscure + 1
-    print('x start, end, y start, end: {}, {}, {}, {}'.format(
-      x_start, x_end, y_start, y_end))
+    x_start, x_end = 0, im_sz - args.obscure + 1
+    y_start, y_end = 0, im_sz - args.obscure + 1
 
     # Create CNN and save weights
-    cnn_logit = OurCNN(im_sz, im_c, gen_fact.num_labels,
-                       cnn_name=CNN_NAME, save=True)
+    cnn_logit = model.factory(args.dataset)
     cnn_logit.save_weights('initial_weights_model.h5')
 
     # Create dropout layer
-    obscure_layer = AreaDropOutLayer(sess, gen_fact.shape)
+    obscure_layer = AreaDropOutLayer(sess, dataset.shape)
 
     # Model: Softmax training
     # Image -> AreaDrop -> cnn_logit-> softmax
-    place_img = Input(shape=gen_fact.shape, name='img')
+    place_img = Input(shape=dataset.shape, name='img')
     lay_drop = obscure_layer(place_img)
     lay_logit = cnn_logit(lay_drop)
     model_soft = Model(inputs=place_img,
@@ -234,8 +225,9 @@ def run(args) -> None:
 
     # Save parameters as config file for data and train
     cfg = configparser.ConfigParser()
-    cfg['Data'] = {'trim': str(len(y_train)),
-                   'ratio': str(gen_fact.train_ratio)}
+    cfg['Data'] = {
+      'trim': str(dataset.num_train),
+      'ratio': str(dataset.train_ratio)}
     cfg['Train'] = {'obscure': str(args.obscure),
                     'repeats': str(args.repeats),
                     'epochs': str(args.epochs),}
@@ -257,6 +249,10 @@ def parse_args():
     add_help=True, description=__doc__,
     formatter_class=argparse.RawDescriptionHelpFormatter)
 
+  parser.add_argument(
+    '-dataset', default=DEFAULT_DATASET,
+    help="What dataset to use. (default: %(default)s)",
+  )
   parser.add_argument(
     '-trim', type=int, default=DEFAULT_TRIM,
     help="When to stop reading data for train/val sets. "
@@ -281,11 +277,6 @@ def parse_args():
   parser.add_argument(
     '-savebase', default=DEFAULT_SAVEBASE,
     help="Where to save models. (default: %(default)s)",
-  )
-  parser.add_argument(
-    '-doall', action='store_true',
-    help="Predict for all obscure locations or just test code with a few."
-    " (default: %(default)s)",
   )
   parser.add_argument(
     '-no-symlink', action='store_true',
