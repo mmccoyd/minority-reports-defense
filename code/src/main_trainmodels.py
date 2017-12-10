@@ -17,7 +17,6 @@ Create models for:
 Log to file instead of console.
 
 Optionally <trim> down the data set before starting.
-By default, <doall> is false, so only do for a few ignore areas for testing.
 By default, symlink results/models/models to the produced models.
 
 Disk use:
@@ -30,13 +29,16 @@ After creation,
 
 Usage:
   Real
-  src$ python3 -m main_trainmodels -repeats 3 -epochs 30 -doall
+  src$ python3 -m main_trainmodels -repeats 3 -epochs 30
 
   Testing for making full size predict grids
-  src$ python3 -m main_trainmodels -trim 700 -repeats 2 -epochs 50 -doall
+  src$ python3 -m main_trainmodels -trim 700 -repeats 2 -epochs 50
 
-  Debug
-  src$ python3 -m main_trainmodels -trim 700 -repeats 2 -epochs 4
+  Debug model
+  src$ python3 -m main_trainmodels -dataset TINYMNIST -trim 700 -obscure 3
+
+  Create small models to debug later phases
+  src$ python3 -m main_trainmodels -dataset TINYMNIST -epochs 20 -obscure 3
 
 Input:
   Labeled images data
@@ -56,11 +58,13 @@ Output:
         model_all_pixels:  model trained on full image
         model_if_tl_x_y:  models trained on obscured images
 """
+
 import argparse
 import configparser
 import contextlib
 from contextlib import ExitStack, redirect_stdout
 import datetime
+from functools import wraps
 import os
 from time import time
 
@@ -108,16 +112,34 @@ def run(args) -> None:
   """Train and save models for all ignore area locations."""
   # pylint: disable=too-many-locals, too-many-statements
 
-  def train_once(gen_fact, #: GenFactoryBase,
-                 rep: int, x_pos: int, y_pos: int,
+  def log_decorator(func):
+    """Log accuracy and time to train model."""
+    @wraps(func)
+    def _wrapper(gen_fact, rep, x_pos, y_pos, **kwargs) -> None:
+      _timestart = time()
+      func(gen_fact, rep, x_pos, y_pos, **kwargs)
+      # Log accuracies as exit
+      assert model_soft.metrics_names[1] == 'acc'
+      assert model_soft.metrics_names[2] == 'confidence'
+      train_metrics = model_soft.evaluate_generator(
+        gen_fact.train(as_tuple=False), gen_fact.train_batches)
+      val_metrics = model_soft.evaluate_generator(
+        gen_fact.valid(as_tuple=False), gen_fact.valid_batches)
+      print(('({x:2d},{y:2d}): Train acc: {t_a:7.5f} '
+             'Validation acc: {v_a:7.5f}  con: {v_c:7.5f} '
+             'Took {time:5.0f} seconds').format(
+               x=x_pos, y=y_pos,
+               t_a=train_metrics[1],
+               v_a=val_metrics[1], v_c=val_metrics[2], time=time()-_timestart),
+            flush=True)
+    return _wrapper
+
+  @log_decorator
+  def train_once(gen_fact, rep: int, x_pos: int, y_pos: int,
                  save_name: str = None) -> None:
     """Train and save for one obscure area."""
-    _timestart = time()
-
-    # Reload initial weights
+    # Set obscure location and initial weights
     cnn_logit.load_weights('initial_weights_model.h5')
-
-    # Set obscure window
     obscure_layer.set_corner((x_pos, y_pos))
 
     # Train model
@@ -132,23 +154,8 @@ def run(args) -> None:
       save_name = MDL_FILE.format(rep=rep, row=x_pos, col=y_pos)
     cnn_logit.save_weights(save_name)
 
-    # For debug, log accuracies
-    assert model_soft.metrics_names[1] == 'acc'
-    assert model_soft.metrics_names[2] == 'confidence'
-    train_metrics = model_soft.evaluate_generator(
-      gen_fact.train(as_tuple=False), gen_fact.train_batches)
-    val_metrics = model_soft.evaluate_generator(
-      gen_fact.valid(as_tuple=False), gen_fact.valid_batches)
-    print(('({x:2d},{y:2d}): Train acc: {t_a:7.5f} '
-           'Validation acc: {v_a:7.5f}  con: {v_c:7.5f} '
-           'Took {time:5.0f} seconds').format(
-             x=x_pos, y=y_pos,
-             t_a=train_metrics[1],
-             v_a=val_metrics[1], v_c=val_metrics[2], time=time()-_timestart),
-          flush=True)
-
-  def do_one_experiment(rep) -> None:
-    """Pick dataset; train and save models."""
+  def do_one_experiment(rep: int) -> None:
+    """Randomize dataset, train and save full and obscured models."""
     # Make this experiment's models dir, start training log
     models_reps_dir = MODELS_REPS_DIR.format(rep=rep)
     os.makedirs(models_reps_dir, exist_ok=True)
@@ -156,7 +163,7 @@ def run(args) -> None:
       open(os.path.join(models_reps_dir, 'log_train.txt'), 'w'))
     stack.enter_context(redirect_stdout(log)) # fix: never exit context
 
-    # Randomize data, save indices
+    # Get new randomized data generator
     gen_fact = dataset.new_gen_factory(PERMUTE_FILE.format(rep=rep))
 
     # Train and save model with no dropout window
@@ -171,8 +178,8 @@ def run(args) -> None:
 
     # Train and save at each obscure location
     print('Models with obscure areas')
-    for x_pos in range(x_start, x_end, XSKIP):
-      for y_pos in range(y_start, y_end, YSKIP):
+    for x_pos in range(0, dataset.shape[0] - args.obscure + 1, XSKIP):
+      for y_pos in range(0, dataset.shape[0] - args.obscure + 1, YSKIP):
         train_once(gen_fact, rep, x_pos, y_pos)
 
   with ExitStack() as stack:
@@ -190,13 +197,8 @@ def run(args) -> None:
     sess = stack.enter_context(tf.Session())
     K.set_session(sess)
 
-    # Define dataset, get data shape
+    # Get dataset generator factory
     dataset = data.factory(args.dataset, args.trim)
-    im_sz, _, im_c = dataset.shape
-
-    # Start/End pixel values
-    x_start, x_end = 0, im_sz - args.obscure + 1
-    y_start, y_end = 0, im_sz - args.obscure + 1
 
     # Create CNN and save weights
     cnn_logit = model.factory(args.dataset)
@@ -226,6 +228,7 @@ def run(args) -> None:
     # Save parameters as config file for data and train
     cfg = configparser.ConfigParser()
     cfg['Data'] = {
+      'dataset': dataset.name,
       'trim': str(dataset.num_train),
       'ratio': str(dataset.train_ratio)}
     cfg['Train'] = {'obscure': str(args.obscure),
