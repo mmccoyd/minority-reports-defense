@@ -1,9 +1,7 @@
-## cnn.py - predictive convolutional neural network for MNIST
-##
 ## Copyright (C) 2017, Michael McCoyd <mmccoyd@cs.berkeley.edu>.
 ##
-## This program is licenced under the BSD 2-Clause licence,
-## contained in the LICENCE file in the root code directory.
+## This program is licensed under the BSD 2-Clause license,
+## contained in the LICENSE file in the root code directory.
 
 """
 Keras based (E)MNIST CNNs.
@@ -28,7 +26,11 @@ CONF_FILE = 'cnn.conf'
 
 DEBUG = False
 
-class OurCNN(Model):
+IM_SZ = 28
+IM_C  = 1
+LABELS = 10
+
+class MnistCNN(Model):
   """Prediction CNN.
 
   Properties image_size, num_channels, num_labels are needed for Carlini attack.
@@ -43,8 +45,11 @@ class OurCNN(Model):
     (img_size, channels, num_labels, cnn_name) = line
     return cls(int(img_size), int(channels), int(num_labels), cnn_name)
 
-  def __init__(self, img_size: int, channels: int, num_labels: int,
-               cnn_name: str = 'BN', save: bool = False) -> None:
+  def __init__(self,
+               img_size: int = IM_SZ, channels: int = IM_C,
+               num_labels: int = LABELS,
+               cnn_name: str = 'BN',
+               save: bool = False) -> None:
     # pylint: disable=too-many-arguments
     """Build the CNN from parameter arguments."""
 
@@ -130,7 +135,7 @@ class OurCNN(Model):
       assert False, cnn_name
 
     # Init parent
-    super(OurCNN, self).__init__(inputs=inputs, outputs=lay)
+    super(MnistCNN, self).__init__(inputs=inputs, outputs=lay)
 
   def predict(self, data): # returns a function. returning a tensor...
     """Wrap model self(). Creating predictor function on that tensor data."""

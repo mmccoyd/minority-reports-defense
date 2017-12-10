@@ -1,0 +1,105 @@
+## Copyright (C) 2017, Michael McCoyd <mmccoyd@cs.berkeley.edu>.
+##
+## This program is licensed under the BSD 2-Clause license,
+## contained in the LICENSE file in the root code directory.
+
+"""
+Crude CNN to classify 7x7 TinyMNIST as small/fast debug tool.
+
+Hacked down LeNet-5 based off tensorflow example.
+"""
+
+from keras.layers import Input
+from keras.layers import Dense, Dropout, Activation, Flatten
+from keras.layers import Conv2D, MaxPooling2D
+from keras.layers import Lambda
+from keras.models import Model
+import tensorflow as tf
+
+from util_tensor import LayerImgToStr
+
+CONF_FILE = 'cnn.conf'
+
+DEBUG = False
+
+IM_SZ = 7
+IM_C  = 1
+LABELS = 10
+
+class TinyMnistCNN(Model):
+  """Crude Tiny MNIST prediction CNN, for debugging.
+
+  Properties image_size, num_channels, num_labels are needed for Carlini attack.
+  """
+  # pylint: disable=too-few-public-methods
+
+  @classmethod
+  def fromconfigfile(cls, cfg_file_obj):
+    """Build the CNN from config file."""
+    with cfg_file_obj as conf_file:
+      line = conf_file.readline().split(' ')
+    (img_size, channels, num_labels, cnn_name) = line
+    return cls(int(img_size), int(channels), int(num_labels), cnn_name)
+
+  def __init__(self,
+               img_size: int=IM_SZ, channels: int = IM_C,
+               num_labels: int = LABELS,
+               cnn_name: str = 'LeNet-hack',
+               save: bool = False) -> None:
+    # pylint: disable=too-many-arguments
+    """Build the CNN from parameter arguments."""
+
+    # Save parameters to file
+    if save:
+      with open(CONF_FILE, 'w') as conf_file:
+        conf_file.write("{} {} {} {}".format(
+          img_size, channels, num_labels, cnn_name))
+
+    # Save properties needed by Carlini attack.
+    self.image_size = img_size
+    self.num_channels = channels
+    self.num_labels = num_labels
+    # Helper properties
+    self.inputshape = (img_size, img_size, channels)
+    self.cnn_name = cnn_name
+
+    # Inputs
+    inputs = Input(shape=(img_size, img_size, channels))
+
+    if cnn_name == 'LeNet-hack': # Hacked down Le-Net5
+
+      # The model
+      # initially used keras.optimizers.Adam(lr=1e-4) with this
+      con1 = 64
+      den1 = 1024
+      drop = 0.5
+      print('TinyMnistCNN {}: con:{} dense:{} drop:{:4.2f}'.format(
+        cnn_name, con1, den1, drop))
+
+      if DEBUG: # print first 10 rows of first image in each batch
+        inputs = Lambda(
+          lambda p: tf.Print(p[0], [p[1]], 'CNN image rows ', first_n=300,
+                             summarize=10))([inputs, LayerImgToStr()(inputs)])
+
+      lay = Conv2D(con1, (2, 2), use_bias=True)(inputs)
+      lay = Activation('relu')(lay)
+
+      lay = MaxPooling2D(pool_size=(2, 2))(lay)
+      lay = Flatten()(lay)
+
+      lay = Dense(1024, use_bias=True)(lay)
+      lay = Activation('relu')(lay)
+
+      lay = Dropout(drop)(lay)
+
+      lay = Dense(num_labels, use_bias=True, name='logit')(lay)
+
+    else:
+      raise ValueError('Invalid TinyMNIST model name', cnn_name)
+
+    # Init parent
+    super(TinyMnistCNN, self).__init__(inputs=inputs, outputs=lay)
+
+  def predict(self, data): # returns a function. returning a tensor...
+    """Wrap model self(). Creating predictor function on that tensor data."""
+    return self(data)
