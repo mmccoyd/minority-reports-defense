@@ -14,6 +14,7 @@ Usage:
     num_labels       = dataset.num_labels
 
   Reporting:
+    name             = dataset.name
     ratio            = dataset.train_ratio
     num_train_val    = dataset.num_train
 
@@ -32,46 +33,73 @@ Usage:
 
 from abc import ABC, abstractmethod
 from typing import Tuple
+import numpy as np  # for type annotation
 
 from data.mnist import load_data
 import data.generator
+import data.generatordir
 
-
-class FactoryTinyMnist(object):
-  """Factory, for tiny play MNIST images, that makes generator factories."""
-
-  def __init__(self, trim: int = None):
-    """Store trim."""
-    self.trim = trim
+class Factory(object):
+  """Base class for randomized generator factories."""
 
   @property
   def shape(self) -> Tuple[int, int, int]:
     """Return shape of images. For setting up CNN."""
-    return (7, 7, 1)
+    return self._shape
 
   @property
   def num_labels(self) -> int:
     """Return number of labels used by images. For setting up CNN."""
-    return 10
+    return self._num_labels
+
+  @property
+  def name(self) -> str:
+    """Return name of dataset. For reporting."""
+    return self._name
 
   @property
   def train_ratio(self) -> float:
     """Return what percent of train/valid is train. For reporting."""
-    return 0.9
+    return self._train_ratio
 
   @property
   def num_train(self) -> int:
     """Number of images in train/validation after any trim. For reporting."""
-    return 60000 if not self.trim else self.trim
+    return self._num_train
+
+  def _assert_properties(self, gen) -> None:
+    """Check that factory and generator's data agree on dataset meta data."""
+    assert gen.shape == self.shape, (gen.shape, self.shape)
+    assert gen.num_labels == self.num_labels, (gen.num_labels, self.num_labels)
+    assert gen.train_ratio == self.train_ratio, (
+      gen.train_ratio, self.train_ratio)
+
+
+class FactoryTinyMnist(Factory):
+  """Factory that makes randomized tiny MNIST generator factories."""
+
+  def __init__(self, trim: int = None):
+    """Set defaulted dataset properties. Store trim."""
+    self._shape = (7, 7, 1)
+    self._num_labels = 10
+    self._name = 'TINYMNIST'
+    self._train_ratio = 0.9
+    self._num_train = 60000 if not trim else trim
+
+  @staticmethod
+  def _down_sample_images(images: np.ndarray) -> np.ndarray:
+    """Pick every few pixels from center area, returning smaller images."""
+    return images[:, 4:24:3, 4:24:3]
 
   def new_gen_factory(self, perm_save_file: str): # -> GenFactoryBase
     """Create generators for training."""
-    # Create with dataset
-    (x_train, y_train), (_x_test, _y_test) = load_data(self.trim)
+    # Get data
+    (x_train, y_train), (_x_test, _y_test) = load_data(self.num_train)
 
-    # Just center 20x20, center of every 3th
-    x_train = x_train[:, 4:24:3, 4:24:3]
-    _x_test = _x_test[:, 4:24:3, 4:24:3]
+    # Hack data to just center 20x20, center of every 3th
+    x_train = self._down_sample_images(x_train)
+    _x_test = self._down_sample_images(_x_test)
+
     gen = data.generator.GenFactory(x_train, y_train)
 
     # Randomize and save permutation
@@ -79,45 +107,46 @@ class FactoryTinyMnist(object):
     with open(perm_save_file, 'w') as perm_file:
       gen.save_ratio_perm(perm_file)
 
-    # Check that factory and reality agree on dataset meta data
-    assert gen.shape == self.shape, (gen.shape, self.shape)
-    assert gen.num_labels == self.num_labels, (gen.num_labels, self.num_labels)
-    assert gen.train_ratio == self.train_ratio, (
-      gen.train_ratio, self.train_ratio)
-
+    self._assert_properties(gen)
     return gen
 
-class FactoryMnist(object):
-  """A factory that makes generator factories."""
+  def load_gen_factory(self, perm_save_file: str):
+    """Create generator based on permutation file."""
+    # Get data
+    (x_train, y_train), (_x_test, _y_test) = load_data(self.num_train)
+
+    # Hack data to just center 20x20, center of every 3th
+    x_train = self._down_sample_images(x_train)
+    _x_test = self._down_sample_images(_x_test)
+
+    # Create generator, load permutation
+    gen = data.generator.GenFactory(x_train, y_train)
+    with open(perm_save_file, 'r') as perm_file:
+      gen.load_ratio_perm(perm_file)
+
+    self._assert_properties(gen)
+    return gen
+
+  def load_gen_attacks(self, attacks_dir: str):
+    """Create generator based on attack images."""
+    return data.generatordir.GenFactoryDir(attacks_dir)
+
+
+class FactoryMnist(Factory):
+  """Factory that makes randomized MNIST generator factories."""
 
   def __init__(self, trim: int = None):
-    """Store trim."""
-    self.trim = trim
-
-  @property
-  def shape(self) -> Tuple[int, int, int]:
-    """Return shape of images. For setting up CNN."""
-    return (28, 28, 1)
-
-  @property
-  def num_labels(self) -> int:
-    """Return number of labels used by images. For setting up CNN."""
-    return 10
-
-  @property
-  def train_ratio(self) -> float:
-    """Return what percent of train/valid is train. For reporting."""
-    return 0.9
-
-  @property
-  def num_train(self) -> int:
-    """Number of images in train/validation after any trim. For reporting."""
-    return 60000 if not self.trim else self.trim
+    """Set defaulted dataset properties. Store trim."""
+    self._shape = (28, 28, 1)
+    self._num_labels = 10
+    self._name = 'MNIST'
+    self._train_ratio = 0.9
+    self._num_train = 60000 if not trim else trim
 
   def new_gen_factory(self, perm_save_file: str): # -> GenFactoryBase
     """Create generators for training."""
     # Create with dataset
-    (x_train, y_train), (_x_test, _y_test) = load_data(self.trim)
+    (x_train, y_train), (_x_test, _y_test) = load_data(self.num_train)
     gen_fact = data.generator.GenFactory(x_train, y_train)
 
     # Randomize and save permutation
@@ -125,12 +154,26 @@ class FactoryMnist(object):
     with open(perm_save_file, 'w') as perm_file:
       gen_fact.save_ratio_perm(perm_file)
 
-    # Check that factory and reality agree on dataset meta data
-    assert gen_fact.shape == self.shape
-    assert gen_fact.num_labels == self.num_labels
-    assert gen_fact.train_ratio == self.train_ratio
-
+    self._assert_properties(gen)
     return gen_fact
+
+  def load_gen_factory(self, perm_save_file: str):
+    """Create generator based on permutation file."""
+    # Create with dataset
+    (x_train, y_train), (_x_test, _y_test) = load_data(self.num_train)
+    gen = data.generator.GenFactory(x_train, y_train)
+
+    # Load permutation
+    with open(perm_save_file, 'r') as perm_file:
+      gen.load_ratio_perm(perm_file)
+
+    self._assert_properties(gen)
+    return gen
+
+  def load_gen_attacks(self, attacks_dir: str):
+    """Create generator based on attack images."""
+    return data.generatordir.GenFactoryDir(attacks_dir)
+
 
 class GenFactoryBase(ABC):
   """Factory for generators."""

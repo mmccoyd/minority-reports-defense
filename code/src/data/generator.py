@@ -1,17 +1,42 @@
-## generator.py -- provide train and validation data in batches
-##
 ## Copyright (C) 2017, Michael McCoyd <mmccoyd@cs.berkeley.edu>.
 ##
-## This program is licenced under the BSD 2-Clause licence,
-## contained in the LICENCE file in the root code directory.
+## This program is licensed under the BSD 2-Clause license,
+## contained in the LICENSE file in the root code directory.
 
-"""Generate randomized datasets from data for training and validation."""
+"""Load and randomize/split train (test), or load already randomized/split."""
 
 import json
 import numpy as np
 
 class GenFactory(object):
-  """Create generators that return data for train or validation.
+  """
+  Generator factory for train/validation data, each with: id, label, image.
+
+  Creation
+   a) Load, randomize, and split train; load test, or
+   b) Load randomized and split train; load test
+
+   - Store as members
+   - Provide generator access to
+
+  Training:
+      (x_train, y_train), (_, _) = data.mnist.load_data()
+      gen_fact = GenFactory(x_train, y_train)
+      gen_fact.randomize()
+      gen_fact.save_ratio_perm(perm_file)
+      Foo(gen_fact.train(), gen_fact.train_batches,
+          gen_fact.valid(), gen_fact.valid_batches,)
+
+  Separate Validation:
+    To get n from validation:
+      (x_train, y_train), (_, _) = data.mnist.load_data()
+      gen_fact = GenFactory(x_train, y_train)
+      gen_fact.load_ratio_perm(perm_file)
+      Foo(gen_fact.valid(), gen_fact.valid_batches,)
+
+  Enumerate with ids:
+
+   want id, image, label from existing validation
 
     We use the same size of batch for train and validate,
       though that is not needed.
@@ -22,7 +47,8 @@ class GenFactory(object):
 
   def __init__(self, images: np.ndarray, labels: np.ndarray,
                batch_size: int = 128,
-               train_ratio: float = 0.9) -> None:
+               train_ratio: float = 0.9,
+               start_id: int = 0) -> None:
     """Save data.
     args:
       images: array of images in format desired, e.g. [-0.5, 0.5] or [0,1]
@@ -44,13 +70,15 @@ class GenFactory(object):
     self.batch_size = batch_size
     self.train_ratio = train_ratio
 
-    # Save labels, images; add ID's
+    # Record array for data
     self.rec_dtype = [
       ('id', 'i4'), ('label', 'i4'), ('image', 'f4', self.shape)]
     self.records = np.rec.array(np.zeros((len(labels),), dtype=self.rec_dtype))
+
+    # Record contents: label, image, id
+    self.records.id = np.arange(start_id, start_id + len(labels))
     self.records.label = labels
     self.records.image = images
-    self.records.id = np.arange(len(labels))
 
     # Calculate number of batches
     self.batches = labels.size // self.batch_size

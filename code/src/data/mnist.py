@@ -24,7 +24,8 @@ def load_data(train_trim: int = None
 
   Returns:
     ((x_train, y_train), (x_test, y_test))  trimmed to front of train dataset.
-    MNIST images shape (<num images>, <num ROWS>, <num COLS>, 1).
+
+    MNIST images shape (<num images>, <num ROWS>, <num COLS>, <num Channel>=1).
   """
   train_range = slice(None, train_trim)
 
