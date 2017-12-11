@@ -1,5 +1,3 @@
-## main_gridpredict.py - Predict for all obscure areas, using saved models
-##
 ## Copyright (C) 2017, Michael McCoyd <mmccoyd@cs.berkeley.edu>
 ##
 ## This program is licensed under the BSD 2-Clause license,
@@ -22,10 +20,10 @@ Output:
 
 Usage:
   Validation images, left over from model training:
-  $ python3 -m main_gridpredict -doall
+  $ python3 -m main_gridpredict
 
   Attack images, in ../../results/attacks/attacks:
-  $ python3 -m main_gridpredict -doall -attacks ../../results/attacks/attacks
+  $ python3 -m main_gridpredict -attacks ../../results/attacks/attacks
 """
 
 import argparse
@@ -48,15 +46,13 @@ from config import DATA_PERMUTE_FILE, MODEL_ALL_PIXELS, MODEL_OBSCURE
 from config import DEFAULT_GRIDSBASE
 from config import DEFAULT_GRIDS_VALIDATION, DEFAULT_GRIDS_ATTACK
 from AreaDropoutLayer import AreaDropOutLayer
-from cnn import OurCNN
-import data.mnist
-from data.generator import GenFactory
-from data.generatordir import GenFactoryDir
+import data
 import data.util
+import model
 
 # Prediction output
 #PREDICTION_FILE = 'grids_{0.now}_tr{trim}_rep{rep}_ep{epochs}' # auto adds .npz
-PREDICTION_FILE_END = '_grids_{0.now}{all:}' # auto adds .npz
+PREDICTION_FILE_END = '_grids_{0.now}' # auto adds .npz
 PREDICTION_EXTENSION = '.npz' # to find to create symlink
 
 # How many pixels are skipped per iteration
@@ -76,7 +72,8 @@ def run(args) -> None:
 
   # pylint: disable=too-many-locals, too-many-statements
 
-  def pred_once(rep: int, x_pos: int, y_pos: int,
+  def pred_once(gen_fact, #: GenFactoryBase,
+                rep: int, x_pos: int, y_pos: int,
                 model_file: str = None) -> np.ndarray:
     """Load for one ignore area and get predictions for all images."""
     # Load weights for this ignore area
@@ -101,6 +98,7 @@ def run(args) -> None:
     return np.rec.array(
       [(cnn_logit.image_size, cnn_logit.num_channels,
         cnn_logit.num_labels,
+        dataset_name,
         trim, ratio,
         cnn_logit.cnn_name,
         obscure,
@@ -109,6 +107,7 @@ def run(args) -> None:
       dtype=[
         ('image_size', 'i2'), ('image_channels', 'i1'),
         ('num_labels', 'i2'),
+        ('dataset_name', 'S10'),
         ('trim', 'i2'), ('ratio', 'f8'),
         ('cnn_name', 'S10'),
         ('obscure', 'i1'),
@@ -119,11 +118,13 @@ def run(args) -> None:
     """Predict for one set of models. Save in dict."""
     print('Repeat', rep)
 
-    # Load data permutation
-    if not args.attacks:
-      with open(os.path.join(args.models,
-                             PERMUTE_FILE.format(rep=rep)), 'r') as perm_file:
-        gen_fact.load_ratio_perm(perm_file)
+    if args.attacks:
+      gen_fact = dataset.load_gen_attacks(args.attacks)
+    else:
+      gen_fact = dataset.load_gen_factory(
+        os.path.join(args.models, PERMUTE_FILE.format(rep=rep)))
+
+    # Save image ids
     res_dict['perm{}'.format(rep)] = gen_fact.records.id  # save to result dict
 
     # Save attack meta data
@@ -147,6 +148,7 @@ def run(args) -> None:
     # Find predictions with no dropout window
     obscure_layer.set_size(0)
     res_dict['full_net{}'.format(rep)] = pred_once(
+      gen_fact,
       rep, 0, 0, model_file=os.path.join(MODELS_REPS_DIR.format(rep=rep),
                                          MODEL_ALL_PIXELS)
     ).astype(np.float16)
@@ -164,7 +166,7 @@ def run(args) -> None:
     # Train and predict at each ignore location
     for x_pos in range(x_start, x_end, XSKIP):
       for y_pos in range(y_start, y_end, YSKIP):
-        preds_grid[x_pos, y_pos, :, :] = pred_once(rep, x_pos, y_pos)
+        preds_grid[x_pos, y_pos, :, :] = pred_once(gen_fact, rep, x_pos, y_pos)
 
     # Save predictions, after moving image axis first
     preds_grid = np.moveaxis(preds_grid, 2, 0)
@@ -192,6 +194,7 @@ def run(args) -> None:
     train_cfg = configparser.ConfigParser()
     with train_file as in_file:
       train_cfg.read_file(in_file)
+    dataset_name = train_cfg['Data'].get('dataset')
     trim = train_cfg['Data'].getint('trim')
     ratio = train_cfg['Data'].getfloat('ratio')
     repeats = train_cfg['Train'].getint('repeats')
@@ -207,8 +210,7 @@ def run(args) -> None:
 
     # Create output name
     preds = attacks_tail if args.attacks else models_tail
-    preds = preds + PREDICTION_FILE_END.format(
-      args, all='_doall' if args.doall else '')
+    preds = preds + PREDICTION_FILE_END.format(args)
 
     # Start log
     log = stack.enter_context(
@@ -220,26 +222,17 @@ def run(args) -> None:
     K.set_session(sess)
 
     # Create CNN, with initial zero weights
-    cnn_logit = OurCNN.fromconfigfile(cnn_file)
+    cnn_logit = model.factory(dataset_name, cnn_file)
 
-    # Start/End pixel values    # TODO read from disk
-    x_start, x_end = 10, 15 # have at least 3x3 voting area of ignore areas
-    y_start, y_end = 10, 15
-    if args.doall:
-      x_start, x_end = 0, cnn_logit.image_size - obscure + 1
-      y_start, y_end = 0, cnn_logit.image_size - obscure + 1
-    print('x start, end, y start, end: {}, {}, {}, {}'.format(
-      x_start, x_end, y_start, y_end))
+    # Start/End pixel values
+    x_start, x_end = 0, cnn_logit.image_size - obscure + 1
+    y_start, y_end = 0, cnn_logit.image_size - obscure + 1
 
     # Get data and generator factory
-    (x_train, y_train), (_x_test, _y_test) = data.mnist.load_data(trim)
-    if args.attacks:
-      gen_fact = GenFactoryDir(args.attacks)
-    else:
-      gen_fact = GenFactory(x_train, y_train)
+    dataset = data.factory(dataset_name)
 
     # Create dropout layer
-    obscure_layer = AreaDropOutLayer(sess, gen_fact.shape)
+    obscure_layer = AreaDropOutLayer(sess, dataset.shape)
 
     # Model: Softmax prediction
     # Image -> AreaDrop -> cnn_logit -> softmax
@@ -284,10 +277,6 @@ def parse_args():
   parser.add_argument(
     '-models', default=DEFAULT_MODELS,
     help="Base directory with: [data|cnn].config, models<n> dirs with models.",
-  )
-  parser.add_argument(
-    '-doall', action='store_true',
-    help="Predict was for all obscure locations not just test code with a few.",
   )
   parser.add_argument(
     '-no-symlink', action='store_true',
