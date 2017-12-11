@@ -4,4 +4,10 @@ system:
 python:
  Keras  x.x
  imageio
+ tables # pip3 install tables   got numexpr-2.6.4 tables-3.4.2
+ pandas # pip3 install pandas -> pandas-0.21.0 python-dateutil-2.6.1 pytz-2017.3
+
+Extra python
+  pytest # for pandas test -> attrs-17.3.0 pluggy-0.6.0 py-1.5.2 pytest-3.3.1
+	moto   # and many depends for pandas tests
 
