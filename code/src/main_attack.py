@@ -32,19 +32,17 @@ import numpy as np
 import tensorflow as tf
 from typing import Tuple
 
-from cnn import OurCNN
 from config import TIME_FORMAT
 from config import DEFAULT_MODELS
 from config import CNN_CONF_FILE, TRAIN_CONF_FILE, MODELS_REPS_DIR
 from config import DATA_PERMUTE_FILE, MODEL_ALL_PIXELS
 from config import DEFAULT_ATTACKBASE, DEFAULT_ATTACKS_ORIG_DIR
 from config import ATTACK_FMT, ATTACK_RE, ORIG_FMT
-from data import PARTS
-import data.mnist
-import data.util
-from data.generator import GenFactory
+import data
+import model
 
-from data.util import img_to_str
+from data import PARTS
+from data.util import img_to_str, save_png
 from layer_report import print_rates
 
 from ncrobust.l0_attack import CarliniL0
@@ -64,7 +62,6 @@ CONFIDENCE = 5   # 5->98% conf  9-> 99.95%
 INITIAL_CONST = 1e-3
 LARGEST_CONST = 2e30
 MAX_ITERS = 20
-
 
 OPTIMIZER = keras.optimizers.Adadelta()  # not really change anymore
 
@@ -93,14 +90,14 @@ def main(args) -> None:
     #valid[0, 10:17, 10:17, 0] = 1  # 7x7  w/ conf .5
     #valid[0, 10:16, 10:16, 0] = 1  #  6x6  fails 6 of 6 w/ conf .5
     """
-    valid = np.zeros((1, im_sz, im_sz, im_c))
+    valid = np.zeros((1,) + dataset.shape)
     valid[0, row:row+OBSCURE_SIZE, col:col+OBSCURE_SIZE, 0] = 1
 
     # Print array of valid change pixels as reference
     print("valid array\n", img_to_str(valid-0.5))
     return valid
 
-  def attack() -> None:
+  def attack(gen_fact) -> None:
     """Iterate over positions trying to find attacks for base images."""
     print('attack')
 
@@ -160,14 +157,14 @@ def main(args) -> None:
             print('Attack image\n{}'.format(img_to_str(orig, sticker)))
 
             # Save attack image
-            data.util.save_png(sticker, os.path.join(
+            save_png(sticker, os.path.join(
               savedir,
               ATTACK_FMT.format(
                 id=id_, true=o_lab,
                 col=col, row=row, size=OBSCURE_SIZE, target=t_lab)))
 
             # Save base image
-            data.util.save_png(orig, os.path.join(
+            save_png(orig, os.path.join(
               savedir, DEFAULT_ATTACKS_ORIG_DIR,
               ORIG_FMT.format(id=id_, true=o_lab)))
 
@@ -216,17 +213,15 @@ def main(args) -> None:
     """Use one experiment's model."""
     print('Repeat', rep)
 
-    # Load data permutation
-    with open(os.path.join(
-      args.models, REP_PERMUTE_FILE.format(rep=rep)), 'r') as perm_file:
-      gen_fact.load_ratio_perm(perm_file)
+    gen_fact = dataset.load_gen_factory(
+        os.path.join(args.models, REP_PERMUTE_FILE.format(rep=rep)))
 
     # Load weights
     cnn_logit.load_weights(os.path.join(
       args.models, args.modelweights.format(rep=rep)))
 
     #evaluation()
-    attack()
+    attack(gen_fact)
 
   with ExitStack() as stack:
     # Get timestamp, and print
@@ -241,6 +236,7 @@ def main(args) -> None:
     train_cfg = configparser.ConfigParser()
     with train_file as in_file:
       train_cfg.read_file(in_file)
+    dataset_name = train_cfg['Data'].get('dataset')
     trim = train_cfg['Data'].getint('trim')
 
     # Create results dir
@@ -262,13 +258,10 @@ def main(args) -> None:
     K.set_session(sess)
 
     # Create CNN from config
-    cnn_logit = OurCNN.fromconfigfile(cnn_file)
+    cnn_logit = model.factory(dataset_name, cnn_file)
 
-    # Get data and generator factory
-    (x_train, y_train), (_, _) = data.mnist.load_data(trim)
-    gen_fact = GenFactory(x_train, y_train)
-    im_sz = gen_fact.shape[0]
-    im_c =  gen_fact.shape[2]
+    # Get data
+    dataset = data.factory(dataset_name)
 
     # Model: Softmax prediction
     # Image -> cnn_logit -> softmax
@@ -290,6 +283,7 @@ def parse_args() -> None:
   parser = argparse.ArgumentParser(
     add_help=True, description=__doc__,
     formatter_class=argparse.RawDescriptionHelpFormatter)
+
   parser.add_argument(
     '-models', default=DEFAULT_MODELS,
     help="Base directory with: config and models (default: %(default)s)",
