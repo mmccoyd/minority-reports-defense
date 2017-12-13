@@ -13,6 +13,7 @@ Our models add:
 
 """
 
+import model.gtsrb
 import model.mnist
 import model.tinymnist
 
@@ -42,5 +43,11 @@ def factory(dataset: str, save=True, conf_file=None): # -> Keras Model
       return model.mnist.MnistCNN(cnn_name='LeNet', save=save)
     else:
       return model.mnist.MnistCNN.fromconfigfile(conf_file)
+
+  if dataset == 'GTSRB':
+    if conf_file == None:
+      return model.gtsrb.GtsrbCNN(save=save)
+    else:
+      return model.gtsrb.GtsrbCNN.fromconfigfile(conf_file)
 
   raise ValueError('Invalid dataset name', dataset)

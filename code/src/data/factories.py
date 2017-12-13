@@ -37,6 +37,7 @@ import numpy as np  # for type annotation
 
 from data.mnist import load_data
 import data.generator
+import data.generatorgtsrb
 import data.generatordir
 
 class Factory(object):
@@ -162,6 +163,48 @@ class FactoryMnist(Factory):
     # Create with dataset
     (x_train, y_train), (_x_test, _y_test) = load_data(self.num_train)
     gen = data.generator.GenFactory(x_train, y_train)
+
+    # Load permutation
+    with open(perm_save_file, 'r') as perm_file:
+      gen.load_ratio_perm(perm_file)
+
+    self._assert_properties(gen)
+    return gen
+
+  def load_gen_attacks(self, attacks_dir: str):
+    """Create generator based on attack images."""
+    return data.generatordir.GenFactoryDir(attacks_dir)
+
+class FactoryGtsrb(Factory):
+  """Factory that makes randomized GTSRB generator factories."""
+
+  def __init__(self, trim: int = None):
+    """Set defaulted dataset properties. Store trim."""
+    self._shape = (48, 48, 3)
+    self._num_labels = 10
+    self._name = 'GTSRB'
+    self._train_ratio = 0.9   # may change
+    self._num_train = 60000 if not trim else trim  # fix
+
+  def new_gen_factory(self, perm_save_file: str): # -> GenFactoryBase
+    """Create generators for training."""
+    # Create with dataset
+    #(x_train, y_train), (_x_test, _y_test) = load_data(self.num_train)
+    gen_fact = data.generator.GenFactoryGtsrb() # add args
+
+    # Randomize and save permutation
+    gen_fact.randomize()
+    with open(perm_save_file, 'w') as perm_file:
+      gen_fact.save_ratio_perm(perm_file)
+
+    self._assert_properties(gen)
+    return gen_fact
+
+  def load_gen_factory(self, perm_save_file: str):
+    """Create generator based on permutation file."""
+    # Create with dataset
+    #(x_train, y_train), (_x_test, _y_test) = load_data(self.num_train)
+    gen = data.generator.GenFactoryGtsrb() # add args
 
     # Load permutation
     with open(perm_save_file, 'r') as perm_file:

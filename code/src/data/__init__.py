@@ -27,6 +27,9 @@ def factory(dataset: str, trim: int = None):
   if dataset == 'MNIST':
     return data.factories.FactoryMnist(trim)
 
+  if dataset == 'GTSRB':
+    return data.factories.FactoryGtsrb(trim)
+
   raise ValueError('Invalid dataset name', dataset)
 
 
