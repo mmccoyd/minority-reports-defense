@@ -77,7 +77,7 @@ import tensorflow as tf
 from config import TIME_FORMAT
 from config import DEFAULT_DATASET
 from config import DEFAULT_MODELSBASE, DEFAULT_MODELS_DIR, MODELS_REPS_DIR
-from config import DATA_PERMUTE_FILE, MODEL_ALL_PIXELS, MODEL_OBSCURE
+from config import MODEL_ALL_PIXELS, MODEL_OBSCURE
 from AreaDropoutLayer import AreaDropOutLayer
 import model
 import data
@@ -101,7 +101,6 @@ YSKIP = 1
 OPTIMIZER = keras.optimizers.Adadelta()  # not really change anymore
 
 # Results of each repeat
-PERMUTE_FILE = os.path.join(MODELS_REPS_DIR, DATA_PERMUTE_FILE)
 MDL_FILE = os.path.join(MODELS_REPS_DIR, MODEL_OBSCURE)
 
 def confidence(_y_true, y_pred):
@@ -164,7 +163,7 @@ def run(args) -> None:
     stack.enter_context(redirect_stdout(log)) # fix: never exit context
 
     # Get new randomized data generator
-    gen_fact = dataset.new_gen_factory(PERMUTE_FILE.format(rep=rep))
+    gen_fact = dataset.new_gen_factory(rep)
 
     # Train and save model with no dropout window
     print('Model with all pixels')
@@ -199,6 +198,7 @@ def run(args) -> None:
 
     # Get dataset generator factory
     dataset = data.factory(args.dataset, args.trim)
+    dataset.set_store_base('.')
 
     # Create CNN and save weights
     cnn_logit = model.factory(args.dataset)

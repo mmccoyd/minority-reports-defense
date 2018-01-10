@@ -12,25 +12,25 @@ from __future__ import print_function
 
 from collections import namedtuple
 
-import data.factories
+import data.dataset
 
-def factory(dataset: str, trim: int = None):
+def factory(dataset_name: str, trim: int = None):
   """
   Return generator factory for dataset based on name.
 
   Usage:
     dataset = data.factory('MNIST', trim)
   """
-  if dataset == 'TINYMNIST':
-    return data.factories.FactoryTinyMnist(trim)
+  if dataset_name == 'TINYMNIST':
+    return data.dataset.DatasetTinyMnist(trim)
 
-  if dataset == 'MNIST':
-    return data.factories.FactoryMnist(trim)
+  if dataset_name == 'MNIST':
+    return data.dataset.DatasetMnist(trim)
 
-  if dataset == 'GTSRB':
-    return data.factories.FactoryGtsrb(trim)
+  if dataset_name == 'GTSRB':
+    return data.dataset.DatasetGtsrb(trim)
 
-  raise ValueError('Invalid dataset name', dataset)
+  raise ValueError('Invalid dataset name', dataset_name)
 
 
 PX_MIN = -0.5  # pixel min value
