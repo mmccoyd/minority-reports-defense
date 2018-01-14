@@ -1,4 +1,4 @@
-## Copyright (C) 2017, Michael McCoyd <mmccoyd@cs.berkeley.edu>.
+## Copyright (C) 2017, 2018, Michael McCoyd <mmccoyd@cs.berkeley.edu>.
 ##
 ## This program is licensed under the BSD 2-Clause license,
 ## contained in the LICENSE file in the root code directory.
@@ -18,6 +18,8 @@ class GenFactory(object):
 
    - Store as members
    - Provide generator access to
+
+  Any trimming of the training data occurs before it is loaded here.
 
   Training:
       (x_train, y_train), (_, _) = data.mnist.load_data()
@@ -48,15 +50,17 @@ class GenFactory(object):
   def __init__(self, images: np.ndarray, labels: np.ndarray,
                batch_size: int = 128,
                train_ratio: float = 0.9,
-               start_id: int = 0) -> None:
+               start_id: int = 0, # for test data
+              ) -> None:
     """Save data.
+
     args:
       images: array of images in format desired, e.g. [-0.5, 0.5] or [0,1]
       labels: array of int labels
 
     batch_size and train ratio may cause orphaned data at end of epoch.
     """
-    # Assert not softmax, images and labels same length
+    # Assert hard labels, images and labels same length
     assert len(labels.shape) == 1, labels.shape
     assert len(labels) == len(images), (len(labels), len(images))
 
@@ -70,13 +74,17 @@ class GenFactory(object):
     self.batch_size = batch_size
     self.train_ratio = train_ratio
 
-    # Record array for data
+    # Record array for data, label string sized as needed
+    end_id = start_id + len(labels)
+    max_id_len = len(str(end_id - 1))
     self.rec_dtype = [
-      ('id', 'i4'), ('label', 'i4'), ('image', 'f4', self.shape)]
+      ('id', 'S{d}'.format(max_id_len)),
+      ('label', 'i4'), ('image', 'f4', self.shape)]
     self.records = np.rec.array(np.zeros((len(labels),), dtype=self.rec_dtype))
 
-    # Record contents: label, image, id
-    self.records.id = np.arange(start_id, start_id + len(labels))
+    # Record contents: id, label, image
+    id_int = np.arange(start_id, end_id)
+    self.records.id = id_int.astype('S{d}'.format(max_id_len))
     self.records.label = labels
     self.records.image = images
 
@@ -123,7 +131,7 @@ class GenFactory(object):
 
   def load_ratio_perm(self, in_file):# TextIOBase):
     """Load ratio and current permutation from file."""
-    _comment = in_file.readline()
+    _ = in_file.readline() # Ignore the comment line
     self.train_ratio = float(in_file.readline())
     perm = np.asarray(json.loads(in_file.readline()))
     self.randomize(perm)
