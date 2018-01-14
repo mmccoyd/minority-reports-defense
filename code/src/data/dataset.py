@@ -33,7 +33,7 @@ Usage:
 
 from abc import ABC, abstractmethod
 import os.path
-from typing import Tuple
+from typing import Tuple, List
 import numpy as np  # for type annotation
 
 from config import DATA_REPS_DIR, DATA_PERMUTE_FILE
@@ -55,6 +55,16 @@ PERMUTE_FILE = os.path.join(DATA_REPS_DIR, DATA_PERMUTE_FILE)
 class Dataset(object):
   """Base class for data access, creates randomized generator factories."""
 
+  def __init__(self):
+    """Set properties to None."""
+    self._name = None
+    self._shape = None
+    self._num_labels = None
+    self._rec_type = None
+    self._num_train = None
+    self._train_ratio = None
+    self.store_base_dir = None
+
   @property
   def name(self) -> str:
     """Return name of dataset. For reporting."""
@@ -71,8 +81,8 @@ class Dataset(object):
     return self._num_labels
 
   @property
-  def rec_type(self): # TODO return type
-    """Return numpy structured array for data columns: id, label, image"""
+  def rec_type(self) -> List:
+    """Return list of numpy types of data columns: id, label, image"""
     return self._rec_type
 
   @property
@@ -85,7 +95,7 @@ class Dataset(object):
     """Return what percent of train/valid is train. For reporting."""
     return self._train_ratio
 
-  def set_store_base(self, store_base_dir:str) -> None:
+  def set_store_base(self, store_base_dir: str) -> None:
     """Store root of where keep permutation files from generators."""
     self.store_base_dir = store_base_dir
 
@@ -102,6 +112,7 @@ class DatasetTinyMnist(Dataset):
 
   def __init__(self, trim: int = None):
     """Set defaulted dataset properties. Store trim."""
+    super().__init__()
     self._name = tinymnist.NAME
     self._shape = tinymnist.SHAPE
     self._num_labels = tinymnist.NUM_LABELS
@@ -117,7 +128,7 @@ class DatasetTinyMnist(Dataset):
   def new_gen_factory(self, rep: int): # -> GenFactoryBase
     """Create generators for training."""
     # Get data
-    (x_train, y_train), (_x_test, _y_test) = mnist.load_data(self.num_train)
+    (x_train, y_train), (_x_test, _y_test) = mnist.load_data(self._num_train)
 
     # Hack data to just center 20x20, center of every 3th
     x_train = self._down_sample_images(x_train)
@@ -139,7 +150,7 @@ class DatasetTinyMnist(Dataset):
   def load_gen_factory(self, rep: int):
     """Create generator based on rep's permutation file."""
     # Get data
-    (x_train, y_train), (_x_test, _y_test) = mnist.load_data(self.num_train)
+    (x_train, y_train), (_x_test, _y_test) = mnist.load_data(self._num_train)
 
     # Hack data to just center 20x20, center of every 3th
     x_train = self._down_sample_images(x_train)
@@ -156,9 +167,10 @@ class DatasetTinyMnist(Dataset):
     self._assert_properties(gen_fact)
     return gen_fact
 
-  def load_gen_attacks(self, attacks_dir: str):
+  def load_gen_attacks(self, rep: int):
     """Create generator based on attack images."""
-    return data.generatordir.GenFactoryDir(attacks_dir)
+    return data.generatordir.GenFactoryDir(
+      os.path.join(self.store_base_dir, str(rep))) # TODO This is wrong
 
 
 class DatasetMnist(Dataset):
@@ -166,6 +178,7 @@ class DatasetMnist(Dataset):
 
   def __init__(self, trim: int = None):
     """Set defaulted dataset properties. Store trim."""
+    super().__init__()
     self._name = mnist.NAME
     self._shape = mnist.SHAPE
     self._num_labels = mnist.NUM_LABELS
@@ -176,7 +189,7 @@ class DatasetMnist(Dataset):
   def new_gen_factory(self, rep: int): # -> GenFactoryBase
     """Create generators for training."""
     # Create with dataset
-    (x_train, y_train), (_x_test, _y_test) = mnist.load_data(self.num_train)
+    (x_train, y_train), (_x_test, _y_test) = mnist.load_data(self._num_train)
     gen_fact = data.generator.GenFactory(x_train, y_train)
 
     # Randomize and save permutation
@@ -192,7 +205,7 @@ class DatasetMnist(Dataset):
   def load_gen_factory(self, rep: int):
     """Create generator based on rep's permutation file."""
     # Create with dataset
-    (x_train, y_train), (_x_test, _y_test) = mnist.load_data(self.num_train)
+    (x_train, y_train), (_x_test, _y_test) = mnist.load_data(self._num_train)
     gen_fact = data.generator.GenFactory(x_train, y_train)
 
     # Load permutation
@@ -204,56 +217,59 @@ class DatasetMnist(Dataset):
     self._assert_properties(gen_fact)
     return gen_fact
 
-  def load_gen_attacks(self, attacks_dir: str):
+  def load_gen_attacks(self, rep: int):
     """Create generator based on attack images."""
-    return data.generatordir.GenFactoryDir(attacks_dir)
+    return data.generatordir.GenFactoryDir(
+      os.path.join(self.store_base_dir, str(rep))) # TODO This is wrong
 
-class DatasetGtsrb(Dataset):
-  """GTSRB that makes randomized generator factories."""
-
-  def __init__(self, trim: int = None):
-    """Set defaulted dataset properties. Store trim."""
-    self._name = 'GTSRB'
-    self._shape = (48, 48, 3)
-    self._num_labels = 10
-    # self.rec_type =
-    self._num_train = 60000 if not trim else trim  # fix
-    self._train_ratio = 0.9   # may change
-
-  def new_gen_factory(self, rep: int): # -> GenFactoryBase
-    """Create generators for training."""
-    # Create with dataset
-    #(x_train, y_train), (_x_test, _y_test) = load_data(self.num_train)
-    gen_fact = data.generator.GenFactoryGtsrb() # add args
-
-    # Randomize and save permutation
-    gen_fact.randomize()
-    perm_save_file = os.path.join(self.store_base_dir,
-                                  PERMUTE_FILE.format(rep=rep))
-    with open(perm_save_file, 'w') as perm_file:
-      gen_fact.save_ratio_perm(perm_file)
-
-    self._assert_properties(gen)
-    return gen_fact
-
-  def load_gen_factory(self, rep: int):
-    """Create generator based on permutation file."""
-    # Create with dataset
-    #(x_train, y_train), (_x_test, _y_test) = load_data(self.num_train)
-    gen_fact = data.generator.GenFactoryGtsrb() # add args
-
-    # Load permutation
-    perm_save_file = os.path.join(self.store_base_dir,
-                                  PERMUTE_FILE.format(rep=rep))
-    with open(perm_save_file, 'r') as perm_file:
-      gen_fact.load_ratio_perm(perm_file)
-
-    self._assert_properties(gen_fact)
-    return gen_fact
-
-  def load_gen_attacks(self, attacks_dir: str):
-    """Create generator based on attack images."""
-    return data.generatordir.GenFactoryDir(attacks_dir)
+#class DatasetGtsrb(Dataset):
+#  """GTSRB that makes randomized generator factories."""
+#
+#  def __init__(self, trim: int = None):
+#    """Set defaulted dataset properties. Store trim."""
+#    super().__init__()
+#    self._name = 'GTSRB'
+#    self._shape = (48, 48, 3)
+#    self._num_labels = 10
+#    # self.rec_type =
+#    self._num_train = 60000 if not trim else trim  # fix
+#    self._train_ratio = 0.9   # may change
+#
+#  def new_gen_factory(self, rep: int): # -> GenFactoryBase
+#    """Create generators for training."""
+#    # Create with dataset
+#    #(x_train, y_train), (_x_test, _y_test) = load_data(self._num_train)
+#    gen_fact = data.generator.GenFactoryGtsrb() # add args
+#
+#    # Randomize and save permutation
+#    gen_fact.randomize()
+#    perm_save_file = os.path.join(self.store_base_dir,
+#                                  PERMUTE_FILE.format(rep=rep))
+#    with open(perm_save_file, 'w') as perm_file:
+#      gen_fact.save_ratio_perm(perm_file)
+#
+#    self._assert_properties(gen)
+#    return gen_fact
+#
+#  def load_gen_factory(self, rep: int):
+#    """Create generator based on permutation file."""
+#    # Create with dataset
+#    #(x_train, y_train), (_x_test, _y_test) = load_data(self._gnum_train)
+#    gen_fact = data.generator.GenFactoryGtsrb() # add args
+#
+#    # Load permutation
+#    perm_save_file = os.path.join(self.store_base_dir,
+#                                  PERMUTE_FILE.format(rep=rep))
+#    with open(perm_save_file, 'r') as perm_file:
+#      gen_fact.load_ratio_perm(perm_file)
+#
+#    self._assert_properties(gen_fact)
+#    return gen_fact
+#
+  #def load_gen_attacks(self, rep: int):
+  #  """Create generator based on attack images."""
+  #  return data.generatordir.GenFactoryDir(
+  #    os.path.join(self.store_base_dir, str(rep))) # TODO This is wrong
 
 
 class GenFactoryBase(ABC):
