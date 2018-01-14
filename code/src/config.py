@@ -39,6 +39,9 @@ MODELS_REPS_DIR = 'models{rep}'
 """Under models dir: directories with each experiment repetitions results.
    So ../results/models/models_<timestamp>_<args>/models0/"""
 
+DATA_REPS_DIR = 'models{rep}'
+"""Same as models for now. As they go tightly together."""
+
 # Under Models Rep
 DATA_PERMUTE_FILE = 'data_permute'
 """Under models rep: permutation indexes of data."""

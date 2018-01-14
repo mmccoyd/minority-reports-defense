@@ -42,7 +42,7 @@ import tensorflow as tf
 
 from config import TIME_FORMAT
 from config import DEFAULT_MODELS, MODELS_REPS_DIR
-from config import DATA_PERMUTE_FILE, MODEL_ALL_PIXELS, MODEL_OBSCURE
+from config import MODEL_ALL_PIXELS, MODEL_OBSCURE
 from config import DEFAULT_GRIDSBASE
 from config import DEFAULT_GRIDS_VALIDATION, DEFAULT_GRIDS_ATTACK
 from AreaDropoutLayer import AreaDropOutLayer
@@ -60,7 +60,6 @@ XSKIP = 1
 YSKIP = 1
 
 # Results of each repeat
-PERMUTE_FILE = os.path.join(MODELS_REPS_DIR, DATA_PERMUTE_FILE)
 MDL_FILE = os.path.join(MODELS_REPS_DIR, MODEL_OBSCURE)
 
 def confidence(_y_true, y_pred):
@@ -119,10 +118,9 @@ def run(args) -> None:
     print('Repeat', rep)
 
     if args.attacks:
-      gen_fact = dataset.load_gen_attacks(args.attacks)
+      gen_fact = dataset.load_gen_attacks(rep)
     else:
-      gen_fact = dataset.load_gen_factory(
-        os.path.join(args.models, PERMUTE_FILE.format(rep=rep)))
+      gen_fact = dataset.load_gen_factory(rep)
 
     # Save image ids
     res_dict['perm{}'.format(rep)] = gen_fact.records.id  # save to result dict
@@ -164,8 +162,8 @@ def run(args) -> None:
       (pred_cols, pred_rows, num_images, cnn_logit.num_labels), np.float16)
 
     # Train and predict at each ignore location
-    for x_pos in range(x_start, x_end, XSKIP):
-      for y_pos in range(y_start, y_end, YSKIP):
+    for x_pos in range(0, cnn_logit.image_size - obscure + 1, XSKIP):
+      for y_pos in range(0, cnn_logit.image_size - obscure + 1, YSKIP):
         preds_grid[x_pos, y_pos, :, :] = pred_once(gen_fact, rep, x_pos, y_pos)
 
     # Save predictions, after moving image axis first
@@ -224,12 +222,9 @@ def run(args) -> None:
     # Create CNN, with initial zero weights
     cnn_logit = model.factory(dataset_name, cnn_file)
 
-    # Start/End pixel values
-    x_start, x_end = 0, cnn_logit.image_size - obscure + 1
-    y_start, y_end = 0, cnn_logit.image_size - obscure + 1
-
     # Get data and generator factory
     dataset = data.factory(dataset_name)
+    dataset.set_store_base(args.attacks if args.attacks else args.models)
 
     # Create dropout layer
     obscure_layer = AreaDropOutLayer(sess, dataset.shape)

@@ -4,6 +4,8 @@
 ## contained in the LICENSE file in the root code directory.
 
 """
+Loader function and constants about MNIST dataset.
+
 load_data(trim):
   returns trimmed list of train images/labels [-.5, .5], and test images/labels
 """
@@ -13,6 +15,17 @@ import numpy as np  # For np.ndarray
 
 import kerasmods.mnist
 from data.util import make_float  # dictates returned pixel range
+
+NAME = 'MNIST'
+SHAPE = (28, 28, 1)
+NUM_LABELS = 10
+NUM_TRAIN = 60000
+NUM_TEST = 10000
+REC_TYPE =  [
+  ('id', 'u4'), #'S5'),  # strings '    0' .. '59999', and '60000' .. '69999')
+  ('trueLab', 'u1'),  # 0 .. 9 labels, could do string, but hots are sequential
+  ('image', 'f4', SHAPE),  # [-0.5, 0.5] floats
+]
 
 def load_data(train_trim: int = None
              ) -> Tuple[Tuple[np.ndarray, np.ndarray],

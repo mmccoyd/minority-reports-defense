@@ -5,8 +5,8 @@
 
 """Load and randomize/split train (test), or load already randomized/split."""
 
-import json
 import numpy as np
+from typing import List
 
 class GenFactory(object):
   """
@@ -48,6 +48,7 @@ class GenFactory(object):
   # pylint: disable=too-many-instance-attributes
 
   def __init__(self, images: np.ndarray, labels: np.ndarray,
+               rec_dtype: List,
                batch_size: int = 128,
                train_ratio: float = 0.9,
                start_id: int = 0, # for test data
@@ -74,18 +75,15 @@ class GenFactory(object):
     self.batch_size = batch_size
     self.train_ratio = train_ratio
 
-    # Record array for data, label string sized as needed
+    # Record array for data
     end_id = start_id + len(labels)
-    max_id_len = len(str(end_id - 1))
-    self.rec_dtype = [
-      ('id', 'S{d}'.format(max_id_len)),
-      ('label', 'i4'), ('image', 'f4', self.shape)]
+    self.rec_dtype = rec_dtype
     self.records = np.rec.array(np.zeros((len(labels),), dtype=self.rec_dtype))
 
     # Record contents: id, label, image
     id_int = np.arange(start_id, end_id)
-    self.records.id = id_int.astype('S{d}'.format(max_id_len))
-    self.records.label = labels
+    self.records.id = id_int.astype(self.rec_dtype[0][1]) # TODO use dict
+    self.records.trueLab = labels
     self.records.image = images
 
     # Calculate number of batches
@@ -113,33 +111,18 @@ class GenFactory(object):
     """Print details of data for record of training."""
     print('GenFactory: batch size {}'.format(self.batch_size))
     for (name, elem, bat) in [
-        ('All', self.records.label.size, self.batches),
+        ('All', self.records.trueLab.size, self.batches),
         ('Train', self.train_end - self.train_start, self.train_batches),
         ('Valid', self.valid_end - self.valid_start, self.valid_batches),
-        ('Extras', self.records.label.size - self.valid_end, 0),
+        ('Extras', self.records.trueLab.size - self.valid_end, 0),
       ]:
       print('  {name:<20}  {elem:>7,d} elements, {bat:>5,d} batches.'.format(
         name=name, elem=elem, bat=bat))
 
-  def save_ratio_perm(self, out_file):# TextIOBase):
-    """Save ratio and current permutation to file."""
-    out_file.write("train/validate ratio followed by "
-                   "all image indices, train and validation.\n")
-    out_file.write(str(self.train_ratio))
-    out_file.write("\n")
-    out_file.write(json.dumps(self.records.id.tolist()))
-
-  def load_ratio_perm(self, in_file):# TextIOBase):
-    """Load ratio and current permutation from file."""
-    _ = in_file.readline() # Ignore the comment line
-    self.train_ratio = float(in_file.readline())
-    perm = np.asarray(json.loads(in_file.readline()))
-    self.randomize(perm)
-
   def randomize(self, perm: np.ndarray=None) -> None:
     """Randomize the data and labels in sync. Train/Valid split points stay."""
     if perm is None:
-      perm = np.random.permutation(self.records.label.size)
+      perm = np.random.permutation(self.records.trueLab.size)
     else:
       perm = perm.copy()
     assert perm.shape == self.records.id.shape, (
@@ -167,7 +150,7 @@ class GenFactory(object):
     while True:
       for cur in range(start, end, step):
         batch = slice(cur, cur+step)
-        tup = self.records.image[batch], self.records.label[batch]
+        tup = self.records.image[batch], self.records.trueLab[batch]
         yield tup if as_tuple else list(tup)
 
   def train(self, as_tuple=True, batch_size=None):

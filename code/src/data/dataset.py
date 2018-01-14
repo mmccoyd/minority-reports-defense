@@ -32,6 +32,7 @@ Usage:
 # TODO move parts of above description to module __init__
 
 from abc import ABC, abstractmethod
+import json
 import os.path
 from typing import Tuple, List
 import numpy as np  # for type annotation
@@ -57,7 +58,7 @@ class Dataset(object):
 
   def __init__(self):
     """Set properties to None."""
-    self._name = None
+    self._name = None   # Some of these should really be class members..
     self._shape = None
     self._num_labels = None
     self._rec_type = None
@@ -135,20 +136,29 @@ class DatasetTinyMnist(Dataset):
     _x_test = self._down_sample_images(_x_test)
 
     # Create
-    gen_fact = data.generator.GenFactory(x_train, y_train)
+    gen_fact = data.generator.GenFactory(x_train, y_train, self._rec_type)
 
     # Randomize and save permutation
     gen_fact.randomize()
-    perm_save_file = os.path.join(self.store_base_dir,
-                                  PERMUTE_FILE.format(rep=rep))
-    with open(perm_save_file, 'w') as perm_file:
-      gen_fact.save_ratio_perm(perm_file)
+    with open(os.path.join(self.store_base_dir,
+                           PERMUTE_FILE.format(rep=rep)), 'w') as perm_file:
+      save_ratio_perm(perm_file, gen_fact.train_ratio,
+                      gen_fact.records.id)
 
     self._assert_properties(gen_fact)
     return gen_fact
 
   def load_gen_factory(self, rep: int):
     """Create generator based on rep's permutation file."""
+    # Get permutation
+    with open(os.path.join(self.store_base_dir,
+                           PERMUTE_FILE.format(rep=rep)), 'r') as perm_file:
+      train_ratio, perm = load_ratio_perm(perm_file)
+
+    # Update properties
+    self._train_ratio = train_ratio
+    self._num_train = len(perm)
+
     # Get data
     (x_train, y_train), (_x_test, _y_test) = mnist.load_data(self._num_train)
 
@@ -157,12 +167,9 @@ class DatasetTinyMnist(Dataset):
     _x_test = self._down_sample_images(_x_test)
 
     # Create generator
-    gen_fact = data.generator.GenFactory(x_train, y_train)
-    # load permutation
-    perm_save_file = os.path.join(self.store_base_dir,
-                                  PERMUTE_FILE.format(rep=rep))
-    with open(perm_save_file, 'r') as perm_file:
-      gen_fact.load_ratio_perm(perm_file)
+    gen_fact = data.generator.GenFactory(x_train, y_train, self._rec_type,
+                                         train_ratio=self._train_ratio)
+    gen_fact.randomize(np.array(perm))
 
     self._assert_properties(gen_fact)
     return gen_fact
@@ -190,29 +197,34 @@ class DatasetMnist(Dataset):
     """Create generators for training."""
     # Create with dataset
     (x_train, y_train), (_x_test, _y_test) = mnist.load_data(self._num_train)
-    gen_fact = data.generator.GenFactory(x_train, y_train)
+    gen_fact = data.generator.GenFactory(x_train, y_train, self._rec_type)
 
     # Randomize and save permutation
     gen_fact.randomize()
-    perm_save_file = os.path.join(self.store_base_dir,
-                                  PERMUTE_FILE.format(rep=rep))
-    with open(perm_save_file, 'w') as perm_file:
-      gen_fact.save_ratio_perm(perm_file)
+    with open(os.path.join(self.store_base_dir,
+                           PERMUTE_FILE.format(rep=rep)), 'w') as perm_file:
+      save_ratio_perm(perm_file, gen_fact.train_ratio,
+                      gen_fact.records.id)
 
     self._assert_properties(gen_fact)
     return gen_fact
 
   def load_gen_factory(self, rep: int):
     """Create generator based on rep's permutation file."""
-    # Create with dataset
-    (x_train, y_train), (_x_test, _y_test) = mnist.load_data(self._num_train)
-    gen_fact = data.generator.GenFactory(x_train, y_train)
+    # Get permutation
+    with open(os.path.join(self.store_base_dir,
+                           PERMUTE_FILE.format(rep=rep)), 'r') as perm_file:
+      train_ratio, perm = load_ratio_perm(perm_file)
 
-    # Load permutation
-    perm_save_file = os.path.join(self.store_base_dir,
-                                  PERMUTE_FILE.format(rep=rep))
-    with open(perm_save_file, 'r') as perm_file:
-      gen_fact.load_ratio_perm(perm_file)
+    # Update properties
+    self._train_ratio = train_ratio
+    self._num_train = len(perm)
+
+    # Create with dataset and permutation
+    (x_train, y_train), (_x_test, _y_test) = mnist.load_data(self._num_train)
+    gen_fact = data.generator.GenFactory(x_train, y_train, self._rec_type,
+                                         train_ratio=self._train_ratio)
+    gen_fact.randomize(np.array(perm))
 
     self._assert_properties(gen_fact)
     return gen_fact
@@ -221,6 +233,22 @@ class DatasetMnist(Dataset):
     """Create generator based on attack images."""
     return data.generatordir.GenFactoryDir(
       os.path.join(self.store_base_dir, str(rep))) # TODO This is wrong
+
+def save_ratio_perm(out_file, train_ratio: float, perm: np.ndarray) -> None:
+  """Save ratio and permutation to file."""
+  out_file.write("train/validate ratio followed by "
+                 "all image indices, train and validation.\n")
+  out_file.write(str(train_ratio))
+  out_file.write("\n")
+  out_file.write(json.dumps(perm.tolist()))
+
+def load_ratio_perm(in_file) -> Tuple:
+  """Read and return ratio and permutation from file."""
+  _ = in_file.readline() # Ignore the comment line
+  train_ratio = float(in_file.readline())
+  perm = np.asarray(json.loads(in_file.readline()))
+  return train_ratio, perm
+
 
 #class DatasetGtsrb(Dataset):
 #  """GTSRB that makes randomized generator factories."""
