@@ -49,6 +49,7 @@ import data.generatordir  # also for tinymnist
 import data.tinymnist as tinymnist
 
 # GTSRB
+import data.gtsrb as gtsrb
 import data.generatorgtsrb
 
 PERMUTE_FILE = os.path.join(DATA_REPS_DIR, DATA_PERMUTE_FILE)
@@ -250,18 +251,18 @@ def load_ratio_perm(in_file) -> Tuple:
   return train_ratio, perm
 
 
-#class DatasetGtsrb(Dataset):
-#  """GTSRB that makes randomized generator factories."""
-#
-#  def __init__(self, trim: int = None):
-#    """Set defaulted dataset properties. Store trim."""
-#    super().__init__()
-#    self._name = 'GTSRB'
-#    self._shape = (48, 48, 3)
-#    self._num_labels = 10
-#    # self.rec_type =
-#    self._num_train = 60000 if not trim else trim  # fix
-#    self._train_ratio = 0.9   # may change
+class DatasetGtsrb(Dataset):
+  """GTSRB that makes randomized generator factories."""
+
+  def __init__(self, _trim: int = None):
+    """Set defaulted dataset properties. Store trim."""
+    super().__init__()
+    self._name = gtsrb.NAME
+    self._shape = gtsrb.SHAPE
+    #self._num_labels = 10
+    #self._rec_type = None
+    #self._num_train = 60000 if not trim else trim  # fix
+    #self._train_ratio = 0.9   # may change
 #
 #  def new_gen_factory(self, rep: int): # -> GenFactoryBase
 #    """Create generators for training."""

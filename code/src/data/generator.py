@@ -53,6 +53,7 @@ class GenFactory(object):
                train_ratio: float = 0.9,
                start_id: int = 0, # for test data
               ) -> None:
+    # pylint: disable=too-many-arguments
     """Save data.
 
     args:

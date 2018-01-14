@@ -15,8 +15,6 @@ import numpy as np
 from data.util import read_png
 from attack.util_attack import parse_file_name
 
-IMG_SHAPE = (28, 28, 1)
-"""Data to provide from file name, as member."""
 
 class GenFactoryDir(object):
   """Create generators to return existing (attack) images, as 'validation' set.

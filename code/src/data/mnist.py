@@ -21,7 +21,7 @@ SHAPE = (28, 28, 1)
 NUM_LABELS = 10
 NUM_TRAIN = 60000
 NUM_TEST = 10000
-REC_TYPE =  [
+REC_TYPE = [
   ('id', 'u4'), #'S5'),  # strings '    0' .. '59999', and '60000' .. '69999')
   ('trueLab', 'u1'),  # 0 .. 9 labels, could do string, but hots are sequential
   ('image', 'f4', SHAPE),  # [-0.5, 0.5] floats
