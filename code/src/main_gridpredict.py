@@ -62,6 +62,7 @@ YSKIP = 1
 # Results of each repeat
 MDL_FILE = os.path.join(MODELS_REPS_DIR, MODEL_OBSCURE)
 
+
 def confidence(_y_true, y_pred):
   """Return confidence of top output label."""
   return tf.reduce_mean(tf.reduce_max(y_pred, axis=1), name='confidence')
@@ -97,8 +98,6 @@ def run(args) -> None:
     return np.rec.array(
       [(cnn_logit.image_size, cnn_logit.num_channels,
         cnn_logit.num_labels,
-        dataset_name,
-        trim, ratio,
         cnn_logit.cnn_name,
         obscure,
         repeats, epochs,
@@ -106,8 +105,6 @@ def run(args) -> None:
       dtype=[
         ('image_size', 'i2'), ('image_channels', 'i1'),
         ('num_labels', 'i2'),
-        ('dataset_name', 'S10'),
-        ('trim', 'i2'), ('ratio', 'f8'),
         ('cnn_name', 'S10'),
         ('obscure', 'i1'),
         ('repeats', 'i2'), ('epochs', 'i2'),

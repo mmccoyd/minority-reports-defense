@@ -28,6 +28,13 @@ DEFAULT_MODELS = os.path.join(DEFAULT_MODELSBASE, DEFAULT_MODELS_DIR)
 """The default saved models dir. Likely a symlink to a more complex name.
    So ../results/models/models/"""
 
+# Data, under top results directory for set of experiments
+DATA_DATASET_FILE = 'dataset'
+"""Dataset, trim, and train ratio."""
+
+DATA_PERMUTE_FILE = 'dataset{rep}'
+"""Permutation indexes of data."""
+
 # Under Models Dir
 CNN_CONF_FILE = 'cnn.conf'
 """Under models dir: cnn config file."""
@@ -39,13 +46,8 @@ MODELS_REPS_DIR = 'models{rep}'
 """Under models dir: directories with each experiment repetitions results.
    So ../results/models/models_<timestamp>_<args>/models0/"""
 
-DATA_REPS_DIR = 'models{rep}'
-"""Same as models for now. As they go tightly together."""
 
 # Under Models Rep
-DATA_PERMUTE_FILE = 'data_permute'
-"""Under models rep: permutation indexes of data."""
-
 MODEL_ALL_PIXELS = 'model_all_pixels'
 """Under models rep: model trained on all pixels"""
 

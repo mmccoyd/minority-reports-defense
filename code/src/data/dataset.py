@@ -37,7 +37,7 @@ import os.path
 from typing import Tuple, List
 import numpy as np  # for type annotation
 
-from config import DATA_REPS_DIR, DATA_PERMUTE_FILE
+from config import DATA_DATASET_FILE, DATA_PERMUTE_FILE
 
 
 # MNIST
@@ -51,8 +51,6 @@ import data.tinymnist as tinymnist
 # GTSRB
 import data.gtsrb as gtsrb
 import data.generatorgtsrb
-
-PERMUTE_FILE = os.path.join(DATA_REPS_DIR, DATA_PERMUTE_FILE)
 
 class Dataset(object):
   """Base class for data access, creates randomized generator factories."""
@@ -141,9 +139,11 @@ class DatasetTinyMnist(Dataset):
 
     # Randomize and save permutation
     gen_fact.randomize()
-    with open(os.path.join(self.store_base_dir,
-                           PERMUTE_FILE.format(rep=rep)), 'w') as perm_file:
-      save_ratio_perm(perm_file, gen_fact.train_ratio,
+    with open(
+        os.path.join(self.store_base_dir,
+                     DATA_PERMUTE_FILE.format(rep=rep)), 'w') as perm_file:
+      save_ratio_perm(perm_file, self._name, self.num_train,
+                      gen_fact.train_ratio,
                       gen_fact.records.id)
 
     self._assert_properties(gen_fact)
@@ -152,8 +152,9 @@ class DatasetTinyMnist(Dataset):
   def load_gen_factory(self, rep: int):
     """Create generator based on rep's permutation file."""
     # Get permutation
-    with open(os.path.join(self.store_base_dir,
-                           PERMUTE_FILE.format(rep=rep)), 'r') as perm_file:
+    with open(
+        os.path.join(self.store_base_dir,
+                     DATA_PERMUTE_FILE.format(rep=rep)), 'r') as perm_file:
       train_ratio, perm = load_ratio_perm(perm_file)
 
     # Update properties
@@ -202,9 +203,11 @@ class DatasetMnist(Dataset):
 
     # Randomize and save permutation
     gen_fact.randomize()
-    with open(os.path.join(self.store_base_dir,
-                           PERMUTE_FILE.format(rep=rep)), 'w') as perm_file:
-      save_ratio_perm(perm_file, gen_fact.train_ratio,
+    with open(
+        os.path.join(self.store_base_dir,
+                     DATA_PERMUTE_FILE.format(rep=rep)), 'w') as perm_file:
+      save_ratio_perm(perm_file, self._name, self._num_train,
+                      gen_fact.train_ratio,
                       gen_fact.records.id)
 
     self._assert_properties(gen_fact)
@@ -213,8 +216,9 @@ class DatasetMnist(Dataset):
   def load_gen_factory(self, rep: int):
     """Create generator based on rep's permutation file."""
     # Get permutation
-    with open(os.path.join(self.store_base_dir,
-                           PERMUTE_FILE.format(rep=rep)), 'r') as perm_file:
+    with open(
+        os.path.join(self.store_base_dir,
+                     DATA_PERMUTE_FILE.format(rep=rep)), 'r') as perm_file:
       train_ratio, perm = load_ratio_perm(perm_file)
 
     # Update properties
@@ -235,17 +239,21 @@ class DatasetMnist(Dataset):
     return data.generatordir.GenFactoryDir(
       os.path.join(self.store_base_dir, str(rep))) # TODO This is wrong
 
-def save_ratio_perm(out_file, train_ratio: float, perm: np.ndarray) -> None:
+def save_ratio_perm(out_file, name: str, num_train: int,
+                    train_ratio: float, perm: np.ndarray) -> None:
   """Save ratio and permutation to file."""
   out_file.write("train/validate ratio followed by "
                  "all image indices, train and validation.\n")
-  out_file.write(str(train_ratio))
-  out_file.write("\n")
+  out_file.write('Dataset: ' + name + '\n')
+  out_file.write('Num train/valid: ' + str(num_train) + '\n')
+  out_file.write(str(train_ratio) + '\n')
   out_file.write(json.dumps(perm.tolist()))
 
 def load_ratio_perm(in_file) -> Tuple:
   """Read and return ratio and permutation from file."""
   _ = in_file.readline() # Ignore the comment line
+  _ = in_file.readline() # Ignore the name line
+  _ = in_file.readline() # Ignore the num train/valid line
   train_ratio = float(in_file.readline())
   perm = np.asarray(json.loads(in_file.readline()))
   return train_ratio, perm

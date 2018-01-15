@@ -94,6 +94,9 @@ DEFAULT_SAVEBASE = os.path.join(
 VERBOSE_TRAIN = 0   # 0= nothing,  1: 2 + batches progress,  2: time, results
 VERBOSE_EVAL = 2
 
+INITIAL_WEIGHTS = 'initial_weights_model.h5'
+"""Initial near zero weights stored for restore for next experiment."""
+
 # How many pixels are skipped per iteration
 XSKIP = 1
 YSKIP = 1
@@ -138,7 +141,7 @@ def run(args) -> None:
                  save_name: str = None) -> None:
     """Train and save for one obscure area."""
     # Set obscure location and initial weights
-    cnn_logit.load_weights('initial_weights_model.h5')
+    cnn_logit.load_weights(INITIAL_WEIGHTS)
     obscure_layer.set_corner((x_pos, y_pos))
 
     # Train model
@@ -159,7 +162,7 @@ def run(args) -> None:
     models_reps_dir = MODELS_REPS_DIR.format(rep=rep)
     os.makedirs(models_reps_dir, exist_ok=True)
     log = stack.enter_context(
-      open(os.path.join(models_reps_dir, 'log_train.txt'), 'w'))
+      open(os.path.join(models_reps_dir, 'train_log.txt'), 'w'))
     stack.enter_context(redirect_stdout(log)) # fix: never exit context
 
     # Get new randomized data generator
@@ -202,7 +205,7 @@ def run(args) -> None:
 
     # Create CNN and save weights
     cnn_logit = model.factory(args.dataset)
-    cnn_logit.save_weights('initial_weights_model.h5')
+    cnn_logit.save_weights(INITIAL_WEIGHTS)
 
     # Create dropout layer
     obscure_layer = AreaDropOutLayer(sess, dataset.shape)
@@ -227,10 +230,6 @@ def run(args) -> None:
 
     # Save parameters as config file for data and train
     cfg = configparser.ConfigParser()
-    cfg['Data'] = {
-      'dataset': dataset.name,
-      'trim': str(dataset.num_train),
-      'ratio': str(dataset.train_ratio)}
     cfg['Train'] = {'obscure': str(args.obscure),
                     'repeats': str(args.repeats),
                     'epochs': str(args.epochs),}
@@ -244,6 +243,7 @@ def run(args) -> None:
         os.remove(link)
       os.symlink(os.getcwd(), link)
 
+    os.remove(INITIAL_WEIGHTS)
     print('Done.')
 
 def parse_args():

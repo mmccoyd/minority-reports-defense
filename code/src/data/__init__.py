@@ -38,15 +38,8 @@ PX_MAX = 0.5  # pixel max value
 
 # BELOW is MNIST specific
 
-# Data as we use it
-IM_SZ = 28  # image width and height
-IM_C = 1  # image channels
-INPUT_SHAPE = (IM_SZ, IM_SZ, IM_C)
-
 # Data raw
 PIXEL_DEPTH = 255  # pixel values BEFORE rescaled to [PX_MIN, PX_MAX]
 
 # Data partitioning and use
 PARTS = ['train', 'valid']
-
-NUM_LABELS = 10
