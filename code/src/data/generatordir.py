@@ -50,7 +50,8 @@ class GenFactoryDir(object):
         self.shape = png.shape
         print('Image shape:', self.shape)
         self.rec_dtype = [
-          ('id', 'i4'), ('label', 'i4'),
+          ('id', 'u4'),
+          ('trueLab', 'u1'),
           ('row', 'i2'), ('col', 'i2'), ('size', 'i2'),
           ('target', 'i1'),
           ('image', 'f4', self.shape)]

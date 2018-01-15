@@ -83,7 +83,7 @@ class GenFactory(object):
 
     # Record contents: id, label, image
     id_int = np.arange(start_id, end_id)
-    self.records.id = id_int.astype(self.rec_dtype[0][1]) # TODO use dict
+    self.records.id = id_int
     self.records.trueLab = labels
     self.records.image = images
 
