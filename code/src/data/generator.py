@@ -19,21 +19,14 @@ class GenFactory(object):
    - Store as members
    - Provide generator access to
 
-  Any trimming of the training data occurs before it is loaded here.
+  Any trimming of the training data occurs before it is loaded here, by dataset.
 
   Training:
-      (x_train, y_train), (_, _) = data.mnist.load_data()
-      gen_fact = GenFactory(x_train, y_train)
-      gen_fact.randomize()
-      gen_fact.save_ratio_perm(perm_file)
       Foo(gen_fact.train(), gen_fact.train_batches,
           gen_fact.valid(), gen_fact.valid_batches,)
 
   Separate Validation:
     To get n from validation:
-      (x_train, y_train), (_, _) = data.mnist.load_data()
-      gen_fact = GenFactory(x_train, y_train)
-      gen_fact.load_ratio_perm(perm_file)
       Foo(gen_fact.valid(), gen_fact.valid_batches,)
 
   Enumerate with ids:

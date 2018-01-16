@@ -3,7 +3,7 @@
 ## This program is licensed under the BSD 2-Clause license,
 ## contained in the LICENSE file in the root code directory.
 
-"""Factory to create datasets. Details about the (MNIST) data. """
+"""Factory to create datasets. See package readme."""
 
 # Make helper libraries available in the package.
 from __future__ import absolute_import
@@ -39,10 +39,13 @@ def factory(dataset_name: str, store_base: str,
 
 def restore(store_base: str):
   """Restore a dataset from savebase."""
-  # Get dataset name, trim, and ratio from file
+
+  # Read config file
   cfg = configparser.ConfigParser()
   with open(os.path.join(store_base, DATA_DATASET_FILE)) as in_file:
     cfg.read_file(in_file)
+
+  # Extract
   name = cfg['Data'].get('dataset')
   num_train = cfg['Data'].getint('num train/valid')
   ratio = cfg['Data'].getfloat('ratio')

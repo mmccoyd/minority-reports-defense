@@ -1,35 +1,11 @@
-## Copyright (C) 2017, Michael McCoyd <mmccoyd@cs.berkeley.edu>.
+## Copyright (C) 2017, 2018 Michael McCoyd <mmccoyd@cs.berkeley.edu>.
 ##
 ## This program is licensed under the BSD 2-Clause license,
 ## contained in the LICENSE file in the root code directory.
 
 """
 Classes for access to dataset information and randomized generator creation.
-
-Usage:
-  dataset = factory.make('MNIST', trim)
-
-  CNN setup:
-    (_, _, channels) = dataset.shape
-    num_labels       = dataset.num_labels
-
-  Reporting:
-    name             = dataset.name
-    ratio            = dataset.train_ratio
-    num_train_val    = dataset.num_train
-
-  Training:
-    gen_fact = dataset.newGenFactory(perm_save_file = '..foo')
-      -> loads data, randomizes, saves permutation
-    train(gen_fact.train(), gen_fact.train_batches)
-
-  Validation/Testing:
-    gen_fact = dataset.loadGenFactory(perm_save_file = '..foo')
-    validate(gen_fact.valid(), gen_fact.valid_batches)
-    test(gen_fact.test(), gen_fact.test_batches)
-
 """
-# TODO move parts of above description to module __init__
 
 from abc import ABC, abstractmethod
 import configparser
