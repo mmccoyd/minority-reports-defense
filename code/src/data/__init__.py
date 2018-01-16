@@ -18,8 +18,8 @@ from config import DATA_DATASET_FILE
 import data.dataset
 
 
-def factory(dataset_name: str, store_base: str, save=True,
-            trim: int = None, ratio: float = None):
+def factory(dataset_name: str, store_base: str,
+            save: bool = True, trim: int = None, ratio: float = None):
   """
   Return generator factory for dataset based on name. Save dataset info.
 

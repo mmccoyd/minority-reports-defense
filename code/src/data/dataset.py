@@ -112,8 +112,8 @@ class Dataset(object):
 class DatasetTinyMnist(Dataset):
   """Tiny MNIST dataset that makes randomized generator factories."""
 
-  def __init__(self, store_base: str, save: bool = False,
-               trim: int = None, ratio: float = None):
+  def __init__(self, store_base: str,
+               save: bool = False, trim: int = None, ratio: float = None):
     """Set defaulted dataset properties. Store trim."""
     super().__init__(store_base)
     self._name = tinymnist.NAME  # should be class
@@ -145,7 +145,8 @@ class DatasetTinyMnist(Dataset):
     _x_test = self._down_sample_images(_x_test)
 
     # Create
-    gen_fact = data.generator.GenFactory(x_train, y_train, self._rec_type)
+    gen_fact = data.generator.GenFactory(x_train, y_train, self._rec_type,
+                                         train_ratio=self._train_ratio)
 
     # Randomize and save permutation
     gen_fact.randomize()
@@ -189,8 +190,8 @@ class DatasetTinyMnist(Dataset):
 class DatasetMnist(Dataset):
   """MNIST Dataset that makes randomized generator factories."""
 
-  def __init__(self, store_base: str, save: bool = False,
-               trim: int = None, ratio: float = None):
+  def __init__(self, store_base: str,
+               save: bool = False, trim: int = None, ratio: float = None):
     """Set defaulted dataset properties. Store trim."""
     super().__init__(store_base)
     self._name = mnist.NAME
