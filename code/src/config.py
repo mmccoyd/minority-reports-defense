@@ -28,6 +28,7 @@ DEFAULT_MODELS = os.path.join(DEFAULT_MODELSBASE, DEFAULT_MODELS_DIR)
 """The default saved models dir. Likely a symlink to a more complex name.
    So ../results/models/models/"""
 
+
 # Data, under top results directory for set of experiments
 DATA_DATASET_FILE = 'dataset'
 """Dataset, trim, and train ratio."""

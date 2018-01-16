@@ -189,9 +189,6 @@ def run(args) -> None:
     train_cfg = configparser.ConfigParser()
     with train_file as in_file:
       train_cfg.read_file(in_file)
-    dataset_name = train_cfg['Data'].get('dataset')
-    trim = train_cfg['Data'].getint('trim')
-    ratio = train_cfg['Data'].getfloat('ratio')
     repeats = train_cfg['Train'].getint('repeats')
     epochs = train_cfg['Train'].getint('epochs')
     obscure = train_cfg['Train'].getint('obscure')
@@ -216,12 +213,11 @@ def run(args) -> None:
     sess = stack.enter_context(tf.Session())
     K.set_session(sess)
 
-    # Create CNN, with initial zero weights
-    cnn_logit = model.factory(dataset_name, cnn_file)
-
     # Get data and generator factory
-    dataset = data.factory(dataset_name)
-    dataset.set_store_base(args.attacks if args.attacks else args.models)
+    dataset = data.restore(args.attacks if args.attacks else args.models)
+
+    # Create CNN, with initial zero weights
+    cnn_logit = model.factory(dataset.name, cnn_file)
 
     # Create dropout layer
     obscure_layer = AreaDropOutLayer(sess, dataset.shape)

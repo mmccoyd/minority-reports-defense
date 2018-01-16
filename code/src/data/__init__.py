@@ -1,4 +1,4 @@
-## Copyright (C) 2017, Michael McCoyd <mmccoyd@cs.berkeley.edu>.
+## Copyright (C) 2017, 2018 Michael McCoyd <mmccoyd@cs.berkeley.edu>.
 ##
 ## This program is licensed under the BSD 2-Clause license,
 ## contained in the LICENSE file in the root code directory.
@@ -11,26 +11,44 @@ from __future__ import division
 from __future__ import print_function
 
 from collections import namedtuple
+import configparser
+import os.path
 
+from config import DATA_DATASET_FILE
 import data.dataset
 
-def factory(dataset_name: str, trim: int = None):
+
+def factory(dataset_name: str, store_base: str, save=True,
+            trim: int = None, ratio: float = None):
   """
-  Return generator factory for dataset based on name.
+  Return generator factory for dataset based on name. Save dataset info.
 
   Usage:
-    dataset = data.factory('MNIST', trim)
+    dataset = data.factory('MNIST', '.', trim)
   """
   if dataset_name == 'TINYMNIST':
-    return data.dataset.DatasetTinyMnist(trim)
-
+    return data.dataset.DatasetTinyMnist(store_base, save=save,
+                                         trim=trim, ratio=ratio)
   if dataset_name == 'MNIST':
-    return data.dataset.DatasetMnist(trim)
-
+    return data.dataset.DatasetMnist(store_base, save=save,
+                                     trim=trim, ratio=ratio)
   if dataset_name == 'GTSRB':
-    return data.dataset.DatasetGtsrb(trim)
-
+    return data.dataset.DatasetGtsrb(store_base, save=save,
+                                     trim=trim, ratio=ratio)
   raise ValueError('Invalid dataset name', dataset_name)
+
+def restore(store_base: str):
+  """Restore a dataset from savebase."""
+  # Get dataset name, trim, and ratio from file
+  cfg = configparser.ConfigParser()
+  with open(os.path.join(store_base, DATA_DATASET_FILE)) as in_file:
+    cfg.read_file(in_file)
+  name = cfg['Data'].get('dataset')
+  num_train = cfg['Data'].getint('num train/valid')
+  ratio = cfg['Data'].getfloat('ratio')
+
+  # Use factory to return
+  return factory(name, store_base, save=False, trim=num_train, ratio=ratio)
 
 
 PX_MIN = -0.5  # pixel min value

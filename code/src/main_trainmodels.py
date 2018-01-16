@@ -200,8 +200,7 @@ def run(args) -> None:
     K.set_session(sess)
 
     # Get dataset generator factory
-    dataset = data.factory(args.dataset, args.trim)
-    dataset.set_store_base('.')
+    dataset = data.factory(args.dataset, '.', trim=args.trim)
 
     # Create CNN and save weights
     cnn_logit = model.factory(args.dataset)
