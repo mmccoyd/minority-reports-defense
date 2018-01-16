@@ -67,8 +67,8 @@ class GenFactory(object):
     assert len(labels) == len(images), (len(labels), len(images))
 
     # Get shape and num_labels, and print
-    self.shape = images.shape[1:]
-    assert self.shape[0] == self.shape[1], self.shape
+    self.shape = images.shape[1:]  # own shape <- shape of input images
+    assert self.shape[0] == self.shape[1], self.shape  # square images
     self.num_labels = np.unique(labels).size
     print('Image shape: {}, num labels {}'.format(self.shape, self.num_labels))
 
@@ -79,13 +79,9 @@ class GenFactory(object):
     # Record array for data
     end_id = start_id + len(labels)
     self.rec_dtype = rec_dtype
-    self.records = np.rec.array(np.zeros((len(labels),), dtype=self.rec_dtype))
-
-    # Record contents: id, label, image
-    id_int = np.arange(start_id, end_id)
-    self.records.id = id_int
-    self.records.trueLab = labels
-    self.records.image = images
+    self.records = np.rec.fromarrays(
+      [np.arange(start_id, end_id), labels, images,],
+      dtype=self.rec_dtype)
 
     # Calculate number of batches
     self.batches = labels.size // self.batch_size
