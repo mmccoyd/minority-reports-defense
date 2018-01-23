@@ -1,0 +1,43 @@
+## Copyright (C) 2018, Michael McCoyd <mmccoyd@cs.berkeley.edu>.
+##
+## This program is licensed under the BSD 2-Clause license,
+## contained in the LICENSE file in the root code directory.
+
+"""
+Base class for our models to restore initial small random weights in training.
+
+Better would be to reinitialize to small random weights.
+But that would be common functionality as well, so the base class is helpful.
+"""
+
+import os
+from keras.models import Model
+
+INITIAL_WEIGHTS = 'initial_weights_model.h5'
+"""Name of initial weights stored for restore for next experiment."""
+
+class OurModel(Model):
+  """Provide initial weight store and restore ability."""
+
+  def __init__(self,
+               initial_weights_dir: str,
+               inputs=None,
+               outputs=None):
+
+    """Remember restore path."""
+    self.initial_weights_file = os.path.join(initial_weights_dir,
+                                             INITIAL_WEIGHTS)
+    # Init parent
+    super().__init__(inputs=inputs, outputs=outputs)
+
+  def save_initialweights(self) -> None:
+    """Save initial weights to disk."""
+    self.save_weights(self.initial_weights_file)
+
+  def restore_initialweights(self) -> None:
+    """Restore model weights from disk."""
+    self.load_weights(self.initial_weights_file)
+
+  def cleanup(self) -> None:
+    """Remove restore weights from disk as cleanup."""
+    os.remove(self.initial_weights_file)

@@ -1,4 +1,4 @@
-## Copyright (C) 2017, Michael McCoyd <mmccoyd@cs.berkeley.edu>.
+## Copyright (C) 2017, 2018 Michael McCoyd <mmccoyd@cs.berkeley.edu>.
 ##
 ## This program is licensed under the BSD 2-Clause license,
 ## contained in the LICENSE file in the root code directory.
@@ -13,20 +13,18 @@ from keras.layers import Input
 from keras.layers import Dense, Dropout, Activation, Flatten
 from keras.layers import Conv2D, MaxPooling2D
 from keras.layers import Lambda
-from keras.models import Model
+
 import tensorflow as tf
 
+import data.tinymnist as tinymnist  # For SHAPE, NUM_LABELS
+from model.ourmodel import OurModel
 from util_tensor import LayerImgToStr
 
 CONF_FILE = 'cnn.conf'
 
 DEBUG = False
 
-IM_SZ = 7
-IM_C  = 1
-LABELS = 10
-
-class TinyMnistCNN(Model):
+class TinyMnistCNN(OurModel):
   """Crude Tiny MNIST prediction CNN, for debugging.
 
   Properties image_size, num_channels, num_labels are needed for Carlini attack.
@@ -42,10 +40,12 @@ class TinyMnistCNN(Model):
     return cls(int(img_size), int(channels), int(num_labels), cnn_name)
 
   def __init__(self,
-               img_size: int=IM_SZ, channels: int = IM_C,
-               num_labels: int = LABELS,
+               img_size: int = tinymnist.SHAPE[0],
+               channels: int = tinymnist.SHAPE[2],
+               num_labels: int = tinymnist.NUM_LABELS,
                cnn_name: str = 'LeNet-hack',
-               save: bool = False) -> None:
+               save: bool = False,
+               initial_weights_dir: str = None) -> None:
     # pylint: disable=too-many-arguments
     """Build the CNN from parameter arguments."""
 
@@ -96,7 +96,7 @@ class TinyMnistCNN(Model):
       raise ValueError('Invalid TinyMNIST model name', cnn_name)
 
     # Init parent
-    super(TinyMnistCNN, self).__init__(inputs=inputs, outputs=lay)
+    super().__init__(initial_weights_dir, inputs=inputs, outputs=lay)
 
   def predict(self, data): # returns a function. returning a tensor...
     """Wrap model self(). Creating predictor function on that tensor data."""

@@ -30,7 +30,7 @@ DEFAULT_MODELS = os.path.join(DEFAULT_MODELSBASE, DEFAULT_MODELS_DIR)
 
 
 # Data, under top results directory for set of experiments
-DATA_DATASET_FILE = 'dataset'
+DATA_DATASET_FILE = 'dataset.conf'
 """Dataset, trim, and train ratio."""
 
 DATA_PERMUTE_FILE = 'dataset{rep}'

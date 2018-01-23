@@ -49,18 +49,9 @@ Output:
   ../../results/models/
     models: symlink to next item
     models<timestamp>_<parameters>/
-      log_train.txt:  with general data
-      cnn.config:  shape of data
-      train.config:  trim, obscure, repeat, epochs
-      models<repeat>/
-        data_perm:  train/validation ratio and image id permutations
-        log_train.txt:  accuracy and confidence values
-        model_all_pixels:  model trained on full image
-        model_if_tl_x_y:  models trained on obscured images
 """
 
 import argparse
-import configparser
 import contextlib
 from contextlib import ExitStack, redirect_stdout
 import datetime
@@ -76,11 +67,10 @@ import tensorflow as tf
 
 from config import TIME_FORMAT
 from config import DEFAULT_DATASET
-from config import DEFAULT_MODELSBASE, DEFAULT_MODELS_DIR, MODELS_REPS_DIR
-from config import MODEL_ALL_PIXELS, MODEL_OBSCURE
+from config import DEFAULT_MODELSBASE, DEFAULT_MODELS_DIR
 from AreaDropoutLayer import AreaDropOutLayer
-import model
 import data
+import model
 
 # Command line argument defaults
 DEFAULT_TRIM = None
@@ -94,17 +84,12 @@ DEFAULT_SAVEBASE = os.path.join(
 VERBOSE_TRAIN = 0   # 0= nothing,  1: 2 + batches progress,  2: time, results
 VERBOSE_EVAL = 2
 
-INITIAL_WEIGHTS = 'initial_weights_model.h5'
-"""Initial near zero weights stored for restore for next experiment."""
-
 # How many pixels are skipped per iteration
 XSKIP = 1
 YSKIP = 1
 
 OPTIMIZER = keras.optimizers.Adadelta()  # not really change anymore
 
-# Results of each repeat
-MDL_FILE = os.path.join(MODELS_REPS_DIR, MODEL_OBSCURE)
 
 def confidence(_y_true, y_pred):
   """Return confidence of top output label."""
@@ -117,9 +102,9 @@ def run(args) -> None:
   def log_decorator(func):
     """Log accuracy and time to train model."""
     @wraps(func)
-    def _wrapper(gen_fact, rep, x_pos, y_pos, **kwargs) -> None:
+    def _wrapper(gen_fact, x_pos, y_pos, **kwargs) -> None:
       _timestart = time()
-      func(gen_fact, rep, x_pos, y_pos, **kwargs)
+      func(gen_fact, x_pos, y_pos, **kwargs)
       # Log accuracies as exit
       assert model_soft.metrics_names[1] == 'acc'
       assert model_soft.metrics_names[2] == 'confidence'
@@ -137,12 +122,12 @@ def run(args) -> None:
     return _wrapper
 
   @log_decorator
-  def train_once(gen_fact, rep: int, x_pos: int, y_pos: int,
-                 save_name: str = None) -> None:
+  def train_once(gen_fact, x_pos: int, y_pos: int,
+                 full_image: bool = False) -> None:
     """Train and save for one obscure area."""
-    # Set obscure location and initial weights
-    cnn_logit.load_weights(INITIAL_WEIGHTS)
+    # Set obscure location and restore initial weights
     obscure_layer.set_corner((x_pos, y_pos))
+    cnn_logit.restore_initialweights()
 
     # Train model
     model_soft.fit_generator(
@@ -152,15 +137,12 @@ def run(args) -> None:
       epochs=args.epochs, verbose=VERBOSE_TRAIN,)
 
     # Save model
-    if save_name is None:
-      save_name = MDL_FILE.format(rep=rep, row=x_pos, col=y_pos)
-    cnn_logit.save_weights(save_name)
+    modelstore.save_model(row=x_pos, col=y_pos, full_image=full_image)
 
   def do_one_experiment(rep: int) -> None:
     """Randomize dataset, train and save full and obscured models."""
-    # Make this experiment's models dir, start training log
-    models_reps_dir = MODELS_REPS_DIR.format(rep=rep)
-    os.makedirs(models_reps_dir, exist_ok=True)
+    # Start new model repetition,  start training log
+    models_reps_dir = modelstore.create_repetition(rep)
     log = stack.enter_context(
       open(os.path.join(models_reps_dir, 'train_log.txt'), 'w'))
     stack.enter_context(redirect_stdout(log)) # fix: never exit context
@@ -171,18 +153,16 @@ def run(args) -> None:
     # Train and save model with no dropout window
     print('Model with all pixels')
     obscure_layer.set_size(0)
-    train_once(
-      gen_fact,
-      rep, 0, 0, save_name=os.path.join(models_reps_dir, MODEL_ALL_PIXELS))
+    train_once(gen_fact, 0, 0, full_image=True)
 
-    # Set sticker ignore area
+    # Set obscure area to a real size
     obscure_layer.set_size(args.obscure)
 
     # Train and save at each obscure location
     print('Models with obscure areas')
     for x_pos in range(0, dataset.shape[0] - args.obscure + 1, XSKIP):
       for y_pos in range(0, dataset.shape[0] - args.obscure + 1, YSKIP):
-        train_once(gen_fact, rep, x_pos, y_pos)
+        train_once(gen_fact, x_pos, y_pos)
 
   with ExitStack() as stack:
     # Create save base dir, cd to it, print date-time to console
@@ -192,7 +172,7 @@ def run(args) -> None:
     os.makedirs(savedir)
     os.chdir(savedir)
 
-    log = stack.enter_context(open('log_train.txt', 'w'))
+    log = stack.enter_context(open('train_log.txt', 'w'))
     stack.enter_context(redirect_stdout(log)) # fix: never exit context
 
     # Set session for Keras
@@ -202,11 +182,14 @@ def run(args) -> None:
     # Get dataset generator factory
     dataset = data.factory(args.dataset, '.', trim=args.trim)
 
-    # Create CNN and save weights
-    cnn_logit = model.factory(args.dataset)
-    cnn_logit.save_weights(INITIAL_WEIGHTS)
+    # Create model store
+    modelstore = model.getmodelstore('.', dataset.name)
+    modelstore.saveparams(args.obscure, args.repeats, args.epochs)
 
-    # Create dropout layer
+    # Create CNN and save weights
+    cnn_logit = modelstore.getnewmodel()
+
+    # Create obscure layer
     obscure_layer = AreaDropOutLayer(sess, dataset.shape)
 
     # Model: Softmax training
@@ -219,21 +202,13 @@ def run(args) -> None:
     model_soft.compile(loss=keras.losses.sparse_categorical_crossentropy,
                        optimizer=OPTIMIZER, metrics=['accuracy', confidence])
 
-    # Init variables
+    # Init tensorflow variables
     init = tf.variables_initializer(var_list=[obscure_layer.mask])
     sess.run(init)
 
     # Do each experiment
     for rep in range(args.repeats):
       do_one_experiment(rep)
-
-    # Save parameters as config file for data and train
-    cfg = configparser.ConfigParser()
-    cfg['Train'] = {'obscure': str(args.obscure),
-                    'repeats': str(args.repeats),
-                    'epochs': str(args.epochs),}
-    with open('train.conf', 'w') as configfile:
-      cfg.write(configfile)
 
     # Add symlink to results
     if not args.no_symlink:
@@ -242,7 +217,7 @@ def run(args) -> None:
         os.remove(link)
       os.symlink(os.getcwd(), link)
 
-    os.remove(INITIAL_WEIGHTS)
+    cnn_logit.cleanup()
     print('Done.')
 
 def parse_args():
@@ -278,7 +253,8 @@ def parse_args():
   )
   parser.add_argument(
     '-savebase', default=DEFAULT_SAVEBASE,
-    help="Where to save models. (default: %(default)s)",
+    help="Where to save experiment (models and datasets). "
+         "(default: %(default)s)",
   )
   parser.add_argument(
     '-no-symlink', action='store_true',
