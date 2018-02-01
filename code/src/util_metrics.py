@@ -10,6 +10,10 @@ forest classifier.
 
 from typing import Tuple
 import numpy as np
+import re
+
+IMG_ID_KEY = 'Id'
+MISCLF_KEY = 'Misclassified'
 
 def dataset_to_random_forest_inputs(dataset) -> Tuple[np.ndarray, np.ndarray]:
   """
@@ -17,42 +21,48 @@ def dataset_to_random_forest_inputs(dataset) -> Tuple[np.ndarray, np.ndarray]:
   :return: tuple of data and labels for dataset as ndarray
   """
   # Convert record array to ndarray
-  dataset_as_arr = dataset.view(np.float64)
+  print("Dataset", dataset.dtype)
+  ids = dataset[IMG_ID_KEY]
+  print("IMAGE IDS", ids.dtype)
+  misclfs = dataset[MISCLF_KEY]
+  all_cols_but_ids = list(dataset.dtype.names)[:-2]
+  dataset_as_arr = dataset[all_cols_but_ids].view(np.float64)
 
   # Split into last column (labels) and remaining columns (data)
   data, labels = dataset_as_arr[:, :-1], dataset_as_arr[:, -1]
 
-  return data, labels
+  return data, labels, ids, misclfs
 
-def build_datasets(attack_files, validation_files
-                  ) -> Tuple[np.recarray, np.recarray, Tuple[str]]:
+def build_datasets(attack_dataset, validation_dataset, for_training=True
+                                ) -> Tuple[np.recarray, np.recarray]:
   """
-  Convert list of attack/validate image metric files to training/test datasets.
+  Convert list of attack/validate image metric files to training/test datasets for training.
 
   Used to feed into a classifier to distinguish attack and validation images.
   :param attack_files: list of files with attack image metrics
   :param validation_files: list of files with validation image metrics
   :return: a tuple of the training and test datasets as record arrays
   """
-  # 1) Iterate through attack/validation files, build features, concatenate
-  attack_dataset, validation_dataset, feature_names = build_features(
-    attack_files, validation_files)
 
-  # 2) Partition 90% of attack and validation for training, 10% for testing
-  attack_num_test = attack_dataset.shape[0] // 10
-  attack_training_dataset = attack_dataset[:-attack_num_test]
-  attack_test_dataset = attack_dataset[-attack_num_test:]
+  if for_training:
+    # 1) Partition 90% of attack and validation for training, 10% for testing
+    attack_num_test = attack_dataset.shape[0] // 10
+    attack_training_dataset = attack_dataset[:-attack_num_test]
+    attack_test_dataset = attack_dataset[-attack_num_test:]
 
-  val_num_test = validation_dataset.shape[0] // 10
-  val_training_dataset = validation_dataset[:-val_num_test]
-  val_test_dataset = validation_dataset[-val_num_test:]
+    val_num_test = validation_dataset.shape[0] // 10
+    val_training_dataset = validation_dataset[:-val_num_test]
+    val_test_dataset = validation_dataset[-val_num_test:]
 
-  # 3) Merge 90% of attack with 90% of validation, same for 10%
-  training_dataset = np.concatenate(
-    (attack_training_dataset, val_training_dataset))
-  test_dataset = np.concatenate((attack_test_dataset, val_test_dataset))
+    # 2) Merge 90% of attack with 90% of validation, same for 10%
+    training_dataset = np.concatenate(
+      (attack_training_dataset, val_training_dataset))
+    test_dataset = np.concatenate((attack_test_dataset, val_test_dataset))
+  else:
+    training_dataset = np.zeros((0, 0)) # Nothing in training dataset
+    test_dataset = np.concatenate((attack_dataset, validation_dataset))
 
-  return training_dataset, test_dataset, feature_names
+  return training_dataset, test_dataset
 
 def build_features(attack_files, validation_files
                   ) -> Tuple[np.recarray, np.recarray, Tuple[str]]:
@@ -111,8 +121,30 @@ def build_features_from_file(metrics_file: str, is_attack=False) -> np.recarray:
   feature_names = []
   raw_features = []
 
+  image_ids = None
+  full_net_misclfs = None
+
+  # TODO: Handle multiple repetitions
   for metric_name in sorted(list(raw_input_metrics.keys())):
+    # Ignore if ids vector instead of metrics
     metric = raw_input_metrics[metric_name]
+    if re.match(r'ids[0-9]+', metric_name) != None:
+      image_ids = metric
+      print("IMAGE IDs", image_ids)
+      # TODO: FIX TO WORK WITHOUT FLOAT CAST
+      image_ids = image_ids.astype(np.float64).reshape((image_ids.shape[0], 1))
+      print("IMAGE IDs", image_ids)
+      continue
+
+    if re.match(r'full_net_misclf[0-9]+', metric_name) != None:
+      full_net_misclfs = metric
+      full_net_misclfs = full_net_misclfs.reshape((full_net_misclfs.shape[0], 1))
+      print("FULL NET SHAPE", full_net_misclfs.shape)
+      continue
+
+
+    # print(metric_name)
+    # print(metric.shape)
 
     raw_features.append(metric)
     num_features_in_metric = metric.shape[1]
@@ -128,10 +160,19 @@ def build_features_from_file(metrics_file: str, is_attack=False) -> np.recarray:
   labels_shape = (num_images, 1)
   labels = np.ones(labels_shape) if is_attack else np.zeros(labels_shape)
 
-  metrics_dataset_as_array = np.concatenate([features, labels], axis=1)
-  feature_names.append("Label")
+  for p in [features, labels, image_ids, full_net_misclfs]:
+    print(p.shape)
 
-  feature_formats = [np.float64 for _ in range(num_features + 1)]
+  # TODO: Ask what happened / Fix
+  image_ids = image_ids[:num_images,:]
+
+  metrics_dataset_as_array = np.concatenate([features, labels, image_ids, full_net_misclfs], axis=1)
+  print(metrics_dataset_as_array.dtype)
+  feature_names.append('Label')
+  feature_names.append(IMG_ID_KEY)
+  feature_names.append(MISCLF_KEY)
+
+  feature_formats = [np.float64 for _ in range(num_features + 1)] + [np.float64] * 2
   datatype = dict(names=feature_names, formats=feature_formats)
 
   metrics_dataset = metrics_dataset_as_array.view(dtype=datatype,

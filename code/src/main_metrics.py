@@ -64,8 +64,20 @@ def main(args) -> None:
       metric_names = metric.get_metric_names()
       metrics_data = metric.get_metrics()
       for i, metric_name in enumerate(metric_names):
-        res_dict['metric_{}{}'.format(metric_name, rep)] = (
-          metrics_data[:, i])
+        data = metrics_data[:, i]
+        data = data.reshape(data.shape[0], 1)
+        res_dict['metric_{}{}'.format(metric_name, rep)] = (data)
+
+    # Save IDs of each image
+    # TODO: Make sure generalizes for all images
+    img_ids = input_data['perm{}'.format(rep)].astype(np.int32)
+    res_dict['ids{}'.format(rep)] = img_ids
+
+    full_net_preds = np.argmax(full_net_preds)
+    true_labels = input_data['true{}'.format(rep)].astype(np.int32)
+
+    full_net_misclassifications = full_net_preds != true_labels
+    res_dict['full_net_misclf{}'.format(rep)] = full_net_misclassifications
 
   # Save metrics. Symlink it.
   head, tail = os.path.split(args.predicts)
