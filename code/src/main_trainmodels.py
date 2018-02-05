@@ -85,8 +85,8 @@ VERBOSE_TRAIN = 0   # 0= nothing,  1: 2 + batches progress,  2: time, results
 VERBOSE_EVAL = 2
 
 # How many pixels are skipped per iteration
-XSKIP = 1
-YSKIP = 1
+ROW_SKIP = 1
+COL_SKIP = 1
 
 OPTIMIZER = keras.optimizers.Adadelta()  # not really change anymore
 
@@ -122,11 +122,11 @@ def run(args) -> None:
     return _wrapper
 
   @log_decorator
-  def train_once(gen_fact, x_pos: int, y_pos: int,
-                 full_image: bool = False) -> None:
+  def train_once(gen_fact, row: int, col: int,
+                 all_pixels: bool = False) -> None:
     """Train and save for one obscure area."""
     # Set obscure location and restore initial weights
-    obscure_layer.set_corner((x_pos, y_pos))
+    obscure_layer.set_corner((row, col))
     cnn_logit.restore_initialweights()
 
     # Train model
@@ -137,7 +137,7 @@ def run(args) -> None:
       epochs=args.epochs, verbose=VERBOSE_TRAIN,)
 
     # Save model
-    modelstore.save_model(row=x_pos, col=y_pos, full_image=full_image)
+    modelstore.save_model(row=row, col=col, all_pixels=all_pixels)
 
   def do_one_experiment(rep: int) -> None:
     """Randomize dataset, train and save full and obscured models."""
@@ -153,16 +153,16 @@ def run(args) -> None:
     # Train and save model with no dropout window
     print('Model with all pixels')
     obscure_layer.set_size(0)
-    train_once(gen_fact, 0, 0, full_image=True)
+    train_once(gen_fact, 0, 0, all_pixels=True)
 
     # Set obscure area to a real size
     obscure_layer.set_size(args.obscure)
 
     # Train and save at each obscure location
     print('Models with obscure areas')
-    for x_pos in range(0, dataset.shape[0] - args.obscure + 1, XSKIP):
-      for y_pos in range(0, dataset.shape[0] - args.obscure + 1, YSKIP):
-        train_once(gen_fact, x_pos, y_pos)
+    for row in range(0, dataset.shape[0] - args.obscure + 1, ROW_SKIP):
+      for col in range(0, dataset.shape[0] - args.obscure + 1, COL_SKIP):
+        train_once(gen_fact, row, col)
 
   with ExitStack() as stack:
     # Create save base dir, cd to it, print date-time to console

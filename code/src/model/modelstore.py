@@ -14,45 +14,51 @@ Gives dataset name,
 Given:
  * dataset name, and directry: allows storing trained models
  * directory: provides access to trained models stored there, and data sets
-
-
 """
 
 import configparser
 import os
 
-from config import MODELS_REPS_DIR
-from config import MODEL_ALL_PIXELS, MODEL_OBSCURE
-import model
-
-# Results of each repeat
-MDL_FULL_FILE = os.path.join(MODELS_REPS_DIR, MODEL_ALL_PIXELS)
-MDL_FILE = os.path.join(MODELS_REPS_DIR, MODEL_OBSCURE)
+from config import MODEL_CONF, MODELS_REPS_DIR, MODEL_ALL_PIXELS, MODEL_OBSCURE
+import model.factory
 
 class ModelStore(object):
   """Top level access to and creation of models.
   """
+  # pylint: disable=too-many-instance-attributes
 
   def __init__(self,
-               directory: str,        # Where to store or was stored
-               dataset: str = None):  # dataset if new
+               directory: str,  # Where to store or was stored
+               dataset: str = None,  # dataset if new
+               epochs: int = None,  # if new
+               repeats: int = None,  # if new
+               obscure: int = None,  # if new
+              ):
     """
     Args:
         directory: e.g. 'MNIST_Monday_trim700_r2_ep1', './models', './exps', '.'
         dataset: 'MNIST'
     """
+    # pylint: disable=too-many-arguments
+    # Where
     self.dir = directory
+    self.all_pixel_fmt = os.path.join(self.dir,
+                                      MODELS_REPS_DIR, MODEL_ALL_PIXELS)
+    self.obscure_fmt = os.path.join(self.dir,
+                                    MODELS_REPS_DIR, MODEL_OBSCURE)
+    # What
     self.dataset = dataset
+    # how many
+    if epochs is not None:
+      self.saveparams(obscure, repeats, epochs)
+    self.epochs = epochs
+    self.repeats = repeats
+    self.obscure = obscure
+    # State
     self.current_rep = 0
     self.cnn_logit = None
     self.models_reps_dir = None
 
-
-  def getnewmodel(self):
-    """Return new CNN, after storing initial weights."""
-    self.cnn_logit = model.factory(self.dataset, initial_weights_dir=self.dir)
-    self.cnn_logit.save_initialweights()
-    return self.cnn_logit
 
   def saveparams(self, obscure, repeats, epochs) -> None:
     """Save parameters of experiment."""
@@ -60,28 +66,47 @@ class ModelStore(object):
     cfg['Train'] = {'obscure': str(obscure),
                     'repeats': str(repeats),
                     'epochs': str(epochs),}
-    with open(os.path.join(self.dir, 'model.conf'),
-              'w') as configfile:
+    with open(os.path.join(self.dir, MODEL_CONF), 'w') as configfile:
       cfg.write(configfile)
 
+  def getnewmodel(self, save=True):
+    """Return new CNN, optionally after storing initial weights."""
+    self.cnn_logit = model.factory.make(self.dataset,
+                                        initial_weights_dir=self.dir)
+    if save:
+      self.cnn_logit.save_initialweights()
+    return self.cnn_logit
 
   def create_repetition(self, rep: int) -> str:
     """Create storage for next experiment repetition."""
     self.current_rep = rep
-    self.models_reps_dir = MODELS_REPS_DIR.format(rep=self.current_rep)
+    self.models_reps_dir = os.path.join(
+      self.dir, MODELS_REPS_DIR.format(rep=self.current_rep))
     os.makedirs(self.models_reps_dir, exist_ok=True)
 
     return self.models_reps_dir
 
-
   def save_model(self, row: int = None, col: int = None,
-                 full_image: bool = False):
-    """Save model based on obscure location.
+                 all_pixels: bool = False):
+    """Save model based on obscure location, under current repetition.
 
-    Pass row and column, or set full image true.
+    Pass row and column, or set all_pixels true.
     """
-    if full_image:
-      save_name = MDL_FULL_FILE.format(rep=self.current_rep)
+    if all_pixels:
+      save_name = self.all_pixel_fmt.format(rep=self.current_rep)
     else:
-      save_name = MDL_FILE.format(rep=self.current_rep, row=row, col=col)
+      save_name = self.obscure_fmt.format(rep=self.current_rep,
+                                          row=row, col=col)
     self.cnn_logit.save_weights(save_name)
+
+  def load_model(self, rep: int,
+                 row: int = None, col: int = None, all_pixels=False):
+    """Load self.model with weights trained with full or obscure images.
+
+    Pass row and column, or set all_pixels true.
+    """
+    if all_pixels:
+      save_name = self.all_pixel_fmt.format(rep=rep)
+    else:
+      save_name = self.obscure_fmt.format(ref=rep, row=row, col=col)
+    self.cnn_logit.load_weights(save_name)

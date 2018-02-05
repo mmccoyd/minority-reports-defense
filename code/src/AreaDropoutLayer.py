@@ -58,8 +58,11 @@ class AreaDropOutLayer(Layer):
     self.size = size
     self._update_mask()
 
-  def set_corner(self, corner):
-    """Set upper left corner for obscure area and update area."""
+  def set_corner(self, corner: Tuple):
+    """Set upper left corner for obscure area and update area.
+
+    Corner is in format (row, column).
+    """
     self.upper_left = corner
     self._update_mask()
 

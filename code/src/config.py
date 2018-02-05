@@ -40,13 +40,14 @@ DATA_PERMUTE_FILE = 'dataset{rep}'
 CNN_CONF_FILE = 'cnn.conf'
 """Under models dir: cnn config file."""
 
-TRAIN_CONF_FILE = 'train.conf'
+# Model stuff
+
+MODEL_CONF = "model.conf"
 """Under models dir: train config file."""
 
 MODELS_REPS_DIR = 'models{rep}'
 """Under models dir: directories with each experiment repetitions results.
    So ../results/models/models_<timestamp>_<args>/models0/"""
-
 
 # Under Models Rep
 MODEL_ALL_PIXELS = 'model_all_pixels'
