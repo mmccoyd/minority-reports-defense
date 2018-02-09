@@ -29,10 +29,10 @@ class ModelStore(object):
 
   def __init__(self,
                directory: str,  # Where to store or was stored
-               dataset: str = None,  # dataset if new
+               dataset: str,  # What to create or recreate
+               obscure: int = None,  # if new
                epochs: int = None,  # if new
                repeats: int = None,  # if new
-               obscure: int = None,  # if new
               ):
     """
     Args:
@@ -42,25 +42,28 @@ class ModelStore(object):
     # pylint: disable=too-many-arguments
     # Where
     self.dir = directory
+    # Helper attributes for creating sub paths.
     self.all_pixel_fmt = os.path.join(self.dir,
                                       MODELS_REPS_DIR, MODEL_ALL_PIXELS)
     self.obscure_fmt = os.path.join(self.dir,
                                     MODELS_REPS_DIR, MODEL_OBSCURE)
     # What
     self.dataset = dataset
-    # how many
-    if epochs is not None:
-      self.saveparams(obscure, repeats, epochs)
+    # How many
+    self.obscure = obscure
     self.epochs = epochs
     self.repeats = repeats
-    self.obscure = obscure
+    if obscure is not None:
+      self.saveparams(obscure, epochs, repeats)
+    else:
+      self.loadparams()
     # State
     self.current_rep = 0
     self.cnn_logit = None
     self.models_reps_dir = None
 
 
-  def saveparams(self, obscure, repeats, epochs) -> None:
+  def saveparams(self, obscure, epochs, repeats) -> None:
     """Save parameters of experiment."""
     cfg = configparser.ConfigParser()
     cfg['Train'] = {'obscure': str(obscure),
@@ -68,6 +71,14 @@ class ModelStore(object):
                     'epochs': str(epochs),}
     with open(os.path.join(self.dir, MODEL_CONF), 'w') as configfile:
       cfg.write(configfile)
+
+  def loadparams(self) -> None:
+    cfg = configparser.ConfigParser()
+    with open(os.path.join(self.dir, MODEL_CONF), 'r') as configfile:
+      cfg.read_file(configfile)
+    self.obscure = cfg['Train'].getint('obscure')
+    self.epochs = cfg['Train'].getint('epochs')
+    self.repeats = cfg['Train'].getint('repeats')
 
   def getnewmodel(self, save=True):
     """Return new CNN, optionally after storing initial weights."""
@@ -108,5 +119,5 @@ class ModelStore(object):
     if all_pixels:
       save_name = self.all_pixel_fmt.format(rep=rep)
     else:
-      save_name = self.obscure_fmt.format(ref=rep, row=row, col=col)
+      save_name = self.obscure_fmt.format(rep=rep, row=row, col=col)
     self.cnn_logit.load_weights(save_name)

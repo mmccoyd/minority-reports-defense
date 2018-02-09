@@ -134,7 +134,7 @@ def run(args) -> None:
       gen_fact.train(), gen_fact.train_batches,
       validation_data=gen_fact.valid(),
       validation_steps=gen_fact.valid_batches,
-      epochs=args.epochs, verbose=VERBOSE_TRAIN,)
+      epochs=modelstore.epochs, verbose=VERBOSE_TRAIN,)
 
     # Save model
     modelstore.save_model(row=row, col=col, all_pixels=all_pixels)
@@ -156,12 +156,12 @@ def run(args) -> None:
     train_once(gen_fact, 0, 0, all_pixels=True)
 
     # Set obscure area to a real size
-    obscure_layer.set_size(args.obscure)
+    obscure_layer.set_size(modelstore.obscure)
 
     # Train and save at each obscure location
     print('Models with obscure areas')
-    for row in range(0, dataset.shape[0] - args.obscure + 1, ROW_SKIP):
-      for col in range(0, dataset.shape[0] - args.obscure + 1, COL_SKIP):
+    for row in range(0, dataset.shape[0] - modelstore.obscure + 1, ROW_SKIP):
+      for col in range(0, dataset.shape[0] - modelstore.obscure + 1, COL_SKIP):
         train_once(gen_fact, row, col)
 
   with ExitStack() as stack:
@@ -183,8 +183,8 @@ def run(args) -> None:
     dataset = data.factory(args.dataset, '.', trim=args.trim)
 
     # Create model store
-    modelstore = model.getmodelstore('.', dataset.name)
-    modelstore.saveparams(args.obscure, args.repeats, args.epochs)
+    modelstore = model.getmodelstore('.', dataset.name,
+                                     args.obscure, args.repeats, args.epochs)
 
     # Create CNN and save weights
     cnn_logit = modelstore.getnewmodel()
