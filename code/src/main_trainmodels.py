@@ -68,7 +68,7 @@ import tensorflow as tf
 from config import TIME_FORMAT
 from config import DEFAULT_DATASET
 from config import DEFAULT_MODELSBASE, DEFAULT_MODELS_DIR
-from AreaDropoutLayer import AreaDropOutLayer
+from obscure_layer import ObscureLayer
 import data
 import model
 
@@ -150,7 +150,7 @@ def run(args) -> None:
     # Get new randomized data generator
     gen_fact = dataset.new_gen_factory(rep)
 
-    # Train and save model with no dropout window
+    # Train and save model with no obscure area
     print('Model with all pixels')
     obscure_layer.set_size(0)
     train_once(gen_fact, 0, 0, all_pixels=True)
@@ -190,13 +190,13 @@ def run(args) -> None:
     cnn_logit = modelstore.getnewmodel()
 
     # Create obscure layer
-    obscure_layer = AreaDropOutLayer(sess, dataset.shape)
+    obscure_layer = ObscureLayer(sess, dataset.shape)
 
     # Model: Softmax training
-    # Image -> AreaDrop -> cnn_logit-> softmax
+    # Image -> Obscure -> cnn_logit-> softmax
     place_img = Input(shape=dataset.shape, name='img')
-    lay_drop = obscure_layer(place_img)
-    lay_logit = cnn_logit(lay_drop)
+    lay_obscure = obscure_layer(place_img)
+    lay_logit = cnn_logit(lay_obscure)
     model_soft = Model(inputs=place_img,
                        outputs=Activation('softmax')(lay_logit))
     model_soft.compile(loss=keras.losses.sparse_categorical_crossentropy,

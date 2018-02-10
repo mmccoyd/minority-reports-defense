@@ -1,5 +1,3 @@
-## DropoutMetrics.py - Ensemble MNIST CNN with single areas of image dropped out
-##
 ## Copyright (C) 2017, Michael McCoyd <mmccoyd@cs.berkeley.edu>,
 ##                     Won Park <wonpark@berkeley.edu>.
 ##
@@ -9,6 +7,7 @@
 """
 This program is designed to run a neural net for MNIST digit classification
 with a portion of the image whited out
+Ensemble MNIST CNN with single areas of image obscured
 """
 
 import argparse
@@ -31,7 +30,7 @@ from cnn import OurCNN
 from layer_report import LayerClassRate
 from layer_report import find_rates, print_rates, print_rates_head
 
-from AreaDropoutLayer import AreaDropOutLayer
+from obscure_layer import ObscureLayer
 
 MODEL_NAME = 'LeNet'  # Model BN is not suited for small training sets.
 
@@ -75,12 +74,13 @@ def run_trials(args):
       # Make predict model
       cnn_logit = OurCNN(IM_SZ, IM_C, NUM_LABELS, cnn_name=MODEL_NAME)
 
-      # use our own AreaDropout layer as start of model_soft
-      # Image -> AreaDrop -> cnn_logit-> softmax
+      # use our own Obscure layer as start of model_soft
+      # Image -> Obscure -> cnn_logit-> softmax
 
       # Make train model, wrapping cnn_logit in a softmax
       place_img = Input(shape=INPUT_SHAPE, name='img')
-      lay_noise = AreaDropOutLayer((args.cornerX, args.cornerY), args.size)(place_img) # Placeholder for LayerAreaDrop
+      lay_noise = ObscureLayer((args.cornerX, args.cornerY),
+                               args.size)(place_img)
       lay_logit = cnn_logit(lay_noise)
       model_soft = Model(inputs=place_img,
                          outputs=Activation('softmax')(lay_logit))
@@ -143,12 +143,12 @@ def verbose_run_trials(args):
     cnn_logit = OurCNN(IM_SZ, IM_C, NUM_LABELS, cnn_name=MODEL_NAME)
     cnn_logit.save_weights('initial_weights_model.h5')
 
-    # use our own AreaDropout layer as start of model_soft
+    # use our own Obscure layer as start of model_soft
     # Image -> AreaDrop -> cnn_logit-> softmax
 
     # Make train model, wrapping cnn_logit in a softmax
     place_img = Input(shape=INPUT_SHAPE, name='img')
-    dropout_layer = AreaDropOutLayer()
+    dropout_layer = ObscureLayer()
     lay_drop = dropout_layer(place_img)
     lay_logit = cnn_logit(lay_drop)
     model_soft = Model(inputs=place_img,
@@ -161,8 +161,8 @@ def verbose_run_trials(args):
     # Model to create extra metrics from input images
     img = Input(shape=INPUT_SHAPE, name='img')
     gold_int = Input(shape=(1,), dtype=tf.int64, name='gold_int')
-    dropout_layer_evaluate = AreaDropOutLayer()
-    lay_noise_extra = dropout_layer_evaluate(img) # Placeholder for LayerAreaDrop
+    dropout_layer_evaluate = ObscureLayer()
+    lay_noise_extra = dropout_layer_evaluate(img) # Placeholder for ObscureLayer
     lay_logit = cnn_logit(lay_noise_extra)
     lay_are_x = LayerClassRate()([gold_int, lay_logit])
     model_rates = Model(inputs=[img, gold_int],

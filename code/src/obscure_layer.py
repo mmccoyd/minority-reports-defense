@@ -1,5 +1,3 @@
-## AreaDropoutLayer.py - Obscure part of [-0.5, 0.5] input by setting to 0
-##
 ## Copyright (C) 2017, Won Park <wonpark@berkeley.edu>,
 ##                     Michael McCoyd <mmccoyd@cs.berkeley.edu>.
 ##
@@ -7,8 +5,9 @@
 ## contained in the LICENCE file in the root code directory.
 
 """
-Layer that obscures part of the input image by setting pixels to 0.
+Layer obscures part of the input image by setting pixels [-0.5, 0.5] to 0.
 """
+
 from typing import Tuple
 
 import numpy as np
@@ -19,13 +18,13 @@ from util_tensor import img_to_str, mask_to_str
 
 DEBUG = False
 
-class AreaDropOutLayer(Layer):
+class ObscureLayer(Layer):
   """Layer to obscure part of its input."""
 
   def __init__(self, sess: tf.Session, img_shape: Tuple[int, int, int],
                upper_left=(0, 0), size: int = 0, **kwargs):
     """Save args, create tf.Variable self.mask"""
-    super(AreaDropOutLayer, self).__init__(**kwargs)
+    super().__init__(**kwargs)
 
     # Save args
     self.sess = sess

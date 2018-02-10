@@ -45,7 +45,7 @@ from config import DEFAULT_MODELS, MODELS_REPS_DIR
 from config import MODEL_ALL_PIXELS, MODEL_OBSCURE
 from config import DEFAULT_GRIDSBASE
 from config import DEFAULT_GRIDS_VALIDATION, DEFAULT_GRIDS_ATTACK
-from AreaDropoutLayer import AreaDropOutLayer
+from obscure_layer import ObscureLayer
 import data
 import data.util
 import model
@@ -56,12 +56,11 @@ PREDICTION_FILE_END = '_grids_{0.now}' # auto adds .npz
 PREDICTION_EXTENSION = '.npz' # to find to create symlink
 
 # How many pixels are skipped per iteration
-XSKIP = 1
-YSKIP = 1
+ROW_SKIP = 1
+COL_SKIP = 1
 
 # Results of each repeat
-MDL_FILE = os.path.join(MODELS_REPS_DIR, MODEL_OBSCURE)
-
+TARGET_FILE = os.path.join(MODELS_REPS_DIR, 'targets')
 
 def confidence(_y_true, y_pred):
   """Return confidence of top output label."""
@@ -73,16 +72,12 @@ def run(args) -> None:
   # pylint: disable=too-many-locals, too-many-statements
 
   def pred_once(gen_fact, #: GenFactoryBase,
-                rep: int, x_pos: int, y_pos: int,
-                model_file: str = None) -> np.ndarray:
-    """Load for one ignore area and get predictions for all images."""
-    # Load weights for this ignore area
-    if model_file is None:
-      model_file = MDL_FILE.format(rep=rep, row=x_pos, col=y_pos)
-    cnn_logit.load_weights(os.path.join(args.models, model_file))
-
-    # Set appropriate dropout window
-    obscure_layer.set_corner((x_pos, y_pos))
+                rep: int,
+                row: int, col: int, all_pixels=False) -> np.ndarray:
+    """Load for one obscure area and get predictions for all images."""
+    # Load weights for this obscure area, set obscure area location
+    modelstore.load_model(rep, row, col, all_pixels)
+    obscure_layer.set_corner((row, col))
 
     # Get validation predictions
     my_gen, batches = (gen_fact.valid(as_tuple=True),
@@ -140,28 +135,28 @@ def run(args) -> None:
       print('Image {}, True Label {}'.format(i, lab))
       print(data.util.img_to_str(img))
 
-    # Find predictions with no dropout window
+    # Find predictions with no obscure area
     obscure_layer.set_size(0)
     res_dict['full_net{}'.format(rep)] = pred_once(
-      gen_fact,
-      rep, 0, 0, model_file=os.path.join(MODELS_REPS_DIR.format(rep=rep),
-                                         MODEL_ALL_PIXELS)
+      gen_fact, rep, 0, 0, all_pixels=True,
     ).astype(np.float16)
 
-    # Set sticker ignore area
-    obscure_layer.set_size(obscure)
+    # Set sticker obscure area
+    obscure_layer.set_size(modelstore.obscure)
 
     # Array for predictions
-    pred_cols = cnn_logit.image_size - obscure + 1
-    pred_rows = cnn_logit.image_size - obscure + 1
+    pred_cols = cnn_logit.image_size - modelstore.obscure + 1
+    pred_rows = cnn_logit.image_size - modelstore.obscure + 1
     num_images = gen_fact.valid_batches * gen_fact.batch_size
     preds_grid = np.zeros(
       (pred_cols, pred_rows, num_images, cnn_logit.num_labels), np.float16)
 
     # Train and predict at each ignore location
-    for x_pos in range(0, cnn_logit.image_size - obscure + 1, XSKIP):
-      for y_pos in range(0, cnn_logit.image_size - obscure + 1, YSKIP):
-        preds_grid[x_pos, y_pos, :, :] = pred_once(gen_fact, rep, x_pos, y_pos)
+    for row in range(0, cnn_logit.image_size - modelstore.obscure + 1,
+                     ROW_SKIP):
+      for col in range(0, cnn_logit.image_size - modelstore.obscure + 1,
+                       COL_SKIP):
+        preds_grid[row, col, :, :] = pred_once(gen_fact, rep, row, col)
 
     # Save predictions, after moving image axis first
     preds_grid = np.moveaxis(preds_grid, 2, 0)
@@ -172,30 +167,23 @@ def run(args) -> None:
 
 
   with ExitStack() as stack:
-    # Update models path to real path, not symlink
+    # Print time
+    args.now = datetime.datetime.now().strftime(TIME_FORMAT)
+    print(args.now)
+
+    # Find real model path, not symlink, update it
     args.models = os.path.realpath(args.models)
     _, models_tail = os.path.split(args.models)
 
-    # Update attacks path to real path, not symlink
+    # Find real attack path, not symlink, update it
     if args.attacks is not None:
       args.attacks = os.path.realpath(args.attacks)
       _, attacks_tail = os.path.split(args.attacks)
 
-    # Get needed file objects
-    cnn_file = open(os.path.join(args.models, 'cnn.conf'), 'r')
-    train_file = open(os.path.join(args.models, 'train.conf'), 'r')
-
-    # Load config data used in training
-    train_cfg = configparser.ConfigParser()
-    with train_file as in_file:
-      train_cfg.read_file(in_file)
-    repeats = train_cfg['Train'].getint('repeats')
-    epochs = train_cfg['Train'].getint('epochs')
-    obscure = train_cfg['Train'].getint('obscure')
-
-    # Print time
-    args.now = datetime.datetime.now().strftime(TIME_FORMAT)
-    print(args.now)
+    # Get data and generator factory, models and model training info, CNN
+    dataset = data.restore(args.attacks if args.attacks else args.models)
+    modelstore = model.getmodelstore(args.models, dataset.name)
+    cnn_logit = modelstore.getnewmodel(save=False)
 
     # Make predict dir
     os.makedirs(DEFAULT_GRIDSBASE, exist_ok=True)
@@ -207,23 +195,17 @@ def run(args) -> None:
     # Start log
     log = stack.enter_context(
       open(os.path.join(DEFAULT_GRIDSBASE, preds + '_log.txt'), 'w'))
-    stack.enter_context(redirect_stdout(log)) # fix: never exit context
+    stack.enter_context(redirect_stdout(log)) # fix: never exits context
 
     # Set session for Keras
     sess = stack.enter_context(tf.Session())
     K.set_session(sess)
 
-    # Get data and generator factory
-    dataset = data.restore(args.attacks if args.attacks else args.models)
-
-    # Create CNN, with initial zero weights
-    cnn_logit = model.factory(dataset.name, cnn_file)
-
-    # Create dropout layer
-    obscure_layer = AreaDropOutLayer(sess, dataset.shape)
+    # Create obscure layer
+    obscure_layer = ObscureLayer(sess, dataset.shape)
 
     # Model: Softmax prediction
-    # Image -> AreaDrop -> cnn_logit -> softmax
+    # Image -> Obscure -> cnn_logit -> softmax
     place_img = Input(shape=cnn_logit.inputshape, name='img')
     lay_drop = obscure_layer(place_img)
     lay_logit = cnn_logit(lay_drop)
@@ -236,7 +218,7 @@ def run(args) -> None:
 
     # Do each experiment
     res_dict = {}
-    for rep in [0] if args.attacks else range(repeats):
+    for rep in [0] if args.attacks else range(modelstore.repeats):
       do_one_experiment(rep)
 
     # Store config history
