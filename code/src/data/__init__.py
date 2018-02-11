@@ -17,6 +17,8 @@ import os.path
 from config import DATA_DATASET_FILE
 import data.dataset
 
+DEFAULT_DATASET = 'MNIST'
+"""Default dataset to use."""
 
 def factory(dataset_name: str, store_base: str,
             save: bool = True, trim: int = None, ratio: float = None):

@@ -14,21 +14,6 @@ TIME_FORMAT = "%Y%m%d_%H%M%S"  # YYYYMMDD_HHMMSS
 
 STICKER_SIZE = 6
 
-DEFAULT_DATASET = 'MNIST'
-"""Default dataset to use."""
-
-# Top Models Base and Dir
-DEFAULT_MODELSBASE = '../../results/models'
-"""Directory under which all models are stored."""
-
-DEFAULT_MODELS_DIR = 'models'
-"""Under model base: Default name for models saved."""
-
-DEFAULT_MODELS = os.path.join(DEFAULT_MODELSBASE, DEFAULT_MODELS_DIR)
-"""The default saved models dir. Likely a symlink to a more complex name.
-   So ../results/models/models/"""
-
-
 # Data, under top results directory for set of experiments
 DATA_DATASET_FILE = 'dataset.conf'
 """Dataset, trim, and train ratio."""

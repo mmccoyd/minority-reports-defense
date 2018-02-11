@@ -17,6 +17,7 @@ Given:
 """
 
 import configparser
+from contextlib import contextmanager, redirect_stdout
 import os
 
 from config import MODEL_CONF, MODELS_REPS_DIR, MODEL_ALL_PIXELS, MODEL_OBSCURE
@@ -88,14 +89,17 @@ class ModelStore(object):
       self.cnn_logit.save_initialweights()
     return self.cnn_logit
 
-  def create_repetition(self, rep: int) -> str:
-    """Create storage for next experiment repetition."""
+  @contextmanager
+  def create_repetition(self, rep: int):
+    """Create storage for next experiment repetition. Redirect stdout there."""
     self.current_rep = rep
     self.models_reps_dir = os.path.join(
       self.dir, MODELS_REPS_DIR.format(rep=self.current_rep))
     os.makedirs(self.models_reps_dir, exist_ok=True)
 
-    return self.models_reps_dir
+    with open(os.path.join(self.models_reps_dir, 'train_log.txt'), 'w') as f:
+      with redirect_stdout(f):
+        yield
 
   def save_model(self, row: int = None, col: int = None,
                  all_pixels: bool = False):

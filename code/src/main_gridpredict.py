@@ -41,8 +41,6 @@ import numpy as np
 import tensorflow as tf
 
 from config import TIME_FORMAT
-from config import DEFAULT_MODELS, MODELS_REPS_DIR
-from config import MODEL_ALL_PIXELS, MODEL_OBSCURE
 from config import DEFAULT_GRIDSBASE
 from config import DEFAULT_GRIDS_VALIDATION, DEFAULT_GRIDS_ATTACK
 from obscure_layer import ObscureLayer
@@ -59,12 +57,6 @@ PREDICTION_EXTENSION = '.npz' # to find to create symlink
 ROW_SKIP = 1
 COL_SKIP = 1
 
-# Results of each repeat
-TARGET_FILE = os.path.join(MODELS_REPS_DIR, 'targets')
-
-def confidence(_y_true, y_pred):
-  """Return confidence of top output label."""
-  return tf.reduce_mean(tf.reduce_max(y_pred, axis=1), name='confidence')
 
 def run(args) -> None:
   """Load images. Load saved models, making predictions for each."""
@@ -210,7 +202,7 @@ def parse_args():
   parser = argparse.ArgumentParser(add_help=True, description=__doc__)
 
   parser.add_argument(
-    '-models', default=DEFAULT_MODELS,
+    '-models', default=model.DEFAULT_MODELS,
     help="Base directory with: [data|cnn].config, models<n> dirs with models.",
   )
   parser.add_argument(

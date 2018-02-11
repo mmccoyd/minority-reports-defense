@@ -1,4 +1,4 @@
-## Copyright (C) 2017, Michael McCoyd <mmccoyd@cs.berkeley.edu>
+## Copyright (C) 2017, 2018 Michael McCoyd <mmccoyd@cs.berkeley.edu>
 ##
 ## This program is licensed under the BSD 2-Clause license,
 ## contained in the LICENSE file in the root code directory.
@@ -66,27 +66,18 @@ from keras.models import Model
 import tensorflow as tf
 
 from config import TIME_FORMAT
-from config import DEFAULT_DATASET
-from config import DEFAULT_MODELSBASE, DEFAULT_MODELS_DIR
-from obscure_layer import ObscureLayer
 import data
 import model
+from obscure_layer import ObscureLayer
 
 # Command line argument defaults
-DEFAULT_TRIM = None
-DEFAULT_REPEATS = 1
-DEFAULT_EPOCHS = 1
-DEFAULT_OBSCURE = 8
 DEFAULT_SAVEBASE = os.path.join(
-  DEFAULT_MODELSBASE,
+  model.DEFAULT_MODELSBASE,
   "{0.dataset}_{0.now}_trim{0.trim}_r{0.repeats}_ep{0.epochs}")
 
 VERBOSE_TRAIN = 0   # 0= nothing,  1: 2 + batches progress,  2: time, results
 VERBOSE_EVAL = 2
 
-# How many pixels are skipped per iteration
-ROW_SKIP = 1
-COL_SKIP = 1
 
 OPTIMIZER = keras.optimizers.Adadelta()  # not really change anymore
 
@@ -141,28 +132,25 @@ def run(args) -> None:
 
   def do_one_experiment(rep: int) -> None:
     """Randomize dataset, train and save full and obscured models."""
-    # Start new model repetition,  start training log
-    models_reps_dir = modelstore.create_repetition(rep)
-    log = stack.enter_context(
-      open(os.path.join(models_reps_dir, 'train_log.txt'), 'w'))
-    stack.enter_context(redirect_stdout(log)) # fix: never exit context
+    # Start new model repetition
+    with modelstore.create_repetition(rep):
 
-    # Get new randomized data generator
-    gen_fact = dataset.new_gen_factory(rep)
+      # Get new randomized data generator
+      gen_fact = dataset.new_gen_factory(rep)
 
-    # Train and save model with no obscure area
-    print('Model with all pixels')
-    obscure_layer.set_size(0)
-    train_once(gen_fact, 0, 0, all_pixels=True)
+      # Train and save model with no obscure area
+      print('Model with all pixels')
+      obscure_layer.set_size(0)
+      train_once(gen_fact, 0, 0, all_pixels=True)
 
-    # Set obscure area to a real size
-    obscure_layer.set_size(modelstore.obscure)
-
-    # Train and save at each obscure location
-    print('Models with obscure areas')
-    for row in range(0, dataset.shape[0] - modelstore.obscure + 1, ROW_SKIP):
-      for col in range(0, dataset.shape[0] - modelstore.obscure + 1, COL_SKIP):
-        train_once(gen_fact, row, col)
+      # Train and save at each obscure location
+      print('Models with obscure areas')
+      obscure_layer.set_size(modelstore.obscure)
+      for row in range(0, dataset.shape[0] - modelstore.obscure + 1,
+                       model.ROW_SKIP):
+        for col in range(0, dataset.shape[0] - modelstore.obscure + 1,
+                         model.COL_SKIP):
+          train_once(gen_fact, row, col)
 
   with ExitStack() as stack:
     # Create save base dir, cd to it, print date-time to console
@@ -179,14 +167,10 @@ def run(args) -> None:
     sess = stack.enter_context(tf.Session())
     K.set_session(sess)
 
-    # Get dataset generator factory
+    # Get dataset generator factory, model store, and cnn
     dataset = data.factory(args.dataset, '.', trim=args.trim)
-
-    # Create model store
     modelstore = model.getmodelstore('.', dataset.name,
                                      args.obscure, args.repeats, args.epochs)
-
-    # Create CNN and save weights
     cnn_logit = modelstore.getnewmodel()
 
     # Create obscure layer
@@ -212,7 +196,7 @@ def run(args) -> None:
 
     # Add symlink to results
     if not args.no_symlink:
-      link = os.path.join(os.pardir, DEFAULT_MODELS_DIR)
+      link = os.path.join(os.pardir, model.DEFAULT_MODELS_DIR)
       with contextlib.suppress(FileNotFoundError):
         os.remove(link)
       os.symlink(os.getcwd(), link)
@@ -227,27 +211,27 @@ def parse_args():
     formatter_class=argparse.RawDescriptionHelpFormatter)
 
   parser.add_argument(
-    '-dataset', default=DEFAULT_DATASET,
+    '-dataset', default=data.DEFAULT_DATASET,
     help="What dataset to use. (default: %(default)s)",
   )
   parser.add_argument(
-    '-trim', type=int, default=DEFAULT_TRIM,
+    '-trim', type=int, default=model.DEFAULT_TRIM,
     help="When to stop reading data for train/val sets. "
     "700 fast, 6000 decent,  None full data. (default: %(default)s)",
   )
   parser.add_argument(
-    '-repeats', type=int, default=DEFAULT_REPEATS,
+    '-repeats', type=int, default=model.DEFAULT_REPEATS,
     help="Number of repetitions of experiments to find median. "
     "3 at minimum for good science, 5 is good, 10 is sufficient"
     " (default: %(default)s)",
   )
   parser.add_argument(
-    '-epochs', type=int, default=DEFAULT_EPOCHS,
+    '-epochs', type=int, default=model.DEFAULT_EPOCHS,
     help="Number of training steps. "
     "10 works, 20 good, 30-40 max for MNIST. (default: %(default)s)",
   )
   parser.add_argument(
-    '-obscure', type=int, default=DEFAULT_OBSCURE,
+    '-obscure', type=int, default=model.DEFAULT_OBSCURE,
     help="Size of obscure window. 6x6 sticker seems fun, so 8 obscure."
     " (default: %(default)s)",
   )

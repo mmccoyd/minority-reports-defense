@@ -26,8 +26,30 @@ Provides API so client does not need to know that:
 
 
 """
+import os.path
 
 from model.modelstore import ModelStore
+
+# Top Models Base and Dir
+DEFAULT_MODELSBASE = '../../results/models'
+"""Directory under which all models are stored."""
+
+DEFAULT_MODELS_DIR = 'models'
+"""Under model base: Default name for models saved."""
+
+DEFAULT_MODELS = os.path.join(DEFAULT_MODELSBASE, DEFAULT_MODELS_DIR)
+"""The default saved models dir. Likely a symlink to a more complex name.
+   So ../results/models/models/"""
+
+# Training parameters
+DEFAULT_TRIM = None
+DEFAULT_REPEATS = 1
+DEFAULT_EPOCHS = 1
+DEFAULT_OBSCURE = 8
+
+# How many pixels are skipped per iteration
+ROW_SKIP = 1
+COL_SKIP = 1
 
 def getmodelstore(directory: str,  # Where to store or was stored
                   dataset: str,    # What to create or recreate
