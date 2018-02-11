@@ -21,7 +21,7 @@ from config import DEFAULT_MODELS
 from config import CNN_CONF_FILE, TRAIN_CONF_FILE, MODELS_REPS_DIR
 from config import DATA_PERMUTE_FILE, MODEL_ALL_PIXELS
 
-from AreaDropoutLayer import AreaDropOutLayer
+from obscure_layer import ObscureLayer
 import config
 import cnn
 from data.generator import GenFactory
@@ -56,15 +56,15 @@ def main() -> None:
   (x_train, y_train), (_x_test, _y_test) = data.mnist.load_data(trim)
   gen_fact = GenFactory(x_train, y_train)
 
-  # Create dropout layer
-  dropout_layer = AreaDropOutLayer()
-  dropout_layer.setSize(0)
-  dropout_layer.setCorner((0, 0))
+  # Create obscure layer
+  obscure_layer = ObscureLayer()
+  obscure_layer.setSize(0)
+  obscure_layer.setCorner((0, 0))
 
   # Model: Softmax prediction
-  # Image -> AreaDrop -> cnn_logit -> softmax
+  # Image -> Obscure -> cnn_logit -> softmax
   place_img = Input(shape=cnn_logit.inputshape, name='img')
-  lay_drop = dropout_layer(place_img)
+  lay_drop = obscure_layer(place_img)
   lay_logit = cnn_logit(lay_drop)
   model_soft = Model(inputs=place_img,
                      outputs=Activation('softmax')(lay_logit))
