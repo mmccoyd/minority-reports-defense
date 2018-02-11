@@ -88,23 +88,6 @@ def run(args) -> None:
     #assert preds.shape == (num_images, 10)
     return preds
 
-  def config_record_array() -> np.ndarray:
-    """Return config history as fields of record array."""
-    return np.rec.array(
-      [(cnn_logit.image_size, cnn_logit.num_channels,
-        cnn_logit.num_labels,
-        cnn_logit.cnn_name,
-        obscure,
-        repeats, epochs,
-       )],
-      dtype=[
-        ('image_size', 'i2'), ('image_channels', 'i1'),
-        ('num_labels', 'i2'),
-        ('cnn_name', 'S10'),
-        ('obscure', 'i1'),
-        ('repeats', 'i2'), ('epochs', 'i2'),
-      ])
-
   def do_one_experiment(rep) -> None:
     """Predict for one set of models. Save in dict."""
     print('Repeat', rep)
@@ -113,21 +96,6 @@ def run(args) -> None:
       gen_fact = dataset.load_gen_attacks(rep)
     else:
       gen_fact = dataset.load_gen_factory(rep)
-
-    # Save image ids
-    res_dict['perm{}'.format(rep)] = gen_fact.records.id  # save to result dict
-
-    # Save attack meta data
-    if args.attacks:
-      meta = gen_fact.records[['row', 'col', 'size', 'target']]
-      res_dict['attack{}'.format(rep)] = meta
-
-    # Save correct labels
-    gen = gen_fact.valid()
-    labels = []
-    for _batch in range(0, gen_fact.valid_batches):
-      labels.extend(next(gen)[1].tolist())
-    res_dict['true{}'.format(rep)] = np.asarray(labels, dtype=np.uint8)
 
     # Log first few images, to check they are not inverted
     some_imgs, some_labels = next(gen_fact.valid())
@@ -220,9 +188,6 @@ def run(args) -> None:
     res_dict = {}
     for rep in [0] if args.attacks else range(modelstore.repeats):
       do_one_experiment(rep)
-
-    # Store config history
-    res_dict['config'] = config_record_array()
 
     # Save config and predictions to file
     #preds = PREDICTION_FILE.format(args, trim=trim, rep=repeats, epochs=epochs)
