@@ -64,6 +64,29 @@ def build_datasets(attack_dataset, validation_dataset, for_training=True
 
   return training_dataset, test_dataset
 
+def compile_datasets(datasets, for_training=True, prop_training=0.9):
+
+  if for_training:
+    training_sets, test_sets = [], []
+    for dataset in datasets:
+      print(type(dataset))
+      num_training = int(np.round(dataset.shape[0] * prop_training))
+      print(num_training)
+      training_set = dataset[:num_training,:]
+      test_set = dataset[num_training:,:]
+
+      training_sets.append(training_set)
+      test_sets.append(test_set)
+
+    training_dataset = np.concatenate(tuple(training_sets))
+    test_dataset = np.concatenate(tuple(test_sets))
+
+  else:
+    training_dataset = np.zeros((0, 0)) # Nothing in training dataset
+    test_dataset = np.concatenate(tuple(datasets))
+
+  return training_dataset, test_dataset
+
 def build_features(attack_files, validation_files
                   ) -> Tuple[np.recarray, np.recarray, Tuple[str]]:
   """
@@ -162,6 +185,13 @@ def build_features_from_file(metrics_file: str, is_attack=False) -> np.recarray:
 
   for p in [features, labels, image_ids, full_net_misclfs]:
     print(p.shape)
+
+  metrics_dataset = metrics_to_dataset(features, feature_names, labels, image_ids, full_net_misclfs)
+
+  return metrics_dataset
+
+def metrics_to_dataset(features, feature_names, labels, image_ids, full_net_misclfs):
+  num_images, num_features = features.shape
 
   # TODO: Ask what happened / Fix
   image_ids = image_ids[:num_images,:]

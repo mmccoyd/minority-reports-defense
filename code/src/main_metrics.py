@@ -25,7 +25,7 @@ import argparse
 import contextlib
 import os
 
-from metrics import all_metrics
+from metrics import all_metrics, metrics
 
 import numpy as np
 
@@ -52,32 +52,17 @@ def main(args) -> None:
   config = input_data['config'][0].view(np.recarray)
 
   # For each repeat, add metrics
-  res_dict = {}
-  for rep in [0] if args.use_attack else range(config.repeats):
+  factory = metrics.MetricsFactory()
 
+  for rep in [0] if args.use_attack else range(config.repeats):
     full_net_preds = input_data['full_net{}'.format(rep)].astype(np.float32)
     grid_preds = input_data['grid{}'.format(rep)].astype(np.float32)
+    perm = input_data['perm{}'.format(rep)].astype(np.int32)
+    true = input_data['true{}'.format(rep)].astype(np.int32)
 
-    # instantiate that class
-    for _metric_type, metric_class in all_metrics.METRICS.items():
-      metric = metric_class(full_net_preds, grid_preds)
-      metric_names = metric.get_metric_names()
-      metrics_data = metric.get_metrics()
-      for i, metric_name in enumerate(metric_names):
-        data = metrics_data[:, i]
-        data = data.reshape(data.shape[0], 1)
-        res_dict['metric_{}{}'.format(metric_name, rep)] = (data)
+    factory.add('metrics{}'.format(rep), full_net_preds, grid_preds, perm, true, args.use_attack)
 
-    # Save IDs of each image
-    # TODO: Make sure generalizes for all images
-    img_ids = input_data['perm{}'.format(rep)].astype(np.int32)
-    res_dict['ids{}'.format(rep)] = img_ids
-
-    full_net_preds = np.argmax(full_net_preds)
-    true_labels = input_data['true{}'.format(rep)].astype(np.int32)
-
-    full_net_misclassifications = full_net_preds != true_labels
-    res_dict['full_net_misclf{}'.format(rep)] = full_net_misclassifications
+  res_dict = factory.get_datasets()
 
   # Save metrics. Symlink it.
   head, tail = os.path.split(args.predicts)
