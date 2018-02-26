@@ -124,6 +124,18 @@ class GenFactory(object):
     perm_on_existing = argsort_indx[perm]  # where to get each id of perm
     self.records = self.records[perm_on_existing]
 
+  def get_data(self, from_train: bool = True):
+    """Return numpy record array of [id, label, image]"""
+    if from_train:
+      start, end = (self.train_start,
+                    self.train_start + self.train_batches * self.batch_size)
+    else:
+      start, end = (self.valid_start,
+                    self.valid_start + self.valid_batches * self.batch_size)
+
+    #return self.records.image[start:end], self.records.trueLab[start:end]
+    return self.records[start:end]
+
   def gen(self, from_train: bool = True, as_tuple: bool = True,
           batch_size: int = None
          ):  # -> Iterator[Union[Tuple[np.ndarray, np.ndarray],

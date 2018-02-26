@@ -18,19 +18,22 @@ from config import DATA_DATASET_FILE, DATA_PERMUTE_FILE
 
 
 # MNIST
-import data.mnist as mnist
+import data.set_mnist as mnist
 import data.generator  # also for tinymnist
 import data.generatordir  # also for tinymnist
 
 # TinyMNIST
-import data.tinymnist as tinymnist
+import data.set_tinymnist as tinymnist
 
 # GTSRB
-import data.gtsrb as gtsrb
+import data.set_gtsrb as gtsrb
 import data.generatorgtsrb
 
 class Dataset(object):
-  """Base class for data access, creates randomized generator factories."""
+  """Base class for data access, creates randomized generator factories.
+
+  Properties provide basic info about dataset: name, size, labels, etc.
+  """
 
   def __init__(self, store_base):
     """Set properties to None."""

@@ -1,50 +1,54 @@
-# Data
+# Data Module
 
 All access to datasets: metadata, randomized generators for train/validation.
 
+The module gives you a dataset object,
+  given a store_name and optional dataset_name.
+```python
+import data
+dataset = data.factory(model.DEFAULT_DATASET, 'some_dir', trim=700)
+dataset = data.restore('some_dir')
+```
+
+The dataset object has meta data about the data: name, shape, num_labels.
+You can get a new randomized generator factory, or reload a previous one.
+Each generator factory has a different order of the data,
+  so separate ones are used for each experiment repetition.
+```python
+gen_fact = dataset.new_gen_factory(rep)  # randomizing data
+gen_fact = dataset.load_gen_factory(rep) # reloading prior randomization
+```
+
+The generator factory gives you train or validation data or generators.
+```python
+train = gen_fact.get_data()  # as record array
+valid = gen_fact.get_data(from_train=False)  # as record array
+gen, batches = gen_fact.gen(), gen_fact.train_batches  # as generator
+gen, batches = gen_fact.gen(from_train=False), gen_fact.valid_batches
+```
+
+
 ## Modules
 
-mnist.py, tinymnist.py, gtsrb.py:
- Data image shape, numbers, record types
+\__init__.py: top level access via two methods each returning a dataset:
+  * factory('MNIST', 'store_name')
+  * restore('store_name')
 
 dataset.py:
- encapsulates dataset info and creates randomized generators factories
+  encapsulates dataset info and creates randomized generators factories
   also store and restore that data from disk.
   That restore is from restore() method below.
 
 generator.py:
+  Generator factory
+	gives train(), valid() generators
   returned from dataset for use in each new experiment trial.
 
 generatordir.py:
   returned from dataset for attack images stored on disk
 
+set_mnist.py, set_tinymnist.py, set_gtsrb.py:
+ Data image shape, numbers, record types. Feeds meta data provided by dataset.
+
 util.py:
-  provides some nice conversion to float, print helpers, save/read png.
-
-## Usage
-
-```
-import data
-
-dataset = data.factory('MNIST', 'exper2_dir')
-
-# Use dataset meta data
-foo = Foo(dataset.shape, dataset.num_labels)
-print('data is', dataset.name, dataset.num_train, dataset.train_ratio)
-
-# Use randomized data in a few repeats of experiment training
-for rep in repeats:
-  gen_fact = dataset.new_gen_factory(rep)  # New randomized data ordering
-  foo.train(gen_fact.train(), gen_fact.train_batches)
-
-...
-
-# Later, examine same data order/split used in earlier experiment repeats
-dataset = data.restore('exper2_dir')
-bar = ...
-for rep in repeats:
-  gen_fact = dataset.load_gen_factory(rep)
-  bar.validate(gen_fact.valid(), gen_fact.valid_batches)
-  ...
-  bar.test(gen_fact.test(), gen_fact.test_batches)
-```
+  image conversion to float, image print helpers, save/read png.

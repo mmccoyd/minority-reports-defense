@@ -10,8 +10,9 @@ from  os.path import join, split, splitext
 
 import numpy as np
 
-from data.util import read_png
 from attack.util_attack import parse_file_name
+from data.mnist import SHAPE
+from data.util import read_png
 
 
 class GenFactoryDir(object):
@@ -63,7 +64,7 @@ class GenFactoryDir(object):
       self.records[i] = parse_file_name(root) + (png,)
 
     # Assert shapes
-    assert self.records.image.shape[1:] == IMG_SHAPE
+    assert self.records.image.shape[1:] == SHAPE
 
     # Set meta data
     self.batch_size = self.records.image.shape[0]

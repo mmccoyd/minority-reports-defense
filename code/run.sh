@@ -3,6 +3,11 @@
 # By default, this script does a small dataset, no repetion, short training run
 # to save GPU and disk usage.
 
+
+# Data comes in the form defined by date.__init__.py
+
+
+
 # Train models
 python3 main_trainmodels.py -trim 700 -repeats 1 -epochs 10 -doall
 # -> ../results/models/models
