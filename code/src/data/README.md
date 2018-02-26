@@ -6,7 +6,7 @@ The module gives you a dataset object,
   given a store_name and optional dataset_name.
 ```python
 import data
-dataset = data.factory(model.DEFAULT_DATASET, 'some_dir', trim=700)
+dataset = data.factory(data.DEFAULT_DATASET, 'some_dir', trim=700)
 dataset = data.restore('some_dir')
 ```
 
@@ -16,17 +16,21 @@ Each generator factory has a different order of the data,
   so separate ones are used for each experiment repetition.
 ```python
 gen_fact = dataset.new_gen_factory(rep)  # randomizing data
+print('Record type', gen_fact.rec_dtype)
 gen_fact = dataset.load_gen_factory(rep) # reloading prior randomization
 ```
 
 The generator factory gives you train or validation data or generators.
 ```python
 train = gen_fact.get_data()  # as record array
+for i in range(10):
+  print(train.id[i], train.trueLab[i], train.image[i][9, 0:10, 0])
 valid = gen_fact.get_data(from_train=False)  # as record array
-gen, batches = gen_fact.gen(), gen_fact.train_batches  # as generator
-gen, batches = gen_fact.gen(from_train=False), gen_fact.valid_batches
+gen, num_batches = gen_fact.gen(), gen_fact.train_batches  # as generator
+gen, num_batches = gen_fact.gen(from_train=False), gen_fact.valid_batches
 ```
 
+Example test code is also in data.test.api_test.py
 
 ## Modules
 
