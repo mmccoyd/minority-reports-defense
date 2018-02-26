@@ -20,7 +20,8 @@ import data.dataset
 DEFAULT_DATASET = 'MNIST'
 """Default dataset to use."""
 
-def factory(dataset_name: str, store_base: str,
+def factory(store_base: str,
+            dataset_name: str = DEFAULT_DATASET,
             save: bool = True, trim: int = None, ratio: float = None):
   """
   Return generator factory for dataset based on name. Save dataset info.
@@ -53,7 +54,7 @@ def restore(store_base: str):
   ratio = cfg['Data'].getfloat('ratio')
 
   # Use factory to return
-  return factory(name, store_base, save=False, trim=num_train, ratio=ratio)
+  return factory(store_base, name, save=False, trim=num_train, ratio=ratio)
 
 
 PX_MIN = -0.5  # pixel min value

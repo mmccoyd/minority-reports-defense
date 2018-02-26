@@ -4,7 +4,7 @@
 ## contained in the LICENCE file in the root code directory.
 
 """
-Exercise the data/mnist as a test.
+Exercise the data API as a test.
 
 Run from code/src so results in ../../results/foo.
 """
@@ -19,7 +19,9 @@ def test_code():
 
   os.makedirs(DATA_STORE, exist_ok=True)
 
-  dataset = data.factory(data.DEFAULT_DATASET, DATA_STORE, trim=700)
+  dataset = data.factory(DATA_STORE, data.DEFAULT_DATASET, trim=700)
+
+  # Do one repetition of 'experiment'
   gen_fact = dataset.new_gen_factory(0)
 
   print('Record type', gen_fact.rec_dtype)
@@ -44,8 +46,7 @@ def test_code():
 
   # Pretend leave and come back
 
-  # Then reopen to test later access
-  print('Reopen store')
+  print('Reopen store to test later access')
   dataset = data.restore(DATA_STORE)
   print('Train as record array')
   train = gen_fact.get_data()

@@ -11,11 +11,10 @@ from abc import ABC, abstractmethod
 import configparser
 import json
 import os.path
-from typing import Tuple, List
 import numpy as np  # for type annotation
+from typing import Tuple, List
 
 from config import DATA_DATASET_FILE, DATA_PERMUTE_FILE
-
 
 # MNIST
 import data.set_mnist as mnist
@@ -40,7 +39,7 @@ class Dataset(object):
     self._name = None  # should be class
     self._shape = None  # should be class
     self._num_labels = None  # should be class
-    self._rec_type = None  # should be class
+    self._rec_dtype = None  # should be class
     self._num_train = None
     self._train_ratio = None
     self._store_base = store_base
@@ -61,7 +60,7 @@ class Dataset(object):
     return self._num_labels
 
   @property
-  def rec_type(self) -> List:
+  def rec_dtype(self) -> List:
     """Return list of numpy types of data columns: id, label, image"""
     return self._rec_type
 
