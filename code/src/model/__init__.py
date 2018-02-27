@@ -13,33 +13,24 @@ Our models add:
 - inputshape and cnn_name
 - model.predict(data) for Carlini attack
 
-Stores data as:
-  log_train.txt:  with general data
+Provides API so client does not need to know internals. See model/README.md.
+
+Internally, stores data as:
   cnn.conf:  shape of data
   train.conf:  trim, obscure, repeat, epochs
+  log_train.txt:  with general data after training finishes
   models<repeat>/
     log_train.txt:  accuracy and confidence values
-    model_all_pixels:  model trained on full image
-    model_if_tl_x_y:  models trained on obscured images
-
-Provides API so client does not need to know that:
-
-
+    model_all_pixel:  model trained on full image
+    model_ig_tl_r_c:  models image grid top left row col on obscured images
 """
 import os.path
 
-from model.modelstore import ModelStore
+import model.modelstore # for ModelStore
 
-# Top Models Base and Dir
-DEFAULT_MODELSBASE = '../../results/models'
-"""Directory under which all models are stored."""
-
-DEFAULT_MODELS_DIR = 'models'
-"""Under model base: Default name for models saved."""
-
-DEFAULT_MODELS = os.path.join(DEFAULT_MODELSBASE, DEFAULT_MODELS_DIR)
-"""The default saved models dir. Likely a symlink to a more complex name.
-   So ../results/models/models/"""
+# Top Models store base
+DEFAULT_STORE_BASE = 'model_store'
+"""Default store name where all models are stored. Likely under RESULTS_BASE"""
 
 # Training parameters
 DEFAULT_TRIM = None
@@ -51,12 +42,41 @@ DEFAULT_OBSCURE = 8
 ROW_SKIP = 1
 COL_SKIP = 1
 
-def getmodelstore(directory: str,  # Where to store or was stored
-                  dataset: str,    # What to create or recreate
+def getmodelstore(store_base: str,  # Where to store or was stored
+                  dataset_name: str = None, # if new
                   obscure: int = None,  # if new
                   epochs: int = None,  # if new
                   repeats: int = None,):  # if new
   """Factory for model store."""
-  return ModelStore(directory,
-                    dataset=dataset, obscure=obscure,
-                    epochs=epochs, repeats=repeats)
+  return model.modelstore.ModelStore(store_base,
+                                     dataset_name=dataset_name, obscure=obscure,
+                                     epochs=epochs, repeats=repeats)
+
+# CNN
+_CNN_NAME = 'LeNet'  # Model 'BN' is not suited for small training sets.
+
+# Path names
+
+_MODELS_DIR = 'models'
+"""Under store base: Default name for models saved, a dir as it's many files."""
+
+_MODELS = os.path.join(DEFAULT_STORE_BASE, _MODELS_DIR)
+"""The default saved models dir. Likely a symlink to a more complex name.
+   So ../results/models/models/"""
+
+_CNN_CONF = 'model_cnn.conf'
+"""Under models dir: cnn config file."""
+
+_CONF = "model.conf"
+"""Under models dir: train config file."""
+
+_REPS_DIR = 'models{rep}'
+"""Under models dir: directories with each experiment repetitions results.
+   So ../results/models/models_<timestamp>_<args>/models0/"""
+
+# Under Models Rep
+_ALL_PIXEL = 'model_all_pixel'
+"""Under models rep: model trained on all pixels"""
+
+_OBSCURE = "model_ig_tl_{row}_{col}" # tl = top left row and column
+"""Under models rep: model trained on partially obscured pixels"""

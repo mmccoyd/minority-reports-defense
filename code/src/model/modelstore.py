@@ -20,7 +20,7 @@ import configparser
 from contextlib import contextmanager, redirect_stdout
 import os
 
-from config import MODEL_CONF, MODELS_REPS_DIR, MODEL_ALL_PIXELS, MODEL_OBSCURE
+import model
 import model.factory
 
 class ModelStore(object):
@@ -29,27 +29,27 @@ class ModelStore(object):
   # pylint: disable=too-many-instance-attributes
 
   def __init__(self,
-               directory: str,  # Where to store or was stored
-               dataset: str,  # What to create or recreate
+               store_base: str,  # Where to store or was stored
+               dataset_name: str = None,  # if new
                obscure: int = None,  # if new
                epochs: int = None,  # if new
                repeats: int = None,  # if new
               ):
     """
     Args:
-        directory: e.g. 'MNIST_Monday_trim700_r2_ep1', './models', './exps', '.'
-        dataset: 'MNIST'
+        store_base: e.g. 'MNIST_Mon_trim700_r2_ep1', './models', './exps', '.'
+        dataset_name: 'MNIST'  if None, will reopen existing model at data_store
     """
     # pylint: disable=too-many-arguments
     # Where
-    self.dir = directory
+    self.store_base = store_base
     # Helper attributes for creating sub paths.
-    self.all_pixel_fmt = os.path.join(self.dir,
-                                      MODELS_REPS_DIR, MODEL_ALL_PIXELS)
-    self.obscure_fmt = os.path.join(self.dir,
-                                    MODELS_REPS_DIR, MODEL_OBSCURE)
+    self.all_pixel_fmt = os.path.join(self.store_base,
+                                      model._REPS_DIR, model._ALL_PIXEL)
+    self.obscure_fmt = os.path.join(self.store_base,
+                                    model._REPS_DIR, model._OBSCURE)
     # What
-    self.dataset = dataset
+    self.dataset_name = dataset_name
     # How many
     self.obscure = obscure
     self.epochs = epochs
@@ -70,12 +70,12 @@ class ModelStore(object):
     cfg['Train'] = {'obscure': str(obscure),
                     'repeats': str(repeats),
                     'epochs': str(epochs),}
-    with open(os.path.join(self.dir, MODEL_CONF), 'w') as configfile:
+    with open(os.path.join(self.store_base, model._CONF), 'w') as configfile:
       cfg.write(configfile)
 
   def loadparams(self) -> None:
     cfg = configparser.ConfigParser()
-    with open(os.path.join(self.dir, MODEL_CONF), 'r') as configfile:
+    with open(os.path.join(self.store_base, model._CONF), 'r') as configfile:
       cfg.read_file(configfile)
     self.obscure = cfg['Train'].getint('obscure')
     self.epochs = cfg['Train'].getint('epochs')
@@ -83,8 +83,8 @@ class ModelStore(object):
 
   def getnewmodel(self, save=True):
     """Return new CNN, optionally after storing initial weights."""
-    self.cnn_logit = model.factory.make(self.dataset,
-                                        initial_weights_dir=self.dir)
+    self.cnn_logit = model.factory.make(self.dataset_name,
+                                        initial_weights_dir=self.store_base)
     if save:
       self.cnn_logit.save_initialweights()
     return self.cnn_logit
@@ -94,10 +94,10 @@ class ModelStore(object):
     """Create storage for next experiment repetition. Redirect stdout there."""
     self.current_rep = rep
     self.models_reps_dir = os.path.join(
-      self.dir, MODELS_REPS_DIR.format(rep=self.current_rep))
+      self.store_base, model._REPS_DIR.format(rep=self.current_rep))
     os.makedirs(self.models_reps_dir, exist_ok=True)
 
-    with open(os.path.join(self.models_reps_dir, 'train_log.txt'), 'w') as f:
+    with open(os.path.join(self.models_reps_dir, 'log_train.txt'), 'w') as f:
       with redirect_stdout(f):
         yield
 

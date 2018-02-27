@@ -20,7 +20,8 @@ gen_fact = dataset.new_gen_factory(rep)  # randomizing data
 gen_fact = dataset.load_gen_factory(rep) # reloading prior randomization
 ```
 
-The generator factory gives you train or validation data or generators.
+The generator factory gives you train or validation data as numpy record array
+  or as generators, tuple or list, as expected by Keras.
 ```python
 train = gen_fact.get_data()  # as numpy record array
 for i in range(10):

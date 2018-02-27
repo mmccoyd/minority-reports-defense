@@ -7,9 +7,9 @@
 Creates model based on dataset name.
 """
 
-import model.gtsrb
-import model.mnist
-import model.tinymnist
+import model.model_gtsrb
+import model.model_mnist
+import model.model_tinymnist
 
 def make(dataset: str, save=True, conf_file=None,
          initial_weights_dir=None): # -> Keras Model
@@ -29,25 +29,25 @@ def make(dataset: str, save=True, conf_file=None,
   """
   if dataset == 'TINYMNIST':
     if conf_file is None:
-      return model.tinymnist.TinyMnistCNN(
+      return model.model_tinymnist.TinyMnistCNN(
         save=save,
         initial_weights_dir=initial_weights_dir)
 
-    return model.tinymnist.TinyMnistCNN.fromconfigfile(conf_file)
+    return model.model_tinymnist.TinyMnistCNN.fromconfigfile(conf_file)
 
   if dataset == 'MNIST':
     if conf_file is None:
-      return model.mnist.MnistCNN(
+      return model.model_mnist.MnistCNN(
         cnn_name='LeNet',
         save=save,
         initial_weights_dir=initial_weights_dir)
 
-    return model.mnist.MnistCNN.fromconfigfile(conf_file)
+    return model.model_mnist.MnistCNN.fromconfigfile(conf_file)
 
   if dataset == 'GTSRB':
     if conf_file is None:
-      return model.gtsrb.GtsrbCNN(save=save)
+      return model.model_gtsrb.GtsrbCNN(save=save)
 
-    return model.gtsrb.GtsrbCNN.fromconfigfile(conf_file)
+    return model.model_gtsrb.GtsrbCNN.fromconfigfile(conf_file)
 
   raise ValueError('Invalid dataset name', dataset)

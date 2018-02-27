@@ -29,7 +29,8 @@ After creation,
 
 Usage:
   Real
-  src$ python3 -m main_trainmodels -repeats 3 -epochs 30
+  src$ python3 -m main_trainmodels -repeats 3 -epochs 30 \
+               -store_base ../../results/store_foo
 
   Testing for making full size predict grids
   src$ python3 -m main_trainmodels -trim 700 -repeats 2 -epochs 50
@@ -38,7 +39,9 @@ Usage:
   src$ python3 -m main_trainmodels -dataset TINYMNIST -trim 700 -obscure 3
 
   Create small models to debug later phases
-  src$ python3 -m main_trainmodels -dataset TINYMNIST -epochs 20 -obscure 3
+  src$ python3 -m main_trainmodels -dataset TINYMNIST -epochs 20 -obscure 3 \
+               -store_base ../../results/store_foo
+
 
 Input:
   Labeled images data
@@ -65,15 +68,15 @@ from keras.layers import Input, Activation
 from keras.models import Model
 import tensorflow as tf
 
-from config import TIME_FORMAT
+from config import TIME_FORMAT, RESULTS_BASE
 import data
 import model
 from obscure_layer import ObscureLayer
 
 # Command line argument defaults
-DEFAULT_SAVEBASE = os.path.join(
-  model.DEFAULT_MODELSBASE,
-  "{0.dataset}_{0.now}_trim{0.trim}_r{0.repeats}_ep{0.epochs}")
+DEFAULT_STORE_BASE = os.path.join(
+  RESULTS_BASE,
+  "model_{0.dataset}_{0.now}_trim{0.trim}_r{0.repeats}_ep{0.epochs}")
 
 VERBOSE_TRAIN = 0   # 0= nothing,  1: 2 + batches progress,  2: time, results
 VERBOSE_EVAL = 2
@@ -156,11 +159,11 @@ def run(args) -> None:
     # Create save base dir, cd to it, print date-time to console
     args.now = datetime.datetime.now().strftime(TIME_FORMAT)
     print(args.now)
-    savedir = args.savebase.format(args)
+    savedir = args.store_base.format(args)
     os.makedirs(savedir)
     os.chdir(savedir)
 
-    log = stack.enter_context(open('train_log.txt', 'w'))
+    log = stack.enter_context(open('main_model_train_log.txt', 'w'))
     stack.enter_context(redirect_stdout(log)) # fix: never exit context
 
     # Set session for Keras
@@ -168,7 +171,7 @@ def run(args) -> None:
     K.set_session(sess)
 
     # Get dataset generator factory, model store, and cnn
-    dataset = data.factory(args.dataset, '.', trim=args.trim)
+    dataset = data.factory('.', args.dataset, trim=args.trim)
     modelstore = model.getmodelstore('.', dataset.name,
                                      args.obscure, args.repeats, args.epochs)
     cnn_logit = modelstore.getnewmodel()
@@ -196,7 +199,7 @@ def run(args) -> None:
 
     # Add symlink to results
     if not args.no_symlink:
-      link = os.path.join(os.pardir, model.DEFAULT_MODELS_DIR)
+      link = os.path.join(RESULTS_BASE, model.DEFAULT_STORE_BASE)
       with contextlib.suppress(FileNotFoundError):
         os.remove(link)
       os.symlink(os.getcwd(), link)
@@ -217,7 +220,7 @@ def parse_args():
   parser.add_argument(
     '-trim', type=int, default=model.DEFAULT_TRIM,
     help="When to stop reading data for train/val sets. "
-    "700 fast, 6000 decent,  None full data. (default: %(default)s)",
+    "700 fast, 6000 decent,  None full dataset. (default: %(default)s)",
   )
   parser.add_argument(
     '-repeats', type=int, default=model.DEFAULT_REPEATS,
@@ -236,7 +239,7 @@ def parse_args():
     " (default: %(default)s)",
   )
   parser.add_argument(
-    '-savebase', default=DEFAULT_SAVEBASE,
+    '-store_base', default=DEFAULT_STORE_BASE,
     help="Where to save experiment (models and datasets). "
          "(default: %(default)s)",
   )

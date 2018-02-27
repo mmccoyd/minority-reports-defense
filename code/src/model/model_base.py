@@ -35,9 +35,9 @@ class OurModel(Model):
     self.save_weights(self.initial_weights_file)
 
   def restore_initialweights(self) -> None:
-    """Restore model weights from disk."""
+    """Restore initial weights from disk."""
     self.load_weights(self.initial_weights_file)
 
   def cleanup(self) -> None:
-    """Remove restore weights from disk as cleanup."""
+    """Remove initial weights from disk as cleanup."""
     os.remove(self.initial_weights_file)

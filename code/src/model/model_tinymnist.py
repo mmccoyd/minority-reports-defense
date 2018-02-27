@@ -16,15 +16,14 @@ from keras.layers import Lambda
 
 import tensorflow as tf
 
-import data.tinymnist as tinymnist  # For SHAPE, NUM_LABELS
-from model.ourmodel import OurModel
-from util_tensor import LayerImgToStr
-
-CONF_FILE = 'cnn.conf'
+import data.set_tinymnist # for SHAPE, NUM_LABELS
+import model.model_base  # for OurModel
+import model  # for _CNN_CONF
+import util_tensor  # for LayerImgToStr
 
 DEBUG = False
 
-class TinyMnistCNN(OurModel):
+class TinyMnistCNN(model.model_base.OurModel):
   """Crude Tiny MNIST prediction CNN, for debugging.
 
   Properties image_size, num_channels, num_labels are needed for Carlini attack.
@@ -40,9 +39,9 @@ class TinyMnistCNN(OurModel):
     return cls(int(img_size), int(channels), int(num_labels), cnn_name)
 
   def __init__(self,
-               img_size: int = tinymnist.SHAPE[0],
-               channels: int = tinymnist.SHAPE[2],
-               num_labels: int = tinymnist.NUM_LABELS,
+               img_size: int = data.set_tinymnist.SHAPE[0],
+               channels: int = data.set_tinymnist.SHAPE[2],
+               num_labels: int = data.set_tinymnist.NUM_LABELS,
                cnn_name: str = 'LeNet-hack',
                save: bool = False,
                initial_weights_dir: str = None) -> None:
@@ -51,7 +50,7 @@ class TinyMnistCNN(OurModel):
 
     # Save parameters to file
     if save:
-      with open(CONF_FILE, 'w') as conf_file:
+      with open(model._CNN_CONF, 'w') as conf_file:
         conf_file.write("{} {} {} {}".format(
           img_size, channels, num_labels, cnn_name))
 
@@ -76,8 +75,9 @@ class TinyMnistCNN(OurModel):
 
       if DEBUG: # print first 10 rows of first image in each batch
         inputs = Lambda(
-          lambda p: tf.Print(p[0], [p[1]], 'CNN image rows ', first_n=300,
-                             summarize=10))([inputs, LayerImgToStr()(inputs)])
+          lambda p: tf.Print(
+            p[0], [p[1]], 'CNN image rows ', first_n=300,
+            summarize=10))([inputs, util_tensor.LayerImgToStr()(inputs)])
 
       lay = Conv2D(con1, (2, 2), use_bias=True)(inputs)
       lay = Activation('relu')(lay)

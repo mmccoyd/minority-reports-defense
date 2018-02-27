@@ -10,10 +10,12 @@ Run from code/src so results in ../../results/foo.
 """
 
 import os
+import os.path
 
 import data
+from config import RESULTS_BASE
 
-DATA_STORE = '../../results/store_test2'
+DATA_STORE = os.path.join(RESULTS_BASE, 'store_test2')
 
 def test_code():
 

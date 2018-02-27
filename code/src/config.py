@@ -14,6 +14,10 @@ TIME_FORMAT = "%Y%m%d_%H%M%S"  # YYYYMMDD_HHMMSS
 
 STICKER_SIZE = 6
 
+RESULTS_BASE = '../../results'
+"""Where result files live. Based on running from code/src/."""
+
+
 # Data, under top results directory for set of experiments
 DATA_DATASET_FILE = 'dataset.conf'
 """Dataset, trim, and train ratio."""
@@ -21,33 +25,9 @@ DATA_DATASET_FILE = 'dataset.conf'
 DATA_PERMUTE_FILE = 'dataset{rep}'
 """Permutation indexes of data."""
 
-# Under Models Dir
-CNN_CONF_FILE = 'cnn.conf'
-"""Under models dir: cnn config file."""
-
-# Model stuff
-
-MODEL_CONF = "model.conf"
-"""Under models dir: train config file."""
-
-MODELS_REPS_DIR = 'models{rep}'
-"""Under models dir: directories with each experiment repetitions results.
-   So ../results/models/models_<timestamp>_<args>/models0/"""
-
-# Under Models Rep
-MODEL_ALL_PIXELS = 'model_all_pixels'
-"""Under models rep: model trained on all pixels"""
-
-MODEL_OBSCURE = "model_ig_tl_{row}_{col}" # tl = top left
-"""Under models rep: model trained on partially obscured pixels"""
-
-# CNN
-CNN_NAME = 'LeNet'  # Model 'BN' is not suited for small training sets.
-
-
 # Grid stuff
 
-DEFAULT_GRIDSBASE = '../../results/predicts'
+DEFAULT_GRIDSBASE = os.path.join(RESULTS_BASE, 'predicts')
 """Directory under which all predictions are stored."""
 
 DEFAULT_GRIDS_VALIDATION = 'grids_validation.npz'
@@ -78,14 +58,14 @@ def vote_start_end(attack_pos: int, vote_size) -> Tuple[int, int]:
 
 # Plot/Report stuff
 
-PLOTS_VALIDATION = '../../results/plots/validation'
-PLOTS_ATTACKS = '../../results/plots/attacks'
+PLOTS_VALIDATION = os.path.join(RESULTS_BASE, 'plots/validation')
+PLOTS_ATTACKS = os.path.join(RESULTS_BASE, 'plots/attacks')
 
 
 
 
 # Attack stuff
-DEFAULT_ATTACKBASE = '../../results/attacks'
+DEFAULT_ATTACKBASE = os.path.join(RESULTS_BASE, 'attacks')
 """Directory under which all attacks are stored."""
 
 DEFAULT_ATTACKS_DIR = 'attacks'

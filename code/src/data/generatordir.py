@@ -11,7 +11,7 @@ from  os.path import join, split, splitext
 import numpy as np
 
 from attack.util_attack import parse_file_name
-from data.mnist import SHAPE
+from data.set_mnist import SHAPE
 from data.util import read_png
 
 

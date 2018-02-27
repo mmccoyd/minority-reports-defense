@@ -15,7 +15,7 @@ import configparser
 import os.path
 
 from config import DATA_DATASET_FILE
-import data.dataset
+import data.dataset  # For Dataset[foo]
 
 DEFAULT_DATASET = 'MNIST'
 """Default dataset to use."""
