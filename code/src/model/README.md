@@ -11,12 +11,17 @@ All access to models. To train and store, and to later retrieve.
 ```python
 import model
 
-# Get a place to save models
-modelstore = model.getmodelstore('experiment-path', 'MNIST')
+# Get connection to model store
+modelstore = model.getmodelstore('experiment-path', 'MNIST')  # if new
+modelstore = model.getmodelstore('experiment-path')  # if already exists
+
+# Save args if new
 modelstore.saveparams(args.obscure, args.repeats, args.epochs)
 
-# Get blank model, start new experiment trial with it
-cnn_logit = modelstore.getnewmodel()
+# Get blank model, to start new experiment trial or load existing models weights
+cnn_logit = modelstore.getblankmodel()
+
+
 models_reps_dir = modelstore.create_repetition(rep)
 ... # connect cnn up
 

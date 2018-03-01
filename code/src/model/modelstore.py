@@ -30,10 +30,10 @@ class ModelStore(object):
 
   def __init__(self,
                store_base: str,  # Where to store or was stored
-               dataset_name: str = None,  # if new
+               dataset_name: str = None,  # From data_store, if new or reopen
+               repeats: int = None,  # if new
                obscure: int = None,  # if new
                epochs: int = None,  # if new
-               repeats: int = None,  # if new
               ):
     """
     Args:
@@ -51,11 +51,11 @@ class ModelStore(object):
     # What
     self.dataset_name = dataset_name
     # How many
+    self.repeats = repeats
     self.obscure = obscure
     self.epochs = epochs
-    self.repeats = repeats
     if obscure is not None:
-      self.saveparams(obscure, epochs, repeats)
+      self.saveparams(repeats, obscure, epochs)
     else:
       self.loadparams()
     # State
@@ -64,11 +64,11 @@ class ModelStore(object):
     self.models_reps_dir = None
 
 
-  def saveparams(self, obscure, epochs, repeats) -> None:
+  def saveparams(self, repeats, obscure, epochs) -> None:
     """Save parameters of experiment."""
     cfg = configparser.ConfigParser()
-    cfg['Train'] = {'obscure': str(obscure),
-                    'repeats': str(repeats),
+    cfg['Train'] = {'repeats': str(repeats),
+                    'obscure': str(obscure),
                     'epochs': str(epochs),}
     with open(os.path.join(self.store_base, model._CONF), 'w') as configfile:
       cfg.write(configfile)
@@ -77,12 +77,12 @@ class ModelStore(object):
     cfg = configparser.ConfigParser()
     with open(os.path.join(self.store_base, model._CONF), 'r') as configfile:
       cfg.read_file(configfile)
+    self.repeats = cfg['Train'].getint('repeats')
     self.obscure = cfg['Train'].getint('obscure')
     self.epochs = cfg['Train'].getint('epochs')
-    self.repeats = cfg['Train'].getint('repeats')
 
-  def getnewmodel(self, save=True):
-    """Return new CNN, optionally after storing initial weights."""
+  def getblankmodel(self, save=True):
+    """Return blank CNN, optionally after storing initial weights."""
     self.cnn_logit = model.factory.make(self.dataset_name,
                                         initial_weights_dir=self.store_base)
     if save:

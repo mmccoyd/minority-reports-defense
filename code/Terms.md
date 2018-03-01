@@ -7,14 +7,15 @@
   For an attack image, the true label of the image the attack is based on.
 
 * Attack Sticker:
+  An n x n area of the image that the attacker has changed.
 
 * Obscure Area:
   We obscure parts of the image.
   It is done without any examination of the image and occurs before the CNN.
   Slightly bigger than the attack sticker.
 
-* Full Image Model:
-  A model trained on full images in the domain.
+* All Pixel Model:
+  A model trained on all the pixels of the training images, none are obscured.
 
 * Model Grid:
   Models trained on images that have part of their input obscured.

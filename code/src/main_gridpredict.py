@@ -40,23 +40,21 @@ from keras.models import Model
 import numpy as np
 import tensorflow as tf
 
-from config import TIME_FORMAT
+from config import TIME_FORMAT, RESULTS_BASE
 from config import DEFAULT_GRIDSBASE
 from config import DEFAULT_GRIDS_VALIDATION, DEFAULT_GRIDS_ATTACK
 from obscure_layer import ObscureLayer
 import data
 import data.util
 import model
+import attack.util_attack
+
+PREDS = 'preds'
 
 # Prediction output
 #PREDICTION_FILE = 'grids_{0.now}_tr{trim}_rep{rep}_ep{epochs}' # auto adds .npz
 PREDICTION_FILE_END = '_grids_{0.now}' # auto adds .npz
 PREDICTION_EXTENSION = '.npz' # to find to create symlink
-
-# How many pixels are skipped per iteration
-ROW_SKIP = 1
-COL_SKIP = 1
-
 
 def run(args) -> None:
   """Load images. Load saved models, making predictions for each."""
@@ -97,9 +95,16 @@ def run(args) -> None:
 
     # Find predictions with no obscure area
     obscure_layer.set_size(0)
-    res_dict['full_net{}'.format(rep)] = pred_once(
+    res_dict['all_pixel{}'.format(rep)] = pred_once(
       gen_fact, rep, 0, 0, all_pixels=True,
     ).astype(np.float16)
+
+    # Attack stuff
+    # Find num least confident predictions, pick one as a future attack target
+    # While size is 0
+    # Let it store to disk
+    #attack.util_attack.find_possible_targets(model_soft, rep, cnn_logit,
+    #                                         gen_fact, args.models)
 
     # Set sticker obscure area
     obscure_layer.set_size(modelstore.obscure)
@@ -113,9 +118,9 @@ def run(args) -> None:
 
     # Train and predict at each ignore location
     for row in range(0, cnn_logit.image_size - modelstore.obscure + 1,
-                     ROW_SKIP):
+                     model.ROW_SKIP):
       for col in range(0, cnn_logit.image_size - modelstore.obscure + 1,
-                       COL_SKIP):
+                       model.COL_SKIP):
         preds_grid[row, col, :, :] = pred_once(gen_fact, rep, row, col)
 
     # Save predictions, after moving image axis first
@@ -131,31 +136,15 @@ def run(args) -> None:
     args.now = datetime.datetime.now().strftime(TIME_FORMAT)
     print(args.now)
 
-    # Find real model path, not symlink, update it
-    args.models = os.path.realpath(args.models)
-    _, models_tail = os.path.split(args.models)
-
-    # Find real attack path, not symlink, update it
-    if args.attacks is not None:
-      args.attacks = os.path.realpath(args.attacks)
-      _, attacks_tail = os.path.split(args.attacks)
-
     # Get data and generator factory, models and model training info, CNN
-    dataset = data.restore(args.attacks if args.attacks else args.models)
-    modelstore = model.getmodelstore(args.models, dataset.name)
-    cnn_logit = modelstore.getnewmodel(save=False)
-
-    # Make predict dir
-    os.makedirs(DEFAULT_GRIDSBASE, exist_ok=True)
-
-    # Create output name
-    preds = attacks_tail if args.attacks else models_tail
-    preds = preds + PREDICTION_FILE_END.format(args)
+    dataset = data.restore(args.attacks if args.attacks else args.model_store)
+    modelstore = model.getmodelstore(args.model_store, dataset.name)
+    cnn_logit = modelstore.getblankmodel(save=False)
 
     # Start log
     log = stack.enter_context(
-      open(os.path.join(DEFAULT_GRIDSBASE, preds + '_log.txt'), 'w'))
-    stack.enter_context(redirect_stdout(log)) # fix: never exits context
+      open(os.path.join(args.model_store, 'pred_log.txt'), 'w'))
+    stack.enter_context(redirect_stdout(log))
 
     # Set session for Keras
     sess = stack.enter_context(tf.Session())
@@ -181,19 +170,8 @@ def run(args) -> None:
     for rep in [0] if args.attacks else range(modelstore.repeats):
       do_one_experiment(rep)
 
-    # Save config and predictions to file
-    #preds = PREDICTION_FILE.format(args, trim=trim, rep=repeats, epochs=epochs)
-    np.savez_compressed(os.path.join(DEFAULT_GRIDSBASE, preds), **res_dict)
-
-    # Add symlink to results
-    if not args.no_symlink:
-      if args.attacks is None:
-        link = os.path.join(DEFAULT_GRIDSBASE, DEFAULT_GRIDS_VALIDATION)
-      else:
-        link = os.path.join(DEFAULT_GRIDSBASE, DEFAULT_GRIDS_ATTACK)
-      with contextlib.suppress(FileNotFoundError):
-        os.remove(link)
-      os.symlink(preds + PREDICTION_EXTENSION, link)
+    # Save predictions to file
+    np.savez_compressed(os.path.join(args.model_store, 'preds'), **res_dict)
 
     print('Done.')
 
@@ -202,13 +180,9 @@ def parse_args():
   parser = argparse.ArgumentParser(add_help=True, description=__doc__)
 
   parser.add_argument(
-    '-models', default=model.DEFAULT_MODELS,
+    '-model_store',
+    default=os.path.join(RESULTS_BASE, model.DEFAULT_STORE_BASE),
     help="Base directory with: [data|cnn].config, models<n> dirs with models.",
-  )
-  parser.add_argument(
-    '-no-symlink', action='store_true',
-    help="Do not create a symlink from <savebase>/models to the produced"
-    " models dir. (default: %(default)s)",
   )
   parser.add_argument(
     '-attacks', metavar='attacks', dest='attacks',

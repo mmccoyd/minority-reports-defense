@@ -22,17 +22,19 @@ Maybe:
   # Model and data stores stay together as model is expensive and rely on data.
 	# Create each time (for safety). Symlink to default name.
   model_store ->     also maybe	(data_store ->)
-	model_dataset_date_args
+	model_dataset_date_args/
     dataset.conf
     dataset[0..n]
     models/model[0..n]
 		
-	# Predictions are straight aplication of model to train and validation data.
-	# We do all_pixel for all images, but grid just for the validation images.
-  pred
-	  all_pixel_softmax [train, validate, test]
-	  grid_softmax       [validate, test]
+  	# Prediction is straight application of model to train and validation data.
+	  # We do all_pixel for all images, but grid just for the validation images.
+		# and they are cheap, so not worry about overwriting 
+	  pred[0..n]]/
+		  all_pixel_softmax [train, validate, test]
+  	  grid_softmax       [validate, test]
 
+  
 
   attacks/attacks[0..n]/
 	  metadata
@@ -42,7 +44,7 @@ Maybe:
 	att_pred
 	  all_pixels_softmax [
 	  grid_softmax
-```				
+```
 
 
 So,

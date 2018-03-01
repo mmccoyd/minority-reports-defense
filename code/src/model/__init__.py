@@ -44,9 +44,9 @@ COL_SKIP = 1
 
 def getmodelstore(store_base: str,  # Where to store or was stored
                   dataset_name: str = None, # if new
+                  repeats: int = None,  # if new
                   obscure: int = None,  # if new
-                  epochs: int = None,  # if new
-                  repeats: int = None,):  # if new
+                  epochs: int = None,):  # if new
   """Factory for model store."""
   return model.modelstore.ModelStore(store_base,
                                      dataset_name=dataset_name, obscure=obscure,

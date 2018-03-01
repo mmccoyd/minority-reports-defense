@@ -173,8 +173,8 @@ def run(args) -> None:
     # Get dataset generator factory, model store, and cnn
     dataset = data.factory('.', args.dataset, trim=args.trim)
     modelstore = model.getmodelstore('.', dataset.name,
-                                     args.obscure, args.repeats, args.epochs)
-    cnn_logit = modelstore.getnewmodel()
+                                     args.repeats, args.obscure, args.epochs)
+    cnn_logit = modelstore.getblankmodel()
 
     # Create obscure layer
     obscure_layer = ObscureLayer(sess, dataset.shape)
