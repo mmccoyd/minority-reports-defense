@@ -39,6 +39,7 @@ PICKLE_LINK = os.path.join(DEFAULT_FORESTS_BASE, "forest.pkl")
 
 DEFAULT_ATTACK = os.path.join(DEFAULT_GRIDSBASE, DEFAULT_GRIDS_ATTACK)
 DEFAULT_VALIDATION = os.path.join(DEFAULT_GRIDSBASE, DEFAULT_GRIDS_VALIDATION)
+DEFAULT_DATA = '../../results/models'
 
 def get_default_data(from_file, rep):
   input_data = np.load(from_file)
@@ -49,7 +50,7 @@ def get_default_data(from_file, rep):
   true = input_data['true{}'.format(rep)].astype(np.int32)
 
   if not args.default:
-    dataset = data.restore(args.datastore)
+    dataset = data.restore(DEFAULT_DATA)
     gen_fact = dataset.load_gen_factory(rep)
     _, true = gen_fact.data()
 
@@ -142,7 +143,6 @@ def parse_args():
   parser.add_argument(
     '--default', action='store_true',
     help='use default data')
-
 
 
   args = parser.parse_args()
