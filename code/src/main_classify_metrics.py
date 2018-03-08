@@ -51,7 +51,7 @@ def get_default_data(from_file, rep):
   if not args.default:
     dataset = data.restore(args.datastore)
     gen_fact = dataset.load_gen_factory(rep)
-    _, true = gen_fact.data()elink
+    _, true = gen_fact.data()
 
   return full_net_preds, grid_preds, perm, true
 
@@ -78,7 +78,7 @@ def main(args) -> None:
         pass
         #TODO: Use data, models API
         # args.experiment_name
-        datastore
+        # datastore
 
       else:
         full_net_preds, grid_preds, perm, true = get_default_data(data_file, rep)
@@ -131,7 +131,7 @@ def parse_args():
     help='path to pickle to unpack classifier from')
 
   parser.add_argument(
-    '--datastore', type=str, default=model.DEFAULT_DATA
+    '--datastore', type=str, default=data.DEFAULT_DATA,
     help='Name data permutation is stored under, likely a directory')
 
 

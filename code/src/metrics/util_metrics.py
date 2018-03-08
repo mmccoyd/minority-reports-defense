@@ -65,6 +65,13 @@ def build_datasets(attack_dataset, validation_dataset, for_training=True
   return training_dataset, test_dataset
 
 def compile_datasets(datasets, for_training=True, prop_training=0.9):
+  """
+  Convert list of attack/validation image metrics into training/test datasets for training.
+  :param datasets: list of datasets (numpy arrays from metrics_to_dataset()) to compile
+  :param for_training: Optional. whether the datasets should be split into training/test after compilation. If false, then the training dataset is empty.
+  :param prop_training:  Optional. proportion of total images from the datasets to reserve for training.
+  :return: training and test datasets to use as input features to the Forest class for training
+  """
 
   if for_training:
     training_sets, test_sets = [], []
