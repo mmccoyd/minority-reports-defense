@@ -41,7 +41,7 @@ DEFAULT_ATTACK = os.path.join(DEFAULT_GRIDSBASE, DEFAULT_GRIDS_ATTACK)
 DEFAULT_VALIDATION = os.path.join(DEFAULT_GRIDSBASE, DEFAULT_GRIDS_VALIDATION)
 DEFAULT_DATA = '../../results/models'
 
-def get_default_data(from_file, rep):
+def get_default_data(args, from_file, rep):
   input_data = np.load(from_file)
 
   full_net_preds = input_data['full_net{}'.format(rep)].astype(np.float32)
@@ -52,7 +52,8 @@ def get_default_data(from_file, rep):
   if not args.default:
     dataset = data.restore(DEFAULT_DATA)
     gen_fact = dataset.load_gen_factory(rep)
-    _, true = gen_fact.data()
+    data = gen_fact.get_data()
+    perm, true = data[0], data[1]
 
   return full_net_preds, grid_preds, perm, true
 
@@ -82,7 +83,7 @@ def main(args) -> None:
         # datastore
 
       else:
-        full_net_preds, grid_preds, perm, true = get_default_data(data_file, rep)
+        full_net_preds, grid_preds, perm, true = get_default_data(args, data_file, rep)
 
       factory.add(data_name, full_net_preds, grid_preds, perm, true, is_attack)
 
