@@ -12,6 +12,7 @@ from __future__ import print_function
 
 from collections import namedtuple
 import configparser
+from enum import Enum, unique
 import os.path
 
 from config import DATA_DATASET_FILE
@@ -19,6 +20,15 @@ import data.dataset  # For Dataset[foo]
 
 DEFAULT_DATASET = 'MNIST'
 """Default dataset to use."""
+
+@unique
+class Part(Enum):
+  """Detail partitions of the train and test data."""
+  train = 1
+  val1 = 2
+  val2 = 3
+  test = 30
+
 
 def factory(store_base: str,
             dataset_name: str = DEFAULT_DATASET,

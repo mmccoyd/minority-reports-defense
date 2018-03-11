@@ -25,7 +25,13 @@ Maybe:
 	model_dataset_date_args/
     dataset.conf
     dataset[0..n]
+
+    model.config
+		model_cnn.config
     models/model[0..n]
+		   log_troin.txt
+			 model_all_pixel
+			 model_grid_ig_tl_row_col
 		
   	# Prediction is straight application of model to train and validation data.
 	  # We do all_pixel for all images, but grid just for the validation images.
@@ -73,4 +79,13 @@ So, if data and predict are given the same store name,
 
 
 ## Data
+We train and test three times, each is an experiment repeticon.
 
+MNIST has train and test sets. 
+
+Each repetion randomly splits the train data into train and validation.
+
+Models are trained on train data.
+  they are validated on that as comparison reporting on the general accuracy.
+	
+Adversarial examples are created on  

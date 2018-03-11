@@ -6,8 +6,8 @@ The module gives you a dataset object,
   given a store_name and optional dataset_name.
 ```python
 import data
-dataset = data.factory('some_dir', data.DEFAULT_DATASET, trim=700)
-dataset = data.restore('some_dir')
+dataset = data.factory('some_dir', data.DEFAULT_DATASET, trim=700)  # new
+dataset = data.restore('some_dir')  # existing
 ```
 
 The dataset object holds: name, shape, num_labels, numpy record array dtype.

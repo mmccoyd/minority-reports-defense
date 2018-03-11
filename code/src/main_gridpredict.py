@@ -27,9 +27,7 @@ Usage:
 """
 
 import argparse
-import configparser
-import contextlib
-from contextlib import ExitStack, redirect_stdout
+from contextlib import ExitStack
 import datetime
 import os
 import os.path
@@ -41,20 +39,12 @@ import numpy as np
 import tensorflow as tf
 
 from config import TIME_FORMAT, RESULTS_BASE
-from config import DEFAULT_GRIDSBASE
-from config import DEFAULT_GRIDS_VALIDATION, DEFAULT_GRIDS_ATTACK
 from obscure_layer import ObscureLayer
 import data
 import data.util
 import model
+import prediction
 import attack.util_attack
-
-PREDS = 'preds'
-
-# Prediction output
-#PREDICTION_FILE = 'grids_{0.now}_tr{trim}_rep{rep}_ep{epochs}' # auto adds .npz
-PREDICTION_FILE_END = '_grids_{0.now}' # auto adds .npz
-PREDICTION_EXTENSION = '.npz' # to find to create symlink
 
 def run(args) -> None:
   """Load images. Load saved models, making predictions for each."""
@@ -80,56 +70,54 @@ def run(args) -> None:
 
   def do_one_experiment(rep) -> None:
     """Predict for one set of models. Save in dict."""
-    print('Repeat', rep)
+    with predstore.create_repetition(rep):
+      # Get data
+      if args.attacks:
+        gen_fact = dataset.load_gen_attacks(rep)
+      else:
+        gen_fact = dataset.load_gen_factory(rep)
 
-    if args.attacks:
-      gen_fact = dataset.load_gen_attacks(rep)
-    else:
-      gen_fact = dataset.load_gen_factory(rep)
+      # Log first few images, to check they are not inverted
+      some_imgs, some_labels = next(gen_fact.valid())
+      for i, (img, lab) in enumerate(zip(some_imgs, some_labels)):
+        print('Image {}, True Label {}'.format(i, lab))
+        print(data.util.img_to_str(img))
 
-    # Log first few images, to check they are not inverted
-    some_imgs, some_labels = next(gen_fact.valid())
-    for i, (img, lab) in enumerate(zip(some_imgs, some_labels)):
-      print('Image {}, True Label {}'.format(i, lab))
-      print(data.util.img_to_str(img))
+      # Find predictions with all pixels
+      obscure_layer.set_size(0)
+      all_pixel = pred_once(
+        gen_fact, rep, 0, 0, all_pixels=True,
+      ).astype(np.float16)
 
-    # Find predictions with no obscure area
-    obscure_layer.set_size(0)
-    res_dict['all_pixel{}'.format(rep)] = pred_once(
-      gen_fact, rep, 0, 0, all_pixels=True,
-    ).astype(np.float16)
+      # Attack stuff
+      # Find num least confident predictions, pick one as a future attack target
+      # While size is 0
+      # Let it store to disk
+      #attack.util_attack.find_possible_targets(model_soft, rep, cnn_logit,
+      #                                         gen_fact, args.models)
 
-    # Attack stuff
-    # Find num least confident predictions, pick one as a future attack target
-    # While size is 0
-    # Let it store to disk
-    #attack.util_attack.find_possible_targets(model_soft, rep, cnn_logit,
-    #                                         gen_fact, args.models)
+      # Set sticker obscure area
+      obscure_layer.set_size(modelstore.obscure)
 
-    # Set sticker obscure area
-    obscure_layer.set_size(modelstore.obscure)
+      # Array for predictions
+      pred_cols = cnn_logit.image_size - modelstore.obscure + 1
+      pred_rows = cnn_logit.image_size - modelstore.obscure + 1
+      num_images = gen_fact.valid_batches * gen_fact.batch_size
+      preds_grid = np.zeros(
+        (pred_cols, pred_rows, num_images, cnn_logit.num_labels), np.float16)
 
-    # Array for predictions
-    pred_cols = cnn_logit.image_size - modelstore.obscure + 1
-    pred_rows = cnn_logit.image_size - modelstore.obscure + 1
-    num_images = gen_fact.valid_batches * gen_fact.batch_size
-    preds_grid = np.zeros(
-      (pred_cols, pred_rows, num_images, cnn_logit.num_labels), np.float16)
+      # Find predicts at each obscure location
+      for row in range(0, cnn_logit.image_size - modelstore.obscure + 1,
+                       model.ROW_SKIP):
+        for col in range(0, cnn_logit.image_size - modelstore.obscure + 1,
+                         model.COL_SKIP):
+          preds_grid[row, col, :, :] = pred_once(gen_fact, rep, row, col)
 
-    # Train and predict at each ignore location
-    for row in range(0, cnn_logit.image_size - modelstore.obscure + 1,
-                     model.ROW_SKIP):
-      for col in range(0, cnn_logit.image_size - modelstore.obscure + 1,
-                       model.COL_SKIP):
-        preds_grid[row, col, :, :] = pred_once(gen_fact, rep, row, col)
-
-    # Save predictions, after moving image axis first
-    preds_grid = np.moveaxis(preds_grid, 2, 0)
-    assert preds_grid.shape == (
-      num_images, pred_cols, pred_rows, cnn_logit.num_labels)
-
-    res_dict['grid{}'.format(rep)] = preds_grid
-
+      # Save predictions, after moving image axis first
+      grid = np.moveaxis(preds_grid, 2, 0)
+      assert grid.shape == (
+        num_images, pred_cols, pred_rows, cnn_logit.num_labels)
+      predstore.save_pred(rep, all_pixel, grid)
 
   with ExitStack() as stack:
     # Print time
@@ -140,11 +128,7 @@ def run(args) -> None:
     dataset = data.restore(args.attacks if args.attacks else args.model_store)
     modelstore = model.getmodelstore(args.model_store, dataset.name)
     cnn_logit = modelstore.getblankmodel(save=False)
-
-    # Start log
-    log = stack.enter_context(
-      open(os.path.join(args.model_store, 'pred_log.txt'), 'w'))
-    stack.enter_context(redirect_stdout(log))
+    predstore = prediction.get_store(args.model_store)
 
     # Set session for Keras
     sess = stack.enter_context(tf.Session())
@@ -166,14 +150,8 @@ def run(args) -> None:
     sess.run(init)
 
     # Do each experiment
-    res_dict = {}
     for rep in [0] if args.attacks else range(modelstore.repeats):
       do_one_experiment(rep)
-
-    # Save predictions to file
-    np.savez_compressed(os.path.join(args.model_store, 'preds'), **res_dict)
-
-    print('Done.')
 
 def parse_args():
   """Parse arguments."""
