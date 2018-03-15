@@ -92,6 +92,8 @@ class MetricsFactory():
 
     # Find the images whose full net prediction did not match its true label
     full_net_misclfs = np.argmax(full_net_preds, axis=1) != true_labels
+    print(np.argmax(full_net_preds, axis=1).shape)
+    print(true_labels.shape)
     full_net_misclfs = full_net_misclfs.reshape((full_net_misclfs.shape[0], 1))
 
     img_ids = img_ids.reshape(img_ids.shape[0], 1)

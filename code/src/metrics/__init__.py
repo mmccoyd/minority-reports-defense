@@ -10,7 +10,7 @@ features for the Forest module.
 
 __all__ = ["base", "example", "all_metrics"]
 
-import metrics
+import metrics.metrics as m
 
 def create_factory():
   """
@@ -23,4 +23,4 @@ def create_factory():
 
   :return: a MetricsFactory instance.
   """
-  return metrics.MetricsFactory()
+  return m.MetricsFactory()

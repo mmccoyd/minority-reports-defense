@@ -46,7 +46,7 @@ class Forest():
       self.forest, self.metadata = load_classifier(load_from)
       self.trained = True
 
-  def train_experiment(self, datasets: Dict[str : np.recarray], datasets_desc: str="",
+  def train_experiment(self, datasets: Dict[str, np.recarray], datasets_desc: str="",
                        experiment_name: str=None, prop_training: float=0.9, rep: int=-1) -> None:
     """
     Trains classifier on a set of datasets, using prop_training proportion of all images from the datasets for training,
@@ -109,7 +109,7 @@ class Forest():
     log_name = experiment_name + ".txt"
     self.store.log_results(log_name, self.forest, datasets, results, misclassified, rep=rep)
 
-  def test_experiment(self, datasets: Dict[str : np.recarray], experiment_name: str="", rep: int=-1) -> None:
+  def test_experiment(self, datasets: Dict[str, np.recarray], experiment_name: str="", rep: int=-1) -> None:
     """
     Evaluates this Forest's model on the given datasets.
     :param datasets: a dictionary of datasets in the form: datasets = {'d1' : dataset1, 'd2' : dataset2...};
@@ -129,7 +129,7 @@ class Forest():
     self.store.log_results(log_name, self.forest, datasets, results, misclassified, rep=rep)
 
 
-  def train(self, datasets: Dict[str : np.recarray], prop_training: int=0.9) -> Tuple[np.recarray, np.recarray]:
+  def train(self, datasets: Dict[str, np.recarray], prop_training: int=0.9) -> Tuple[np.recarray, np.recarray]:
     """
     Trains this Forest's model on given datasets, using prop_training proportion of the total images from the dataset.
     :param datasets: a dictionary of datasets in the form: datasets = {'d1' : dataset1, 'd2' : dataset2...};
@@ -145,7 +145,7 @@ class Forest():
 
     return training_dataset, test_dataset
 
-  def test(self, datasets: Dict[str : np.recarray]) -> np.array:
+  def test(self, datasets: Dict[str, np.recarray]) -> np.array:
     """
     Applies this Forest's model on the given datasets, and returns the regression values for each image in the datasets.
     :param datasets: a dictionary of datasets in the form: datasets = {'d1' : dataset1, 'd2' : dataset2...};
@@ -157,7 +157,7 @@ class Forest():
     data, _, _, _ = dataset_to_random_forest_inputs(test_dataset)
     return self.forest.predict(data)
 
-  def evaluate(self, datasets: Dict[str : np.recarray], find_misclassified: bool=False) -> Tuple[Dict[str : int], Set[str]]:
+  def evaluate(self, datasets: Dict[str, np.recarray], find_misclassified: bool=False) -> Tuple[Dict[str, int], Set[str]]:
     """
     Evaluates this Forest's model on the given datasets, by finding the model's accuracies on each dataset.
     :param datasets: a dictionary of datasets in the form: datasets = {'d1' : dataset1, 'd2' : dataset2...};

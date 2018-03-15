@@ -8,8 +8,8 @@ API for training sklearn Random Forest models on output
 predictions from the Model package.
 """
 
-import foreststore
-import forest
+from forest.foreststore import ForestStore
+from forest.forest import Forest
 
 def create_forest(store_in: str, load_from: str=None):
   """
@@ -40,5 +40,5 @@ def create_forest(store_in: str, load_from: str=None):
   :param load_from: path to load Forest from
   :return:
   """
-  store = foreststore.ForestStore(store_in)
-  return forest.Forest(store=store, load_from=load_from)
+  store = ForestStore(store_in)
+  return Forest(store=store, load_from=load_from)

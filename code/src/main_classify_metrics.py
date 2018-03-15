@@ -21,9 +21,10 @@ import os
 import contextlib
 import numpy as np
 
-import data
-from metrics import all_metrics, metrics
-from forest import forest, foreststore
+import data as d
+from metrics import all_metrics
+import metrics
+import forest
 
 from sklearn.ensemble import RandomForestClassifier, RandomForestRegressor
 from collections import OrderedDict
@@ -39,7 +40,7 @@ PICKLE_LINK = os.path.join(DEFAULT_FORESTS_BASE, "forest.pkl")
 
 DEFAULT_ATTACK = os.path.join(DEFAULT_GRIDSBASE, DEFAULT_GRIDS_ATTACK)
 DEFAULT_VALIDATION = os.path.join(DEFAULT_GRIDSBASE, DEFAULT_GRIDS_VALIDATION)
-DEFAULT_DATA = '../../results/models'
+DEFAULT_VAL_DATA = '../../results/models'
 
 def get_default_data(args, from_file, rep):
   input_data = np.load(from_file)
@@ -49,11 +50,25 @@ def get_default_data(args, from_file, rep):
   perm = input_data['perm{}'.format(rep)].astype(np.int32)
   true = input_data['true{}'.format(rep)].astype(np.int32)
 
-  if not args.default:
-    dataset = data.restore(DEFAULT_DATA)
+
+  if from_file == DEFAULT_VALIDATION:
+    dataset = d.restore(DEFAULT_VAL_DATA)
     gen_fact = dataset.load_gen_factory(rep)
     data = gen_fact.get_data()
-    perm, true = data[0], data[1]
+
+    cols = data.dtype.names
+
+    print(full_net_preds.shape)
+    print(perm.shape)
+
+    perm, true = data[cols[0]], data[cols[1]]
+
+    n = min(full_net_preds.shape[0], perm.shape[0])
+
+    full_net_preds = full_net_preds[:n,:]
+    grid_preds = grid_preds[:n,:]
+    perm = perm[:n]
+    true = true[:n]
 
   return full_net_preds, grid_preds, perm, true
 
@@ -63,8 +78,8 @@ def main(args) -> None:
   Parse inputted metric files, then build into dataset,
   run through random forest classifier, and evaluate.
   """
-  attack_file = DEFAULT_ATTACK
-  validation_file = DEFAULT_VALIDATION
+  attack_file = DEFAULT_ATTACK if args.default else args.attack_store
+  validation_file = DEFAULT_VALIDATION if args.default else args.val_store
 
   data = [
     ('attack', attack_file, True),
@@ -74,13 +89,15 @@ def main(args) -> None:
   for rep in range(args.reps):
 
     # Convert data into metrics
-    factory = metrics.MetricsFactory()
+    factory = metrics.create_factory()
     for data_name, data_file, is_attack in data:
       if not args.default:
         pass
         #TODO: Use data, models API
-        # args.experiment_name
-        # datastore
+        dataset = data.restore(data_file)
+        gen_fact = dataset.load_gen_factory(rep)
+        data = gen_fact.get_data()
+        perm, true = data[0], data[1]
 
       else:
         full_net_preds, grid_preds, perm, true = get_default_data(args, data_file, rep)
@@ -89,14 +106,16 @@ def main(args) -> None:
 
     datasets = factory.get_datasets()
 
-    store = foreststore.ForestStore(os.path.join(DEFAULT_FORESTS_BASE, args.experiment))
+    # store = foreststore.ForestStore(os.path.join(DEFAULT_FORESTS_BASE, args.experiment))
+
+    store_path = os.path.join(DEFAULT_FORESTS_BASE, args.experiment)
 
     if args.train:
       # TODO: Make sure that data is permuted and save the permutation
-      forest_model = forest.Forest(store)
+      forest_model = forest.create_forest(store_path)
       forest_model.train_experiment(datasets, prop_training=0.9, rep=rep)
     else:
-      forest_model = forest.Forest(store, load_from=args.pickle)
+      forest_model = forest.create_forest(store_path, load_from=args.pickle)
       forest_model.test_experiment(datasets, rep=rep)
 
 
@@ -104,15 +123,15 @@ def parse_args():
   """Parse arguments."""
   parser = argparse.ArgumentParser(add_help=True, description=__doc__)
 
-  # # Add flag -a for specifying attack files
-  # parser.add_argument(
-  #   '--attack-files', nargs='*',
-  #   help='metric files/directory of attack images for classifier')
-  #
-  # # Add flag -v for specifying validation files
-  # parser.add_argument(
-  #   '--val-files', nargs='*',
-  #   help='metric files/directory of validation images for classifier')
+  # Add flag -a for specifying attack files
+  parser.add_argument(
+    '--attack_store', type=str,
+    help='datastore for attack images for classifier')
+
+  # Add flag -v for specifying validation files
+  parser.add_argument(
+    '--val_store', type=str,
+    help='datastore for validation images for classifier')
 
   # Add flag -n for specifying number of decision trees in random forest
   parser.add_argument('--num-trees', type=int, default=10,
@@ -132,9 +151,9 @@ def parse_args():
     '--pickle', type=str,
     help='path to pickle to unpack classifier from')
 
-  parser.add_argument(
-    '--datastore', type=str, default=data.DEFAULT_DATA,
-    help='Name data permutation is stored under, likely a directory')
+  # parser.add_argument(
+  #   '--datastore', type=str, default=data.DEFAULT_DATA,
+  #   help='Name data permutation is stored under, likely a directory')
 
 
   parser.add_argument(
