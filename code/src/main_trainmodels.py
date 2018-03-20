@@ -103,9 +103,11 @@ def run(args) -> None:
       assert model_soft.metrics_names[1] == 'acc'
       assert model_soft.metrics_names[2] == 'confidence'
       train_metrics = model_soft.evaluate_generator(
-        gen_fact.train(as_tuple=False), gen_fact.train_batches)
+        gen_fact.get_gen(gen_fact.slice_train, as_tuple=False),
+        gen_fact.train_batches)
       val_metrics = model_soft.evaluate_generator(
-        gen_fact.valid(as_tuple=False), gen_fact.valid_batches)
+        gen_fact.get_gen(gen_fact.slice_valid, as_tuple=False),
+        gen_fact.valid_batches)
       print(('({x:2d},{y:2d}): Train acc: {t_a:7.5f} '
              'Validation acc: {v_a:7.5f}  con: {v_c:7.5f} '
              'Took {time:5.0f} seconds').format(
@@ -125,8 +127,8 @@ def run(args) -> None:
 
     # Train model
     model_soft.fit_generator(
-      gen_fact.train(), gen_fact.train_batches,
-      validation_data=gen_fact.valid(),
+      gen_fact.get_gen(gen_fact.slice_train), gen_fact.train_batches,
+      validation_data=gen_fact.get_gen(gen_fact.slice_valid),
       validation_steps=gen_fact.valid_batches,
       epochs=modelstore.epochs, verbose=VERBOSE_TRAIN,)
 
