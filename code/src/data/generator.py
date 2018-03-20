@@ -8,6 +8,8 @@
 import numpy as np
 from typing import List
 
+import data
+
 class GenFactory(object):
   """
   Generator factory for train/validation data, each with: id, label, image.
@@ -18,6 +20,7 @@ class GenFactory(object):
 
    - Store as members
    - Provide generator access to
+   - Provide slices defining limits of TRAIN/VALID/,, informed by ratio and trim
 
   Any trimming of the training data occurs before it is loaded here, by dataset.
 
@@ -109,6 +112,48 @@ class GenFactory(object):
       print('  {name:<20}  {elem:>7,d} elements, {bat:>5,d} batches.'.format(
         name=name, elem=elem, bat=bat))
 
+  @property
+  def slice_train(self) -> slice:
+    """Slice defining training data."""
+    return self._get_part_slice(data.Part.train)
+
+  @property
+  def slice_valid(self) -> slice:
+    """Slice defining validation data."""
+    return self._get_part_slice(data.Part.valid)
+
+  @property
+  def slice_val1(self) -> slice:
+    """Slice defining first half of validation data."""
+    return self._get_part_slice(data.Part.val1)
+
+  @property
+  def slice_val2(self) -> slice:
+    """Slice defining second half of validation data."""
+    return self._get_part_slice(data.Part.val2)
+
+  def _get_part_slice(self, part) -> slice:
+    """Return part begin, end slice for TRAIN/VALID/VAL1/VAL2.
+
+    Part of generator as split ratio is not part of the whole dataset.
+    """
+    # Get valid part midpoint
+    val1_end = self.train_end + int((self.valid_end - self.valid_start) // 2)
+
+    # Choose start, end by part
+    if part == data.Part.train:
+      start, end = self.train_start, self.train_end
+    elif part == data.Part.valid:
+      start, end = self.valid_start, self.valid_end
+    elif part == data.Part.val1:
+      start, end = self.valid_start, val1_end
+    elif part == data.Part.val2:
+      start, end = val1_end, self.valid_end
+    else:
+      raise ValueError("Bad part: {}".format(part))
+
+    return slice(start, end)
+
   def randomize(self, perm: np.ndarray=None) -> None:
     """Randomize the data and labels in sync. Train/Valid split points stay."""
     if perm is None:
@@ -124,41 +169,20 @@ class GenFactory(object):
     perm_on_existing = argsort_indx[perm]  # where to get each id of perm
     self.records = self.records[perm_on_existing]
 
-  def get_data(self, from_train: bool = True):
+  def get_data(self, part_slice: slice):
     """Return numpy record array of [id, label, image]"""
-    if from_train:
-      start, end = (self.train_start,
-                    self.train_start + self.train_batches * self.batch_size)
-    else:
-      start, end = (self.valid_start,
-                    self.valid_start + self.valid_batches * self.batch_size)
+    return self.records[part_slice]
 
-    #return self.records.image[start:end], self.records.trueLab[start:end]
-    return self.records[start:end]
-
-  def gen(self, from_train: bool = True, as_tuple: bool = True,
-          batch_size: int = None
+  def get_gen(self, part_slice: slice, as_tuple: bool = True,
+              batch_size: int = None
          ):  # -> Iterator[Union[Tuple[np.ndarray, np.ndarray],
                        #      List[np.ndarray]]]:
     """Flow batches as (img, lab) or [img, lab]. Lose any end partial batch."""
     step = batch_size or self.batch_size
 
-    if from_train:
-      start, end = self.train_start, self.train_end-step+1
-    else:
-      start, end = self.valid_start, self.valid_end-step+1
-
-    # Loop infinitely, yielding batches of data
+    # Loop infinitely, yielding batches of data, +1 so miss if would fall short
     while True:
-      for cur in range(start, end, step):
+      for cur in range(part_slice.start, part_slice.stop - step + 1, step):
         batch = slice(cur, cur+step)
         tup = self.records.image[batch], self.records.trueLab[batch]
         yield tup if as_tuple else list(tup)
-
-  def train(self, as_tuple=True, batch_size=None):
-    """Wrapper around gen with from_train=True."""
-    return self.gen(from_train=True, as_tuple=as_tuple, batch_size=batch_size)
-
-  def valid(self, as_tuple=True, batch_size=None):
-    """Wrapper around gen with from_train=False."""
-    return self.gen(from_train=False, as_tuple=as_tuple, batch_size=batch_size)

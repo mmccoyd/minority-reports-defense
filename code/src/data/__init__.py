@@ -25,8 +25,9 @@ DEFAULT_DATASET = 'MNIST'
 class Part(Enum):
   """Detail partitions of the train and test data."""
   train = 1
-  val1 = 2
-  val2 = 3
+  valid = 2
+  val1 = 3
+  val2 = 4
   test = 30
 
 
