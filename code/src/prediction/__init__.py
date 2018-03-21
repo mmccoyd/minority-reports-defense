@@ -23,6 +23,25 @@ _FILE = 'preds{}.npz'
 _ALL_PIXEL = 'all_pixel'
 _GRID = 'grid'
 
+@unique
+class Part(Enum):
+  """Detail partitions of the validation and test data. Numbers may change."""
+  #train = 1
+  valid = 2 # all the validation
+  val1 = 3  # first half of validation
+  val2 = 4  # second half of validation
+  #test = 30
+""" provide via offset
+ OR BETTER
+ just use the TRAIN/VAL/...
+ else user has to pass some base or do subtract themself. which is wachy.
+ so have a standard rule for computing and let each use that rule
+ and implement the rule as a method in data
+ that can handel the full set or just val/test parts of it.
+  OR BETTER TWO
+ have a PRED/PRED1/PRED2
+"""
+
 class PredStore(object):
   """Access point returned to user."""
 
@@ -30,8 +49,6 @@ class PredStore(object):
     self._store_base = store_base
     self._rep = None
     self._data = None
-    self._val1_end = None
-    self._val2_end = None
 
   @contextmanager
   def create_repetition(self, rep: int):
@@ -55,28 +72,31 @@ class PredStore(object):
     # Load predictions array
     self._data = np.load(os.path.join(self._store_base, _FILE.format(rep)))
 
-    # Debug
-    #print(self._data[_ALL_PIXEL.format(0)].shape)
-    #print(self._data[_GRID.format(0)].shape)
 
-    # Decide on Val1/Val2 split point by finding number in all_pixel0
-    shape = self._data[_ALL_PIXEL.format(0)].shape
-    self._val1_end = int(shape[0] // 2)
-    self._val2_end = self._val1_end * 2
+  def _get_part_slice(self, rep: int, part) -> slice:
+    """Return part begin, end slice for VALID/VAL1/VAL2."""
+    if self._rep != rep:
+      self._load_rep(rep)
+    # Get valid part midpoint
+    val1_end = self.train_end + int((self.valid_end - self.valid_start) // 2)
 
-  def get_pred(self, rep: int, part: data.Part,
+    # Choose start, end by part
+    if part == prediction.Part.valid:
+      start, end = self.valid_start, self.valid_end
+    elif part == prediction.Part.val1:
+      start, end = self.valid_start, val1_end
+    elif part == prediction.Part.val2:
+      start, end = val1_end, self.valid_end
+    else:
+      raise ValueError("Bad part: {}".format(part))
+
+    return slice(start, end)
+
+  def get_pred(self, rep: int, part_slice: slice,
                all_pixel: bool = False) -> np.ndarray:
     """Return predictions array."""
     if self._rep != rep:
       self._load_rep(rep)
-
-    # Find values range
-    if part == data.Part.val1:
-      start, end = 0, self._val1_end
-    elif part == data.Part.val2:
-      start, end = self._val1_end, self._val2_end
-    else:
-      raise ValueError("Bad part: {}".format(part))
 
     # Find which array
     if all_pixel:
@@ -84,4 +104,4 @@ class PredStore(object):
     else:
       name = _GRID.format(rep)
 
-    return self._data[name][start:end, :].astype(np.float32)
+    return self._data[name][part_slice, :].astype(np.float32)
