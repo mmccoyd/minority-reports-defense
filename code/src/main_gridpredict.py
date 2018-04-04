@@ -140,8 +140,8 @@ def run(args) -> None:
     # Model: Softmax prediction
     # Image -> Obscure -> cnn_logit -> softmax
     place_img = Input(shape=cnn_logit.inputshape, name='img')
-    lay_drop = obscure_layer(place_img)
-    lay_logit = cnn_logit(lay_drop)
+    lay_obscure = obscure_layer(place_img)
+    lay_logit = cnn_logit(lay_obscure)
     model_soft = Model(inputs=place_img,
                        outputs=Activation('softmax')(lay_logit))
 

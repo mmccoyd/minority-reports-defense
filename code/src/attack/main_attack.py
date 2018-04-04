@@ -33,10 +33,8 @@ import tensorflow as tf
 from typing import Tuple
 
 from config import TIME_FORMAT
-from config import DEFAULT_MODELS
-from config import CNN_CONF_FILE, TRAIN_CONF_FILE, MODELS_REPS_DIR
-from config import DATA_PERMUTE_FILE, MODEL_ALL_PIXELS
-from config import DEFAULT_ATTACKBASE, DEFAULT_ATTACKS_ORIG_DIR
+from config import RESULTS_BASE
+from config import DEFAULT_ATTACKS_ORIG_DIR
 from config import ATTACK_FMT, ATTACK_RE, ORIG_FMT
 import data
 import model
@@ -48,17 +46,15 @@ from layer_report import print_rates
 from ncrobust.l0_attack import CarliniL0
 
 # Command line argument defaults
-REP_PERMUTE_FILE = os.path.join(MODELS_REPS_DIR, DATA_PERMUTE_FILE)
-REP_MODEL_WEIGHTS = os.path.join(MODELS_REPS_DIR, MODEL_ALL_PIXELS)
 
-DEFAULT_SAVEBASE = os.path.join(DEFAULT_ATTACKBASE, "attacks_{0.now}")
+ATTACK_BASE = os.path.join(RESULTS_BASE, "attack_{0.now}")
 
-NUM_IMAGES = 200
+NUM_IMAGES = 20
 OBSCURE_SIZE = 6
 COL_RANGE = range(12, 18)
 ROW_RANGE = range(7, 12)
 # Attack parameters
-CONFIDENCE = 5   # 5->98% conf  9-> 99.95%
+CONFIDENCE = 3   # 5->98% conf  9-> 99.95%
 INITIAL_CONST = 1e-3
 LARGEST_CONST = 2e30
 MAX_ITERS = 20
@@ -103,7 +99,7 @@ def main(args) -> None:
 
     # Get some images and correct labels
     images = gen_fact.records.image[:NUM_IMAGES]
-    labels = gen_fact.records.label[:NUM_IMAGES]
+    labels = gen_fact.records.trueLab[:NUM_IMAGES]
     ids = gen_fact.records.id[:NUM_IMAGES]
 
     # Pick target labels different from correct
@@ -124,7 +120,7 @@ def main(args) -> None:
 
     for row in ROW_RANGE:
       for col in COL_RANGE:
-        print('row {} col {}'.format(row, col), flush=True)
+        print('\n\nrow {} col {}'.format(row, col), flush=True)
         valid = get_valid(row, col, OBSCURE_SIZE)
 
         # Attack
@@ -213,12 +209,9 @@ def main(args) -> None:
     """Use one experiment's model."""
     print('Repeat', rep)
 
-    gen_fact = dataset.load_gen_factory(
-        os.path.join(args.models, REP_PERMUTE_FILE.format(rep=rep)))
+    gen_fact = dataset.load_gen_factory(rep)
 
-    # Load weights
-    cnn_logit.load_weights(os.path.join(
-      args.models, args.modelweights.format(rep=rep)))
+    modelstore.load_model(rep, all_pixels=True)
 
     #evaluation()
     attack(gen_fact)
@@ -228,19 +221,13 @@ def main(args) -> None:
     args.now = datetime.datetime.now().strftime(TIME_FORMAT)
     print(args.now)
 
-    # Get needed file objects
-    cnn_file = open(os.path.join(args.models, args.cnnconfig), 'r')
-    train_file = open(os.path.join(args.models, args.trainconfig), 'r')
-
-    # Load config data used in training
-    train_cfg = configparser.ConfigParser()
-    with train_file as in_file:
-      train_cfg.read_file(in_file)
-    dataset_name = train_cfg['Data'].get('dataset')
-    trim = train_cfg['Data'].getint('trim')
+    # Get data and generator factory, models and model training info, CNN
+    dataset = data.restore(args.model_store)
+    modelstore = model.getmodelstore(args.model_store, dataset.name)
+    cnn_logit = modelstore.getblankmodel(save=False)
 
     # Create results dir
-    savedir = DEFAULT_SAVEBASE.format(args)
+    savedir = ATTACK_BASE.format(args)
     os.makedirs(savedir)
     os.makedirs(os.path.join(savedir, DEFAULT_ATTACKS_ORIG_DIR))
 
@@ -257,11 +244,7 @@ def main(args) -> None:
     sess = stack.enter_context(tf.Session())
     K.set_session(sess)
 
-    # Create CNN from config
-    cnn_logit = model.factory(dataset_name, cnn_file)
-
-    # Get data
-    dataset = data.factory(dataset_name)
+    # attacking non obscured model for now
 
     # Model: Softmax prediction
     # Image -> cnn_logit -> softmax
@@ -285,20 +268,9 @@ def parse_args() -> None:
     formatter_class=argparse.RawDescriptionHelpFormatter)
 
   parser.add_argument(
-    '-models', default=DEFAULT_MODELS,
-    help="Base directory with: config and models (default: %(default)s)",
-  )
-  parser.add_argument(
-    '-cnnconfig', default=CNN_CONF_FILE,
-    help="Model config file under -models (default: %(default)s)",
-  )
-  parser.add_argument(
-    '-trainconfig', default=TRAIN_CONF_FILE,
-    help="Train config file under -models (default: %(default)s)",
-  )
-  parser.add_argument(
-    '-modelweights', default=REP_MODEL_WEIGHTS,
-    help="Model weights file, under -models (default: %(default)s)",
+    '-model_store',
+    default=os.path.join(RESULTS_BASE, model.DEFAULT_STORE_BASE),
+    help="Base directory with: [data|cnn].config, models<n> dirs with models.",
   )
 
   args = parser.parse_args()
