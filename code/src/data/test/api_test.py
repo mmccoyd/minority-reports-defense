@@ -61,6 +61,11 @@ def main():
   for i in range(10):
     print(train.id[i], train.trueLab[i], '\n', train.image[i][9, 0:10, 0])
 
+  print('\nPrint validation data, accessed as record array')
+  valid = gen_fact.get_data(gen_fact.slice_valid)
+  for i in range(10):
+    print(valid.id[i], valid.trueLab[i], '\n', valid.image[i][9, 0:10, 0])
+
 
 if __name__ == '__main__':
   main()

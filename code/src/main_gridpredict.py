@@ -60,7 +60,7 @@ def run(args) -> None:
     obscure_layer.set_corner((row, col))
 
     # Get validation predictions
-    my_gen, batches = (gen_fact.valid(as_tuple=True),
+    my_gen, batches = (gen_fact.get_gen(gen_fact.slice_valid),
                        gen_fact.valid_batches)
     preds = model_soft.predict_generator(my_gen, batches)
 
@@ -78,7 +78,7 @@ def run(args) -> None:
         gen_fact = dataset.load_gen_factory(rep)
 
       # Log first few images, to check they are not inverted
-      some_imgs, some_labels = next(gen_fact.valid())
+      some_imgs, some_labels = next(gen_fact.get_gen(gen_fact.slice_valid))
       for i, (img, lab) in enumerate(zip(some_imgs, some_labels)):
         print('Image {}, True Label {}'.format(i, lab))
         print(data.util.img_to_str(img))

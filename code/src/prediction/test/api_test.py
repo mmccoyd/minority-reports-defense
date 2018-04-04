@@ -12,7 +12,7 @@ Run from code/src so results in ../../results/foo.
 import data
 import prediction
 
-MODEL_STORE = '../../results/model_store'
+STORE_BASE = '../../results/store_base'
 
 
 def test_code():
@@ -20,10 +20,10 @@ def test_code():
   Exercise access to existing prediction, not creation of it.
   """
   # Get access to the data
-  pred_store = prediction.get_store(MODEL_STORE)
-#  dataset = data.restore(MODEL_STORE)
+  pred_store = prediction.get_store(STORE_BASE)
+#  dataset = data.restore(STORE_BASE)
 
-  # Check we have the right MODEL_STORE
+  # Check we have the right STORE_BASE
 #  name, num_labels = dataset.name, dataset.num_labels
 
   # Get the predictions

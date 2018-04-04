@@ -28,6 +28,9 @@ import data.set_tinymnist as tinymnist
 import data.set_gtsrb as gtsrb
 import data.generatorgtsrb
 
+# MNISTPRED
+# would import data.set_mnist_pred if creating its GenFact here...
+
 class Dataset(object):
   """Base class for data access, creates randomized generator factories.
 

@@ -23,11 +23,11 @@ DEFAULT_DATASET = 'MNIST'
 
 @unique
 class Part(Enum):
-  """Detail partitions of the train and test data."""
+  """Detail partitions of the train and test data. Numbers may change."""
   train = 1
-  valid = 2
-  val1 = 3
-  val2 = 4
+  valid = 2 # all the validation
+  val1 = 3  # first half of validation
+  val2 = 4  # second half of validation
   test = 30
 
 
