@@ -25,6 +25,7 @@ import data as d
 from metrics import all_metrics
 import metrics
 import forest
+import prediction
 
 from sklearn.ensemble import RandomForestClassifier, RandomForestRegressor
 from collections import OrderedDict
@@ -41,6 +42,7 @@ PICKLE_LINK = os.path.join(DEFAULT_FORESTS_BASE, "forest.pkl")
 DEFAULT_ATTACK = os.path.join(DEFAULT_GRIDSBASE, DEFAULT_GRIDS_ATTACK)
 DEFAULT_VALIDATION = os.path.join(DEFAULT_GRIDSBASE, DEFAULT_GRIDS_VALIDATION)
 DEFAULT_VAL_DATA = '../../results/models'
+DEFAULT_VAL_PREDS = '../../results/preds'
 
 def get_default_data(args, from_file, rep):
   input_data = np.load(from_file)
@@ -50,6 +52,9 @@ def get_default_data(args, from_file, rep):
   perm = input_data['perm{}'.format(rep)].astype(np.int32)
   true = input_data['true{}'.format(rep)].astype(np.int32)
 
+  # TODO: for attack images, technically don't need perm nor true
+  # TODO: If attack data, then use attack API, otherwise use model/data/predicts API
+  # TODO: Add Won's metric to metrics module
 
   if from_file == DEFAULT_VALIDATION:
     dataset = d.restore(DEFAULT_VAL_DATA)
@@ -62,6 +67,10 @@ def get_default_data(args, from_file, rep):
     print(perm.shape)
 
     perm, true = data[cols[0]], data[cols[1]]
+
+    pred_store = prediction.get_store(DEFAULT_VAL_PREDS)
+    full_net_preds = pred_store.get_pred(rep, d.Part.val1, all_pixel=True)
+    grid_preds = pred_store.get_pred(rep, d.Part.val1, all_pixel=False)
 
     n = min(full_net_preds.shape[0], perm.shape[0])
 
