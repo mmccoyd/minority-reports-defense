@@ -6,16 +6,17 @@
 import prediction
 import data
 import numpy as np
-#import hinton_predict
+from hinton_predict import execute_transform
 #import attack
 
 VALID_STORE = '../../results/pred_store'
 ATTACK_STORE = '../../results/attack_store'
 
 def execute():
-	combined_pred_grid, labels = access_predictions()
-	transformed_pred_grid = hinton_predict.hinton_grid_transform.execute_transform(combined_pred_grid)
-	print(transformed_pred_grid.shape)
+ 	combined_pred_grid, labels = access_predictions()
+ 	transformed_pred_grid = execute_transform(combined_pred_grid)
+ 	print(labels.shape)
+
 def access_predictions():
 	valid_store = prediction.get_store(VALID_STORE)
 	valid_pred_grid = valid_store.get_pred(0, prediction.Part.valid) ### Fix the get_pred method; instance variables not defined

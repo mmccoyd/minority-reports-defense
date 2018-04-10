@@ -83,7 +83,7 @@ def recreate_prediction_grid(orig_pred_grid, index_arrays, max_argmaxes, extend_
 		for row_ind in range(0, len(trans_grid[i])):
 			for col_ind in range(0, len(trans_grid[i])):
 				if row_ind < extend_amount and col_ind < extend_amount:
-					new_vals = (image[0][0])[ind_arr]
+					new_vals = image[0][0][ind_arr]
 					trans_grid[i][row_ind][col_ind] = new_vals
 				elif row_ind < extend_amount and col_ind >= extend_amount and col_ind < (len(trans_grid[i]) - extend_amount):
 					new_vals = (image[0][col_ind - extend_amount])[ind_arr]
