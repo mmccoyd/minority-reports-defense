@@ -9,7 +9,7 @@ Exercise the prediction API as a test.
 Run from code/src so results in ../../results/foo.
 """
 
-import data
+import data  # for Part
 import prediction
 
 STORE_BASE = '../../results/store_base'
@@ -19,18 +19,21 @@ def test_code():
   """
   Exercise access to existing prediction, not creation of it.
   """
-  # Get access to the data
-  pred_store = prediction.get_store(STORE_BASE)
-#  dataset = data.restore(STORE_BASE)
 
+  # Access to the data
+  #  dataset = data.restore(STORE_BASE)
   # Check we have the right STORE_BASE
-#  name, num_labels = dataset.name, dataset.num_labels
+  #  name, num_labels = dataset.name, dataset.num_labels
+
+
+  # Get access to the predictions
+  pred_store = prediction.get_store(STORE_BASE)
 
   # Get the predictions
-  all_pixel = pred_store.get_pred(1, data.Part.val1, all_pixel = True)
+  all_pixel = pred_store.get_pred(0, data.Part.val1, all_pixel = True)
   print('all_pixels val1 pred shape', all_pixel.shape)
 
-  grid = pred_store.get_pred(1, data.Part.val1, all_pixel = False)
+  grid = pred_store.get_pred(0, data.Part.val1, all_pixel = False)
   print('grid val1 pred shape', grid.shape)
 
 

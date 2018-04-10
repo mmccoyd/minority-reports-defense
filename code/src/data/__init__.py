@@ -21,8 +21,8 @@ import data.dataset  # For Dataset[foo]
 DEFAULT_DATASET = 'MNIST'
 """Default dataset to use."""
 
-@unique
-class Part(Enum):
+#@unique
+class Part(object):
   """Detail partitions of the train and test data. Numbers may change."""
   train = 1
   valid = 2 # all the validation

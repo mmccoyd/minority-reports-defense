@@ -5,6 +5,12 @@
 
 """
 Access to predictions on validation images.
+
+Saves a dict of all_pixel and grid predictions for each rep.
+
+Loads those then asked.
+
+Access which part of the validation prediction by an enum {valid|val1|val2}.
 """
 
 from contextlib import contextmanager, redirect_stdout
@@ -18,29 +24,11 @@ def get_store(store_base: str):
   """Factory for prediction store."""
   return prediction.PredStore(store_base)
 
-
-_FILE = 'preds{}.npz'
-_ALL_PIXEL = 'all_pixel'
-_GRID = 'grid'
-
-@unique
-class Part(Enum):
+class Part(object):
   """Detail partitions of the validation and test data. Numbers may change."""
-  #train = 1
   valid = 2 # all the validation
   val1 = 3  # first half of validation
   val2 = 4  # second half of validation
-  #test = 30
-""" provide via offset
- OR BETTER
- just use the TRAIN/VAL/...
- else user has to pass some base or do subtract themself. which is wachy.
- so have a standard rule for computing and let each use that rule
- and implement the rule as a method in data
- that can handel the full set or just val/test parts of it.
-  OR BETTER TWO
- have a PRED/PRED1/PRED2
-"""
 
 class PredStore(object):
   """Access point returned to user."""
@@ -53,7 +41,6 @@ class PredStore(object):
   @contextmanager
   def create_repetition(self, rep: int):
     """Create log for next experiment repetition. Redirect stdout there."""
-    self.current_rep = rep
     with open(os.path.join(self._store_base, 'pred_log{}.txt'.format(rep)),
               'w') as f:
       with redirect_stdout(f):
@@ -71,37 +58,50 @@ class PredStore(object):
     """Helper to load this repetitions data."""
     # Load predictions array
     self._data = np.load(os.path.join(self._store_base, _FILE.format(rep)))
-
+    # Find its length
+    self._valid_start = 0
+    self._valid_end = self._data[_ALL_PIXEL].shape[0]
 
   def _get_part_slice(self, rep: int, part) -> slice:
     """Return part begin, end slice for VALID/VAL1/VAL2."""
     if self._rep != rep:
       self._load_rep(rep)
     # Get valid part midpoint
-    val1_end = self.train_end + int((self.valid_end - self.valid_start) // 2)
+    val1_end = int((self._valid_end - 0) // 2)
 
     # Choose start, end by part
     if part == prediction.Part.valid:
-      start, end = self.valid_start, self.valid_end
+      start, end = self._valid_start, self._valid_end
     elif part == prediction.Part.val1:
-      start, end = self.valid_start, val1_end
+      start, end = self._valid_start, val1_end
     elif part == prediction.Part.val2:
-      start, end = val1_end, self.valid_end
+      start, end = val1_end, self._valid_end
     else:
       raise ValueError("Bad part: {}".format(part))
 
     return slice(start, end)
 
-  def get_pred(self, rep: int, part_slice: slice,
+  def get_pred(self, rep: int, part_enum: int,
                all_pixel: bool = False) -> np.ndarray:
     """Return predictions array."""
+    # Load rep if not on it
     if self._rep != rep:
       self._load_rep(rep)
 
-    # Find which array
+    # Find which array and slice
     if all_pixel:
       name = _ALL_PIXEL.format(rep)
     else:
       name = _GRID.format(rep)
+    part_slice = self._get_part_slice(rep, part_enum)
 
+    # Return data
     return self._data[name][part_slice, :].astype(np.float32)
+
+
+###
+# Internal storage details
+
+_FILE = 'preds{}.npz'
+_ALL_PIXEL = 'all_pixel'
+_GRID = 'grid'
