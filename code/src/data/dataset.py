@@ -27,8 +27,9 @@ import data.set_tinymnist as tinymnist
 import data.set_gtsrb as gtsrb
 import data.generatorgtsrb
 
-# MNISTPRED
-# would import data.set_mnist_pred if creating its GenFact here...
+
+# Prediction
+import data.set_mnist_pred as mnistpred
 
 class Dataset(object):
   """Base class for data access, creates randomized generator factories.
@@ -273,6 +274,63 @@ class DatasetGtsrb(Dataset):
 #    return gen_fact
 #
 
+
+
+class DatasetMnistPred(Dataset):
+  """MNIST predictions dataset that makes randomized generator factories."""
+
+  def __init__(self, store_base: str,  # source of validation predictions
+               save: bool = False, trim: int = None, ratio: float = None):
+    """Set defaulted dataset properties. Store trim."""
+    super().__init__(store_base)
+    self._attac_base = "../../results/store_base_attack"
+    self._name = mnistpred.NAME  # should be class
+    self._shape = mnistpred.SHAPE  # should be class
+    self._num_labels = mnistpred.NUM_LABELS  # should be class
+    self._rec_type = mnistpred.REC_TYPE  # should be class
+
+    self._num_train = None # as need to find from input data
+
+    self._train_ratio = 0.9 if not ratio else ratio
+    if save:
+      cfg = configparser.ConfigParser()
+      cfg['Data'] = {'dataset': self._name,
+                     'num train/valid': self._num_train,  # might fail
+                     'ratio': str(self._train_ratio),}
+
+      # this may need to change for prediction
+      with open(os.path.join(store_base, DATA_DATASET_FILE), 'w') as configfile:
+        cfg.write(configfile)
+
+  @staticmethod
+  def _transform(images: np.ndarray) -> np.ndarray:
+    """Transform prediction grid into top n prediction and pad."""
+    return 1
+
+  def new_gen_factory(self, rep: int): # -> GenFactoryBase
+    """Create generators for training."""
+    # Get predictions from storebase for validation and attack
+    # validation_predictions = foo
+    # attack prediction = foo
+
+    # transform that data
+    # concatenate that data and label
+
+    # Create
+    gen_fact = data.generator.GenFactory(x_train, y_train, self._rec_type,
+                                         train_ratio=self._train_ratio)
+
+    # Randomize and save permutation
+    gen_fact.randomize()
+    with open(
+      os.path.join(self._store_base,
+                   DATA_PERMUTE_FILE.format(rep=rep)), 'w') as perm_file:
+      save_ratio_perm(perm_file, self._name, gen_fact.records.id)
+
+    self._assert_properties(gen_fact)
+    return gen_fact
+
+  # No load factory at this time
 
 class GenFactoryBase(ABC):
   """Factory for generators."""
