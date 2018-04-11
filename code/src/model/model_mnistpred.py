@@ -4,9 +4,9 @@
 ## contained in the LICENSE file in the root code directory.
 
 """
-Crude CNN to classify 7x7 TinyMNIST as small/fast debug tool.
+CNN to classify MNIST prediction grids
 
-Hacked down LeNet-5 based off tensorflow example.
+Based off of LeNet-5 based off tensorflow example.
 """
 
 from keras.layers import Input
@@ -16,15 +16,15 @@ from keras.layers import Lambda
 
 import tensorflow as tf
 
-import data.set_tinymnist # for SHAPE, NUM_LABELS
+import data.set_mnistpred # for SHAPE, NUM_LABELS
 import model.model_base  # for OurModel
 import model  # for _CNN_CONF
 import util_tensor  # for LayerImgToStr
 
 DEBUG = False
 
-class TinyMnistCNN(model.model_base.OurModel):
-  """Crude Tiny MNIST prediction CNN, for debugging.
+class MnistPredCNN(model.model_base.OurModel):
+  """CNN to do prediction on MNIST predictions.
 
   Properties image_size, num_channels, num_labels are needed for Carlini attack.
   """
@@ -42,7 +42,7 @@ class TinyMnistCNN(model.model_base.OurModel):
                img_size: int = data.set_tinymnist.SHAPE[0],
                channels: int = data.set_tinymnist.SHAPE[2],
                num_labels: int = data.set_tinymnist.NUM_LABELS,
-               cnn_name: str = 'LeNet-hack',
+               cnn_name: str = 'LeNet-pred',
                save: bool = False,
                initial_weights_dir: str = None) -> None:
     # pylint: disable=too-many-arguments

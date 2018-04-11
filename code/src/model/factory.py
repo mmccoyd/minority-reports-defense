@@ -44,6 +44,14 @@ def make(dataset: str, save=True, conf_file=None,
 
     return model.model_mnist.MnistCNN.fromconfigfile(conf_file)
 
+  if dataset == 'MNISTPRED':
+    if conf_file is None:
+      return model.model_mnistpred.MnistPredCNN(
+        save=save,
+        initial_weights_dir=initial_weights_dir)
+
+    return model.model_mnist.MnistPredCNN.fromconfigfile(conf_file)
+
   if dataset == 'GTSRB':
     if conf_file is None:
       return model.model_gtsrb.GtsrbCNN(save=save)
