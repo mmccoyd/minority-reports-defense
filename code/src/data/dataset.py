@@ -283,7 +283,8 @@ class DatasetMnistPred(Dataset):
                save: bool = False, trim: int = None, ratio: float = None):
     """Set defaulted dataset properties. Store trim."""
     super().__init__(store_base)
-    self._attac_base = "../../results/store_base_attack"
+    self._valid_base = "../../results/store_base"   # HACK
+    self._attac_base = "../../results/store_base_attack"   # HACK
     self._name = mnistpred.NAME  # should be class
     self._shape = mnistpred.SHAPE  # should be class
     self._num_labels = mnistpred.NUM_LABELS  # should be class
@@ -310,6 +311,9 @@ class DatasetMnistPred(Dataset):
   def new_gen_factory(self, rep: int): # -> GenFactoryBase
     """Create generators for training."""
     # Get predictions from storebase for validation and attack
+
+    # load the predictions for validation and attack images.
+
     # validation_predictions = foo
     # attack prediction = foo
 
