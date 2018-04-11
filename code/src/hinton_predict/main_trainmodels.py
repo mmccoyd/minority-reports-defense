@@ -4,23 +4,18 @@
 ## contained in the LICENSE file in the root code directory.
 
 """
-Train models for all ignore areas with same train data
+Train models prediction grids of mnist images
 
 For <repeats> different experiments:
   randomize the training data and save those randomized indexes,
   train and save models with <epochs> epochs.
 
-Create models for:
-  the full input images,
-  all possible locations of an <obscure> by <obscure> white out area.
+Create models for the full input images/prediction-grids.
 
 Log to file instead of console.
 
 Optionally <trim> down the data set before starting.
 By default, symlink results/models/models to the produced models.
-
-Disk use:
-  Each repeat takes about 2GB to save the models for all obscure areas.
 
 Expects to run in ./code/src.
 
@@ -44,14 +39,13 @@ Usage:
 
 
 Input:
-  Labeled images data
-  ../../data/datasets/mnist.npz
+  validation prediction grids in data_store
+  attack prediction grids in attack store
 
 Output:
   Trained models and parameters leading to them.
   ../../results/models/
-    models: symlink to next item
-    models<timestamp>_<parameters>/
+    models
 """
 
 import argparse
@@ -76,14 +70,13 @@ from obscure_layer import ObscureLayer
 # Command line argument defaults
 DEFAULT_STORE_BASE = os.path.join(
   RESULTS_BASE,
-  "model_{0.dataset}_{0.now}_trim{0.trim}_r{0.repeats}_ep{0.epochs}")
+  "pred_{0.now}_trim{0.trim}_r{0.repeats}_ep{0.epochs}")
 
 VERBOSE_TRAIN = 0   # 0= nothing,  1: 2 + batches progress,  2: time, results
 VERBOSE_EVAL = 2
 
 
 OPTIMIZER = keras.optimizers.Adadelta()  # not really change anymore
-
 
 def confidence(_y_true, y_pred):
   """Return confidence of top output label."""
@@ -118,11 +111,9 @@ def run(args) -> None:
     return _wrapper
 
   @log_decorator
-  def train_once(gen_fact, row: int, col: int,
-                 all_pixels: bool = False) -> None:
-    """Train and save for one obscure area."""
-    # Set obscure location and restore initial weights
-    obscure_layer.set_corner((row, col))
+  def train_once(gen_fact)) -> None:
+    """Train and save."""
+    # Restore initial weights
     cnn_logit.restore_initialweights()
 
     # Train model
@@ -133,7 +124,7 @@ def run(args) -> None:
       epochs=modelstore.epochs, verbose=VERBOSE_TRAIN,)
 
     # Save model
-    modelstore.save_model(row=row, col=col, all_pixels=all_pixels)
+    modelstore.save_model(0, 0, True) # hacked arguments
 
   def do_one_experiment(rep: int) -> None:
     """Randomize dataset, train and save full and obscured models."""
@@ -148,22 +139,12 @@ def run(args) -> None:
       obscure_layer.set_size(0)
       train_once(gen_fact, 0, 0, all_pixels=True)
 
-      # Train and save at each obscure location
-      print('Models with obscure areas')
-      obscure_layer.set_size(modelstore.obscure)
-      for row in range(0, dataset.shape[0] - modelstore.obscure + 1,
-                       model.ROW_SKIP):
-        for col in range(0, dataset.shape[0] - modelstore.obscure + 1,
-                         model.COL_SKIP):
-          train_once(gen_fact, row, col)
-
   with ExitStack() as stack:
     # Create save base dir, cd to it, print date-time to console
     args.now = datetime.datetime.now().strftime(TIME_FORMAT)
     print(args.now)
-    savedir = args.store_base.format(args)
+    savedir = args.store_base_pred_model.format(args)
     os.makedirs(savedir)
-    os.chdir(savedir)
 
     log = stack.enter_context(open('main_model_train_log.txt', 'w'))
     stack.enter_context(redirect_stdout(log)) # fix: never exit context
@@ -173,19 +154,17 @@ def run(args) -> None:
     K.set_session(sess)
 
     # Get dataset generator factory, model store, and cnn
-    dataset = data.factory('.', args.dataset, trim=args.trim)
-    modelstore = model.getmodelstore('.', dataset.name,
+    dataset = data.factory(savedir, # where put random permutation
+                           args.dataset, trim=args.trim)
+    modelstore = model.getmodelstore(savedir, # where store model weights
+                                     dataset.name,
                                      args.repeats, args.obscure, args.epochs)
     cnn_logit = modelstore.getblankmodel()
-
-    # Create obscure layer
-    obscure_layer = ObscureLayer(sess, dataset.shape)
 
     # Model: Softmax training
     # Image -> Obscure -> cnn_logit-> softmax
     place_img = Input(shape=dataset.shape, name='img')
-    lay_obscure = obscure_layer(place_img)
-    lay_logit = cnn_logit(lay_obscure)
+    lay_logit = cnn_logit(place_img)
     model_soft = Model(inputs=place_img,
                        outputs=Activation('softmax')(lay_logit))
     model_soft.compile(loss=keras.losses.sparse_categorical_crossentropy,
@@ -199,13 +178,6 @@ def run(args) -> None:
     for rep in range(args.repeats):
       do_one_experiment(rep)
 
-    # Add symlink to results
-    if not args.no_symlink:
-      link = os.path.join(RESULTS_BASE, model.DEFAULT_STORE_BASE)
-      with contextlib.suppress(FileNotFoundError):
-        os.remove(link)
-      os.symlink(os.getcwd(), link)
-
     cnn_logit.cleanup()
     print('Done.')
 
@@ -216,7 +188,7 @@ def parse_args():
     formatter_class=argparse.RawDescriptionHelpFormatter)
 
   parser.add_argument(
-    '-dataset', default=data.DEFAULT_DATASET,
+    '-dataset', default='MNISTPRED',
     help="What dataset to use. (default: %(default)s)",
   )
   parser.add_argument(
@@ -236,19 +208,9 @@ def parse_args():
     "10 works, 20 good, 30-40 max for MNIST. (default: %(default)s)",
   )
   parser.add_argument(
-    '-obscure', type=int, default=model.DEFAULT_OBSCURE,
-    help="Size of obscure window. 6x6 sticker seems fun, so 8 obscure."
-    " (default: %(default)s)",
-  )
-  parser.add_argument(
-    '-store_base', default=DEFAULT_STORE_BASE,
-    help="Where to save experiment (models and datasets). "
+    '-store_base_pred_models', default=DEFAULT_STORE_BASE,
+    help="Where to store prediction models. "
          "(default: %(default)s)",
-  )
-  parser.add_argument(
-    '-no-symlink', action='store_true',
-    help="Do not create a symlink from <savebase>/models to the produced"
-    " models dir. (default: %(default)s)",
   )
 
   args = parser.parse_args()
