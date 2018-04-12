@@ -56,6 +56,11 @@ class AttackStore(object):
     data.util.save_png(img, os.path.join(
       self._reps_dir, _ORIG_DIR, _ORIG_FMT.format(id=id, true=orig_l)))
 
+  def load_gen_attacks(self, rep: int):
+    """Create generator based on attack images."""
+    return data.generatordir.GenFactoryDir(
+      os.path.join(self._store_base, str(rep))) # TODO This is wrong
+
 
 
 

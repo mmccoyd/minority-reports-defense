@@ -19,7 +19,6 @@ from config import DATA_DATASET_FILE, DATA_PERMUTE_FILE
 # MNIST
 import data.set_mnist as mnist
 import data.generator  # also for tinymnist
-import data.generatordir  # also for tinymnist
 
 # TinyMNIST
 import data.set_tinymnist as tinymnist
@@ -162,12 +161,6 @@ class DatasetTinyMnist(Dataset):
     self._assert_properties(gen_fact)
     return gen_fact
 
-  def load_gen_attacks(self, rep: int):
-    """Create generator based on attack images."""
-    return data.generatordir.GenFactoryDir(
-      os.path.join(self._store_base, str(rep))) # TODO This is wrong
-
-
 class DatasetMnist(Dataset):
   """MNIST Dataset that makes randomized generator factories."""
 
@@ -221,11 +214,6 @@ class DatasetMnist(Dataset):
 
     self._assert_properties(gen_fact)
     return gen_fact
-
-  def load_gen_attacks(self, rep: int):
-    """Create generator based on attack images."""
-    return data.generatordir.GenFactoryDir(
-      os.path.join(self._store_base, str(rep))) # TODO This is wrong
 
 def save_ratio_perm(out_file, name: str, perm: np.ndarray) -> None:
   """Save ratio and permutation to file."""
@@ -287,10 +275,6 @@ class DatasetGtsrb(Dataset):
 #    self._assert_properties(gen_fact)
 #    return gen_fact
 #
-  #def load_gen_attacks(self, rep: int):
-  #  """Create generator based on attack images."""
-  #  return data.generatordir.GenFactoryDir(
-  #    os.path.join(self.store_base_dir, str(rep))) # TODO This is wrong
 
 
 class GenFactoryBase(ABC):
