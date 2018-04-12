@@ -29,7 +29,7 @@ import os.path
 import model.modelstore # for ModelStore
 
 # Top Models store base
-DEFAULT_STORE_BASE = 'model_store'
+DEFAULT_STORE_BASE = 'store_base'
 """Default store name where all models are stored. Likely under RESULTS_BASE"""
 
 # Training parameters
@@ -51,6 +51,8 @@ def getmodelstore(store_base: str,  # Where to store or was stored
   return model.modelstore.ModelStore(store_base,
                                      dataset_name=dataset_name, obscure=obscure,
                                      epochs=epochs, repeats=repeats)
+###
+# Internal storage details
 
 # CNN
 _CNN_NAME = 'LeNet'  # Model 'BN' is not suited for small training sets.

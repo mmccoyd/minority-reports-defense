@@ -1,9 +1,14 @@
-## main_attack.py --Test attack image creation
-##
 ## Copyright (C) 2017, Michael McCoyd <mmccoyd@cs.berkeley.edu>.
 ##
 ## This program is licenced under the BSD 2-Clause licence,
 ## contained in the LICENSE file in the root code directory.
+
+
+"""
+Verify attack image creation was done properly.
+
+Check for differences, indicate where sticker is and its size.
+"""
 
 import argparse
 import glob
