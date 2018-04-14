@@ -18,14 +18,15 @@ from data.util import read_png
 class GenFactoryDir(object):
   """Create generators to return existing (attack) images, as 'validation' set.
 
-     Labels are ints.
+  Labels are ints.
+  Only the 'valid' part/slice is provided, as use is for attack images.
   """
   # pylint: disable=too-many-instance-attributes
 
-  def __init__(self, dir_name: str,
-              ) -> None:
-    """Save data.
-    args: directory to read attack images from.
+  def __init__(self, dir_name: str) -> None:
+    """Save attack images. Create generator to retrieve.
+
+    args: directory to save and retrieve attack images under.
     """
     # Save args
     self.dir_name = dir_name
@@ -44,10 +45,10 @@ class GenFactoryDir(object):
       # Read image
       png = read_png(join(head, root))
 
-      # From first image, store and print shape, create proper shape array
+      # From first image, store shape as our shape, create proper shape array
       if i == 0:
         self.shape = png.shape
-        print('Image shape:', self.shape)
+        print('Generator Dir: Image shape:', self.shape, flush=True)
         self.rec_dtype = [
           ('id', 'u4'),
           ('trueLab', 'u1'),
@@ -60,7 +61,7 @@ class GenFactoryDir(object):
       # Check image has proper shape
       assert png.shape == self.shape, (self.shape, png.shape)
 
-      # Store in array
+      # Store in array tuple of name data plus image itself
       self.records[i] = parse_file_name(root) + (png,)
 
     # Assert shapes
@@ -75,17 +76,24 @@ class GenFactoryDir(object):
   # No save/load_ratio_perm()
   # No randomize()
 
-  def gen(self, as_tuple: bool = True
-         ):  # -> Iterator[Union[Tuple[np.ndarray, np.ndarray],
-             #    List[np.ndarray]]]:
-    """HACK    Flow all images as (img, lab) or [img, lab].
-    # TODO add batch size so not do e.g. 5000 attacks as once
-    """
-    # Loop infinitely, yielding batches of data
-    while True:
-      tup = self.records.image, self.records.label
-      yield tup if as_tuple else list(tup)
+  @property
+  def slice_valid(self) -> slice:
+    """Slice defining validation data."""
+    return slice(0, self.batch_size)
 
-  def valid(self, as_tuple=True):
-    """Wrapper around gen with from_train=False."""
-    return self.gen(as_tuple=as_tuple)
+  def get_data(self, part_slice: slice):
+    """Return numpy record array of [id, label, image]
+
+    Use: access to details of the attack images: col, row, etc.
+    """
+    return self.records[part_slice]
+
+  def get_gen(self, part_slice: slice, as_tuple: bool = True,
+              _batch_size: int = None
+             ):
+    """Flow one all image batch as (img, lab) or [img, lab]"""
+    # TODO add batch size so not do e.g. 5000 attacks as once
+    # Loop infinitely, yielding all data
+    while True:
+      tup = self.records.image, self.records.trueLab
+      yield tup if as_tuple else list(tup)
