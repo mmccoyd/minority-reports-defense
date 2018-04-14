@@ -14,7 +14,7 @@ import os.path
 import numpy as np  # for type annotation
 from typing import Tuple, List
 
-from config import DATA_DATASET_FILE, DATA_PERMUTE_FILE
+import data
 
 # MNIST
 import data.set_mnist as mnist
@@ -35,36 +35,41 @@ class Dataset(object):
 
   Properties provide basic info about dataset: name, size, labels, etc.
   """
+  _name = None # {'MNIST'|'TINYMNIST'|...}
+  _shape = None
+  _num_labels = None # {10|10|...}
+  _rec_dtype = None
 
-  def __init__(self, store_base):
-    """Set properties to None."""
-    self._name = None  # should be class
-    self._shape = None  # should be class
-    self._num_labels = None  # should be class
-    self._rec_dtype = None  # should be class
-    self._num_train = None
-    self._train_ratio = None
-    self._store_base = store_base
-
-  @property
+  @property # class property really
   def name(self) -> str:
     """Return name of dataset. For reporting."""
     return self._name
 
-  @property
+  @property # class property really
   def shape(self) -> Tuple[int, int, int]:
     """Return shape of images. For setting up CNN."""
     return self._shape
 
-  @property
+  @property # class property really
   def num_labels(self) -> int:
     """Return number of labels used by images. For setting up CNN."""
     return self._num_labels
 
-  @property
+  @property # class property really
   def rec_dtype(self) -> List:
     """Return list of numpy types of data columns: id, label, image"""
     return self._rec_type
+
+  def __init__(self, store_base: str):
+    """Save store base, set other instance properties to None."""
+    self._store_base = store_base
+    self._num_train = None
+    self._train_ratio = None
+
+  @property
+  def store_base(self) -> str:
+    """Store root of where we keep permutation files from generators."""
+    return self._store_base
 
   @property
   def num_train(self) -> int:
@@ -73,13 +78,8 @@ class Dataset(object):
 
   @property
   def train_ratio(self) -> float:
-    """Return what percent of train/valid is train. For reporting."""
+    """Return what percent of train/validation is train. For reporting."""
     return self._train_ratio
-
-  @property
-  def store_base(self) -> str:
-    """Store root of where we keep permutation files from generators."""
-    return self._store_base
 
   def _assert_properties(self, gen) -> None:
     """Check that factory and generator's data agree on dataset meta data."""
@@ -88,27 +88,97 @@ class Dataset(object):
     assert gen.train_ratio == self.train_ratio, (
       gen.train_ratio, self.train_ratio)
 
+  def _save_config(self):
+    """Save basic configuration details {name, num_train, train_ratio}."""
+    cfg = configparser.ConfigParser()
+    print('dataset', self._name, self._num_train, self._train_ratio)
+    cfg['Data'] = {'dataset': self._name,
+                   'num train/valid': self._num_train,
+                   'ratio': str(self._train_ratio),}
+    with open(os.path.join(self._store_base, data._DATASET_FILE),
+              'w') as configfile:
+      cfg.write(configfile)
+
+class DatasetMnist(Dataset):
+  """MNIST Dataset that makes randomized generator factories."""
+  _name = mnist.NAME
+  _shape = mnist.SHAPE
+  _num_labels = mnist.NUM_LABELS
+  _rec_type = mnist.REC_TYPE
+
+  def __init__(self, store_base: str,
+               trim: int = None, ratio: float = None,
+               save: bool = False):
+    """Set dataset properties. Store trim."""
+    super().__init__(store_base)
+    self._num_train = mnist.NUM_TRAIN if not trim else trim
+    self._train_ratio = 0.9 if not ratio else ratio
+    if save:
+      self._save_config()
+
+  def new_gen_factory(self, rep: int): # -> GenFactoryBase
+    """Create generators for training. Save randomization of data."""
+    # Create with dataset
+    (x_train, y_train), (_x_test, _y_test) = mnist.load_data(self._num_train)
+    gen_fact = data.generator.GenFactory(x_train, y_train, self._rec_type)
+
+    # Randomize and save permutation
+    gen_fact.randomize()
+    _save_permutation(self._store_base, rep, self._name, gen_fact.records)
+
+    self._assert_properties(gen_fact)
+    return gen_fact
+
+  def load_gen_factory(self, rep: int):
+    """Create generator based on rep's permutation file."""
+    # Get permutation
+    perm = _load_permutation(self._store_base, rep)
+
+    # Create with dataset and permutation
+    (x_train, y_train), (_x_test, _y_test) = mnist.load_data(self._num_train)
+    gen_fact = data.generator.GenFactory(x_train, y_train, self._rec_type,
+                                         train_ratio=self._train_ratio)
+    gen_fact.randomize(np.array(perm))
+
+    self._assert_properties(gen_fact)
+    return gen_fact
+
+def _save_permutation(store_base: str, rep: int, dataset_name: str,
+                      records) -> None: # records: numpy recordset with id field
+  """Save permutation file for data with integer ids, e.g. MNIST."""
+  with open(
+    os.path.join(store_base,
+                 data._PERMUTE_FILE.format(rep=rep)), 'w') as perm_file:
+    perm_file.write("Dataset name followed by "
+                   "all image indices, train and validation.\n")
+    perm_file.write('Dataset: ' + dataset_name + '\n')
+    perm_file.write(json.dumps(records.id.tolist()))
+
+def _load_permutation(store_base: str, rep: int) -> np.ndarray:
+  """Read and return permutation from file, with integer ids, e.g. MNIST."""
+  with open(
+    os.path.join(store_base,
+                 data._PERMUTE_FILE.format(rep=rep)), 'r') as perm_file:
+    _ = perm_file.readline() # Ignore the comment line
+    _ = perm_file.readline() # Ignore the name line
+    perm = np.asarray(json.loads(perm_file.readline()))
+  return perm
 
 class DatasetTinyMnist(Dataset):
   """Tiny MNIST dataset that makes randomized generator factories."""
+  _name = tinymnist.NAME  # should be class
+  _shape = tinymnist.SHAPE  # should be class
+  _num_labels = tinymnist.NUM_LABELS  # should be class
+  _rec_type = tinymnist.REC_TYPE  # should be class
 
   def __init__(self, store_base: str,
                save: bool = False, trim: int = None, ratio: float = None):
     """Set defaulted dataset properties. Store trim."""
     super().__init__(store_base)
-    self._name = tinymnist.NAME  # should be class
-    self._shape = tinymnist.SHAPE  # should be class
-    self._num_labels = tinymnist.NUM_LABELS  # should be class
-    self._rec_type = tinymnist.REC_TYPE  # should be class
     self._num_train = tinymnist.NUM_TRAIN if not trim else trim
     self._train_ratio = 0.9 if not ratio else ratio
     if save:
-      cfg = configparser.ConfigParser()
-      cfg['Data'] = {'dataset': self._name,
-                     'num train/valid': self._num_train,
-                     'ratio': str(self._train_ratio),}
-      with open(os.path.join(store_base, DATA_DATASET_FILE), 'w') as configfile:
-        cfg.write(configfile)
+      self._save_config()
 
   @staticmethod
   def _down_sample_images(images: np.ndarray) -> np.ndarray:
@@ -130,10 +200,7 @@ class DatasetTinyMnist(Dataset):
 
     # Randomize and save permutation
     gen_fact.randomize()
-    with open(
-      os.path.join(self._store_base,
-                   DATA_PERMUTE_FILE.format(rep=rep)), 'w') as perm_file:
-      save_ratio_perm(perm_file, self._name, gen_fact.records.id)
+    _save_permutation(self._store_base, rep, self._name, gen_fact.records)
 
     self._assert_properties(gen_fact)
     return gen_fact
@@ -141,10 +208,7 @@ class DatasetTinyMnist(Dataset):
   def load_gen_factory(self, rep: int):
     """Create generator based on rep's permutation file."""
     # Get permutation
-    with open(
-      os.path.join(self._store_base,
-                   DATA_PERMUTE_FILE.format(rep=rep)), 'r') as perm_file:
-      perm = load_ratio_perm(perm_file)
+    perm = _load_permutation(self._store_base, rep)
 
     # Get data
     (x_train, y_train), (_x_test, _y_test) = mnist.load_data(self._num_train)
@@ -161,86 +225,19 @@ class DatasetTinyMnist(Dataset):
     self._assert_properties(gen_fact)
     return gen_fact
 
-class DatasetMnist(Dataset):
-  """MNIST Dataset that makes randomized generator factories."""
-
-  def __init__(self, store_base: str,
-               save: bool = False, trim: int = None, ratio: float = None):
-    """Set defaulted dataset properties. Store trim."""
-    super().__init__(store_base)
-    self._name = mnist.NAME
-    self._shape = mnist.SHAPE
-    self._num_labels = mnist.NUM_LABELS
-    self._rec_type = mnist.REC_TYPE
-    self._num_train = mnist.NUM_TRAIN if not trim else trim
-    self._train_ratio = 0.9 if not ratio else ratio
-    if save:
-      cfg = configparser.ConfigParser()
-      cfg['Data'] = {'dataset': self._name,
-                     'num train/valid': self._num_train,
-                     'ratio': str(self._train_ratio),}
-      with open(os.path.join(store_base, DATA_DATASET_FILE), 'w') as configfile:
-        cfg.write(configfile)
-
-  def new_gen_factory(self, rep: int): # -> GenFactoryBase
-    """Create generators for training."""
-    # Create with dataset
-    (x_train, y_train), (_x_test, _y_test) = mnist.load_data(self._num_train)
-    gen_fact = data.generator.GenFactory(x_train, y_train, self._rec_type)
-
-    # Randomize and save permutation
-    gen_fact.randomize()
-    with open(
-      os.path.join(self._store_base,
-                   DATA_PERMUTE_FILE.format(rep=rep)), 'w') as perm_file:
-      save_ratio_perm(perm_file, self._name, gen_fact.records.id)
-
-    self._assert_properties(gen_fact)
-    return gen_fact
-
-  def load_gen_factory(self, rep: int):
-    """Create generator based on rep's permutation file."""
-    # Get permutation
-    with open(
-      os.path.join(self._store_base,
-                   DATA_PERMUTE_FILE.format(rep=rep)), 'r') as perm_file:
-      perm = load_ratio_perm(perm_file)
-
-    # Create with dataset and permutation
-    (x_train, y_train), (_x_test, _y_test) = mnist.load_data(self._num_train)
-    gen_fact = data.generator.GenFactory(x_train, y_train, self._rec_type,
-                                         train_ratio=self._train_ratio)
-    gen_fact.randomize(np.array(perm))
-
-    self._assert_properties(gen_fact)
-    return gen_fact
-
-def save_ratio_perm(out_file, name: str, perm: np.ndarray) -> None:
-  """Save ratio and permutation to file."""
-  out_file.write("Dataset name followed by "
-                 "all image indices, train and validation.\n")
-  out_file.write('Dataset: ' + name + '\n')
-  out_file.write(json.dumps(perm.tolist()))
-
-def load_ratio_perm(in_file) -> Tuple:
-  """Read and return ratio and permutation from file."""
-  _ = in_file.readline() # Ignore the comment line
-  _ = in_file.readline() # Ignore the name line
-  perm = np.asarray(json.loads(in_file.readline()))
-  return perm
-
-
 class DatasetGtsrb(Dataset):
   """GTSRB that makes randomized generator factories."""
-  def __init__(self, store_base: str, save: bool = False,
-               trim: int = None, ratio: float = None):
+  _name = gtsrb.NAME
+  _shape = gtsrb.SHAPE
+  _num_labels = 10
+  _rec_type = None
+
+  def __init__(self, store_base: str,
+               trim: int = None, ratio: float = None,
+               save: bool = False,):
     """Set defaulted dataset properties. Store trim."""
     super().__init__()
     _ = store_base, save, trim, ratio
-    self._name = gtsrb.NAME
-    self._shape = gtsrb.SHAPE
-    #self._num_labels = 10
-    #self._rec_type = None
     #self._num_train = 60000 if not trim else trim  # fix
     #self._train_ratio = 0.9   # may change
 #

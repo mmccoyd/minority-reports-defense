@@ -1,21 +1,36 @@
 # Data Module
 
-All access to datasets: metadata, randomized generators for train/validation.
+For a dataset (e.g. MNIST, TINYMNIST, MNISTPRED, GTSRB) provides:
+
+* general information (e.g. name, shape, number of labels, record data type)
+* setting experiment parameters (e.g. store location, trim, train/validation ration)
+* retrieval of data in a random experiment order, and later re-retrival.
 
 The module gives you a dataset object,
   given a store_name and optional dataset_name.
 ```python
 import data
-dataset = data.factory('some_dir', data.DEFAULT_DATASET, trim=700)  # new
-dataset = data.restore('some_dir')  # existing
+dataset = data.get_store('some_dir', data.DEFAULT_DATASET, trim=700)  # new
+dataset = data.restore_store('some_dir')  # existing
 ```
 
-The dataset object holds: name, shape, num_labels, numpy record array dtype.
-You can get a new randomized generator factory, or reload a previous one.
-Each generator factory has a different order of the data,
-  so a separate generator facory is needed for each experiment repetition.
+The dataset object describes the conditions of your experiment.
+
+- Class info: name, shape, num_labels, and numpy record array dtype
+- Instance info: where it lives, how much you trimed down the size,
+  and the train/validation split ratio you used.
+	The instance info is about your experiment setup. 
+
 ```python
 _, _, _, _ = dataset.name, dataset.shape, dataset.num_labels, dataset.rec_dtype
+_, _, _ = dataset.store_base, dataset.num_train, dataset.train_ratio
+```
+
+For each repetition of your experiment,
+you create a new randomized generator factory.
+Each generator factory has a different order of the data.
+Later you can reload them.
+```python
 gen_fact = dataset.new_gen_factory(rep)  # randomizing data
 gen_fact = dataset.load_gen_factory(rep) # reloading prior randomization
 ```
@@ -36,8 +51,8 @@ Example test code is also in data.test.api_test.py
 ## Modules
 
 \__init__.py: top level access via two methods each returning a dataset:
-  * factory('MNIST', 'store_name')
-  * restore('store_name')
+  * get_store('MNIST', 'store_name')
+  * restore_store('store_name')
 
 dataset.py:
   encapsulates dataset info and creates randomized generators factories
@@ -52,8 +67,9 @@ generator.py:
 generatordir.py:
   returned from dataset for attack images stored on disk
 
-set_mnist.py, set_tinymnist.py, set_gtsrb.py:
+set_Foo.py:
  Data image shape, numbers, record types. Feeds meta data provided by dataset.
+ Foo is {mnist, tinymnist, gtsrb}
 
 util.py:
   image conversion to float, image print helpers, save/read png.
