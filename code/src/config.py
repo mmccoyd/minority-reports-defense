@@ -17,25 +17,6 @@ RESULTS_BASE = '../../results'
 """Where result files live. Based on running from code/src/."""
 
 
-# Data, under top results directory for set of experiments
-DATA_DATASET_FILE = 'dataset.conf'
-"""Dataset, trim, and train ratio."""
-
-DATA_PERMUTE_FILE = 'dataset{rep}'
-"""Permutation indexes of data."""
-
-# Grid stuff
-
-DEFAULT_GRIDSBASE = os.path.join(RESULTS_BASE, 'predicts')
-"""Directory under which all predictions are stored."""
-
-DEFAULT_GRIDS_VALIDATION = 'grids_validation.npz'
-"""Under grids base, the prediction file for validation sets."""
-
-DEFAULT_GRIDS_ATTACK = 'grids_attacks.npz'
-"""Under grids base, the prediction file for attack sets."""
-
-
 # Cross stuff
 
 DEFAULT_CROSS_VALIDATION = 'grids_validation_cross.npz'
@@ -59,17 +40,3 @@ def vote_start_end(attack_pos: int, vote_size) -> Tuple[int, int]:
 
 PLOTS_VALIDATION = os.path.join(RESULTS_BASE, 'plots/validation')
 PLOTS_ATTACKS = os.path.join(RESULTS_BASE, 'plots/attacks')
-
-
-
-
-# Attack stuff
-#DEFAULT_ATTACKBASE = os.path.join(RESULTS_BASE, 'attacks')
-"""Directory under which all attacks are stored."""
-
-DEFAULT_ATTACKS_DIR = 'attack_base'
-"""Under attacks base: Default name for attacks saved."""
-
-#DEFAULT_ATTACKS = os.path.join(DEFAULT_ATTACKBASE, DEFAULT_ATTACKS_DIR)
-"""The default saved attacks dir. Likely a symlink to a more complex name.
-   So ../results/attacks/attacks/"""
