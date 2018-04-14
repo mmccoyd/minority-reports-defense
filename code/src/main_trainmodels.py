@@ -11,8 +11,8 @@ For <repeats> different experiments:
   train and save models with <epochs> epochs.
 
 Create models for:
-  the full input images,
-  all possible locations of an <obscure> by <obscure> white out area.
+  images with all pixels visible
+  all possible locations of an <obscure> by <obscure> white out area
 
 Log to file instead of console.
 
@@ -25,14 +25,14 @@ Disk use:
 Expects to run in ./code/src.
 
 After creation,
- manually symlinked saved models you like from: ./results/models/models.
+ manually symlinked saved models you like from: ./results/<store_base>
 
 Usage:
   Real
   src$ python3 -m main_trainmodels -repeats 3 -epochs 30 \
-               -store_base ../../results/store_foo
+               -store_base ../../results/my_experiment_foo_bar
 
-  Testing for making full size predict grids
+  Testing for making full size predict grids (takes 25 minutes and 4 Gigs)
   src$ python3 -m main_trainmodels -trim 700 -repeats 2 -epochs 50
 
   Debug model
@@ -40,7 +40,7 @@ Usage:
 
   Create small models to debug later phases
   src$ python3 -m main_trainmodels -dataset TINYMNIST -epochs 20 -obscure 3 \
-               -store_base ../../results/store_foo
+               -store_base ../../results/my_foo_experiment_quick
 
 
 Input:
@@ -49,7 +49,6 @@ Input:
 
 Output:
   Trained models and parameters leading to them.
-  ../../results/models/
     models: symlink to next item
     models<timestamp>_<parameters>/
 """
@@ -173,7 +172,7 @@ def run(args) -> None:
     K.set_session(sess)
 
     # Get dataset generator factory, model store, and cnn
-    dataset = data.factory('.', args.dataset, trim=args.trim)
+    dataset = data.get_store('.', args.dataset, trim=args.trim)
     modelstore = model.getmodelstore('.', dataset.name,
                                      args.repeats, args.obscure, args.epochs)
     cnn_logit = modelstore.getblankmodel()
