@@ -6,6 +6,8 @@
 """
 Make grid of softmax predictions based on obscured input and saved models.
 
+Prediction is fairly cheap, so overwrites any existing work.
+
 Input:
   Predict, by models in ../../results/models/, from either:
   a) restored validation set from saved ratio and train/validation indexes, or
@@ -27,7 +29,7 @@ Usage:
 """
 
 import argparse
-from contextlib import ExitStack
+from contextlib import ExitStack, redirect_stdout
 import datetime
 import os
 import os.path
@@ -40,11 +42,11 @@ import tensorflow as tf
 
 from config import TIME_FORMAT, RESULTS_BASE
 from obscure_layer import ObscureLayer
+import attack
 import data
 import data.util
 import model
 import prediction
-import attack.util_attack
 
 def run(args) -> None:
   """Load images. Load saved models, making predictions for each."""
@@ -71,9 +73,9 @@ def run(args) -> None:
   def do_one_experiment(rep) -> None:
     """Predict for one set of models. Save in dict."""
     with predstore.create_repetition(rep):
-      # Get data
-      if args.attacks:
-        gen_fact = dataset.load_gen_attacks(rep)
+      # Get images from dataset or attackstore
+      if attackstore:
+        gen_fact = attackstore.load_gen_attacks(rep)
       else:
         gen_fact = dataset.load_gen_factory(rep)
 
@@ -89,14 +91,7 @@ def run(args) -> None:
         gen_fact, rep, 0, 0, all_pixels=True,
       ).astype(np.float16)
 
-      # Attack stuff
-      # Find num least confident predictions, pick one as a future attack target
-      # While size is 0
-      # Let it store to disk
-      #attack.util_attack.find_possible_targets(model_soft, rep, cnn_logit,
-      #                                         gen_fact, args.models)
-
-      # Set sticker obscure area
+      # Set sticker obscure size
       obscure_layer.set_size(modelstore.obscure)
 
       # Array for predictions
@@ -120,15 +115,26 @@ def run(args) -> None:
       predstore.save_pred(rep, all_pixel, grid)
 
   with ExitStack() as stack:
-    # Print time
+    # Print time, start log
     args.now = datetime.datetime.now().strftime(TIME_FORMAT)
     print(args.now)
 
-    # Get data and generator factory, models and model training info, CNN
-    dataset = data.restore(args.attacks if args.attacks else args.model_store)
-    modelstore = model.getmodelstore(args.model_store, dataset.name)
+    log = stack.enter_context(
+      open('../../results/main_gridpred_log.txt', 'w'))  # HACK TODO fix path
+    stack.enter_context(redirect_stdout(log)) # fix: never exit context
+
+    # Get dataset type, models and model training info, CNN
+    dataset = data.restore_store(args.store_base_model) # initially for shape
+    modelstore = model.getmodelstore(args.store_base_model, dataset.name)
     cnn_logit = modelstore.getblankmodel(save=False)
-    predstore = prediction.get_store(args.model_store)
+
+    # Get attack and prediction stores
+    if args.use_attacks:
+      attackstore = attack.get_store(args.store_base_attack)
+      predstore = prediction.get_store(args.store_base_attack)
+    else:
+      attackstore = None
+      predstore = prediction.get_store(args.store_base_model)
 
     # Set session for Keras
     sess = stack.enter_context(tf.Session())
@@ -150,7 +156,7 @@ def run(args) -> None:
     sess.run(init)
 
     # Do each experiment
-    for rep in [0] if args.attacks else range(modelstore.repeats):
+    for rep in [0] if args.use_attacks else range(modelstore.repeats):
       do_one_experiment(rep)
 
 def parse_args():
@@ -158,14 +164,22 @@ def parse_args():
   parser = argparse.ArgumentParser(add_help=True, description=__doc__)
 
   parser.add_argument(
-    '-model_store',
+    '-store_base_model',
     default=os.path.join(RESULTS_BASE, model.DEFAULT_STORE_BASE),
-    help="Base directory with: [data|cnn].config, models<n> dirs with models.",
+    help="Base directory with: [data|cnn].config, models<n> dirs with models."
+         " (default: %(default)s)",
   )
   parser.add_argument(
-    '-attacks', metavar='attacks', dest='attacks',
-    default=None,
-    help="Directory to read attack images from.",
+    '-store_base_attack',
+    default=os.path.join(RESULTS_BASE, attack.DEFAULT_STORE_BASE_ATTACK),
+    help="Base directory with attack images, and to store their predictions."
+         " None means to use validation images."
+         " (default: %(default)s)",
+  )
+  parser.add_argument(
+    '-use-attacks', action='store_true',
+    help="Use attack images in -store_base_attack."
+         " (default: %(default)s)",
   )
 
   args = parser.parse_args()

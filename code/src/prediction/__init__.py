@@ -17,7 +17,6 @@ from contextlib import contextmanager, redirect_stdout
 import os.path
 import numpy as np  # for typing
 
-import data  # for data.Part type
 import prediction
 
 def get_store(store_base: str):
@@ -62,7 +61,7 @@ class PredStore(object):
     self._valid_start = 0
     self._valid_end = self._data[_ALL_PIXEL].shape[0]
 
-  def _get_part_slice(self, rep: int, part) -> slice:
+  def _get_part_slice(self, rep: int, part: int) -> slice:
     """Return part begin, end slice for VALID/VAL1/VAL2."""
     if self._rep != rep:
       self._load_rep(rep)
