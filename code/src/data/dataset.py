@@ -298,8 +298,8 @@ class DatasetMnistPred(Dataset):
 
     self._num_train = None # as need to find from input data
 
-    self._train_ratio = 0.9 if not ratio else ratio
-    if save:
+    self._train_ratio = 0.9 # HACK if not ratio else ratio
+    if False:
       cfg = configparser.ConfigParser()
       cfg['Data'] = {'dataset': self._name,
                      'num train/valid': self._num_train,  # might fail

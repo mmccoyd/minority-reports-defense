@@ -160,11 +160,12 @@ def run(args) -> None:
     K.set_session(sess)
 
     # Get dataset generator factory, model store, and cnn
-    dataset = data.factory(savedir, # where put random permutation
-                           args.dataset, trim=args.trim)
+    dataset = data.get_store(savedir, # where put random permutation
+                             args.dataset, trim=args.trim)
     modelstore = model.getmodelstore(savedir, # where store model weights
                                      dataset.name,
-                                     args.repeats, args.epochs)
+                                     args.repeats, 0, # HACK 0 obscure
+                                     args.epochs)
     cnn_logit = modelstore.getblankmodel()
 
     # Model: Softmax training
