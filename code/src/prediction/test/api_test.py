@@ -12,6 +12,7 @@ Run from code/src so results in ../../results/foo.
 import prediction
 
 STORE_BASE = '../../results/store_base'
+STORE_BASE_ATTACK = '../../results/store_base_attack'
 
 
 def test_code():
@@ -25,15 +26,29 @@ def test_code():
   #  name, num_labels = dataset.name, dataset.num_labels
 
 
-  # Get access to the predictions
+  # Get access to the validation predictions
   pred_store = prediction.get_store(STORE_BASE)
 
   # Get the predictions
-  all_pixel = pred_store.get_pred(0, prediction.Part.val1, all_pixel = True)
-  print('all_pixels val1 pred shape', all_pixel.shape)
+  all_pixel = pred_store.get_pred(0, prediction.Part.valid, all_pixel = True)
+  print('all_pixels valid pred shape', all_pixel.shape)
 
-  grid = pred_store.get_pred(0, prediction.Part.val1, all_pixel = False)
-  print('grid val1 pred shape', grid.shape)
+  grid = pred_store.get_pred(0, prediction.Part.valid, all_pixel = False)
+  print('grid valid pred shape', grid.shape)
+
+
+
+  # Get access to the attack predictions
+  pred_store = prediction.get_store(STORE_BASE_ATTACK)
+
+  # Get the predictions
+  all_pixel = pred_store.get_pred(0, prediction.Part.valid, all_pixel = True)
+  print('attack all_pixels valid pred shape', all_pixel.shape)
+
+  grid = pred_store.get_pred(0, prediction.Part.valid, all_pixel = False)
+  print('attack grid valid pred shape', grid.shape)
+
+
 
 
 
