@@ -56,12 +56,12 @@ def restore_store(store_base: str):#TODO merge w/ get_store with new = False arg
   with open(os.path.join(store_base, _DATASET_FILE)) as in_file:
     cfg.read_file(in_file)
 
-  # Extract
+  # Extract config data
   name = cfg['Data'].get('dataset')
   num_train = cfg['Data'].getint('num train/valid')
   ratio = cfg['Data'].getfloat('ratio')
 
-  # Use factory to return
+  # Use factory to return that dataset
   return get_store(store_base, name, save=False, trim=num_train, ratio=ratio)
 
 

@@ -54,7 +54,7 @@ Maybe:
 
 
 So,
-* When using a pagkage, tell it a data store 'name', which is really a path on disk.
+* When using a package, tell it a data store 'name', which is really a path on disk.
 * It uses that name to store or retrieve data.
 * The storage details for are package are its problem.
 	* But likely text files or npz files.
