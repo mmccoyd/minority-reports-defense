@@ -59,8 +59,7 @@ class AttackStore(object):
   def load_gen_attacks(self, rep: int):
     """Create generator based on attack images."""
     return data.generatordir.GenFactoryDir(
-      os.path.join(self._store_base, str(rep))) # TODO This is wrong
-
+      os.path.join(self._store_base, _REPS_DIR.format(rep=rep)))
 
 
 
