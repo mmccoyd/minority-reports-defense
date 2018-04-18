@@ -1,4 +1,5 @@
-## Copyright (C) 2017, 2018 Michael McCoyd <mmccoyd@cs.berkeley.edu>.
+## Copyright (C) 2017, 2018 Michael McCoyd <mmccoyd@cs.berkeley.edu>,
+##                          Neil Shah <neilshah430@berkeley.edu>.
 ##
 ## This program is licensed under the BSD 2-Clause license,
 ## contained in the LICENSE file in the root code directory.
@@ -16,7 +17,7 @@ from keras.layers import Lambda
 
 import tensorflow as tf
 
-import data.set_mnistpred # for SHAPE, NUM_LABELS
+import data.set_mnist_pred # for SHAPE, NUM_LABELS
 import model.model_base  # for OurModel
 import model  # for _CNN_CONF
 import util_tensor  # for LayerImgToStr
@@ -39,9 +40,9 @@ class MnistPredCNN(model.model_base.OurModel):
     return cls(int(img_size), int(channels), int(num_labels), cnn_name)
 
   def __init__(self,
-               img_size: int = data.set_tinymnist.SHAPE[0],
-               channels: int = data.set_tinymnist.SHAPE[2],
-               num_labels: int = data.set_tinymnist.NUM_LABELS,
+               img_size: int = data.set_mnist_pred.SHAPE[0],
+               channels: int = data.set_mnist_pred.SHAPE[2],
+               num_labels: int = data.set_mnist_pred.NUM_LABELS,
                cnn_name: str = 'LeNet-pred',
                save: bool = False,
                initial_weights_dir: str = None) -> None:
@@ -66,7 +67,7 @@ class MnistPredCNN(model.model_base.OurModel):
     inputs = Input(shape=(img_size, img_size, channels))
 
     # Build the CNN
-    if cnn_name == 'LeNet-hack': # Hacked down Le-Net5
+    if cnn_name == 'LeNet-pred': # Hacked down Le-Net5
       con1 = 64
       den1 = 1024
       drop = 0.5

@@ -4,7 +4,7 @@
 ## contained in the LICENSE file in the root code directory.
 
 import numpy as np
-
+MAX_ARGMAXES = 5 #option 3A of transform algorithm
 # def load_grids(file_path):
 #     """Takes in a string file_path to a .npz file containing a Hinton 
 # 		prediction grid, as well as the full_NN prediction, as well as 
@@ -46,7 +46,7 @@ def create_index_array(list_dict_maxes, max_argmaxes, entire_grid):
 		unused_indices = [i for i in range(10) if i not in max_indices]
 		spec_image = entire_grid[i]
 		index_array = []
-		while items:
+		while items and len(index_array) < 5:
 			max_argmax_tuple = max(items, key=lambda x: x[1])
 			index_array.append(max_argmax_tuple[0])
 			items.remove(max_argmax_tuple)
@@ -119,7 +119,7 @@ def execute_transform(entire_grid, extend_amount=2):
 	list_dict_maxes = []
 	for image in entire_grid:
 		list_dict_maxes.append(get_argmaxes(image))
-	max_argmaxes = max([len(dictionary) for dictionary in list_dict_maxes]) #gets the max number of argmaxes among all images
-	index_arrays = create_index_array(list_dict_maxes, max_argmaxes, entire_grid)
-	return recreate_prediction_grid(entire_grid, index_arrays, max_argmaxes, extend_amount)
+	#max_argmaxes = max([len(dictionary) for dictionary in list_dict_maxes]) #gets the max number of argmaxes among all images
+	index_arrays = create_index_array(list_dict_maxes, MAX_ARGMAXES, entire_grid)
+	return recreate_prediction_grid(entire_grid, index_arrays, MAX_ARGMAXES, extend_amount)
 # a = execute_transform(load_grids("../attacks_20171006_115153_obs6_full_grids_20171009_173631_doall.npz")[0])

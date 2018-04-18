@@ -1,4 +1,5 @@
-## Copyright (C) 2017, 2018 Michael McCoyd <mmccoyd@cs.berkeley.edu>.
+## Copyright (C) 2017, 2018 Michael McCoyd <mmccoyd@cs.berkeley.edu>,
+##                          Neil Shah <neilshah430@berkeley.edu>.
 ##
 ## This program is licensed under the BSD 2-Clause license,
 ## contained in the LICENSE file in the root code directory.
@@ -30,6 +31,11 @@ import data.generatorgtsrb
 
 # Prediction
 import data.set_mnist_pred as mnistpred
+import prediction
+import data
+import attack
+import numpy as np
+import hinton_predict
 
 class Dataset(object):
   """Base class for data access, creates randomized generator factories.
@@ -284,7 +290,7 @@ class DatasetMnistPred(Dataset):
     """Set defaulted dataset properties. Store trim."""
     super().__init__(store_base)
     self._valid_base = "../../results/store_base"   # HACK
-    self._attac_base = "../../results/store_base_attack"   # HACK
+    self._attack_base = "../../results/store_base_attack"   # HACK
     self._name = mnistpred.NAME  # should be class
     self._shape = mnistpred.SHAPE  # should be class
     self._num_labels = mnistpred.NUM_LABELS  # should be class
@@ -311,27 +317,31 @@ class DatasetMnistPred(Dataset):
   def new_gen_factory(self, rep: int): # -> GenFactoryBase
     """Create generators for training."""
     # Get predictions from storebase for validation and attack
-
+    valid_store = prediction.get_store(self._valid_base)
+    #attack_store = attack.get_store(self._attack_base)
     # load the predictions for validation and attack images.
+    valid_pred_grid = valid_store.get_pred(rep, prediction.Part.valid)
+    #attack_pred_grid = attack_store.get_pred(rep, attack.Part.valid) 
 
-    # validation_predictions = foo
-    # attack prediction = foo
-
-    # transform that data
+    # concatenate data, transform that data
+    #combined_pred_grid = np.concatenate(pred_grid, attack_pred_grid, axis=0)
+    transformed_pred_grid = hinton_predict.execute_transform(valid_pred_grid)
     # concatenate that data and label
-
+    valid_labels = np.zeros(shape=(len(valid_pred_grid)))
+    #attack_labels = np.ones(shape=(len(attack_pred_grid)))
+    #combined_labels = np.concatenate(valid_labels, attack_labels, axis=0)
     # Create
-    gen_fact = data.generator.GenFactory(x_train, y_train, self._rec_type,
+    gen_fact = data.generator.GenFactory(transformed_pred_grid, valid_labels, self._rec_type,
                                          train_ratio=self._train_ratio)
 
     # Randomize and save permutation
-    gen_fact.randomize()
-    with open(
-      os.path.join(self._store_base,
-                   DATA_PERMUTE_FILE.format(rep=rep)), 'w') as perm_file:
-      save_ratio_perm(perm_file, self._name, gen_fact.records.id)
+    # gen_fact.randomize()
+    # with open(
+    #   os.path.join(self._store_base,
+    #                DATA_PERMUTE_FILE.format(rep=rep)), 'w') as perm_file:
+    #   save_ratio_perm(perm_file, self._name, gen_fact.records.id)
 
-    self._assert_properties(gen_fact)
+    #self._assert_properties(gen_fact)
     return gen_fact
 
   # No load factory at this time

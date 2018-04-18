@@ -10,6 +10,7 @@ Creates model based on dataset name.
 import model.model_gtsrb
 import model.model_mnist
 import model.model_tinymnist
+import model.model_mnistpred
 
 def make(dataset: str, save=True, conf_file=None,
          initial_weights_dir=None): # -> Keras Model

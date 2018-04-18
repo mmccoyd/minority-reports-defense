@@ -47,8 +47,8 @@ def get_store(store_base: str,
     return data.dataset.DatasetGtsrb(store_base,
                                      trim=trim, ratio=ratio, save=save,)
   if dataset_name == 'MNISTPRED':
-    return data.dataset.DatasetPredict(store_base,
-                                       trim=trim, ratio=ratio, save=save,)
+    return data.dataset.DatasetMnistPred(store_base,
+                                         trim=trim, ratio=ratio, save=save,)
 
   raise ValueError('Invalid dataset name', dataset_name)
 

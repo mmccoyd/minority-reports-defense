@@ -1,4 +1,5 @@
-## Copyright (C) 2017, 2018 Michael McCoyd <mmccoyd@cs.berkeley.edu>
+## Copyright (C) 2017, 2018 Michael McCoyd <mmccoyd@cs.berkeley.edu>,
+##                          Neil Shah <neilshah430@berkeley.edu>.
 ##
 ## This program is licensed under the BSD 2-Clause license,
 ## contained in the LICENSE file in the root code directory.
@@ -95,6 +96,7 @@ def run(args) -> None:
       # Log accuracies as exit
       assert model_soft.metrics_names[1] == 'acc'
       assert model_soft.metrics_names[2] == 'confidence'
+
       train_metrics = model_soft.evaluate_generator(
         gen_fact.get_gen(gen_fact.slice_train, as_tuple=False),
         gen_fact.train_batches)
@@ -111,10 +113,12 @@ def run(args) -> None:
     return _wrapper
 
   @log_decorator
-  def train_once(gen_fact)) -> None:
+  def train_once(gen_fact,row: int, col: int,
+                 all_pixels: bool = False) -> None:
     """Train and save."""
     # Restore initial weights
     cnn_logit.restore_initialweights()
+
 
     # Train model
     model_soft.fit_generator(
@@ -134,16 +138,18 @@ def run(args) -> None:
       # Get new randomized data generator
       gen_fact = dataset.new_gen_factory(rep)
 
+      gen_fact.randomize()
+
       # Train and save model with no obscure area
       print('Model with all pixels')
-      obscure_layer.set_size(0)
+      #obscure_layer.set_size(0)
       train_once(gen_fact, 0, 0, all_pixels=True)
 
   with ExitStack() as stack:
     # Create save base dir, cd to it, print date-time to console
     args.now = datetime.datetime.now().strftime(TIME_FORMAT)
     print(args.now)
-    savedir = args.store_base_pred_model.format(args)
+    savedir = args.store_base_pred_models.format(args)
     os.makedirs(savedir)
 
     log = stack.enter_context(open('main_model_train_log.txt', 'w'))
@@ -158,7 +164,7 @@ def run(args) -> None:
                            args.dataset, trim=args.trim)
     modelstore = model.getmodelstore(savedir, # where store model weights
                                      dataset.name,
-                                     args.repeats, args.obscure, args.epochs)
+                                     args.repeats, args.epochs)
     cnn_logit = modelstore.getblankmodel()
 
     # Model: Softmax training
@@ -171,7 +177,7 @@ def run(args) -> None:
                        optimizer=OPTIMIZER, metrics=['accuracy', confidence])
 
     # Init tensorflow variables
-    init = tf.variables_initializer(var_list=[obscure_layer.mask])
+    init = tf.variables_initializer(var_list=[])
     sess.run(init)
 
     # Do each experiment
