@@ -1,19 +1,20 @@
-## main_vote_grid.py - Print predict grids and cross grids as diagnosis
-##
-## Copyright (C) 2017, Michael McCoyd <mmccoyd@cs.berkeley.edu>
+## Copyright (C) 2017, 2018 Michael McCoyd <mmccoyd@cs.berkeley.edu>
 ##
 ## This program is licensed under the BSD 2-Clause license,
 ## contained in the LICENSE file in the root code directory.
 
 """
-Load prediction and cross entropy files and print some image predictions.
+* Load data and predictions, for true and predicted labels
+* calculate some metric, as a numeric summary
+* print a few prediction grid and metric arrays, as a check
+* plot some image grids, as a human visualization
 
 Usage:
 
-On validation in ../results/predicts/grids_validation[_cross].npz
+On validation in ../results/store_base
  python3 -m plot.report_predicts
 
-On attacks in ../results/predicts/grids_attacks[_cross].npz
+On attacks in ../results/store_base_attack
  python3 -m plot.report_predicts -attacks
 """
 
@@ -23,21 +24,22 @@ from os import makedirs
 
 import numpy as np
 
-from config import VOTE_SIZE
-from config import DEFAULT_GRIDSBASE
-from config import DEFAULT_GRIDS_VALIDATION, DEFAULT_GRIDS_ATTACK
-from config import DEFAULT_CROSS_VALIDATION, DEFAULT_CROSS_ATTACK
+import data
+from config import RESULTS_BASE, VOTE_SIZE
 from config import PLOTS_VALIDATION, PLOTS_ATTACKS
-from plot.hinton import grid_picture
+import prediction
+
+#from plot.hinton import grid_picture
 from plot.util import grid2str, cross_ent2str
 
+DEFAULT_STORE_BASE = 'store_base'
+DEFAULT_STORE_BASE_ATTACK = 'store_base_attack'
+
+STORE_BASE = os.path.join(RESULTS_BASE, DEFAULT_STORE_BASE)
+STORE_BASE_ATTACK = os.path.join(RESULTS_BASE, DEFAULT_STORE_BASE_ATTACK)
+
 STICKER_SIZE = 6
-
-PRED_FILE = os.path.join(DEFAULT_GRIDSBASE, DEFAULT_GRIDS_VALIDATION)
-CROSS_FILE = os.path.join(DEFAULT_GRIDSBASE, DEFAULT_CROSS_VALIDATION)
-
-PRED_FILE_ATTACK = os.path.join(DEFAULT_GRIDSBASE, DEFAULT_GRIDS_ATTACK)
-CROSS_FILE_ATTACK = os.path.join(DEFAULT_GRIDSBASE, DEFAULT_CROSS_ATTACK)
+DEBUG = True
 
 def main(args):
   """Present grid prediction data and derived information."""
@@ -46,57 +48,81 @@ def main(args):
   # Make output directory
   makedirs(PLOTS_ATTACKS if args.attacks else PLOTS_VALIDATION, exist_ok=True)
 
-  # Load prediction and cross entropy files
-  soft_data = np.load(PRED_FILE_ATTACK if args.attacks else PRED_FILE)
-  cross_data = np.load(CROSS_FILE_ATTACK if args.attacks else CROSS_FILE)
+  # Get data_records with .id and .trueLab  (and .image)
+  data_store = data.restore_store(
+    STORE_BASE if not args.attacks else STORE_BASE_ATTACK)
+  gen_fact = data_store.load_gen_factory(0)
+  data_records = gen_fact.get_data(gen_fact.slice_valid)
+  if DEBUG:
+    print('report_predicts data_records shape ', data_records.shape)
+    print('report_predicts first data \n',
+          data_records.id[-0:10], '\n', data_records.trueLab[0:10])
 
-  # Access prediction data
-  soft_max = soft_data['grid0']
+  # Get store with all_pixel and grid predictions
+  pred_store = prediction.get_store(
+    STORE_BASE if not args.attacks else STORE_BASE_ATTACK)
+
+  # Get all_pixel prediction, for simplicity of checking...
+  all_pixel = pred_store.get_pred(0, prediction.Part.valid, all_pixel=True)
+  if DEBUG:
+    print('all_pixel shape: ', all_pixel.shape)
+    print('all_pixel first all_pixels \n', all_pixel[0:10])
+
+  # Get prediction data
+  soft_max = pred_store.get_pred(0, prediction.Part.valid)
   num_preds, rows, cols, _ = soft_max.shape
+  if DEBUG:
+    print('softmax shape: ', soft_max.shape)
+
+  # Use metrics API to get a kernel of your choice (grid of values of kernel)
+  kernel = np.ones((soft_max.shape[0], 19, 19), np.float16)  # HACK all 1s
+  if DEBUG:
+    print('kernel shape: ', kernel.shape)
 
   # Check same number of images
-  assert cross_data['cross_full0'].shape[0] == num_preds, (
-    'pred:', num_preds, 'cross:', cross_data['cross_full0'].shape)
+  assert kernel.shape[0] == num_preds, (
+    'pred:', num_preds, 'kernel:', kernel.shape)
 
   # Access attack data, if attacks
   attacks = None
-  if 'attack0' in soft_data.files:
-    attacks = soft_data['attack0'].view(np.recarray)
-    assert attacks.dtype.names[:2] == ('row', 'col'), attacks.dtype.names
+  #if 'attack0' in soft_data.files:
+  #  attacks = soft_data['attack0'].view(np.recarray)
+  #  assert attacks.dtype.names[:2] == ('row', 'col'), attacks.dtype.names
 
-
-  # Find max cross entropy
-  max_cross = np.amax(cross_data['cross_full0'], axis=(1, 2))
-  assert max_cross.shape == (num_preds,), max_cross.shape
+  # Find max kernel value for each prediction grid
+  max_kernel = np.amax(kernel, axis=(1, 2))
+  assert max_kernel.shape == (num_preds,), (kernel.shape[0], (num_preds,))
 
   # Select just those with high cross
-  odds = max_cross > 2
+  odds = max_kernel > .2  # HACK .2
   print('odd predictions shape', soft_max[odds].shape)
 
   col, row, _target = None, None, None
-  metric_grid = np.zeros(soft_max.shape[1:3], dtype=np.int8)
+  metric_grid = np.zeros(soft_max.shape[1:3], dtype=np.int8) # for one image
   for i, (
       img_num, true_lab,
       full_img_soft, full_img_lab, full_img_conf,
-      max_cross,
+
+      max_kern,
       grid_soft,
-      cross
+      kern
   ) in enumerate(
     zip(
-      soft_data['perm0'][odds], soft_data['true0'][odds],
+      data_records.id[odds], data_records.trueLab[odds],
 
-      soft_data['full_net0'][odds],
-      np.argmax(soft_data['full_net0'][odds], 1),
-      np.max(soft_data['full_net0'][odds], 1),
+      all_pixel[odds],
+      np.argmax(all_pixel[odds], 1),
+      np.max(all_pixel[odds], 1),
 
-      max_cross[odds],
+      max_kernel[odds],
       soft_max[odds],
-      cross_data['cross_full0'][odds])):
+      kernel[odds]
+    )):
 
     header = ('Id: {}, True Label: {}\n'
            ' Pred Label: {}, conf: {:3.2f} for full network\n'
            ' Max cross {}').format(
-             img_num, true_lab, full_img_lab, full_img_conf, max_cross)
+             img_num, true_lab, full_img_lab, full_img_conf, max_kern)
     print(header)
 
     #if int(max_cross * 100) != 457:
@@ -115,33 +141,33 @@ def main(args):
     print(pred_str)
 
     # Print cross entropy
-    print('Cross vs full')
+    print('Kernel')
     labels = np.array([[' '] * cols for _ in range(rows)])
-    cross_str = grid2str(cross, labels, row, col, VOTE_SIZE)
-    print(cross_str)
+    kern_str = grid2str(kern, labels, row, col, VOTE_SIZE)
+    print(kern_str)
 
 
-    arg_max_cross = np.unravel_index(np.argmax(cross), cross.shape)
-    print(arg_max_cross)
-    cross_det = cross_ent2str(grid_soft, arg_max_cross, VOTE_SIZE,
-                              full_img_soft)
-    print(cross_det)
+    arg_max_kern = np.unravel_index(np.argmax(kern), kern.shape)
+    print(arg_max_kern)
+    kern_det = cross_ent2str(grid_soft, arg_max_kern, VOTE_SIZE,
+                             full_img_soft)
+    print(kern_det)
 
 
     # Show some pictures
-    if i < 100:
+    if False: #i < 100:
       metric_grid[1:1 + rows - 2, 1:1 + cols - 2] = (
-        np.clip(np.floor(cross), 0, 5))
+        np.clip(np.floor(kern), 0, 5))
       outdir = PLOTS_VALIDATION if col is None else PLOTS_ATTACKS
       grid_picture(grid_soft,
                    full_img_soft,
                    true_lab,
                    (header +
                     '\nPrediction grid\n' + pred_str +
-                    'Metric grid\n' + cross_str + '\n' +
-                    'Cross entropy details \n' + cross_det),
+                    'Metric grid\n' + kern_str + '\n' +
+                    'Cross entropy details \n' + kern_det),
                    outdir,
-                   max_cross,
+                   max_kern,
                    metric_grid,
                    col, row, VOTE_SIZE, STICKER_SIZE)
 
