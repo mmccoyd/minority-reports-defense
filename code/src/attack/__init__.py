@@ -27,8 +27,10 @@ class AttackStore(object):
   """Access point returned to user."""
 
   def __init__(self, store_base: str):
-    self._store_base = store_base
-    self._rep = None
+    self._store_base = store_base # top level directory where we store our data
+    self._current_rep = None  # repetition we are working on
+    self._reps_dir = None  # sub directory for that repetition
+    self._attack_meta_file  # log of attacks found, within a repetition
 
   @contextmanager
   def create_repetition(self, rep: int):
@@ -38,18 +40,26 @@ class AttackStore(object):
       self._store_base, _REPS_DIR.format(rep=self.current_rep))
     os.makedirs(self._reps_dir, exist_ok=True)
     os.makedirs(os.path.join(self._reps_dir, _ORIG_DIR), exist_ok=True)
+    with open(os.path.join(
+        self._reps_dir, _META_FILE.format(rep=rep)),
+              'w', buffering = 1) as self._attack_meta_file:
+      self._attack_meta_file.write(_META_FILE_HEADER)
 
-    with open(os.path.join(self._reps_dir, 'log.txt'), 'w') as f:
-      with redirect_stdout(f):
-        yield
+      with open(os.path.join(self._reps_dir, 'log.txt'), 'w') as f:
+        with redirect_stdout(f):
+          yield
 
-  def save_attack(self, img, id, orig_l, col, row, size, tar_l) -> None:
+  def save_attack(self, img, id, orig_l, size, row, col, tar_l, conf) -> None:
     """Save attack image to store, under current repetition."""
     # TODO save with confidence
     data.util.save_png(img, os.path.join(
       self._reps_dir,
       _ATTACK_FMT.format(
-        id=id, true=orig_l, col=col, row=row, size=size, target=tar_l)))
+        id=id, true=orig_l, row=row, col=col, size=size, target=tar_l)))
+    self._attack_meta_file.write(
+      _META_FILE_LINE.format(id=id, orig_l=orig_l,
+                               size=size, row=row, col=col, tar_l=tar_l,
+                               conf=conf))
 
   def save_orig(self, img, id, orig_l) -> None:
     """Save original image to store, under current repetition."""
@@ -62,24 +72,40 @@ class AttackStore(object):
       os.path.join(self._store_base, _REPS_DIR.format(rep=rep)))
 
 
-
 ###
 # Internal storage details
 
+_LOG_FILE = 'log.txt'
+"""Log file at top level about our parameters."""
+
 _REPS_DIR = 'attacks{rep}'
-"""Under attacks store base: directories for each experiment repetition results.
+"""Under STORE_BASE_ATTACK: directories for each experiment repetition results.
    So ../results/attacks_<timestamp>_<args>/attacks0/"""
 
-_ATTACK_FMT = 'id{id}_true{true}_row{row}_col{col}_size{size}_target{target}'
-"""Under REPS_DIR: File format of attack files."""
+_ORIG_DIR = 'orig'
+"""Under REPS_DIR: Default folder to save original images of attacks."""
+
+_ORIG_FMT = 'id{id}_true{true}'
+"""Under ORIG_DIR: Format for saving original images."""
+
+_META_FILE = 'attack_meta{rep}'
+"""File listing attacks as created, creates an ordering for them."""
+
+_META_FILE_HEADER = (
+  "Provides an ordering of attack images. Lists:\n"
+  "  base image: id, true label\n"
+  "  attack:     size, row, col, target, confidence.\n")
+"""Descriptive header line for attack meta data file."""
+
+_META_FILE_LINE = (
+  '{id: >5} {orig_l} '
+  '{size: >2} {row: >2} {col: >2} {tar_l} {conf:6.4f}\n')
+"""Detail line for attack meta data file."""
+
+_ATTACK_FMT = 'id{id}_true{true}_size{size}_row{row}_col{col}_target{target}'
+"""Under REPS_DIR: Save file format of attack files."""
 
 # pylint: disable=anomalous-backslash-in-string
 _ATTACK_RE = re.compile(
-  "^id(\d+)_true(\d+)_row(\d+)_col(\d+)_size(\d+)_target(\d+)$")
+  "^id(\d+)_true(\d+)_size(\d+)_row(\d+)_col(\d+)_target(\d+)$")
 """Under REPS_DIR: RE to get attack data from file name."""
-
-_ORIG_DIR = 'orig'
-"""Under REPS_DIR: Default folder for original images."""
-
-_ORIG_FMT = 'id{id}_true{true}'
-"""Under ORIG_DIR: Format of original images files."""
