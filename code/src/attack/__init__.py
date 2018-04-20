@@ -4,8 +4,8 @@
 ## contained in the LICENSE file in the root code directory.
 
 """
-Factory to create stores for attack images and predictions on them.
-
+Stores attack meta data and images.
+Predictions go in the same directory but use the prediction package API.
 """
 
 from contextlib import contextmanager, redirect_stdout
@@ -76,7 +76,7 @@ class AttackStore(object):
 # Internal storage details
 
 _LOG_FILE = 'log.txt'
-"""Log file at top level about our parameters."""
+"""Log of standard out during repetition of experiment to find attacks."""
 
 _REPS_DIR = 'attacks{rep}'
 """Under STORE_BASE_ATTACK: directories for each experiment repetition results.

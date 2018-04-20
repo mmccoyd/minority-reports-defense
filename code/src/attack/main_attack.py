@@ -1,11 +1,10 @@
-## main_attack.py -- Create attack images on mnist CNN
-##
-## Copyright (C) 2017, Michael McCoyd <mmccoyd@cs.berkeley.edu>.
+## Copyright (C) 2017, 2018 Michael McCoyd <mmccoyd@cs.berkeley.edu>.
 ##
 ## This program is licensed under the BSD 2-Clause license,
 ## contained in the LICENSE file in the root code directory.
 
 """
+Attack non-secured model.
 Load and attack saved CNN using modified Carline L0 attack.
 Attack is limited to small area.
 
@@ -34,10 +33,9 @@ from typing import Tuple
 
 from config import TIME_FORMAT
 from config import RESULTS_BASE
-from config import DEFAULT_ATTACKS_ORIG_DIR
-from config import ATTACK_FMT, ATTACK_RE, ORIG_FMT
 import data
 import model
+import attack
 
 from data import PARTS
 from data.util import img_to_str, save_png
@@ -47,19 +45,19 @@ from ncrobust.l0_attack import CarliniL0
 
 # Command line argument defaults
 
-ATTACK_BASE = os.path.join(RESULTS_BASE, "attack_{0.now}")
-
-NUM_IMAGES = 20
+NUM_IMAGES = 40
 OBSCURE_SIZE = 6
 COL_RANGE = range(12, 18)
 ROW_RANGE = range(7, 12)
 # Attack parameters
-CONFIDENCE = 3   # 5->98% conf  9-> 99.95%
+CONFIDENCE = 1   # 2->73-87% 5->98% 9-> 99.95%
 INITIAL_CONST = 1e-3
 LARGEST_CONST = 2e30
 MAX_ITERS = 20
 
 OPTIMIZER = keras.optimizers.Adadelta()  # not really change anymore
+
+DEFAULT_STORE_BASE = os.path.join(RESULTS_BASE, "attack_{0.now}")
 
 def softmax_from_logit(logit): # -> [[.. .. ..]]
   """Compute softmax for scores in logit.
@@ -93,7 +91,7 @@ def main(args) -> None:
     print("valid array\n", img_to_str(valid-0.5))
     return valid
 
-  def attack(gen_fact) -> None:
+  def run_attack(gen_fact) -> None:
     """Iterate over positions trying to find attacks for base images."""
     print('attack')
 
@@ -152,17 +150,10 @@ def main(args) -> None:
           if sticker.any():
             print('Attack image\n{}'.format(img_to_str(orig, sticker)))
 
-            # Save attack image
-            save_png(sticker, os.path.join(
-              savedir,
-              ATTACK_FMT.format(
-                id=id_, true=o_lab,
-                col=col, row=row, size=OBSCURE_SIZE, target=t_lab)))
-
-            # Save base image
-            save_png(orig, os.path.join(
-              savedir, DEFAULT_ATTACKS_ORIG_DIR,
-              ORIG_FMT.format(id=id_, true=o_lab)))
+            # Save images, attack and original
+            attackstore.save_attack(
+              sticker, id_, o_lab, OBSCURE_SIZE, row, col, t_lab, np.max(soft))
+            attackstore.save_orig(orig, id_, o_lab)
 
             # Mark as not need attack
             still_need_attack[i] = False
@@ -207,59 +198,55 @@ def main(args) -> None:
 
   def one_experiment(rep):
     """Use one experiment's model."""
-    print('Repeat', rep)
+    with attackstore.create_repetition(rep):
+      print('Repeat', rep)
 
-    gen_fact = dataset.load_gen_factory(rep)
-
-    modelstore.load_model(rep, all_pixels=True)
-
-    #evaluation()
-    attack(gen_fact)
+      gen_fact = dataset.load_gen_factory(rep)
+      modelstore.load_model(rep, all_pixels=True)
+      #evaluation()
+      run_attack(gen_fact)
 
   with ExitStack() as stack:
     # Get timestamp, and print
     args.now = datetime.datetime.now().strftime(TIME_FORMAT)
     print(args.now)
 
-    # Get data and generator factory, models and model training info, CNN
-    dataset = data.restore(args.model_store)
-    modelstore = model.getmodelstore(args.model_store, dataset.name)
-    cnn_logit = modelstore.getblankmodel(save=False)
+    # Create attack_base and start log
+    attack_base = args.attack_base.format(args)
+    os.makedirs(attack_base)
+    with open(os.path.join(attack_base, 'log.txt'), 'w') as f:
+      with redirect_stdout(f):
 
-    # Create results dir
-    savedir = ATTACK_BASE.format(args)
-    os.makedirs(savedir)
-    os.makedirs(os.path.join(savedir, DEFAULT_ATTACKS_ORIG_DIR))
+        # Get data and generator factory, models and model training info, CNN
+        dataset = data.restore_store(args.model_base)
+        modelstore = model.getmodelstore(args.model_base, dataset.name)
+        cnn_logit = modelstore.getblankmodel(save=False)
+        attackstore = attack.get_store(attack_base)
 
-    # Start log
-    log = stack.enter_context(open(os.path.join(savedir, 'log.txt'), 'w'))
-    stack.enter_context(redirect_stdout(log))
+        # Log attack parameters
+        print('Attack: num images {}, row range {}, col range {}'.format(
+          NUM_IMAGES, ROW_RANGE, COL_RANGE))
+        print('obscure', OBSCURE_SIZE, flush=True)
 
-    # Log attack parameters
-    print('Attack: num images {}, col range {}, row range {}'.format(
-      NUM_IMAGES, COL_RANGE, ROW_RANGE))
-    print('obscure', OBSCURE_SIZE)
+        # Set session for Keras
+        sess = stack.enter_context(tf.Session())
+        K.set_session(sess)
 
-    # Set session for Keras
-    sess = stack.enter_context(tf.Session())
-    K.set_session(sess)
+        # Model: Softmax prediction
+        # Image -> cnn_logit -> softmax
+        place_img = Input(shape=cnn_logit.inputshape, name='img')
+        lay_logit = cnn_logit(place_img)
+        model_soft = Model(inputs=place_img,
+                           outputs=Activation('softmax')(lay_logit))
+        model_soft.compile(loss=keras.losses.sparse_categorical_crossentropy,
+                           optimizer=OPTIMIZER,
+                           metrics=['accuracy', confidence])
 
-    # attacking non obscured model for now
+        # Attack each experiment's main model
+        for rep in [0]: #range(train_cfg['Train'].getint('repeats')):
+          one_experiment(rep)
 
-    # Model: Softmax prediction
-    # Image -> cnn_logit -> softmax
-    place_img = Input(shape=cnn_logit.inputshape, name='img')
-    lay_logit = cnn_logit(place_img)
-    model_soft = Model(inputs=place_img,
-                       outputs=Activation('softmax')(lay_logit))
-    model_soft.compile(loss=keras.losses.sparse_categorical_crossentropy,
-                       optimizer=OPTIMIZER, metrics=['accuracy', confidence])
-
-    # Attack each experiment's main model
-    for rep in [0]: #range(train_cfg['Train'].getint('repeats')):
-      one_experiment(rep)
-
-    print('Done\n')
+        print('Done\n')
 
 def parse_args() -> None:
   """Parse arguments. Interface from command line to argument passing."""
@@ -268,9 +255,15 @@ def parse_args() -> None:
     formatter_class=argparse.RawDescriptionHelpFormatter)
 
   parser.add_argument(
-    '-model_store',
+    '-model_base',
     default=os.path.join(RESULTS_BASE, model.DEFAULT_STORE_BASE),
-    help="Base directory with: [data|cnn].config, models<n> dirs with models.",
+    help="Base directory with: [data|cnn].config, models<n> dirs with models. "
+         "(default: %(default)s)",
+  )
+  parser.add_argument(
+    '-attack_base', default=DEFAULT_STORE_BASE,
+    help="Base directory with experiment (attacks and predictions). "
+         "(default: %(default)s)",
   )
 
   args = parser.parse_args()

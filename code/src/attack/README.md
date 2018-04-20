@@ -1,26 +1,19 @@
 # Attack Package
 
-Manages attack images and predictions by model grid on them.
-
-Internally help create attack images and measures how easy that is.
-
-Creates a 
+Manage attack images and prediction by model grid on them.
 
 
 ## Attack store
 
 Attack images are stored in one directory per experiment repetition.
 
-
-# Prediction store
-
-Predictions are stored just as they are for validation images
-  and accessed using the same prediction package API,
-
+Log meta info about attacks and the base image.
+  Log takes the place of the data store for original image datasets.
+	Its data can be retrieved (TODO) and used in analysis.
 
 ## Attack architecture
 
-We use the Carlini attack, by limiting its allowed pixels to the sticker.
+We use the Carlini attack, limiting its allowed pixels to the sticker area.
 For efficiency, we want the GPU to work on multiple images at once.
 It is more efficient to fix the sticker and vary the image.
 
@@ -43,6 +36,10 @@ Input:
 	validation set:
 	  Which images were reserved for validation set
 	  e.g.: models/models/models0/data_permute		
-	
 
-Later phases can read that target selection in as a pandas array.
+## Prediction store
+
+Predictions, on the attacks, are stored in the same directory,
+  but are accessed using the prediction package API,
+  by pointing it at the attack store base and specifying the repetition.
+
