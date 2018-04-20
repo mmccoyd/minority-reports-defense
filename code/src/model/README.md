@@ -2,6 +2,18 @@
 
 All access to models. To train and store, and to later retrieve.
 
+Helps store paramenters of:
+
+* Training models: epochs
+* Running experimnt: repeats
+* Size of obscure area if used.
+
+Stores model weights for each experiment.
+
+Stores log of training.
+
+
+
 ## Modules
 
 \__init__:

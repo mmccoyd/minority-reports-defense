@@ -1,4 +1,4 @@
-## Copyright (C) 2017, Michael McCoyd <mmccoyd@cs.berkeley.edu>.
+## Copyright (C) 2017, 2018 Michael McCoyd <mmccoyd@cs.berkeley.edu>.
 ##
 ## This program is licensed under the BSD 2-Clause license,
 ## contained in the LICENSE file in the root code directory.
@@ -19,6 +19,7 @@ Given:
 import configparser
 from contextlib import contextmanager, redirect_stdout
 import os
+import os.path
 
 import model
 import model.factory
@@ -50,12 +51,14 @@ class ModelStore(object):
                                     model._REPS_DIR, model._OBSCURE)
     # What
     self.dataset_name = dataset_name
-    # How many
+
+    # Optionally how many, if this is a new store
     self.repeats = repeats
-    self.obscure = obscure
     self.epochs = epochs
-    if obscure is not None:
-      self.saveparams(repeats, obscure, epochs)
+    self.obscure = obscure
+
+    if repeats is not None:
+      self.saveparams(repeats, epochs, obscure)
     else:
       self.loadparams()
     # State
@@ -64,12 +67,12 @@ class ModelStore(object):
     self.models_reps_dir = None
 
 
-  def saveparams(self, repeats, obscure, epochs) -> None:
+  def saveparams(self, repeats, epochs, obscure) -> None:
     """Save parameters of experiment."""
     cfg = configparser.ConfigParser()
     cfg['Train'] = {'repeats': str(repeats),
-                    'obscure': str(obscure),
-                    'epochs': str(epochs),}
+                    'epochs': str(epochs),
+                    'obscure': str(obscure),}
     with open(os.path.join(self.store_base, model._CONF), 'w') as configfile:
       cfg.write(configfile)
 
@@ -78,13 +81,16 @@ class ModelStore(object):
     with open(os.path.join(self.store_base, model._CONF), 'r') as configfile:
       cfg.read_file(configfile)
     self.repeats = cfg['Train'].getint('repeats')
-    self.obscure = cfg['Train'].getint('obscure')
     self.epochs = cfg['Train'].getint('epochs')
+    self.obscure = cfg['Train'].getint('obscure')
 
   def getblankmodel(self, save=True):
     """Return blank CNN, optionally after storing initial weights."""
-    self.cnn_logit = model.factory.make(self.dataset_name,
-                                        initial_weights_dir=self.store_base)
+    self.cnn_logit = model.factory.make(
+      self.dataset_name,
+      # TODO FIX save=False,  causing main_attack to save conf_file in src/
+      # TODO FIX conf_file=os.path.join(self.store_base, model._CNN_CONF),
+      initial_weights_dir=self.store_base)
     if save:
       self.cnn_logit.save_initialweights()
     return self.cnn_logit

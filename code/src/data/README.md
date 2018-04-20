@@ -1,10 +1,15 @@
 # Data Module
 
-For a dataset (e.g. MNIST, TINYMNIST, MNISTPRED, GTSRB) provides:
+For a dataset:
 
-* general information (e.g. name, shape, number of labels, record data type)
-* setting experiment parameters (e.g. store location, trim, train/validation ration)
-* retrieval of data in a random experiment order, and later re-retrival.
+* Provides general information
+   (e.g. name, shape, number of labels, record data type).
+* Allows setting experiment parameters
+   (e.g. store location, trim, train/validation ration).
+* Randomizes data order, for an experiment repetition, and later retrieves.
+   Stores the randomized indices.
+
+Datasets include MNIST, TINYMNIST, MNISTPRED, and GTSRB.
 
 The module gives you a dataset object,
   given a store_name and optional dataset_name.

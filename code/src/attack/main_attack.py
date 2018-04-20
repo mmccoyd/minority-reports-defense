@@ -76,14 +76,7 @@ def main(args) -> None:
   # pylint: disable=too-many-locals,too-many-branches
 
   def get_valid(row, col, _size) -> np.ndarray:
-    """Create a valid array of needed size.
-    Old results
-    #valid[0, 10:20, 10:20, 0] = 1  # 5 of 6 works w/ confidence 9 ->99.95% conf
-    #valid[0, 10:19, 10:19, 0] = 1  # 9x9 works 5 of 6 w/ conf 5
-    #valid[0, 10:18, 10:18, 0] = 1  # 8x8  works  5 of 6 w/ conf 5
-    #valid[0, 10:17, 10:17, 0] = 1  # 7x7  w/ conf .5
-    #valid[0, 10:16, 10:16, 0] = 1  #  6x6  fails 6 of 6 w/ conf .5
-    """
+    """Create a valid array of needed size."""
     valid = np.zeros((1,) + dataset.shape)
     valid[0, row:row+OBSCURE_SIZE, col:col+OBSCURE_SIZE, 0] = 1
 
@@ -211,22 +204,22 @@ def main(args) -> None:
     args.now = datetime.datetime.now().strftime(TIME_FORMAT)
     print(args.now)
 
-    # Create attack_base and start log
+    # Create storage directory and start log
     attack_base = args.attack_base.format(args)
     os.makedirs(attack_base)
     with open(os.path.join(attack_base, 'log.txt'), 'w') as f:
       with redirect_stdout(f):
+
+        # Log attack parameters
+        print('Attack: num images {}, row range {}, col range {}'.format(
+          NUM_IMAGES, ROW_RANGE, COL_RANGE))
+        print('obscure', OBSCURE_SIZE, flush=True)
 
         # Get data and generator factory, models and model training info, CNN
         dataset = data.restore_store(args.model_base)
         modelstore = model.getmodelstore(args.model_base, dataset.name)
         cnn_logit = modelstore.getblankmodel(save=False)
         attackstore = attack.get_store(attack_base)
-
-        # Log attack parameters
-        print('Attack: num images {}, row range {}, col range {}'.format(
-          NUM_IMAGES, ROW_RANGE, COL_RANGE))
-        print('obscure', OBSCURE_SIZE, flush=True)
 
         # Set session for Keras
         sess = stack.enter_context(tf.Session())

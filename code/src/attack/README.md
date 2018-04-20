@@ -42,4 +42,3 @@ Input:
 Predictions, on the attacks, are stored in the same directory,
   but are accessed using the prediction package API,
   by pointing it at the attack store base and specifying the repetition.
-

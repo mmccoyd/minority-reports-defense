@@ -30,7 +30,7 @@ class AttackStore(object):
     self._store_base = store_base # top level directory where we store our data
     self._current_rep = None  # repetition we are working on
     self._reps_dir = None  # sub directory for that repetition
-    self._attack_meta_file  # log of attacks found, within a repetition
+    self._attack_meta_file  = None # log of attacks found, within a repetition
 
   @contextmanager
   def create_repetition(self, rep: int):

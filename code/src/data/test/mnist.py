@@ -5,6 +5,8 @@
 
 """
 Exercise the data/mnist as a test.
+
+Confirm that array indexing is [row, col].
 """
 
 import keras.datasets.mnist

@@ -68,7 +68,7 @@ class PredStore(object):
     # Get valid part midpoint
     val1_end = int((self._valid_end - 0) // 2)
 
-    # Choose start, end by part
+    # Choose start and end by part
     if part == prediction.Part.valid:
       start, end = self._valid_start, self._valid_end
     elif part == prediction.Part.val1:
