@@ -39,10 +39,40 @@ PICKLE_METADATA_NAME = "metadata"
 DEFAULT_FORESTS_BASE = "../../results/forests"
 PICKLE_LINK = os.path.join(DEFAULT_FORESTS_BASE, "forest.pkl")
 
-DEFAULT_ATTACK = os.path.join(DEFAULT_GRIDSBASE, DEFAULT_GRIDS_ATTACK)
-DEFAULT_VALIDATION = os.path.join(DEFAULT_GRIDSBASE, DEFAULT_GRIDS_VALIDATION)
-DEFAULT_VAL_DATA = '../../results/models'
-DEFAULT_VAL_PREDS = '../../results/preds'
+DEFAULT_ATTACK = '../../results/attacks'
+DEFAULT_VALIDATION = '../../results/preds'
+DEFAULT_DATA = '../../results/models'
+
+def get_data_from_store(data_store, preds_store, rep, is_attack=False):
+  # Get full net and grid predictions
+  pred_store = prediction.get_store(preds_store)
+  full_net_preds = pred_store.get_pred(rep, prediction.Part.valid, all_pixel=True)
+  grid_preds = pred_store.get_pred(rep, prediction.Part.valid, all_pixel=False)
+
+  n = full_net_preds.shape[0]
+
+  # Get IDs and true labels
+  if is_attack:
+    #TODO: Check what perm and true should be? Original grid_attcks.npz had these
+    perm, true = np.zeros((n,)), np.zeros((n,))
+
+  else:
+    dataset = d.restore(data_store)
+    gen_fact = dataset.load_gen_factory(rep)
+    data = gen_fact.get_data()
+
+    cols = data.dtype.names
+
+    perm, true = data[cols[0]], data[cols[1]]
+
+  n = min(full_net_preds.shape[0], perm.shape[0])
+
+  full_net_preds = full_net_preds[:n, :]
+  grid_preds = grid_preds[:n, :]
+  perm = perm[:n]
+  true = true[:n]
+
+  return full_net_preds, grid_preds, perm, true
 
 def get_default_data(args, from_file, rep):
   input_data = np.load(from_file)
@@ -87,30 +117,20 @@ def main(args) -> None:
   Parse inputted metric files, then build into dataset,
   run through random forest classifier, and evaluate.
   """
-  attack_file = DEFAULT_ATTACK if args.default else args.attack_store
-  validation_file = DEFAULT_VALIDATION if args.default else args.val_store
-
+  attack_store = DEFAULT_ATTACK if args.default else args.attack_store
+  validation_store = DEFAULT_VALIDATION if args.default else args.val_store
+  data_store = DEFAULT_DATA if args.default else args.data_store
   data = [
-    ('attack', attack_file, True),
-    ('validation', validation_file, False)
+    ('attack', attack_store, True),
+    ('validation', validation_store, False)
   ]
 
   for rep in range(args.reps):
 
     # Convert data into metrics
     factory = metrics.create_factory()
-    for data_name, data_file, is_attack in data:
-      if not args.default:
-        pass
-        #TODO: Use data, models API
-        dataset = data.restore(data_file)
-        gen_fact = dataset.load_gen_factory(rep)
-        data = gen_fact.get_data()
-        perm, true = data[0], data[1]
-
-      else:
-        full_net_preds, grid_preds, perm, true = get_default_data(args, data_file, rep)
-
+    for data_name, preds_store, is_attack in data:
+      full_net_preds, grid_preds, perm, true = get_data_from_store(data_store, preds_store, is_attack)
       factory.add(data_name, full_net_preds, grid_preds, perm, true, is_attack)
 
     datasets = factory.get_datasets()
@@ -160,9 +180,9 @@ def parse_args():
     '--pickle', type=str,
     help='path to pickle to unpack classifier from')
 
-  # parser.add_argument(
-  #   '--datastore', type=str, default=data.DEFAULT_DATA,
-  #   help='Name data permutation is stored under, likely a directory')
+  parser.add_argument(
+    '--data_store', type=str, default=DEFAULT_DATA,
+    help='Name data permutation is stored under, likely a directory')
 
 
   parser.add_argument(
