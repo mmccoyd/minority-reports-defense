@@ -92,9 +92,9 @@ _META_FILE = 'attack_meta{rep}'
 """File listing attacks as created, creates an ordering for them."""
 
 _META_FILE_HEADER = (
-  "Provides an ordering of attack images. Lists:\n"
-  "  base image: id, true label\n"
-  "  attack:     size, row, col, target, confidence.\n")
+  "Attack image metadata:\n"
+  " [base image: id, true label]"
+  " [attack: size, row, col, target, confidence]\n")
 """Descriptive header line for attack meta data file."""
 
 _META_FILE_LINE = (

@@ -7,6 +7,7 @@
 Attack non-secured model.
 Load and attack saved CNN using modified Carline L0 attack.
 Attack is limited to small area.
+From gen_fact Uses validation images
 
 Input:
   Model(s) in ../results/models/models
@@ -34,8 +35,9 @@ from typing import Tuple
 from config import TIME_FORMAT
 from config import RESULTS_BASE
 import data
-import model
+import model # to drive attack
 import attack
+import prediction # for softmax of base images to pick most/least likely target
 
 from data import PARTS
 from data.util import img_to_str, save_png
@@ -45,7 +47,7 @@ from ncrobust.l0_attack import CarliniL0
 
 # Command line argument defaults
 
-NUM_IMAGES = 40
+NUM_IMAGES = 20
 OBSCURE_SIZE = 6
 COL_RANGE = range(12, 18)
 ROW_RANGE = range(7, 12)
@@ -84,18 +86,11 @@ def main(args) -> None:
     print("valid array\n", img_to_str(valid-0.5))
     return valid
 
-  def run_attack(gen_fact) -> None:
+  def run_attack(images, labels, ids, targets, targets_hot) -> None:
     """Iterate over positions trying to find attacks for base images."""
+
+
     print('attack')
-
-    # Get some images and correct labels
-    images = gen_fact.records.image[:NUM_IMAGES]
-    labels = gen_fact.records.trueLab[:NUM_IMAGES]
-    ids = gen_fact.records.id[:NUM_IMAGES]
-
-    # Pick target labels different from correct
-    targets = (labels + 1) % cnn_logit.num_labels
-    targets_hot = np.eye(cnn_logit.num_labels)[targets]
 
     # Prep model
     K.set_learning_phase(0)
@@ -190,14 +185,36 @@ def main(args) -> None:
     #    print('Original predicts', predicts)
 
   def one_experiment(rep):
-    """Use one experiment's model."""
+    """Use one experiment's model.
+
+    Base images drawn from validation set.
+    """
     with attackstore.create_repetition(rep):
       print('Repeat', rep)
 
+      # Get experiment's data and models
       gen_fact = dataset.load_gen_factory(rep)
       modelstore.load_model(rep, all_pixels=True)
-      #evaluation()
-      run_attack(gen_fact)
+
+      # Get validation data: images and original labels
+      base_images = gen_fact.get_data(gen_fact.slice_valid)
+      images = base_images.image[:NUM_IMAGES]
+      labels = base_images.trueLab[:NUM_IMAGES]
+      ids = base_images.id[:NUM_IMAGES]
+
+      # Get all_pixel softmax
+      pred_soft = pred_store.get_pred(rep, prediction.Part.valid,
+                                      all_pixel=True)
+
+      # Remove miss labels and pick targets easiest and hardest
+      #ret = util_attack.most_and_least(pred_soft, labels)
+
+
+      # Pick target labels different from correct
+      targets = (labels + 1) % cnn_logit.num_labels
+      targets_hot = np.eye(cnn_logit.num_labels)[targets]
+
+      run_attack(images, labels, ids, targets, targets_hot)
 
   with ExitStack() as stack:
     # Get timestamp, and print
@@ -219,6 +236,7 @@ def main(args) -> None:
         dataset = data.restore_store(args.model_base)
         modelstore = model.getmodelstore(args.model_base, dataset.name)
         cnn_logit = modelstore.getblankmodel(save=False)
+        pred_store = prediction.get_store(args.model_base)
         attackstore = attack.get_store(attack_base)
 
         # Set session for Keras
