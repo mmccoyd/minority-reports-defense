@@ -33,7 +33,7 @@ import data.generatorgtsrb
 import data.set_mnist_pred as mnistpred
 import prediction
 import data
-import attack
+#import attack
 import numpy as np
 import hinton_predict
 
@@ -318,7 +318,7 @@ class DatasetMnistPred(Dataset):
     """Create generators for training."""
     # Get predictions from storebase for validation and attack
     valid_store = prediction.get_store(self._valid_base)
-    #attack_store = attack.get_store(self._attack_base)
+    #\attack_store = attack.get_store(self._attack_base)
     # load the predictions for validation and attack images.
     valid_pred_grid = valid_store.get_pred(rep, prediction.Part.valid)
     #attack_pred_grid = attack_store.get_pred(rep, attack.Part.valid) 
