@@ -27,12 +27,6 @@ import metrics
 import forest
 import prediction
 
-from sklearn.ensemble import RandomForestClassifier, RandomForestRegressor
-from collections import OrderedDict
-
-from config import DEFAULT_GRIDSBASE
-from config import DEFAULT_GRIDS_VALIDATION, DEFAULT_GRIDS_ATTACK
-
 PICKLE_CLASSIFIER_NAME = "classifier"
 PICKLE_METADATA_NAME = "metadata"
 
@@ -57,9 +51,10 @@ def get_data_from_store(data_store, preds_store, rep, is_attack=False):
     perm, true = np.zeros((n,)), np.zeros((n,))
 
   else:
-    dataset = d.restore(data_store)
+    dataset = d.restore_store(data_store)
     gen_fact = dataset.load_gen_factory(rep)
-    data = gen_fact.get_data()
+    # TODO: Check if correct use of API
+    data = gen_fact.get_data(gen_fact.slice_valid)
 
     cols = data.dtype.names
 
@@ -130,7 +125,8 @@ def main(args) -> None:
     # Convert data into metrics
     factory = metrics.create_factory()
     for data_name, preds_store, is_attack in data:
-      full_net_preds, grid_preds, perm, true = get_data_from_store(data_store, preds_store, is_attack)
+      full_net_preds, grid_preds, perm, true = get_data_from_store(data_store, preds_store, rep, is_attack=is_attack)
+      print(data_name, full_net_preds.shape)
       factory.add(data_name, full_net_preds, grid_preds, perm, true, is_attack)
 
     datasets = factory.get_datasets()
