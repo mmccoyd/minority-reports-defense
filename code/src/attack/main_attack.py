@@ -204,11 +204,12 @@ def main(args) -> None:
 
       # Get all_pixel softmax
       pred_soft = pred_store.get_pred(rep, prediction.Part.valid,
-                                      all_pixel=True)
+                                      all_pixel=True)[:NUM_IMAGES]
 
-      # Remove miss labels and pick targets easiest and hardest
-      #ret = util_attack.most_and_least(pred_soft, labels)
-
+      # Find miss labels and pick targets easiest and hardest
+      pred_ends = attack.util_attack.most_and_least(ids, labels, pred_soft)
+      attack.util_attack.save(pred_ends, os.path.join(
+        attack_base, attack._PRED_RANGE_FILE.format(rep=rep)))
 
       # Pick target labels different from correct
       targets = (labels + 1) % cnn_logit.num_labels

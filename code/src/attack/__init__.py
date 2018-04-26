@@ -109,3 +109,5 @@ _ATTACK_FMT = 'id{id}_true{true}_size{size}_row{row}_col{col}_target{target}'
 _ATTACK_RE = re.compile(
   "^id(\d+)_true(\d+)_size(\d+)_row(\d+)_col(\d+)_target(\d+)$")
 """Under REPS_DIR: RE to get attack data from file name."""
+
+_PRED_RANGE_FILE = 'predict_range{rep}'
