@@ -47,12 +47,12 @@ from ncrobust.l0_attack import CarliniL0
 
 # Command line argument defaults
 
-NUM_IMAGES = 20
+NUM_IMAGES = 600
 OBSCURE_SIZE = 6
 COL_RANGE = range(12, 18)
 ROW_RANGE = range(7, 12)
 # Attack parameters
-CONFIDENCE = 1   # 2->73-87% 5->98% 9-> 99.95%
+CONFIDENCE = 9   # 2->73-87% 5->98% 9-> 99.95%
 INITIAL_CONST = 1e-3
 LARGEST_CONST = 2e30
 MAX_ITERS = 20
@@ -206,13 +206,19 @@ def main(args) -> None:
       pred_soft = pred_store.get_pred(rep, prediction.Part.valid,
                                       all_pixel=True)[:NUM_IMAGES]
 
-      # Find miss labels and pick targets easiest and hardest
+      # Find miss labels and find labels likely and unlikely
       pred_ends = attack.util_attack.most_and_least(ids, labels, pred_soft)
       attack.util_attack.save(pred_ends, os.path.join(
         attack_base, attack._PRED_RANGE_FILE.format(rep=rep)))
 
-      # Pick target labels different from correct
-      targets = (labels + 1) % cnn_logit.num_labels
+      # Trim to correct original labels
+      images = images[pred_ends.isCorrect]
+      labels = labels[pred_ends.isCorrect]
+      ids = ids[pred_ends.isCorrect]
+      pred_ends = pred_ends[pred_ends.isCorrect]
+
+      # Use a less likely label as attack target
+      targets = pred_ends.aLowPred
       targets_hot = np.eye(cnn_logit.num_labels)[targets]
 
       run_attack(images, labels, ids, targets, targets_hot)
