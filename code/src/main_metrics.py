@@ -1,77 +1,99 @@
-## main_metrics.py - Make file with many derived metrics from prediction file
-##
-## Copyright (C) 2017, Michael McCoyd <mmccoyd@cs.berkeley.edu>,
-##                     Steven Chen <scchen@berkeley.edu>
+## Copyright (C) 2017, 2018 Michael McCoyd <mmccoyd@cs.berkeley.edu>,
+##                          Steven Chen <scchen@berkeley.edu>
 ##
 ## This program is licensed under the BSD 2-Clause license,
 ## contained in the LICENSE file in the root code directory.
 
 """
-Main and base class to add derived metrics to prediction file.
+Main to exercise metrics API for now.
 
 Derived classes, in separate files, create the metrics.
 Metrics sub classes live in ./metrics/foo.py
 
 Usage:
-  Validation images, in ../results/models/models:
+  Images in some store, in ../../results/store_base:
   $ python3 -m main_metrics
 
-  Attack images, in ../results/attacks/
+  Attack images, in ../results/attacks/   TODO
   $ python3 -m main_metrics -use-attack
 
+
+  TODO more fixes needed, but currently accesses data.
 """
 
 import argparse
 import contextlib
 import os
 
-from metrics import all_metrics, metrics
-
 import numpy as np
 
-from config import DEFAULT_GRIDSBASE
-from config import DEFAULT_GRIDS_VALIDATION, DEFAULT_GRIDS_ATTACK
+import data as d
+from metrics import all_metrics, metrics
+import metrics
+import prediction
+
+def get_data_from_store(data_store, preds_store, rep, is_attack=False):
+  """
+  Get data from data and prediction stores (which are likely the same...).
+  """
+  # Get full net and grid predictions
+  pred_store = prediction.get_store(preds_store)
+  full_net_preds = pred_store.get_pred(rep, prediction.Part.valid,
+                                       all_pixel=True)
+  grid_preds = pred_store.get_pred(rep, prediction.Part.valid, all_pixel=False)
+
+  n = full_net_preds.shape[0]
+
+  # Get IDs and true labels
+  if is_attack:
+    #TODO: Check what perm and true should be? Orig grid_attcks.npz had these
+    perm, true = np.zeros((n,)), np.zeros((n,))
+
+  else:
+    dataset = d.restore_store(data_store)
+    gen_fact = dataset.load_gen_factory(rep)
+    data = gen_fact.get_data(gen_fact.slice_valid)
+
+    cols = data.dtype.names
+
+    perm, true = data[cols[0]], data[cols[1]]
+
+  n = min(full_net_preds.shape[0], perm.shape[0])
+
+  full_net_preds = full_net_preds[:n, :]
+  grid_preds = grid_preds[:n, :]
+  perm = perm[:n]
+  true = true[:n]
+
+  return full_net_preds, grid_preds, perm, true
+
 
 def main(args) -> None:
   """
-  Parse input file, create metrics file from it.
+  Get predictions from store, feed to metric subclasses, print some, save.
   """
-  # pylint: disable=too-many-locals
-  # Input file for validation or attack predicts
-  file = DEFAULT_GRIDS_ATTACK if args.use_attack else DEFAULT_GRIDS_VALIDATION
-  args.predicts = os.path.join(DEFAULT_GRIDSBASE, file)
 
-  link = os.path.join(DEFAULT_GRIDSBASE,
-                      os.path.splitext(file)[0] + '_metrics.npz')
+  # Fake defaults
+  is_attack = False # TODO fix false
+  rep = 0
+  data_name = 'Foo'  # TODO validation | attack
 
-  # Get real predicts file name
-  args.predicts = os.path.realpath(args.predicts)
+  # Get data predictions and original label
+  all_pixel_preds, grid_preds, perm, orig = get_data_from_store(
+    args.data_store, args.pred_store, rep, is_attack=is_attack)
+  print('main_metrics: name and shape:', data_name, all_pixel_preds.shape)
 
-  # Read .npz file, get config data
-  input_data = np.load(args.predicts)
-  config = input_data['config'][0].view(np.recarray)
+  # Create metrics factory and load with data
+  factory = metrics.create_factory()
 
-  # For each repeat, add metrics
-  factory = metrics.MetricsFactory()
+  # Add data and get metrics results
+  metrics_data, metrics_names = factory.get_metrics(all_pixel_preds,
+                                                    grid_preds)
+  print('Factory metric names', metrics_names)
+  print('main_metrics: ', 'metrics shape', metrics_data.shape)
+  for i in range(10):
+    print(i, metrics_data[i])
 
-  for rep in [0] if args.use_attack else range(config.repeats):
-    full_net_preds = input_data['full_net{}'.format(rep)].astype(np.float32)
-    grid_preds = input_data['grid{}'.format(rep)].astype(np.float32)
-    perm = input_data['perm{}'.format(rep)].astype(np.int32)
-    true = input_data['true{}'.format(rep)].astype(np.int32)
-
-    factory.add('metrics{}'.format(rep), full_net_preds, grid_preds, perm, true, args.use_attack)
-
-  res_dict = factory.get_datasets()
-
-  # Save metrics. Symlink it.
-  head, tail = os.path.split(args.predicts)
-  base, _ = os.path.splitext(tail)
-  npz_file = os.path.join(head, base + '_metrics.npz')
-  np.savez_compressed(npz_file, **res_dict)
-  with contextlib.suppress(FileNotFoundError):
-    os.remove(link)
-  os.symlink(npz_file, link)
 
 def parse_args():
   """Parse arguments."""
@@ -83,6 +105,10 @@ def parse_args():
   )
 
   args = parser.parse_args()
+
+  args.data_store = '../../results/store_base'
+  args.pred_store = '../../results/store_base'
+
   main(args)
 
 if __name__ == '__main__':

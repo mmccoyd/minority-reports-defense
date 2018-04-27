@@ -12,9 +12,10 @@ Contains all current implemented metrics.
 import sys
 import inspect
 from collections import OrderedDict
-from .example import ExampleMetric
-from .second_greatest_full_softmax import SecondGreatestSoftMaxMetric
-from .num_grid_predictions import NumGridPredictionsMetric
+
+#from .m_example import ExampleMetric
+from .m_second_greatest_full_softmax import SecondGreatestSoftMaxMetric
+from .m_num_grid_predictions import NumGridPredictionsMetric
 
 METRICS = OrderedDict({
   # key, class name
