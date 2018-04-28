@@ -47,12 +47,13 @@ from ncrobust.l0_attack import CarliniL0
 
 # Command line argument defaults
 
-NUM_IMAGES = 600
+START_IMAGE = 600
+NUM_IMAGES = 1200
 OBSCURE_SIZE = 6
 COL_RANGE = range(12, 18)
 ROW_RANGE = range(7, 12)
 # Attack parameters
-CONFIDENCE = 9   # 2->73-87% 5->98% 9-> 99.95%
+CONFIDENCE = 8   # 2->73-87% 5->98% 9-> 99.95%
 INITIAL_CONST = 1e-3
 LARGEST_CONST = 2e30
 MAX_ITERS = 20
@@ -88,8 +89,6 @@ def main(args) -> None:
 
   def run_attack(images, labels, ids, targets, targets_hot) -> None:
     """Iterate over positions trying to find attacks for base images."""
-
-
     print('attack')
 
     # Prep model
@@ -198,13 +197,14 @@ def main(args) -> None:
 
       # Get validation data: images and original labels
       base_images = gen_fact.get_data(gen_fact.slice_valid)
-      images = base_images.image[:NUM_IMAGES]
-      labels = base_images.trueLab[:NUM_IMAGES]
-      ids = base_images.id[:NUM_IMAGES]
+      images = base_images.image[START_IMAGE:START_IMAGE + NUM_IMAGES]
+      labels = base_images.trueLab[START_IMAGE:START_IMAGE + NUM_IMAGES]
+      ids = base_images.id[START_IMAGE:START_IMAGE + NUM_IMAGES]
 
       # Get all_pixel softmax
-      pred_soft = pred_store.get_pred(rep, prediction.Part.valid,
-                                      all_pixel=True)[:NUM_IMAGES]
+      pred_soft = pred_store.get_pred(
+        rep, prediction.Part.valid,
+        all_pixel=True)[START_IMAGE:START_IMAGE + NUM_IMAGES]
 
       # Find miss labels and find labels likely and unlikely
       pred_ends = attack.util_attack.most_and_least(ids, labels, pred_soft)
@@ -235,8 +235,9 @@ def main(args) -> None:
       with redirect_stdout(f):
 
         # Log attack parameters
-        print('Attack: num images {}, row range {}, col range {}'.format(
-          NUM_IMAGES, ROW_RANGE, COL_RANGE))
+        print('Attack: start image {} num images {}, '
+              'row range {}, col range {}'.format(
+                START_IMAGE, NUM_IMAGES, ROW_RANGE, COL_RANGE))
         print('obscure', OBSCURE_SIZE, flush=True)
 
         # Get data and generator factory, models and model training info, CNN
