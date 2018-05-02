@@ -73,7 +73,7 @@ DEFAULT_STORE_BASE = os.path.join(
   RESULTS_BASE,
   "pred_{0.now}_trim{0.trim}_r{0.repeats}_ep{0.epochs}")
 
-VERBOSE_TRAIN = 0   # 0= nothing,  1: 2 + batches progress,  2: time, results
+VERBOSE_TRAIN = 2   # 0= nothing,  1: 2 + batches progress,  2: time, results
 VERBOSE_EVAL = 2
 
 
@@ -103,7 +103,7 @@ def run(args) -> None:
       val_metrics = model_soft.evaluate_generator(
         gen_fact.get_gen(gen_fact.slice_valid, as_tuple=False),
         gen_fact.valid_batches)
-      print(('({x:2d},{y:2d}): Train acc: {t_a:7.5f} '
+      print(('({x:2d},{y:2d}): Train acc: {t_a:7.5f}'          
              'Validation acc: {v_a:7.5f}  con: {v_c:7.5f} '
              'Took {time:5.0f} seconds').format(
                x=x_pos, y=y_pos,
@@ -138,7 +138,7 @@ def run(args) -> None:
       # Get new randomized data generator
       gen_fact = dataset.new_gen_factory(rep)
 
-      gen_fact.randomize()
+      #gen_fact.randomize()
 
       # Train and save model with no obscure area
       print('Model with all pixels')

@@ -321,9 +321,9 @@ class DatasetMnistPred(Dataset):
     attack_store = prediction.get_store(self._attack_base)
     # load the predictions for validation and attack images.
     valid_pred_grid = valid_store.get_pred(rep, prediction.Part.valid)
-    valid_pred_grid = valid_pred_grid[0:224]
+    valid_pred_grid = valid_pred_grid[0:1000]
     attack_pred_grid = attack_store.get_pred(rep, prediction.Part.valid) 
-
+    print(attack_pred_grid.shape)
     # concatenate data, transform that data
     combined_pred_grid = np.concatenate([valid_pred_grid, attack_pred_grid], axis=0)
     transformed_pred_grid = hinton_predict.execute_transform(combined_pred_grid)
@@ -336,11 +336,8 @@ class DatasetMnistPred(Dataset):
                                          train_ratio=self._train_ratio)
 
     #Randomize and save permutation
-    # gen_fact.randomize()
-    # with open(
-    #   os.path.join(self._store_base,
-    #                DATA_PERMUTE_FILE.format(rep=rep)), 'w') as perm_file:
-    #   save_ratio_perm(perm_file, self._name, gen_fact.records.id)
+    gen_fact.randomize()
+    _save_permutation(self._store_base, rep, self._name, gen_fact.records)
 
     self._assert_properties(gen_fact)
     return gen_fact
