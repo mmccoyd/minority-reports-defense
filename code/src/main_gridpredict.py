@@ -6,26 +6,25 @@
 """
 Make grid of softmax predictions based on obscured input and saved models.
 
-Prediction is fairly cheap, so overwrites any existing work.
+Prediction is fairly cheap, so overwrites any existing work and is stored in
+  same store_base as images it is done on.
 
 Input:
-  Predict, by models in ../../results/models/, from either:
+  Predict, by models in ../../results/store_base/, from either:
   a) restored validation set from saved ratio and train/validation indexes, or
   b) directory of attack images.
 
 Output:
-  Store, to ../../results/predicts/, a .npz file with:
-  - config: with parameters from train and here
-  - true<repeat>: np.uint8, shape: (images,)
-  - full_net<repeat>: np.float16 shape: (images, labels)
+  Store, to ../../results/{store_base_foo}/, a .npz file with:
+  - all_pixel<repeat>: np.float16 shape: (images, labels)
   - grid<repeat>: np.float16 shape: (images, predict_cols, predict_rows, labels)
 
 Usage:
   Validation images, left over from model training:
   $ python3 -m main_gridpredict
 
-  Attack images, in ../../results/attacks/attacks:
-  $ python3 -m main_gridpredict -attacks ../../results/attacks/attacks
+  Attack images, in ../../results/store_base_attack:
+  $ python3 -m main_gridpredict -use-attacks
 """
 
 import argparse
@@ -73,7 +72,7 @@ def run(args) -> None:
   def do_one_experiment(rep) -> None:
     """Predict for one set of models. Save in dict."""
     with predstore.create_repetition(rep):
-      # Get images from dataset or attackstore
+      # Get images from dataset or attack_store
       if attackstore:
         gen_fact = attackstore.load_gen_attacks(rep)
       else:
@@ -119,22 +118,24 @@ def run(args) -> None:
     args.now = datetime.datetime.now().strftime(TIME_FORMAT)
     print(args.now)
 
+    # Start a log
+    log_dir = args.store_base_attack if args.use_attacks else args.store_base
     log = stack.enter_context(
-      open('../../results/main_gridpred_log.txt', 'w'))  # HACK TODO fix path
+      open(os.path.join(log_dir, 'pred_log_main.txt'), 'w'))
     stack.enter_context(redirect_stdout(log)) # fix: never exit context
 
     # Get dataset type, models and model training info, CNN
-    dataset = data.restore_store(args.store_base_model) # initially for shape
-    modelstore = model.getmodelstore(args.store_base_model, dataset.name)
+    dataset = data.restore_store(args.store_base) # initially for shape
+    modelstore = model.getmodelstore(args.store_base, dataset.name)
     cnn_logit = modelstore.getblankmodel(save=False)
 
-    # Get attack and prediction stores
+    # Create prediction store, and if needed, get attack store.
     if args.use_attacks:
       attackstore = attack.get_store(args.store_base_attack)
       predstore = prediction.get_store(args.store_base_attack)
     else:
       attackstore = None
-      predstore = prediction.get_store(args.store_base_model)
+      predstore = prediction.get_store(args.store_base)
 
     # Set session for Keras
     sess = stack.enter_context(tf.Session())
@@ -164,7 +165,7 @@ def parse_args():
   parser = argparse.ArgumentParser(add_help=True, description=__doc__)
 
   parser.add_argument(
-    '-store_base_model',
+    '-store_base',
     default=os.path.join(RESULTS_BASE, model.DEFAULT_STORE_BASE),
     help="Base directory with: [data|cnn].config, models<n> dirs with models."
          " (default: %(default)s)",

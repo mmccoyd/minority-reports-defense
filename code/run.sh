@@ -9,22 +9,19 @@
 
 
 # Train models
-python3 main_trainmodels.py -trim 700 -repeats 1 -epochs 10 -doall
-# -> ../results/models/models
+python3 -m main_trainmodels -trim 700 -repeats 1 -epochs 10
+# -> ../results/store_base/{dataset{rep}|models{rep}}
 
+# Make prediction grid on normal images
+python3 -m main_gridpredict
+# -> ../results/store_base/preds{rep}.npz
 
-# Normal Images
-
-# Make prediction grid
-# -> ../results/predict/grids_validation.npz
-python3 main_gridpredict.py -doall
 
 # Make cross entropy grid
 # -> ../results/predict/grids_validation_cross.npz
 python3 main_vote_grid.py
 
 # Report on both grids
-
 
 
 # Attack Images
@@ -34,8 +31,9 @@ python3 main_vote_grid.py
 python3 main attack.py
 
 # Make prediction grid
-# -> ../results/predict/grids_attacks.npz
-python3 -m main_gridpredict -doall -attacks foodir
+python3 -m main_gridpredict -use-attacks
+# -> ../results/store_base_attack/preds{rep}.npz
+
 
 # Make cross entropy grid
 # -> ../results/predict/grids_attacks_cross.npz

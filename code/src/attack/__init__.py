@@ -45,7 +45,7 @@ class AttackStore(object):
               'w', buffering = 1) as self._attack_meta_file:
       self._attack_meta_file.write(_META_FILE_HEADER)
 
-      with open(os.path.join(self._reps_dir, 'log.txt'), 'w') as f:
+      with open(os.path.join(self._reps_dir, 'attack_log.txt'), 'w') as f:
         with redirect_stdout(f):
           yield
 
@@ -110,4 +110,4 @@ _ATTACK_RE = re.compile(
   "^id(\d+)_true(\d+)_size(\d+)_row(\d+)_col(\d+)_target(\d+)$")
 """Under REPS_DIR: RE to get attack data from file name."""
 
-_PRED_RANGE_FILE = 'predict_range{rep}'
+_PRED_RANGE_FILE = 'data_predict_range{rep}'

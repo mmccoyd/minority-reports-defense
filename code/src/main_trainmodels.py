@@ -164,7 +164,7 @@ def run(args) -> None:
     os.makedirs(savedir)
     os.chdir(savedir)
 
-    log = stack.enter_context(open('main_model_train_log.txt', 'w'))
+    log = stack.enter_context(open('model_train_log.txt', 'w'))
     stack.enter_context(redirect_stdout(log)) # fix: never exit context
 
     # Set session for Keras
