@@ -19,8 +19,106 @@ class SearchAttackMetric(MetricBase):
   Returns metric defined under search_attack.py
   """
 
+  def search_for_attack(self, size, image, threshold_attack, threshold_decision):
+    """
+    Method that searches for an attack given 3D numpy array of image.
+
+    Inputs: size: size of voting window
+      image: 3D numpy array of image. 
+      threshold_decision: threshold for how many votes should be in a window
+      threshold_attack: threshold for how many votes in the image can not be the mode
+    Returns: result of votes, return code
+    """
+
+    image_decision = set()
+
+    num_decisions = image.shape[0] * image.shape[1]
+
+    if threshold_attack <= 0:
+      threshold_attack = num_decisions + threshold_attack
+
+    else:
+      threshold_attack = int(num_decisions * threshold_attack)
+
+
+    if threshold_decision <= 0:
+      threshold_decision = size * size + threshold_decision
+    else:
+      threshold_decision = int(threshold_decision * size * size)
+        
+    #Determine the counts of the decisions for the image:
+    unique_values, positions = np.unique(image, return_inverse=True)
+    counts = np.bincount(positions)
+    
+    count_dictionary = dict(zip(unique_values, counts))
+    max_occurence = max(counts)
+
+    most_frequent_decisions = [x for x in count_dictionary.keys() \
+                                if count_dictionary[x] == max_occurence]
+
+    
+    if len(most_frequent_decisions) > 1:
+      return most_frequent_decisions, CODE_MULITPLE
+
+    if len(most_frequent_decisions) == 1 and max_occurence >= threshold_attack:
+      return most_frequent_decisions[0], CODE_NO_ATTACK
+
+    #We must be under attack.
+
+    image_decision = set()
+    #Slide the voting window along
+    for x in range(len(image) - size + 1):
+      for y in range(len(image[0]) - size + 1):
+          
+          voting_window_results = dict()
+
+          #Iterate through the voting window
+          for i in range(size):
+            for j in range(size):
+                val = image[x + i][y + j]
+
+                if val not in voting_window_results:
+                  voting_window_results[val] = 0
+                voting_window_results[val] += 1
+
+          #Check threshold is met
+          majority_decision = max(voting_window_results, key=voting_window_results.get)
+          count = voting_window_results[majority_decision]
+
+          if count >= threshold_decision and \
+              majority_decision != most_frequent_decisions[0]:
+
+              image_decision.add(majority_decision)
+
+    return image_decision, CODE_ATTACK
   
 
+  def rolling_score_single_image(self, size, image, threshold_decision, max_threshold = 100):
+    """
+    Calculates the "score" of every prediction.
+    The score is the lowest attack_threshold at which the image is predicted to be not an attack
+
+
+    Note: Low attack_thresholds = image more likely to be flagged as attack
+
+    Inputs: 
+      size: size of voting window
+      image: 3D numpy array of image. 
+      threshold_decision: threshold for how many votes should be in a window
+      threshold_attack: threshold for how many votes in the image can not be the mode
+    Returns: 
+      An array of length equal to the number of predictions.
+      Each element in the array is equal to the score. 
+    """
+    #Check for lowest threwhold value in which output is "No Attack"
+    for threshold in range(0, max_threshold):
+      result, return_code = self.search_for_attack(size, image, -1 * threshold, threshold_decision)
+      if return_code == CODE_NO_ATTACK:
+        return threshold
+
+    return max_threshold
+
+  
   def get_metric_names(self):
     return ["search_attack_size3"]
 
@@ -33,7 +131,7 @@ class SearchAttackMetric(MetricBase):
       image = predictions[image_num]
       image = np.argmax(image, 2)
       
-      score_0 = mm.rolling_score_single_image(3, image)
+      score_0 = self.rolling_score_single_image(3, image, 0)
       metrics[image_num,0] = score_0
 
     return metrics
