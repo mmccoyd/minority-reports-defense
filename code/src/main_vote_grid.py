@@ -1,5 +1,3 @@
-## main_vote_grid.py - Find vote area cross entropies from classification file
-##
 ## Copyright (C) 2017, Won Park <wonpark@berkeley.edu>,
 ##                     Michael McCoyd <mmccoyd@cs.berkeley.edu>
 ##
@@ -15,7 +13,6 @@ Usage:
 
   Attack images, in ../results/attacks/
   $ python3 -m main_vote_grid -use-attack
-
 """
 
 import argparse
@@ -257,9 +254,10 @@ def create_cross_entropy_grid(predictions, size):
 def cross_entropy_per_image(image, size):
   """
   Returns a cross-entropy grid of the image
-  Inputs: size: size of voting window
-          image: a 3D numpy array of softmax classifications for an image
-  Returns: a cross entropy grid for the given image classification
+
+  :param image: a 3D numpy array of softmax classifications for an image
+  :param size: size of voting window
+  :return a cross entropy grid for the given image classification
   """
   # pylint: disable=too-many-locals
 

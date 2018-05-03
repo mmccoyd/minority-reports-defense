@@ -5,20 +5,16 @@
 ## contained in the LICENSE file in the root code directory.
 
 """
-Main to exercise metrics API for now.
-
-Derived classes, in separate files, create the metrics.
-Metrics sub classes live in ./metrics/foo.py
+Exercise metrics package API, and classes in ./metrics/m_foo.py, as a semi test.
 
 Usage:
   Images in some store, in ../../results/store_base:
   $ python3 -m main_metrics
 
-  Attack images, in ../results/attacks/   TODO
+  Attack images, in ../../results/store_base_attack/   TODO
   $ python3 -m main_metrics -use-attack
 
-
-  TODO more fixes needed, but currently accesses data.
+  TODO: more fixes needed, but currently accesses data.
 """
 
 import argparse
@@ -36,7 +32,7 @@ def get_data_from_store(data_store, preds_store, rep, is_attack=False):
   """
   Get data from data and prediction stores (which are likely the same...).
   """
-  # Get full net and grid predictions
+  # Get predictions, full net and grid
   pred_store = prediction.get_store(preds_store)
   full_net_preds = pred_store.get_pred(rep, prediction.Part.valid,
                                        all_pixel=True)
@@ -72,15 +68,21 @@ def main(args) -> None:
   """
   Get predictions from store, feed to metric subclasses, print some, save.
   """
+  # Pick the default store_base to use
+  if args.use_attack:
+    args.data_store = '../../results/store_base_attack'  # but has no data
+    args.pred_store = '../../results/store_base_attack'
+  else:
+    args.data_store = '../../results/store_base'
+    args.pred_store = '../../results/store_base'
 
   # Fake defaults
-  is_attack = False # TODO fix false
   rep = 0
   data_name = 'Foo'  # TODO validation | attack
 
   # Get data predictions and original label
   all_pixel_preds, grid_preds, perm, orig = get_data_from_store(
-    args.data_store, args.pred_store, rep, is_attack=is_attack)
+    args.data_store, args.pred_store, rep, is_attack=args.use_attack)
   print('main_metrics: name and shape:', data_name, all_pixel_preds.shape)
 
   # Create metrics factory and load with data
@@ -105,10 +107,6 @@ def parse_args():
   )
 
   args = parser.parse_args()
-
-  args.data_store = '../../results/store_base'
-  args.pred_store = '../../results/store_base'
-
   main(args)
 
 if __name__ == '__main__':

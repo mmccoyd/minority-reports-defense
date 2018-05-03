@@ -1,5 +1,3 @@
-## prediction.py - Make Hinton diagram of prediction labels, confidences, freqs
-##
 ## Copyright (C) 2017, Michael McCoyd <mmccoyd@cs.berkeley.edu>
 ##
 ## This program is licensed under the BSD 2-Clause license,

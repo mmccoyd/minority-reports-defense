@@ -55,7 +55,8 @@ class AttackStore(object):
     data.util.save_png(img, os.path.join(
       self._reps_dir,
       _ATTACK_FMT.format(
-        id=id, true=orig_l, row=row, col=col, size=size, target=tar_l)))
+        id=id, true=orig_l, row=row, col=col, size=size, target=tar_l,
+        conf=int(conf * 10000))))
     self._attack_meta_file.write(
       _META_FILE_LINE.format(id=id, orig_l=orig_l,
                                size=size, row=row, col=col, tar_l=tar_l,
@@ -102,12 +103,13 @@ _META_FILE_LINE = (
   '{size: >2} {row: >2} {col: >2} {tar_l} {conf:6.4f}\n')
 """Detail line for attack meta data file."""
 
-_ATTACK_FMT = 'id{id}_true{true}_size{size}_row{row}_col{col}_target{target}'
+_ATTACK_FMT = ('id{id}_true{true}_size{size}_row{row}_col{col}'
+               '_target{target}_conf{conf}')
 """Under REPS_DIR: Save file format of attack files."""
 
 # pylint: disable=anomalous-backslash-in-string
 _ATTACK_RE = re.compile(
-  "^id(\d+)_true(\d+)_size(\d+)_row(\d+)_col(\d+)_target(\d+)$")
+  "^id(\d+)_true(\d+)_size(\d+)_row(\d+)_col(\d+)_target(\d+).*$")
 """Under REPS_DIR: RE to get attack data from file name."""
 
 _PRED_RANGE_FILE = 'data_predict_range{rep}'

@@ -3,7 +3,10 @@
 ## This program is licensed under the BSD 2-Clause license,
 ## contained in the LICENSE file in the root code directory.
 
-"""Provide (attack) images from directory as generator."""
+"""
+Provide (attack) images from directory as generator.
+
+"""
 
 import glob
 from  os.path import join, split, splitext
