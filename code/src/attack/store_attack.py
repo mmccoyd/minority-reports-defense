@@ -3,6 +3,7 @@
 ## This program is licensed under the BSD 2-Clause license,
 ## contained in the LICENSE file in the root code directory.
 
+import re
 from contextlib import contextmanager, redirect_stdout
 import os.path
 
@@ -19,15 +20,15 @@ class AttackStore(object):
     self._attack_meta_file  = None # log of attacks found, within a repetition
 
   @contextmanager
-  def create_repetition(self, rep: int):
+  def create_repetition(self, rep: int, size: int, conf: int):
     """Create storage for next experiment repetition. Redirect stdout there."""
     self.current_rep = rep
     self._reps_dir = os.path.join(
-      self._store_base, _REPS_DIR.format(rep=self.current_rep))
+      self._store_base, _REPS_DIR.format(rep=rep, size=size, conf=conf))
     os.makedirs(self._reps_dir, exist_ok=True)
     os.makedirs(os.path.join(self._reps_dir, _ORIG_DIR), exist_ok=True)
     with open(os.path.join(
-        self._reps_dir, _META_FILE.format(rep=rep)),
+        self._reps_dir, _META_FILE.format(rep=rep, size=size, conf=conf)),
               'w', buffering = 1) as self._attack_meta_file:
       self._attack_meta_file.write(_META_FILE_HEADER)
 
@@ -57,3 +58,39 @@ class AttackStore(object):
     """Create generator based on attack images."""
     return data.generatordir.GenFactoryDir(
       os.path.join(self._store_base, _REPS_DIR.format(rep=rep)))
+
+_LOG_FILE = 'log.txt'
+"""Log of standard out during repetition of experiment to find attacks."""
+
+_REPS_DIR = 'attacks_rep{rep}_size{size}_conf{conf}'
+"""Under STORE_BASE_ATTACK: directories for each experiment repetition results.
+   So ../results/attacks_<timestamp>_<args>/attacks0/"""
+
+_ORIG_DIR = 'orig'
+"""Under REPS_DIR: Default folder to save original images of attacks."""
+
+_ORIG_FMT = 'id{id}_true{true}'
+"""Under ORIG_DIR: Format for saving original images."""
+
+_META_FILE = 'attack_meta_rep{rep}_size{size}_conf{conf}'
+"""File listing attacks as created, creates an ordering for them."""
+
+_META_FILE_HEADER = (
+  "Attack image metadata:\n"
+  " [base image: id, true label]"
+  " [attack: target, size, row, col, confidence]\n")
+"""Descriptive header line for attack meta data file."""
+
+_META_FILE_LINE = (
+  '{id: >5} {orig_l} '
+  '{tar_l} {size: >2} {row: >2} {col: >2} {conf:6.4f}\n')
+"""Detail line for attack meta data file."""
+
+_ATTACK_FMT = ('id{id}_true{true}_target{target}_size{size}_row{row}_col{col}'
+               '_conf{conf}')
+"""Under REPS_DIR: Save file format of attack files."""
+
+# pylint: disable=anomalous-backslash-in-string
+_ATTACK_RE = re.compile(
+  "^id(\d+)_true(\d+)_target(\d+)_size(\d+)_row(\d+)_col(\d+).*$")
+"""Under REPS_DIR: RE to get attack data from file name."""

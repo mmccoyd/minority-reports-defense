@@ -44,6 +44,8 @@ OPTIMIZER = keras.optimizers.Adadelta()  # not really change anymore
 DEFAULT_STORE_BASE = os.path.join(RESULTS_BASE, "attack_q_{0.now}")
 ELAPSED_FMT = '{:d}:{:0>2d}'
 
+_LOG_NAME = 'targets_log.txt'
+
 def main(args) -> None:
   """Pick and store attack targets."""
   # pylint: disable=too-many-locals,too-many-branches
@@ -75,7 +77,7 @@ def main(args) -> None:
     # Create attack storage directory and start log
     attack_base = args.attack_base.format(args)
     os.makedirs(attack_base)
-    with open(os.path.join(attack_base, 'targets_log.txt'), 'w') as f_out:
+    with open(os.path.join(attack_base, _LOG_NAME), 'w') as f_out:
       with redirect_stdout(f_out):
 
         # Log attack parameters
@@ -84,10 +86,11 @@ def main(args) -> None:
 
         # Get data and generator factory, models and model training info, CNN
         dataset = data.restore_store(args.model_base)  # for images
-        modelstore = model.getmodelstore(args.model_base, dataset.name) # models
-        cnn_logit = modelstore.getblankmodel(save=False)
+        modelstore = model.getmodelstore(args.model_base, dataset.name)# weights
+        cnn_logit = modelstore.getblankmodel(save=False) # model
         pred_store = prediction.get_store(args.model_base) # for full image pred
-        targetstore = attack.store_target.PredTargetStore(attack_base)
+
+        targetstore = attack.store_target.PredTargetStore(attack_base) # results
 
         # Set session for Keras
         sess = stack.enter_context(tf.Session())
