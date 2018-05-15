@@ -2,6 +2,26 @@
 
 Manage attack images and prediction by model grid on them.
 
+Usage:
+1) Pick targets to use with main_targets
+2) Measure success at targets for different sizes and confidences.
+3) Use created attacks to train and measure defense.
+
+
+## Target store
+
+Greate random selection of targets with:
+
+$ python3 -m attack.main_targets
+
+Access targets via API:
+
+target_store = attack.get_target_store('path')
+
+
+## Quantify attack success
+
+
 
 ## Attack store
 

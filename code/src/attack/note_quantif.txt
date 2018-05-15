@@ -1,0 +1,26 @@
+Want to know:
+
+For obscure size and confidence floor,
+ - percent of base images for which attack image were found.
+ - Of those with attacks:
+   - number of attacks
+	 - 
+
+
+
+Running attack again with the same valid region, hot, and target,
+seems to have near identical results.
+If done over a range of positions,
+  the same positions have success,
+ There are only a few positions that differ in resulting confidence
+    in the .000x digit
+
+
+
+
+Old results
+    #valid[0, 10:20, 10:20, 0] = 1  # 5 of 6 works w/ confidence 9 ->99.95% conf
+    #valid[0, 10:19, 10:19, 0] = 1  # 9x9 works 5 of 6 w/ conf 5
+    #valid[0, 10:18, 10:18, 0] = 1  # 8x8  works  5 of 6 w/ conf 5
+    #valid[0, 10:17, 10:17, 0] = 1  # 7x7  w/ conf .5
+    #valid[0, 10:16, 10:16, 0] = 1  #  6x6  fails 6 of 6 w/ conf .5
