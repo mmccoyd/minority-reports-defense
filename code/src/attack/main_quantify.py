@@ -45,6 +45,8 @@ from layer_report import print_rates
 
 from ncrobust.l0_attack import CarliniL0
 
+np.set_printoptions(precision=2, suppress=True, linewidth=300,)
+
 # Command line argument defaults
 
 START_IMAGE = 0
@@ -68,7 +70,6 @@ DEFAULT_TARGET_BASE = os.path.join(RESULTS_BASE, "attack_t")
 ELAPSED_FMT = '{:d}:{:0>2d}'
 
 DEBUG = 0
-_LOG_NAME = 'quantify_log.txt'
 
 def softmax_from_logit(logit): # -> [[.. .. ..]]
   """Get softmax for scores in logit.
@@ -124,11 +125,10 @@ def main(args) -> None:
         break
 
       start = time.time()
-      attack.CONFIDENCE = CONFIDENCE - 1
 
       print('\n\nNew image: id {}, label {}, confidence {:6.4f} -> '
-            'target {}'.format(
-        id, label, conf, target), flush=True)
+            'target {} confidence {}'.format(
+          id, label, conf, target, attack.CONFIDENCE), flush=True)
 
       # Make valid zones for obscures. Broadcast image and targets to obscures.
       valids = get_all_valids(ROW_RANGE, COL_RANGE, OBSCURE_SIZE)
@@ -143,70 +143,63 @@ def main(args) -> None:
         print('  Target hot clones shape', target_hot_clones.shape)
         print('', flush=True)
 
-      for rep in range(1):
-        attack.CONFIDENCE += 1
-        print('Confidence target: {}'.format(attack.CONFIDENCE))
+      # Attack
+      stickers, logits = attack.attack_all_over(image_clones,
+                                                target_hot_clones, valids)
 
-        # Attack
-        stickers, logits = attack.attack_all_over(image_clones,
-                                                  target_hot_clones, valids)
+      # Basic info about result
+      if DEBUG > 1:
+        print('  Return type ', type(stickers))
+        print('  Attacks shape', stickers.shape)
+        print('  Logits shape', logits.shape)
+      #assert stickers.size == a_data.size, (stickers.size, a_data.size)
 
-        # Basic info about result
-        print('\nResults')
-        if DEBUG > 1:
-          print('  Return type ', type(stickers))
-          print('  Attacks shape', stickers.shape)
-          print('  Logits shape', logits.shape)
-        #assert stickers.size == a_data.size, (stickers.size, a_data.size)
+      attack_softmax = softmax_from_logit(logits)
 
-        attack_softmax = softmax_from_logit(logits)
-
-        print('attack images')
-
-        # Print success grid
-        print('Success grid')
-        i = 0
-        for row in ROW_RANGE:
-          for col in COL_RANGE:
-            sticker, soft = stickers[i], attack_softmax[i]
-            i += 1
-            if sticker.any():
-              print('{:4.2f} '.format(np.max(soft)), end='')
-            else:
-              print(' -   ', end='')
-          print('', flush=True)
-
-        # Save success images
-        for i, (sticker, soft) in enumerate(zip(stickers, attack_softmax)):
-          #att_img, att_score = attack   BUG restore
-          row, col = i // len(ROW_RANGE), i % len(ROW_RANGE),
-
-          if False:
-            print(('\nRow {} Col {} '
-                   'target as {} '
-                   'confidence {:6.4f}').format(
-                     row, col,
-                     np.argmax(soft),
-                     np.max(soft)))
-
-          # If any pixel is non-zero, attack worked
+      # Print success grid
+      print('Results')
+      i = 0
+      for row in ROW_RANGE:
+        for col in COL_RANGE:
+          sticker, soft = stickers[i], attack_softmax[i]
+          i += 1
           if sticker.any():
+            print('{:4.2f} '.format(np.max(soft)), end='')
+          else:
+            print(' -   ', end='')
+        print('', flush=True)
 
-            # print attack image
-            # print('Attack image\n{}'.format(img_to_str(image, sticker)))
+      # Save success images
+      for i, (sticker, soft) in enumerate(zip(stickers, attack_softmax)):
+        #att_img, att_score = attack   BUG restore
+        row, col = i // len(ROW_RANGE), i % len(ROW_RANGE),
 
-            # Save images, attack and original
-            attackstore.save_attack(    # fake row, i as column... FIX
-              sticker, id, label, OBSCURE_SIZE, row, col, target, np.max(soft))
-            attackstore.save_orig(image, id, label)
+        if False:
+          print(('\nRow {} Col {} '
+                 'target as {} '
+                 'confidence {:6.4f}').format(
+                   row, col,
+                   np.argmax(soft),
+                   np.max(soft)))
 
-            # Print L0, L2
-            if False:
-              diff = sticker - image
-              L0 = np.sum( #pylint: disable=invalid-name
-                np.all(np.abs(diff) > 0.0001, axis=2))
-              # v.s. np.count_nonzero(diff)
-              print("L0 {} L2? {}".format(L0, np.linalg.norm(diff, None)))
+        # If any pixel is non-zero, attack worked
+        if sticker.any():
+
+          # print attack image
+          # print('Attack image\n{}'.format(img_to_str(image, sticker)))
+
+          # Save images, attack and original
+          attackstore.save_attack(    # fake row, i as column... FIX
+            sticker, id, label, OBSCURE_SIZE, row, col, target, np.max(soft))
+          attackstore.save_orig(image, id, label)
+
+          # Print L0, L2
+          if False:
+            diff = sticker - image
+            L0 = np.sum( #pylint: disable=invalid-name
+              np.all(np.abs(diff) > 0.0001, axis=2))
+            # v.s. np.count_nonzero(diff)
+            print("L0 {} L2? {}".format(L0, np.linalg.norm(diff, None)))
 
       elapsed = time.time() - start
       print('Elapsed: ' + ELAPSED_FMT.format(
@@ -243,6 +236,11 @@ def main(args) -> None:
     """
     with attackstore.create_repetition(rep, OBSCURE_SIZE, CONFIDENCE):
       print('Repeat', rep)
+      # Log attack parameters
+      print('Attack: start image {} num images {}, '
+            'row range {}, col range {}'.format(
+              START_IMAGE, NUM_IMAGES, ROW_RANGE, COL_RANGE))
+      print('obscure', OBSCURE_SIZE, flush=True)
 
       # Get models and targets
       modelstore.load_model(rep, all_pixels=True)
@@ -266,51 +264,41 @@ def main(args) -> None:
       targets_hot = np.eye(cnn_logit.num_labels)[targets]
 
       run_attack(images, ids, labels, confs, isCorrect, targets, targets_hot)
+      print('Done\n')
 
   with ExitStack() as stack:
     # Get timestamp, and print
     args.now = datetime.datetime.now().strftime(TIME_FORMAT)
     print(args.now)
 
-    # Use target directory and start log
-    with open(os.path.join(args.target_base, _LOG_NAME.format(args)), 'w') as f:
-      with redirect_stdout(f):
+    # Get data and generator factory, weights and model training info, CNN
+    dataset = data.restore_store(args.model_base)  # For images
+    modelstore = model.getmodelstore(args.model_base, dataset.name)# weights
+    cnn_logit = modelstore.getblankmodel(save=False) # model
+    pred_store = prediction.get_store(args.model_base) # for full image pred
 
-        # Log attack parameters
-        print('Attack: start image {} num images {}, '
-              'row range {}, col range {}'.format(
-                START_IMAGE, NUM_IMAGES, ROW_RANGE, COL_RANGE))
-        print('obscure', OBSCURE_SIZE, flush=True)
+    target_store = attack.get_target_store(args.target_base)# targets to use
 
-        # Get data and generator factory, weights and model training info, CNN
-        dataset = data.restore_store(args.model_base)  # For images
-        modelstore = model.getmodelstore(args.model_base, dataset.name)# weights
-        cnn_logit = modelstore.getblankmodel(save=False) # model
-        pred_store = prediction.get_store(args.model_base) # for full image pred
+    attackstore = attack.get_store(args.target_base) # results
 
-        target_store = attack.get_target_store(args.target_base)# targets to use
+    # Set session for Keras
+    sess = stack.enter_context(tf.Session())
+    K.set_session(sess)
 
-        attackstore = attack.get_store(args.target_base) # results
+    # Model: Softmax prediction
+    # Image -> cnn_logit -> softmax
+    place_img = Input(shape=cnn_logit.inputshape, name='img')
+    lay_logit = cnn_logit(place_img)
+    model_soft = Model(inputs=place_img,
+                       outputs=Activation('softmax')(lay_logit))
+    model_soft.compile(loss=keras.losses.sparse_categorical_crossentropy,
+                       optimizer=OPTIMIZER,
+                       metrics=['accuracy', confidence])
 
-        # Set session for Keras
-        sess = stack.enter_context(tf.Session())
-        K.set_session(sess)
+    # Attack each experiment's main model
+    for rep in [0]: #range(train_cfg['Train'].getint('repeats')):
+      one_experiment(rep)
 
-        # Model: Softmax prediction
-        # Image -> cnn_logit -> softmax
-        place_img = Input(shape=cnn_logit.inputshape, name='img')
-        lay_logit = cnn_logit(place_img)
-        model_soft = Model(inputs=place_img,
-                           outputs=Activation('softmax')(lay_logit))
-        model_soft.compile(loss=keras.losses.sparse_categorical_crossentropy,
-                           optimizer=OPTIMIZER,
-                           metrics=['accuracy', confidence])
-
-        # Attack each experiment's main model
-        for rep in [0]: #range(train_cfg['Train'].getint('repeats')):
-          one_experiment(rep)
-
-        print('Done\n')
 
 def parse_args() -> None:
   """Parse arguments. Interface from command line to argument passing."""
@@ -333,6 +321,8 @@ def parse_args() -> None:
   )
 
   args = parser.parse_args()
+  args.size = OBSCURE_SIZE
+  args.conf = CONFIDENCE
   main(args)
   print('Done, attack.')
 
