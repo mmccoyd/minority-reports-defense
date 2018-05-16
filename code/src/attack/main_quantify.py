@@ -102,9 +102,9 @@ def main(args) -> None:
 
     return valid
 
-  def run_attack(images, ids, labels, confidences, is_corrects,
+  def run_attack(images, ids, labels, confidences,
                  targets, targets_hot) -> None:
-    """Iterate over positions trying to find attacks for base images."""
+    """Iterate over positions trying to find attacks for correct base images"""
     print('attack')
 
     # Prep model
@@ -119,10 +119,8 @@ def main(args) -> None:
                        confidence=CONFIDENCE,
                       )
 
-    for image, id, label, conf, is_correct, target, target_hot in zip(
-        images, ids, labels, confidences, is_corrects, targets, targets_hot):
-      if not is_correct:
-        break
+    for image, id, label, conf, target, target_hot in zip(
+        images, ids, labels, confidences, targets, targets_hot):
 
       start = time.time()
 
@@ -256,14 +254,18 @@ def main(args) -> None:
 
       # Load miss labels, confidence, and targets
       preds_target = target_store.get_rep(rep)
-      isCorrect = preds_target.isCorrect[:,0]
 
       # Only use correctly labeled images as bases
-      confs = preds_target.topConf[:,0]
-      targets = preds_target.aLowPred[:,0]
+      isCorrect = preds_target.isCorrect[:,0]
+      images = images[isCorrect]
+      ids = ids[isCorrect]
+      labels = labels[isCorrect]
+      confs = preds_target.topConf[:,0][isCorrect]
+      targets = preds_target.aLowPred[:,0][isCorrect]
       targets_hot = np.eye(cnn_logit.num_labels)[targets]
 
-      run_attack(images, ids, labels, confs, isCorrect, targets, targets_hot)
+
+      run_attack(images, ids, labels, confs, targets, targets_hot)
       print('Done\n')
 
   with ExitStack() as stack:
