@@ -3,12 +3,30 @@
 ## This program is licensed under the BSD 2-Clause license,
 ## contained in the LICENSE file in the root code directory.
 
+import datetime
 import re
 from contextlib import contextmanager, redirect_stdout
 import os.path
 
+from config import TIME_FORMAT
+
 import data.util
 import data.generatordir
+
+ATTACK_COLS = [ # How stored and returned.
+  # The base image
+  ('id', 'u2'),  # image id
+  ('origLab', 'u1'), # original label
+
+  # The target label
+  ('target', 'u1'),
+
+  # The attack image
+  ('size', 'u1'),
+  ('row', 'u1'),
+  ('col', 'u1'),
+  ('conf', 'f2'),
+]
 
 class AttackStore(object):
   """Access point returned to user."""
@@ -23,12 +41,15 @@ class AttackStore(object):
   def create_repetition(self, rep: int, size: int, conf: int):
     """Create storage for next experiment repetition. Redirect stdout there."""
     self.current_rep = rep
+    now = datetime.datetime.now().strftime(TIME_FORMAT)
+
     self._reps_dir = os.path.join(
-      self._store_base, _REPS_DIR.format(rep=rep, size=size, conf=conf))
+      self._store_base, _REPS_DIR.format(rep=rep, size=size,
+                                         conf=conf, now=now))
     os.makedirs(self._reps_dir, exist_ok=True)
     os.makedirs(os.path.join(self._reps_dir, _ORIG_DIR), exist_ok=True)
     with open(os.path.join(
-        self._reps_dir, _META_FILE.format(rep=rep, size=size, conf=conf)),
+        self._reps_dir, _META_FILE),
               'w', buffering = 1) as self._attack_meta_file:
       self._attack_meta_file.write(_META_FILE_HEADER)
 
@@ -62,7 +83,7 @@ class AttackStore(object):
 _LOG_FILE = 'log.txt'
 """Log of standard out during repetition of experiment to find attacks."""
 
-_REPS_DIR = 'attacks_rep{rep}_size{size}_conf{conf}'
+_REPS_DIR = 'attacks_rep{rep}_size{size}_conf{conf}_{now}'
 """Under STORE_BASE_ATTACK: directories for each experiment repetition results.
    So ../results/attacks_<timestamp>_<args>/attacks0/"""
 
@@ -72,7 +93,7 @@ _ORIG_DIR = 'orig'
 _ORIG_FMT = 'id{id}_true{true}'
 """Under ORIG_DIR: Format for saving original images."""
 
-_META_FILE = 'attack_meta_rep{rep}_size{size}_conf{conf}'
+_META_FILE = 'attack_meta'
 """File listing attacks as created, creates an ordering for them."""
 
 _META_FILE_HEADER = (
