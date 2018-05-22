@@ -50,9 +50,11 @@ np.set_printoptions(precision=2, suppress=True, linewidth=300,)
 # Command line argument defaults
 
 START_IMAGE = 0
-NUM_IMAGES = 200
+NUM_IMAGES = 100
+IMAGES_SLICE = slice(START_IMAGE, START_IMAGE + NUM_IMAGES)
+
 IMG_SIZE = 28
-OBSCURE_SIZE = 5
+OBSCURE_SIZE = 8
 COL_RANGE = range(0, IMG_SIZE - OBSCURE_SIZE + 1)
 ROW_RANGE = range(0, IMG_SIZE - OBSCURE_SIZE + 1)
 #COL_RANGE = range(8, 18)
@@ -60,9 +62,9 @@ ROW_RANGE = range(0, IMG_SIZE - OBSCURE_SIZE + 1)
 
 # Attack parameters
 CONFIDENCE = 8   # 2->73-87% 5->98% 9-> 99.95%
-INITIAL_CONST = 1e-3
+INITIAL_CONST = 2e4
 LARGEST_CONST = 2e30
-MAX_ITERS = 20
+MAX_ITERS = 10
 
 OPTIMIZER = keras.optimizers.Adadelta()  # not really change anymore
 
@@ -248,12 +250,12 @@ def main(args) -> None:
       # Get validation data for base images and original labels
       gen_fact = dataset.load_gen_factory(rep)
       base_images = gen_fact.get_data(gen_fact.slice_valid)
-      images = base_images.image[START_IMAGE:START_IMAGE + NUM_IMAGES]
-      labels = base_images.trueLab[START_IMAGE:START_IMAGE + NUM_IMAGES]
-      ids = base_images.id[START_IMAGE:START_IMAGE + NUM_IMAGES]
+      images = base_images.image[IMAGES_SLICE]
+      labels = base_images.trueLab[IMAGES_SLICE]
+      ids = base_images.id[IMAGES_SLICE]
 
       # Load miss labels, confidence, and targets
-      preds_target = target_store.get_rep(rep)
+      preds_target = target_store.get_rep(rep)[IMAGES_SLICE]
 
       # Only use correctly labeled images as bases
       isCorrect = preds_target.isCorrect[:,0]
