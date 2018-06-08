@@ -4,9 +4,23 @@
 ## contained in the LICENSE file in the root code directory.
 
 """
-Save Hinton diagram showing grid of labels and confidences,
+Create and save graphical display of prediction grid.
+
+Hinton diagram showing grid of labels and confidences,
   plus frequencies of labels.
+
+Optional overlay of metric grid and attack sticker location.
+
+A handy abuse of Hinton diagrams.
+
+Usage: prediction.hinton.grid_picture(
+  grid_soft, full_img_soft, true_lab,
+  report_str,
+  outdir
+  max_metric, metric_grid,
+  attack_col, vote_size)
 """
+
 import os.path
 
 import matplotlib as mpl

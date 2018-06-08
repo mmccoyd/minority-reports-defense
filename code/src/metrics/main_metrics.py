@@ -24,7 +24,7 @@ import os
 import numpy as np
 
 import data as d
-from metrics import all_metrics, metrics
+from metrics import all_metrics, metrics_factory
 import metrics
 import prediction
 
