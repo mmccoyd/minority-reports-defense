@@ -5,16 +5,18 @@
 ## contained in the LICENSE file in the root code directory.
 
 """
-Exercise metrics package API, and classes in ./metrics/m_foo.py, as a semi test.
+Demo of metrics API and classes in ./metrics/m_foo.py.
 
-Usage:
-  Images in some store, in ../../results/store_base:
-  $ python3 -m main_metrics
+Prints all metrics for first few predictions.
 
-  Attack images, in ../../results/store_base_attack/   TODO
+Uses prediction API to get full image and grid predictions from stores at:
+  ../../results/store_base
+  ../../results/store_base_attack  # Optional
+
+Example usage:
   $ python3 -m main_metrics -use-attack
 
-  TODO: more fixes needed, but currently accesses data.
+TODO not getting/using id's and original labels of attacks
 """
 
 import argparse
@@ -27,6 +29,8 @@ import data as d
 from metrics import all_metrics, metrics_factory
 import metrics
 import prediction
+
+SLICE = slice(0, 100)  # Just play with first few predictions
 
 def get_data_from_store(data_store, preds_store, rep, is_attack=False):
   """
@@ -63,38 +67,38 @@ def get_data_from_store(data_store, preds_store, rep, is_attack=False):
 
   return full_net_preds, grid_preds, perm, true
 
-
 def main(args) -> None:
   """
-  Get predictions from store, feed to metric subclasses, print some, save.
+  Get predictions from stores, feed to metric subclasses, print some metrics.
   """
-  # Pick the default store_base to use
-  if args.use_attack:
-    args.data_store = '../../results/store_base_attack'  # but has no data
-    args.pred_store = '../../results/store_base_attack'
-  else:
-    args.data_store = '../../results/store_base'
-    args.pred_store = '../../results/store_base'
+  def do(data_name, data_store, pred_store, is_attack):
+    """Do for normal or attack predictions"""
+    rep = 0
 
-  # Fake defaults
-  rep = 0
-  data_name = 'Foo'  # TODO validation | attack
+    # Get data: predictions and original label
+    all_pixel_preds, grid_preds, perm, orig = get_data_from_store(
+      data_store, pred_store, rep, is_attack=is_attack)
+    print('Pred name, shape:', data_name, all_pixel_preds.shape)
 
-  # Get data predictions and original label
-  all_pixel_preds, grid_preds, perm, orig = get_data_from_store(
-    args.data_store, args.pred_store, rep, is_attack=args.use_attack)
-  print('main_metrics: name and shape:', data_name, all_pixel_preds.shape)
+    # Add data and get metrics results
+    metrics_data, metrics_names = factory.get_metrics(all_pixel_preds[SLICE],
+                                                      grid_preds[SLICE])
+    print('metrics_names list', metrics_names)
+    print('metrics_data shape', metrics_data.shape)
+    for i in range(10):
+      for j in range(len(metrics_names)):
+        print('{:5.2e} '.format(metrics_data[i, j]), end='')
+      print()
 
-  # Create metrics factory and load with data
+  # Create metrics factory
   factory = metrics.create_factory()
 
-  # Add data and get metrics results
-  metrics_data, metrics_names = factory.get_metrics(all_pixel_preds,
-                                                    grid_preds)
-  print('Factory metric names', metrics_names)
-  print('main_metrics: ', 'metrics shape', metrics_data.shape)
-  for i in range(10):
-    print(i, metrics_data[i])
+  # Find metrics: benign and attack
+  do('validation', '../../results/store_base',
+     '../../results/store_base', False)
+  if args.use_attack:
+    do('attack', '../../results/store_base_attack',
+       '../../results/store_base_attack', True)
 
 
 def parse_args():
@@ -103,7 +107,7 @@ def parse_args():
 
   parser.add_argument(
     '-use-attack', action='store_true',
-    help="Use attack prediction file, not validation prediction file.",
+    help="Use attack prediction file.",
   )
 
   args = parser.parse_args()

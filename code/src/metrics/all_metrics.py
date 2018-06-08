@@ -6,7 +6,7 @@
 """
 Bookkeeping class that tracks all possible metrics.
 
-Contains all current implemented metrics.
+Contains all current implemented metrics, in ordered dict.
 """
 
 import sys
