@@ -6,6 +6,14 @@
 """
 API for generating metrics from grid predictions to be used as features
 for the Forest API to classify attack/validation images.
+
+Example Usage:
+
+add(), get_datasets() are used by Forest
+
+get_metrics() is more a demo used by the main_metrics demo
+
+get_metrics_as_dataset() is used internally.
 """
 
 from . import all_metrics

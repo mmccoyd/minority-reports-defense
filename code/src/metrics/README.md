@@ -1,13 +1,12 @@
 # Metrics package
 
-Calculates metrics on images, grid and otherwise, but does not store them.
+Calculates float metrics on predictions but doesn't store.
 
-# Use as a demo
+API takes all-pixel and grid predictions, returns all or added metrics.
+
+# Demo
 met_factory = metrics.create_factory()
-metrics_data, metrics_names = met_factory.get_metrics(
-																all_pixel_preds, grid_preds)
-
-# Demo main
+met_data, met_names = met_factory.get_metrics(all_pixel_preds, grid_preds)
 
 Demonstrated on ../../results/store_base[_attack] by:
 $ python -m metrics.main_metrics
