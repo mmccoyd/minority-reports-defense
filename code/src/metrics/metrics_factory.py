@@ -29,7 +29,7 @@ class MetricsFactory():
   def __init__(self):
     self.metrics_datasets = OrderedDict()
 
-  def add(self, dataset_name: str, full_net_preds: np.ndarray,
+  def add(self, dataset_name: str, all_pixel_preds: np.ndarray,
           grid_preds: np.ndarray, perm: np.ndarray, true: np.ndarray,
           is_attack: bool) -> None:
     """
@@ -38,7 +38,7 @@ class MetricsFactory():
 
     :param dataset_name:
       short name describing where/which experiment the inputted images came from
-    :param full_net_preds:
+    :param all_pixel_preds:
       numpy array of (softmax) predictions on the set of images by the full
       unobscured net; shape = (N x K)
     :param grid_preds:
@@ -54,7 +54,7 @@ class MetricsFactory():
 
     :return: None.
     """
-    dataset = self.get_metrics_as_dataset(full_net_preds, grid_preds, perm,
+    dataset = self.get_metrics_as_dataset(all_pixel_preds, grid_preds, perm,
                                           true, is_attack)
     self.metrics_datasets[dataset_name] = dataset
 
@@ -66,13 +66,13 @@ class MetricsFactory():
     return self.metrics_datasets
 
 
-  def get_metrics(self, full_net_preds: np.ndarray,
+  def get_metrics(self, all_pixel_preds: np.ndarray,
                   grid_preds: np.ndarray) -> Tuple[np.ndarray, List[str]]:
     """
     For each metric in the package, generates metric from the inputs,
     and compiles into array of metrics.
 
-    :param full_net_preds:
+    :param all_pixel_preds:
       numpy array of (softmax) predictions on the set of images by the full
       unobscured net
     :param grid_preds:
@@ -93,7 +93,7 @@ class MetricsFactory():
     # For each existing metric class
     for _metric_type, metric_class in all_metrics.METRICS.items():
       # Create an instance of that metric class with the inputted predictions
-      metric = metric_class(full_net_preds, grid_preds)
+      metric = metric_class(all_pixel_preds, grid_preds)
       metric_names = metric.get_metric_names()
       metric_data = metric.get_metrics()
 
@@ -109,16 +109,16 @@ class MetricsFactory():
     metrics_data = np.concatenate(metrics_data, axis=1)
     return metrics_data, metrics
 
-  def get_metrics_as_dataset(self, full_net_preds: np.ndarray,
+  def get_metrics_as_dataset(self, all_pixel_preds: np.ndarray,
                              grid_preds: np.ndarray, perm: np.ndarray,
                              true: np.ndarray, is_attack: bool):
     """
     Converts outputs of grid (with M models) on a set of N images
     (with K possible classes) into metrics.
 
-    :param full_net_preds:
-      numpy array of (softmax) predictions on the set of images by the full
-      unobscured net; shape = (N x K)
+    :param all_pixel_preds:
+      numpy array of (softmax) predictions on the set of images by the net
+      seeing the unobscured all-pixel image ; shape = (N x K)
     :param grid_preds:
       numpy array of (softmax) predictions on the set of images by the grid;
       shape = (N x K x M)
@@ -135,18 +135,19 @@ class MetricsFactory():
     img_ids = perm.astype(np.int32)
     true_labels = true.astype(np.int32)
 
-    labels_shape = (full_net_preds.shape[0], 1)
+    labels_shape = (all_pixel_preds.shape[0], 1)
     labels = np.ones(labels_shape) if is_attack else np.zeros(labels_shape)
 
-    features, feature_names = self.get_metrics(full_net_preds, grid_preds)
+    features, feature_names = self.get_metrics(all_pixel_preds, grid_preds)
 
     # Find the images whose full net prediction did not match its true label
-    full_net_misclfs = np.argmax(full_net_preds, axis=1) != true_labels
-    print(np.argmax(full_net_preds, axis=1).shape)
+    all_pixel_misclfs = np.argmax(all_pixel_preds, axis=1) != true_labels
+    print(np.argmax(all_pixel_preds, axis=1).shape)
     print(true_labels.shape)
-    full_net_misclfs = full_net_misclfs.reshape((full_net_misclfs.shape[0], 1))
+    all_pixel_misclfs = all_pixel_misclfs.reshape((all_pixel_misclfs.shape[0],
+                                                   1))
 
     img_ids = img_ids.reshape(img_ids.shape[0], 1)
 
     return metrics_to_dataset(features, feature_names, labels, img_ids,
-                              full_net_misclfs)
+                              all_pixel_misclfs)

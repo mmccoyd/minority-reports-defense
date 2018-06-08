@@ -152,7 +152,7 @@ def build_features_from_file(metrics_file: str, is_attack=False) -> np.recarray:
   raw_features = []
 
   image_ids = None
-  full_net_misclfs = None
+  all_pixel_misclfs = None
 
   # TODO: Handle multiple repetitions
   for metric_name in sorted(list(raw_input_metrics.keys())):
@@ -167,9 +167,9 @@ def build_features_from_file(metrics_file: str, is_attack=False) -> np.recarray:
       continue
 
     if re.match(r'full_net_misclf[0-9]+', metric_name) != None:
-      full_net_misclfs = metric
-      full_net_misclfs = full_net_misclfs.reshape((full_net_misclfs.shape[0], 1))
-      print("FULL NET SHAPE", full_net_misclfs.shape)
+      all_pixel_misclfs = metric
+      all_pixel_misclfs = all_pixel_misclfs.reshape((all_pixel_misclfs.shape[0], 1))
+      print("FULL NET SHAPE", all_pixel_misclfs.shape)
       continue
 
 
@@ -190,20 +190,20 @@ def build_features_from_file(metrics_file: str, is_attack=False) -> np.recarray:
   labels_shape = (num_images, 1)
   labels = np.ones(labels_shape) if is_attack else np.zeros(labels_shape)
 
-  for p in [features, labels, image_ids, full_net_misclfs]:
+  for p in [features, labels, image_ids, all_pixel_misclfs]:
     print(p.shape)
 
-  metrics_dataset = metrics_to_dataset(features, feature_names, labels, image_ids, full_net_misclfs)
+  metrics_dataset = metrics_to_dataset(features, feature_names, labels, image_ids, all_pixel_misclfs)
 
   return metrics_dataset
 
-def metrics_to_dataset(features, feature_names, labels, image_ids, full_net_misclfs):
+def metrics_to_dataset(features, feature_names, labels, image_ids, all_pixel_misclfs):
   num_images, num_features = features.shape
 
   # TODO: Ask what happened / Fix
   image_ids = image_ids[:num_images,:]
 
-  metrics_dataset_as_array = np.concatenate([features, labels, image_ids, full_net_misclfs], axis=1)
+  metrics_dataset_as_array = np.concatenate([features, labels, image_ids, all_pixel_misclfs], axis=1)
   print(metrics_dataset_as_array.dtype)
   feature_names.append('Label')
   feature_names.append(IMG_ID_KEY)

@@ -9,7 +9,7 @@ Demo of metrics API and classes in ./metrics/m_foo.py.
 
 Prints all metrics for first few predictions.
 
-Uses prediction API to get full image and grid predictions from stores at:
+Uses prediction API to get all-pixel and grid predictions from stores at:
   ../../results/store_base
   ../../results/store_base_attack  # Optional
 
@@ -36,13 +36,13 @@ def get_data_from_store(data_store, preds_store, rep, is_attack=False):
   """
   Get data from data and prediction stores (which are likely the same...).
   """
-  # Get predictions, full net and grid
+  # Get predictions, all-pixel and grid
   pred_store = prediction.get_store(preds_store)
-  full_net_preds = pred_store.get_pred(rep, prediction.Part.valid,
+  all_pixel_preds = pred_store.get_pred(rep, prediction.Part.valid,
                                        all_pixel=True)
   grid_preds = pred_store.get_pred(rep, prediction.Part.valid, all_pixel=False)
 
-  n = full_net_preds.shape[0]
+  n = all_pixel_preds.shape[0]
 
   # Get IDs and true labels
   if is_attack:
@@ -58,14 +58,14 @@ def get_data_from_store(data_store, preds_store, rep, is_attack=False):
 
     perm, true = data[cols[0]], data[cols[1]]
 
-  n = min(full_net_preds.shape[0], perm.shape[0])
+  n = min(all_pixel_preds.shape[0], perm.shape[0])
 
-  full_net_preds = full_net_preds[:n, :]
+  all_pixel_preds = all_pixel_preds[:n, :]
   grid_preds = grid_preds[:n, :]
   perm = perm[:n]
   true = true[:n]
 
-  return full_net_preds, grid_preds, perm, true
+  return all_pixel_preds, grid_preds, perm, true
 
 def main(args) -> None:
   """
