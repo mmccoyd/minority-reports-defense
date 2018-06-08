@@ -19,14 +19,14 @@ from .m_search_attack import SearchAttackMetric
 from .m_second_greatest_full_softmax import SecondGreatestSoftMaxMetric
 from .m_unanimous_vote import UnanimousVoteMetric
 
-METRICS = OrderedDict({
+METRICS = OrderedDict([
   # key, class name
-  # 'example' : ExampleMetric,
-  'num_distinct_grid_predictions' : NumGridPredictionsMetric,
-  'second_greatest_full_soft' : SecondGreatestSoftMaxMetric,
-  'search_attack' : SearchAttackMetric,
-  'unanimous_vote' : UnanimousVoteMetric,
-})
+  # ('example', ExampleMetric),
+  ('num_distinct_grid_predictions', NumGridPredictionsMetric),
+  ('second_greatest_full_soft', SecondGreatestSoftMaxMetric),
+  ('search_attack', SearchAttackMetric),
+  ('unanimous_vote', UnanimousVoteMetric),
+])
 
 # clsmembers = inspect.getmembers(sys.modules[__name__], inspect.isclass)
 # print(clsmembers)
