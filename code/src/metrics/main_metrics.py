@@ -5,13 +5,15 @@
 ## contained in the LICENSE file in the root code directory.
 
 """
-Demo of metrics API and classes in ./metrics/m_foo.py.
+Create all metrics and store in metrics store, using metrics API's.
 
-Prints all metrics for first few predictions.
+Uses data API to get id's. But that is incomplete for attack data.
 
 Uses prediction API to get all-pixel and grid predictions from stores at:
   ../../results/store_base
   ../../results/store_base_attack  # Optional
+
+Uses metrics MetricsFactory and MetricsStore APIs to create and store metrics.
 
 Example usage:
   $ python3 -m main_metrics -use-attack
@@ -26,11 +28,10 @@ import os
 import numpy as np
 
 import data as d
-from metrics import all_metrics, metrics_factory
 import metrics
 import prediction
 
-SLICE = slice(0, 100)  # Just play with first few predictions
+SLICE = slice(0, None)  # Just play with first few predictions
 
 def get_data_from_store(data_store, preds_store, rep, is_attack=False):
   """
@@ -69,26 +70,23 @@ def get_data_from_store(data_store, preds_store, rep, is_attack=False):
 
 def main(args) -> None:
   """
-  Get predictions from stores, feed to metric subclasses, print some metrics.
+  Get predictions from stores, feed to metric subclasses, save metrics.
   """
   def do(data_name, data_store, pred_store, is_attack):
     """Do for normal or attack predictions"""
     rep = 0
 
-    # Get data: predictions and original label
+    # Get predictions and original labels
     all_pixel_preds, grid_preds, perm, orig = get_data_from_store(
       data_store, pred_store, rep, is_attack=is_attack)
-    print('Pred name, shape:', data_name, all_pixel_preds.shape)
+    print('\nPred name: {}, shape {}:'.format(data_name, all_pixel_preds.shape))
 
-    # Add data and get metrics results
+    # Feed data to metrics factory and get metrics
     metrics_data, metrics_names = factory.get_metrics(all_pixel_preds[SLICE],
                                                       grid_preds[SLICE])
-    print('metrics_names list', metrics_names)
-    print('metrics_data shape', metrics_data.shape)
-    for i in range(10):
-      for j in range(len(metrics_names)):
-        print('{:5.2e} '.format(metrics_data[i, j]), end='')
-      print()
+    # Save metrics to store
+    metric_store = metrics.get_store(pred_store)
+    metric_store.save_metrics(metrics_names, metrics_data, 0)
 
   # Create metrics factory
   factory = metrics.create_factory()

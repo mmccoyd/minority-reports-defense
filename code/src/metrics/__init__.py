@@ -11,6 +11,7 @@ features for the Forest module.
 __all__ = ["base", "example", "all_metrics"]
 
 import metrics.metrics_factory as m
+import metrics.metrics_store as m_store
 
 def create_factory():
   """
@@ -24,3 +25,7 @@ def create_factory():
   :return: a MetricsFactory instance.
   """
   return m.MetricsFactory()
+
+def get_store(store_base: str):
+  """Return store to store and retrieve calculated metrics."""
+  return m_store.MetricStore(store_base)

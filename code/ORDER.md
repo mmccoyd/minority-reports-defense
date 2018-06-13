@@ -9,13 +9,10 @@ attack: attacks on all pixel model  -> attack-store
 prediction: grid and all pixel predictons  -> model-store
                                            -> attack-store
 
- hinton_predict: CNN predict based on prediction grid
+  hinton_predict: CNN predict based on prediction grid
 
-metrics: creation of metrics from predictions -> 0
+metrics: create metrics from predictions -> model|attack-store
 
- plot: normal vs attack metrics
+  plot: plot stored benign and attack metrics
 
- forest: use metrics for random forest 
-
-
-
+  forest: create and use metrics for random forest
