@@ -13,7 +13,7 @@ load_data(trim):
 from typing import Tuple
 import numpy as np  # For np.ndarray
 
-import kerasmods.mnist
+import mods_keras.mnist
 from data.util import make_float  # dictates returned pixel range
 
 NAME = 'MNIST'
@@ -43,7 +43,7 @@ def load_data(train_trim: int = None
   train_range = slice(None, train_trim)
 
   # Get as uint8
-  (x_train, y_train), (x_test, y_test) = kerasmods.mnist.load_data()
+  (x_train, y_train), (x_test, y_test) = mods_keras.mnist.load_data()
 
   # Return as [-0.5, 0.5]
   return ((make_float(x_train[train_range]), y_train[train_range]),
