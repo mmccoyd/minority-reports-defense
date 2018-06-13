@@ -27,9 +27,8 @@ import numpy as np
 import data
 from config import RESULTS_BASE, VOTE_SIZE
 from config import PLOTS_VALIDATION, PLOTS_ATTACKS
-import prediction
+import prediction  # data and hinton
 
-#from plot.hinton import grid_picture
 from plot.util import grid2str, cross_ent2str
 
 DEFAULT_STORE_BASE = 'store_base'
@@ -159,17 +158,18 @@ def main(args):
       metric_grid[1:1 + rows - 2, 1:1 + cols - 2] = (
         np.clip(np.floor(kern), 0, 5))
       outdir = PLOTS_VALIDATION if col is None else PLOTS_ATTACKS
-      grid_picture(grid_soft,
-                   full_img_soft,
-                   true_lab,
-                   (header +
-                    '\nPrediction grid\n' + pred_str +
-                    'Metric grid\n' + kern_str + '\n' +
-                    'Cross entropy details \n' + kern_det),
-                   outdir,
-                   max_kern,
-                   metric_grid,
-                   col, row, VOTE_SIZE, STICKER_SIZE)
+      prediction.hinton.grid_picture(
+        grid_soft,
+        full_img_soft,
+        true_lab,
+        (header +
+         '\nPrediction grid\n' + pred_str +
+         'Metric grid\n' + kern_str + '\n' +
+         'Cross entropy details \n' + kern_det),
+        outdir,
+        max_kern,
+        metric_grid,
+        col, row, VOTE_SIZE, STICKER_SIZE)
 
 
 def parse_args() -> None:
