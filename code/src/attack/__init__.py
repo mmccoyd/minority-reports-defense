@@ -8,7 +8,6 @@ Stores attack meta data and images.
 Predictions go in the same directory but use the prediction package API.
 """
 
-
 import attack.store_target
 import attack.store_attack
 

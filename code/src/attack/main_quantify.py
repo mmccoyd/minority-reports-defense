@@ -6,8 +6,6 @@
 """
 Measure success at finding attacks by obscure area and location.
 
-(started as clone of main_attacks.)
-
 Input:
   Model(s) in ../results/models/models
 

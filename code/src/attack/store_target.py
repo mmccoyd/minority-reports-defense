@@ -15,8 +15,8 @@ Use:
 Acts as a store to data and the text file, per rep, it's stored in internally.
 """
 
-import os.path
 import gzip
+import os.path
 import numpy as np
 import numpy.ma as ma
 

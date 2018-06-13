@@ -1,36 +1,35 @@
 # Metrics package
 
-Calculates float metrics on predictions but doesn't store.
+Calculates float metrics on predictions.
 
-API takes all-pixel and grid predictions, returns all or added metrics.
+MetricsFactroy API takes predictions, returns all or added metrics.
+
+MetricsStore API retrieves metrics; and stores them for main_metrics.
+
 
 # Demo
+```python
 met_factory = metrics.create_factory()
 met_data, met_names = met_factory.get_metrics(all_pixel_preds, grid_preds)
+```
 
 Demonstrated on ../../results/store_base[_attack] by:
+```
 $ python -m metrics.main_metrics
-
+```
 
 # Module roles
 
-init: access to factory
-
-metrics_factory: API entry point for forest and other users
-                 feed predictions -> get metrics
-
-all_metrics: imports current metrics and places in dict.
-
-
-base: baseclass for m_foo files providing metrics  TODO rename m_base
-
-m_foo: Metric classes, each provides one or more metrics
-
-
-main_metrics: Demo main exercises metrics as a semi test
-
-main_m_foo: Excercise some metric as test
-
-
-util_metrics: TODO description
-
+* External use
+  * init: access to factory and store
+  * metrics_factory: API entry point for forest and other users.
+                     feed predictions -> get metrics, does not store them
+  * main_metrics: Creates metrics store using all metrics
+  * metrics_store: Access metrics in store
+* Metrics 
+  * m_foo: Metric classes, each provides one or more metrics
+  * main_m_foo: Excercise foo metric as test
+* Internal details
+  * all_metrics: imports current metrics and places in dict.
+  * base: baseclass for m_foo files providing metrics  TODO rename m_base
+  * util_metrics: TODO description
