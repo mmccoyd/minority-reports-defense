@@ -1,57 +1,59 @@
-# Copyright 2015 The TensorFlow Authors. All Rights Reserved.
+# All other contributions:
+# Copyright (c) 2015 - 2018, the respective contributors.
+# All rights reserved.
 #
-# Licensed under the Apache License, Version 2.0 (the "License");
-# you may not use this file except in compliance with the License.
-# You may obtain a copy of the License at
+# Each contributor holds copyright over their respective contributions.
+# The project versioning (Git) records all such contribution source information.
 #
-#     http://www.apache.org/licenses/LICENSE-2.0
+# LICENSE
 #
-# Unless required by applicable law or agreed to in writing, software
-# distributed under the License is distributed on an "AS IS" BASIS,
-# WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
-# See the License for the specific language governing permissions and
-# limitations under the License.
-# ==============================================================================
+# The MIT License (MIT)
+#
+# Permission is hereby granted, free of charge, to any person obtaining a copy
+# of this software and associated documentation files (the "Software"), to deal
+# in the Software without restriction, including without limitation the rights
+# to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+# copies of the Software, and to permit persons to whom the Software is
+# furnished to do so, subject to the following conditions:
+#
+# The above copyright notice and this permission notice shall be included in all
+# copies or substantial portions of the Software.
+#
+# THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+# IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+# FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+# AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+# LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+# OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+# SOFTWARE.
 
-# From
-#   tensorflow/contrib/keras/python/keras/datasets/mnist.py
-# mjm: add cache_dir to data call
+# Above licence copied from https://github.com/keras-team/keras/blob/master/LICENSE
 
-# Copying from Keras docs
-# Returns:
-# 2 tuples:
-# x_train, x_test:
-#  uint8 array of grayscale image data with shape (num_samples, 28, 28).
-# y_train, y_test:
-#  uint8 array of digit labels (integers in range 0-9) with shape (num_samples,)
 
-"""MNIST handwritten digits classification dataset.
+# Below from https://github.com/keras-team/keras/blob/master/keras/datasets/mnist.py
+"""MNIST handwritten digits dataset.
 """
 from __future__ import absolute_import
 from __future__ import division
 from __future__ import print_function
 
+from ..utils.data_utils import get_file
 import numpy as np
 
-from tensorflow.contrib.keras.python.keras.utils.data_utils import get_file
 
-
-def load_data(path='mnist.npz', cache_dir='../../data'):# mjm # TODO Not cache??
-  """Loads the MNIST dataset.
-  Arguments:
-      path: path where to cache the dataset locally
-          (relative to ~/.keras/datasets).
-  Returns:
-      Tuple of Numpy arrays: `(x_train, y_train), (x_test, y_test)`.
-  """
-  path = get_file(
-    path, origin='https://s3.amazonaws.com/img-datasets/mnist.npz',
-    cache_dir=cache_dir  # mjm
-  )
-  data = np.load(path)
-  x_train = data['x_train']
-  y_train = data['y_train']
-  x_test = data['x_test']
-  y_test = data['y_test']
-  data.close()
-  return (x_train, y_train), (x_test, y_test)
+def load_data(path='mnist.npz'):
+    """Loads the MNIST dataset.
+    # Arguments
+        path: path where to cache the dataset locally
+            (relative to ~/.keras/datasets).
+    # Returns
+        Tuple of Numpy arrays: `(x_train, y_train), (x_test, y_test)`.
+    """
+    path = get_file(path,
+                    origin='https://s3.amazonaws.com/img-datasets/mnist.npz',
+                    file_hash='8a61469f7ea1b51cbae51d4f78837e45')
+    f = np.load(path)
+    x_train, y_train = f['x_train'], f['y_train']
+    x_test, y_test = f['x_test'], f['y_test']
+    f.close()
+    return (x_train, y_train), (x_test, y_test)
