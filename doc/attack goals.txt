@@ -1,0 +1,13 @@
+Dataset:
+
+Confidence mid high targeting around 90%:
+ Check of space of low confidence attacks but easily filtered out by 
+  second confidence value of all_pixel model
+
+
+
+Confidence high, or ideally matching validation images: 
+  Range of locations
+
+  Now: just target high confidence and see if forest filters that out.
+  Later: measure confidence of validation images and target it.
