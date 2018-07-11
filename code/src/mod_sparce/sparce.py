@@ -1,28 +1,40 @@
-MIT License
+# MIT License
+#
+# Copyright (c) 2017 Torben Peters
+#
+# Permission is hereby granted, free of charge, to any person obtaining a copy
+# of this software and associated documentation files (the "Software"), to deal
+# in the Software without restriction, including without limitation the rights
+# to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+# copies of the Software, and to permit persons to whom the Software is
+# furnished to do so, subject to the following conditions:
+#
+# The above copyright notice and this permission notice shall be included in all
+# copies or substantial portions of the Software.
+#
+# THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+# IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+# FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+# AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+# LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+# OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+# SOFTWARE.
 
-Copyright (c) 2017 Torben Peters
+"""
+Implementation by Torben Peters
+ of Sparsity Invariant CNNs, arXiv preprint arXiv:1708.06500 (2017),
+ as a function.
+Torben's code at:
+ https://github.com/PeterTor/sparse_convolution/blob/master/sparse.py
 
-Permission is hereby granted, free of charge, to any person obtaining a copy
-of this software and associated documentation files (the "Software"), to deal
-in the Software without restriction, including without limitation the rights
-to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
-copies of the Software, and to permit persons to whom the Software is
-furnished to do so, subject to the following conditions:
-
-The above copyright notice and this permission notice shall be included in all
-copies or substantial portions of the Software.
-
-THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
-IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
-FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
-AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
-LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
-OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
-SOFTWARE.
+"""
 
 import tensorflow as tf
 
-"""Arguments
+def sparse_conv(tensor, binary_mask=None, filters=32,
+                kernel_size=3, strides=2, l2_scale=0.0):
+  """
+  Arguments
    tensor: Tensor input.
    binary_mask: Tensor, a mask with the same size as tensor, channel size = 1
    filters: Integer, the dimensionality of the output space (i.e. the number
@@ -34,37 +46,64 @@ import tensorflow as tf
    l2_scale: float, A scalar multiplier Tensor. 0.0 disables the regularizer.
 
 
- Returns:
-   Output tensor, binary mask.
- """
+  Returns:
+    Output tensor, binary mask.
+  """
+  # pylint: disable=invalid-name, too-many-arguments, too-many-locals
+  if binary_mask is None: #first layer has no binary mask
+    b, _h, _w, c = tensor.get_shape()
+    channels = tf.split(tensor, c, axis=3)
+    #assume that if one channel has no information,
+    # all channels have no information
+    binary_mask = tf.where(tf.equal(channels[0], 0),
+                           tf.zeros_like(channels[0]),
+                           tf.ones_like(channels[0]))
+    #mask should only have the size of (B, H, W, 1)
 
-def sparse_conv(tensor,binary_mask = None,filters=32,kernel_size=3,strides=2,l2_scale=0.0):
+  features = tf.multiply(tensor, binary_mask)
+  features = tf.layers.conv2d(
+    features,
+    filters=filters,
+    kernel_size=kernel_size,
+    strides=(strides, strides),
+    trainable=True,
+    use_bias=False,
+    padding="same",
+    kernel_regularizer=tf.contrib.layers.l2_regularizer(scale=l2_scale))
+  norm = tf.layers.conv2d(
+    binary_mask,
+    filters=filters,
+    kernel_size=kernel_size,
+    strides=(strides, strides),
+    kernel_initializer=tf.ones_initializer(),
+    trainable=False,
+    use_bias=False,
+    padding="same")
+  norm = tf.where(tf.equal(norm, 0), tf.zeros_like(norm), tf.reciprocal(norm))
+  _, _, _, bias_size = norm.get_shape()
 
-    if binary_mask == None: #first layer has no binary mask
-        b,h,w,c = tensor.get_shape()
-        channels=tf.split(tensor,c,axis=3)
-        #assume that if one channel has no information, all channels have no information
-        binary_mask = tf.where(tf.equal(channels[0], 0), tf.zeros_like(channels[0]), tf.ones_like(channels[0])) #mask should only have the size of (B,H,W,1)
+  b = tf.Variable(tf.constant(0.0, shape=[bias_size]), trainable=True)
+  feature = tf.multiply(features, norm)+b
+  mask = tf.layers.max_pooling2d(
+    binary_mask,
+    strides=strides,
+    pool_size=3,
+    padding="same")
 
-    features = tf.multiply(tensor,binary_mask)
-    features = tf.layers.conv2d(features, filters=filters, kernel_size=kernel_size, strides=(strides, strides), trainable=True, use_bias=False, padding="same",kernel_regularizer=tf.contrib.layers.l2_regularizer(scale=l2_scale))
-
-    norm = tf.layers.conv2d(binary_mask, filters=filters,kernel_size=kernel_size,strides=(strides, strides),kernel_initializer=tf.ones_initializer(),trainable=False,use_bias=False,padding="same")
-    norm = tf.where(tf.equal(norm,0),tf.zeros_like(norm),tf.reciprocal(norm))
-    _,_,_,bias_size = norm.get_shape()
-
-    b = tf.Variable(tf.constant(0.0, shape=[bias_size]),trainable=True)
-    feature = tf.multiply(features,norm)+b
-    mask = tf.layers.max_pooling2d(binary_mask,strides = strides,pool_size=3,padding="same")
-
-    return feature,mask
+  return feature, mask
 
 
+def main():
+  """Test code."""
+  image = tf.placeholder(tf.float32, shape=[None, 64, 64, 2],
+                         name="input_image")
+  b_mask = tf.placeholder(tf.float32, shape=[None, 64, 64, 1],
+                          name="binary_mask")
+  features, b_mask = sparse_conv(image)
+  features, b_mask = sparse_conv(features, binary_mask=b_mask)
 
-image = tf.placeholder(tf.float32, shape=[None,64,64,2], name="input_image")
-b_mask = tf.placeholder(tf.float32, shape=[None,64,64,1], name="binary_mask")
-features,b_mask = sparse_conv(image)
-features,b_mask = sparse_conv(features,binary_mask=b_mask)
+  sess = tf.Session()
+  sess.run(tf.global_variables_initializer())
 
-sess = tf.Session()
-sess.run(tf.global_variables_initializer())
+if __name__ == '__main__':
+  main()
