@@ -21,15 +21,77 @@
 # SOFTWARE.
 
 """
-Implementation by Torben Peters
- of Sparsity Invariant CNNs, arXiv preprint arXiv:1708.06500 (2017),
- as a function.
-Torben's code at:
- https://github.com/PeterTor/sparse_convolution/blob/master/sparse.py
+Sparcity Invariant CNN layer
 
+Original implementatation by Torben Peters
+ of Sparsity Invariant CNNs, arXiv preprint arXiv:1708.06500 (2017),
+ as a function. Torben's code at:
+ https://github.com/PeterTor/sparse_convolution/blob/master/sparse.py
 """
 
 import tensorflow as tf
+from keras.engine.topology import Layer
+import keras.layers
+
+class SparsityInvConv2D(Layer):
+  """Layer implementing arXiv:1708.06500
+
+  takes two part input consisting of features and sparsity
+  returns two part output consisting of features and sparsity
+
+  version 1: replica of keras conv2D, with no sparcity input nor output
+
+  Custom Layer primer:
+    https://keras.io/layers/writing-your-own-keras-layers/
+    keras/core.py has simple layers based on Layer. Most just define:
+    __init__(self, foo, **kwargs)  loads and saves
+    call(self, inputs):        return self.activation(inputs)
+    get_config(self):
+    compute_output_shape(self, input_shape):
+
+  # Arguments  (mirror conv2D's)
+      filters: Integer, the dimensionality of the output space
+          (i.e. the number of output filters in the convolution).
+      kernel_size: An integer or tuple/list of a single integer,
+          specifying the length of the 1D convolution window.
+
+  # Input shape
+      Arbitrary. Use the keyword argument `input_shape`
+      (tuple of integers, does not include the samples axis)
+      when using this layer as the first layer in a model.
+
+      a list/tuple of [data, mask]
+
+  # Output shape
+      Same as conv2D on data inputs.
+
+      a list/tuple of [data, mask]
+
+  # Examples
+  ```python
+      # Foo
+      foo
+  ```
+  """
+  def __init__(self, filters, kernel_size, **kwargs): # mirroring Conv2D
+    """Create conv2D for data."""
+    super().__init__(**kwargs)
+    self.feature = keras.layers.Conv2D(filters, kernel_size,
+                                       trainable=True, use_bias=False, **kwargs)
+    self.mask = keras.layers.Conv2D(filters, kernel_size,
+                                    trainable=False, use_bias=False, **kwargs)
+
+  def call(self, inputs): # mirroring Conv2D
+    """Return convolution."""
+    return self.data.call(inputs)
+
+  def compute_output_shape(self, input_shape):
+      return self.features.compute_output_shape(input_shape)
+
+  def get_config(self):
+    config = {'filters': self.data.filters}
+    base_config = super().get_config()
+    return dict(list(base_config.items()) + list(config.items()))
 
 def sparse_conv(tensor, binary_mask=None, filters=32,
                 kernel_size=3, strides=2, l2_scale=0.0):
