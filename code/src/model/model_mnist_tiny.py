@@ -11,10 +11,12 @@ Hacked down LeNet-5 based off tensorflow example.
 
 from keras.layers import Input
 from keras.layers import Dense, Dropout, Activation, Flatten
-from keras.layers import Conv2D, MaxPooling2D
+from keras.layers import MaxPooling2D
 from keras.layers import Lambda
 
 import tensorflow as tf
+
+from mods_keras.convolutional import SparseInvConv2D
 
 import data.set_mnist_tiny # for SHAPE, NUM_LABELS
 import model.model_base  # for OurModel
@@ -79,7 +81,7 @@ class MnistTinyCNN(model.model_base.OurModel):
             p[0], [p[1]], 'CNN image rows ', first_n=300,
             summarize=10))([inputs, util.tensor.LayerImgToStr()(inputs)])
 
-      lay = Conv2D(con1, (2, 2), use_bias=True)(inputs)
+      lay = SparseInvConv2D(con1, (2, 2), use_bias=True)(inputs)
       lay = Activation('relu', name='relu-1')(lay)
 
       lay = MaxPooling2D(pool_size=(2, 2))(lay)

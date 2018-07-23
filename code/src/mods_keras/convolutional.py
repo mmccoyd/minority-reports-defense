@@ -46,7 +46,7 @@
 # File is from Keras in keras/layers. v2.2.0
 # Added above keras copyright and cut out derived classes did not need.
 
-"""Convolutional layers.
+"""Sparsity Invariant Convolutional layers.
 """
 from __future__ import absolute_import
 from __future__ import division
@@ -67,7 +67,7 @@ from keras.legacy import interfaces
 # pylint: disable=missing-docstring, too-many-arguments, too-many-locals
 # pylint: disable=too-many-instance-attributes, attribute-defined-outside-init
 
-class _Conv(Layer):
+class _SparseInvConv(Layer):
     """Abstract nD convolution layer (private, used as implementation base).
 
     This layer creates a convolution kernel that is convolved
@@ -75,6 +75,10 @@ class _Conv(Layer):
     If `use_bias` is True, a bias vector is created and added to the outputs.
     Finally, if `activation` is not `None`,
     it is applied to the outputs as well.
+
+    # Sparsity Invariant CNN
+    Modified to implement https://arxiv.org/abs/1708.06500 CNN layer.
+    With inputs: feature and sparce
 
     # Arguments
         rank: An integer, the rank of the convolution,
@@ -141,7 +145,7 @@ class _Conv(Layer):
                  kernel_constraint=None,
                  bias_constraint=None,
                  **kwargs):
-        super(_Conv, self).__init__(**kwargs)
+        super(_SparseInvConv, self).__init__(**kwargs)
         self.rank = rank
         self.filters = filters
         self.kernel_size = conv_utils.normalize_tuple(kernel_size, rank, 'kernel_size')
@@ -262,11 +266,11 @@ class _Conv(Layer):
             'kernel_constraint': constraints.serialize(self.kernel_constraint),
             'bias_constraint': constraints.serialize(self.bias_constraint)
         }
-        base_config = super(_Conv, self).get_config()
+        base_config = super(_SparseInvConv, self).get_config()
         return dict(list(base_config.items()) + list(config.items()))
 
 
-class Conv1D(_Conv):
+class SparseInvConv1D(_SparseInvConv):
     """1D convolution layer (e.g. temporal convolution).
 
     This layer creates a convolution kernel that is convolved
@@ -360,10 +364,11 @@ class Conv1D(_Conv):
                  **kwargs):
         if padding == 'causal':
             if data_format != 'channels_last':
-                raise ValueError('When using causal padding in `Conv1D`, '
-                                 '`data_format` must be "channels_last" '
-                                 '(temporal data).')
-        super(Conv1D, self).__init__(
+                raise ValueError(
+                  'When using causal padding in `SparseInvConv1D`, '
+                  '`data_format` must be "channels_last" '
+                  '(temporal data).')
+        super(SparseInvConv1D, self).__init__(
             rank=1,
             filters=filters,
             kernel_size=kernel_size,
@@ -384,12 +389,12 @@ class Conv1D(_Conv):
         self.input_spec = InputSpec(ndim=3)
 
     def get_config(self):
-        config = super(Conv1D, self).get_config()
+        config = super(SparseInvConv1D, self).get_config()
         config.pop('rank')
         return config
 
 
-class Conv2D(_Conv):
+class SparseInvConv2D(_SparseInvConv):
     """2D convolution layer (e.g. spatial convolution over images).
 
     This layer creates a convolution kernel that is convolved
@@ -495,7 +500,7 @@ class Conv2D(_Conv):
                  kernel_constraint=None,
                  bias_constraint=None,
                  **kwargs):
-        super(Conv2D, self).__init__(
+        super(SparseInvConv2D, self).__init__(
             rank=2,
             filters=filters,
             kernel_size=kernel_size,
@@ -516,6 +521,6 @@ class Conv2D(_Conv):
         self.input_spec = InputSpec(ndim=4)
 
     def get_config(self):
-        config = super(Conv2D, self).get_config()
+        config = super(SparseInvConv2D, self).get_config()
         config.pop('rank')
         return config
