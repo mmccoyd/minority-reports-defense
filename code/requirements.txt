@@ -18,4 +18,4 @@ matplotlib # used by mods_gtsrb, gave us matplotlib-2.2.3
 # Extras for testing
 pytest # for pandas test -> attrs-17.3.0 pluggy-0.6.0 py-1.5.2 pytest-3.3.1
 moto   # and many depends for pandas tests
-
+pydot  # for keras.utils.plot_model

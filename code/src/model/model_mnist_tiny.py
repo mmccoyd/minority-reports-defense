@@ -63,7 +63,7 @@ class MnistTinyCNN(model.model_base.OurModel):
     self.cnn_name = cnn_name
 
     # Inputs
-    inputs = Input(shape=(img_size, img_size, channels))
+    inputs = Input(shape=(img_size, img_size, channels), name='image',)
 
     # Build the CNN
     if cnn_name == 'LeNet-hack': # Hacked down Le-Net5
@@ -80,13 +80,13 @@ class MnistTinyCNN(model.model_base.OurModel):
             summarize=10))([inputs, util.tensor.LayerImgToStr()(inputs)])
 
       lay = Conv2D(con1, (2, 2), use_bias=True)(inputs)
-      lay = Activation('relu')(lay)
+      lay = Activation('relu', name='relu-1')(lay)
 
       lay = MaxPooling2D(pool_size=(2, 2))(lay)
       lay = Flatten()(lay)
 
       lay = Dense(1024, use_bias=True)(lay)
-      lay = Activation('relu')(lay)
+      lay = Activation('relu', name='relu-2')(lay)
 
       lay = Dropout(drop)(lay)
 

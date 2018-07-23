@@ -27,7 +27,8 @@ Expects to run in ./code/src.
 After creation,
  manually symlinked saved models you like from: ./results/<store_base>
 
-Usage:
+# Examples
+````
   Debug:
   src$ python3 -m main_trainmodels -dataset TINYMNIST -trim 700 -obscure 3
 
@@ -41,6 +42,7 @@ Usage:
 
   Testing: for making full size predict grids (takes 25 minutes and 4 Gigs)
   src$ python3 -m main_trainmodels -trim 700 -repeats 2 -epochs 50
+````
 
 Input:
   Labeled images data
@@ -60,11 +62,13 @@ from functools import wraps
 import os
 from time import time
 
+import tensorflow as tf
 import keras
 from keras import backend as K
 from keras.layers import Input, Activation
 from keras.models import Model
-import tensorflow as tf
+from keras.callbacks import TensorBoard
+from keras.utils import plot_model
 
 from config import TIME_FORMAT, RESULTS_BASE
 import data
@@ -128,7 +132,8 @@ def run(args) -> None:
       gen_fact.get_gen(gen_fact.slice_train), gen_fact.train_batches,
       validation_data=gen_fact.get_gen(gen_fact.slice_valid),
       validation_steps=gen_fact.valid_batches,
-      epochs=modelstore.epochs, verbose=VERBOSE_TRAIN,)
+      epochs=modelstore.epochs, verbose=VERBOSE_TRAIN,
+      callbacks=[tensorboard] if all_pixels else None)
 
     # Save model
     modelstore.save_model(row=row, col=col, all_pixels=all_pixels)
@@ -141,7 +146,7 @@ def run(args) -> None:
       # Get new randomized data generator
       gen_fact = dataset.new_gen_factory(rep)
 
-      # Train and save model with no obscure area
+      # Train and save all-pixel model
       print('Model with all pixels')
       obscure_layer.set_size(0)
       train_once(gen_fact, 0, 0, all_pixels=True)
@@ -169,6 +174,7 @@ def run(args) -> None:
     # Set session for Keras
     sess = stack.enter_context(tf.Session())
     K.set_session(sess)
+    tf.summary.FileWriter('.', sess.graph) # Create events.out
 
     # Get dataset generator factory, model store, and cnn
     dataset = data.get_store('.', args.dataset, trim=args.trim)
@@ -184,17 +190,21 @@ def run(args) -> None:
     place_img = Input(shape=dataset.shape, name='img')
     lay_obscure = obscure_layer(place_img)
     lay_logit = cnn_logit(lay_obscure)
+    tf.summary.histogram("lay_logit", lay_logit) # add logit to tensorboard
     model_soft = Model(inputs=place_img,
-                       outputs=Activation('softmax')(lay_logit))
+                       outputs=Activation('softmax', name='softmax')(lay_logit))
     model_soft.compile(loss=keras.losses.sparse_categorical_crossentropy,
                        optimizer=OPTIMIZER, metrics=['accuracy', confidence])
 
-    # Init tensorflow variables
+    # Init tensorflow variables, plot model architectures
     init = tf.variables_initializer(var_list=[obscure_layer.mask])
     sess.run(init)
+    plot_model(cnn_logit, to_file='model_plot_cnn.png', show_shapes=True)
+    plot_model(model_soft, to_file='model_plot_obscure.png', show_shapes=True)
 
     # Do each experiment
     for rep in range(args.repeats):
+      tensorboard = TensorBoard(log_dir="logs/{}".format(time())) # for callback
       do_one_experiment(rep)
 
     # Add symlink to results

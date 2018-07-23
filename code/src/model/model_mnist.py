@@ -68,7 +68,7 @@ class MnistCNN(model.model_base.OurModel):
     self.cnn_name = cnn_name
 
     # Inputs
-    inputs = Input(shape=(img_size, img_size, channels))
+    inputs = Input(shape=(img_size, img_size, channels), name='image',)
 
     # Build the CNN
     if cnn_name == 'BN': # Keras MNIST CNN + BatchNormal   not 2x Dropout
@@ -82,18 +82,18 @@ class MnistCNN(model.model_base.OurModel):
 
       lay = Conv2D(con1, (3, 3), use_bias=False)(inputs)
       lay = BatchNormalization(axis=NORMALIZATION_AXIS)(lay)
-      lay = Activation('relu')(lay)
+      lay = Activation('relu', name='relu-1')(lay)
 
       lay = Conv2D(con2, (3, 3), use_bias=False)(lay)
       lay = BatchNormalization(axis=NORMALIZATION_AXIS)(lay)
-      lay = Activation('relu')(lay)
+      lay = Activation('relu', name='relu-2')(lay)
 
       lay = MaxPooling2D(pool_size=(2, 2))(lay)
       lay = Flatten()(lay)
 
       lay = Dense(den1, use_bias=False)(lay)
       lay = BatchNormalization(axis=1)(lay)
-      lay = Activation('relu')(lay)
+      lay = Activation('relu', name='relu-3')(lay)
 
       lay = Dense(num_labels, use_bias=False)(lay)
       lay = BatchNormalization(axis=1, name='logit')(lay)
