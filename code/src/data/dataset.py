@@ -74,6 +74,7 @@ class Dataset(object):
     """Return what percent of train/validation is train. For reporting."""
     return self._train_ratio
 
+
   def new_gen_factory(self, rep: int): # -> GenFactoryBase
     """Return factory to create data generators. Save randomizatio of data."""
     raise NotImplementedError()
