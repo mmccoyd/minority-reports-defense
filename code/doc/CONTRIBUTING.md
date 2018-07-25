@@ -9,7 +9,7 @@ Config file in code/.pylintrc enforces simple parts of below style.
 
 Install:  `(tf-env) $ pip install pylint`
 
-Run: `(tf-env) $ python3 -m pylint foo.py bar.py *.py somedir`
+Run: `(tf-env) src $ python3 -m pylint foo.py bar.py *.py somedir`
 
 If you really know better than it, you can add `# pylint: disable=foo` as needed.
 Other checker options are pyflakes, flake8, Pychecker.

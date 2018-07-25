@@ -20,9 +20,9 @@ class OurModel(Model):
   """Provide initial weight store and restore ability."""
 
   def __init__(self,
-               initial_weights_dir: str,
-               inputs=None,
-               outputs=None):
+               initial_weights_dir: str, # for saving weights
+               inputs=None,  # For parent
+               outputs=None):# For parent
 
     """Remember restore path."""
     self.initial_weights_file = os.path.join(initial_weights_dir,
