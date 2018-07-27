@@ -29,6 +29,8 @@ class MnistTinyCNN(model.model_base.OurModel):
   """Crude Tiny MNIST prediction CNN, for debugging.
 
   Properties image_size, num_channels, num_labels are needed for Carlini attack.
+
+  Inputs: [image, sparsity].
   """
   # pylint: disable=too-few-public-methods
 
@@ -65,7 +67,8 @@ class MnistTinyCNN(model.model_base.OurModel):
     self.cnn_name = cnn_name
 
     # Inputs
-    inputs = Input(shape=(img_size, img_size, channels), name='image',)
+    image = Input(shape=(img_size, img_size, channels), name='image',)
+    sparsity = Input(shape=(img_size, img_size, 1), name='sparsity',)
 
     # Build the CNN
     if cnn_name == 'LeNet-hack': # Hacked down Le-Net5
@@ -76,18 +79,21 @@ class MnistTinyCNN(model.model_base.OurModel):
         cnn_name, con1, den1, drop))
 
       if DEBUG: # print first 10 rows of first image in each batch
-        inputs = Lambda(
+        image = Lambda(
           lambda p: tf.Print(
             p[0], [p[1]], 'CNN image rows ', first_n=300,
-            summarize=10))([inputs, util.tensor.LayerImgToStr()(inputs)])
+            summarize=10))([image, util.tensor.LayerImgToStr()(image)])
 
-      lay = SparseInvConv2D(con1, (2, 2), use_bias=True)(inputs)
-      lay = Activation('relu', name='relu-1')(lay)
+      si_lay = SparseInvConv2D(con1, (2, 2), use_bias=True)([image, sparsity])
+      f_lay = Activation('relu', name='relu-1')(si_lay[0])
 
-      lay = MaxPooling2D(pool_size=(2, 2))(lay)
-      lay = Flatten()(lay)
+      f_lay = MaxPooling2D(pool_size=(2, 2))(f_lay)
+      s_lay = MaxPooling2D(pool_size=(2, 2))(si_lay[1])  # never use
 
-      lay = Dense(1024, use_bias=True)(lay)
+      f_lay = Flatten()(f_lay)
+      s_lay = Flatten()(s_lay)  # never use
+
+      lay = Dense(1024, use_bias=True)(f_lay)
       lay = Activation('relu', name='relu-2')(lay)
 
       lay = Dropout(drop)(lay)
@@ -98,7 +104,7 @@ class MnistTinyCNN(model.model_base.OurModel):
       raise ValueError('Invalid TinyMNIST model name', cnn_name)
 
     # Init parent
-    super().__init__(initial_weights_dir, inputs=inputs, outputs=lay)
+    super().__init__(initial_weights_dir, inputs=[image, sparsity], outputs=lay)
 
   def predict(self, data_in): # returns a function. returning a tensor...
     """Wrap model self(). Creating predictor function on that tensor data."""
