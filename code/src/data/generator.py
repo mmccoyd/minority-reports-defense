@@ -10,6 +10,10 @@ from typing import List
 import numpy as np
 
 import data
+import data.generator_simple
+
+DEBUG = False
+
 
 class GenFactoryBase(object):
   """This baseclass implements slice property for subclasses."""
@@ -186,12 +190,21 @@ class GenFactory(GenFactoryBase):
               batch_size: int = None
               ):  # -> Iterator[Union[Tuple[np.ndarray, np.ndarray],
                        #      List[np.ndarray]]]:
-    """Flow batches as (img, lab) or [img, lab]. Lose any end partial batch."""
+    """Flow full batches of ([img, sparsity], lab) or [[img, sparsity], lab].
+
+    Lose any end partial batch."""
     step = batch_size or self.batch_size
+
+    sparsity = np.ones((step,) + self.shape[:-1] + (1,), dtype=np.float32)
+
+    if DEBUG:
+      print('Generator get_gen numpy shapes: sparsity {}, batch {}'.format(
+        sparsity.shape, self.records.image[0: step].shape),
+            flush=True)
 
     # Loop infinitely, yielding batches of data, +1 so miss if would fall short
     while True:
       for cur in range(part_slice.start, part_slice.stop - step + 1, step):
         batch = slice(cur, cur+step)
-        tup = self.records.image[batch], self.records.trueLab[batch]
+        tup = [self.records.image[batch], sparsity], self.records.trueLab[batch]
         yield tup if as_tuple else list(tup)
