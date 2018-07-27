@@ -187,11 +187,12 @@ def run(args) -> None:
 
     # Model: Softmax training
     # Image -> Obscure -> cnn_logit-> softmax
-    place_img = Input(shape=dataset.shape, name='img')
-    lay_obscure = obscure_layer(place_img)
-    lay_logit = cnn_logit(lay_obscure)
+    place_image = Input(shape=dataset.shape, name='image')
+    place_sparse = Input(shape=dataset.shape[:-1] + (1,), name='sparse')
+    lay_obscure = obscure_layer(place_image)
+    lay_logit = cnn_logit([lay_obscure, place_sparse])
     tf.summary.histogram("lay_logit", lay_logit) # add logit to tensorboard
-    model_soft = Model(inputs=place_img,
+    model_soft = Model(inputs=[place_image, place_sparse],
                        outputs=Activation('softmax', name='softmax')(lay_logit))
     model_soft.compile(loss=keras.losses.sparse_categorical_crossentropy,
                        optimizer=OPTIMIZER, metrics=['accuracy', confidence])
