@@ -124,7 +124,7 @@ def run(args) -> None:
                  all_pixels: bool = False) -> None:
     """Train and save for one obscure area."""
     # Set obscure location and restore initial weights
-    obscure_layer.set_corner((row, col))
+    obscure_layer.set_mask_corner((row, col))
     cnn_logit.restore_initialweights()
 
     # Train model
@@ -148,12 +148,12 @@ def run(args) -> None:
 
       # Train and save all-pixel model
       print('Model with all pixels')
-      obscure_layer.set_size(0)
+      obscure_layer.set_mask_size(0)
       train_once(gen_fact, 0, 0, all_pixels=True)
 
       # Train and save at each obscure location
       print('Models with obscure areas')
-      obscure_layer.set_size(modelstore.obscure)
+      obscure_layer.set_mask_size(modelstore.obscure)
       for row in range(0, dataset.shape[0] - modelstore.obscure + 1,
                        model.ROW_SKIP):
         for col in range(0, dataset.shape[0] - modelstore.obscure + 1,
@@ -197,7 +197,7 @@ def run(args) -> None:
                        optimizer=OPTIMIZER, metrics=['accuracy', confidence])
 
     # Init tensorflow variables, plot model architectures
-    init = tf.variables_initializer(var_list=[obscure_layer.mask])
+    init = tf.variables_initializer(var_list=[obscure_layer.var_mask])
     sess.run(init)
     plot_model(cnn_logit, to_file='model_plot_cnn.png', show_shapes=True)
     plot_model(model_soft, to_file='model_plot_obscure.png', show_shapes=True)

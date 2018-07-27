@@ -19,23 +19,26 @@ from util.tensor import img_to_str, mask_to_str
 DEBUG = False
 
 class ObscureLayer(Layer):
-  """Layer to obscure part of its input."""
+  """Layer obscures part of input to zero in output.
+
+  Static variable mask: 1 = present, 0 = obscured -> result image.
+  """
 
   def __init__(self, sess: tf.Session, img_shape: Tuple[int, int, int],
-               upper_left=(0, 0), size: int = 0, **kwargs):
-    """Save args, create tf.Variable self.mask"""
+               mask_upper_left=(0, 0), mask_size: int = 0, **kwargs):
+    """Save args, create tf.Variable self.var_mask"""
     super().__init__(**kwargs)
 
     # Save args
-    self.sess = sess
+    self.sess = sess  # to update variable
     self.img_shape = img_shape
-    self.upper_left = upper_left
-    self.size = size
+    self.mask_upper_left = mask_upper_left
+    self.mask_size = mask_size
 
-    # Variable for mask
-    self.mask = tf.Variable(np.ones(self.img_shape, dtype=np.float32),
-                            trainable=False, name='obscure_mask')
-    # Placeholder to mask
+    # Variable mask to multiplied by image
+    self.var_mask = tf.Variable(np.ones(self.img_shape, dtype=np.float32),
+                                trainable=False, name='obscure_mask')
+    # Placeholder to update the variable mask
     self.assign_mask = tf.placeholder(np.float32, self.img_shape)
 
     self._update_mask()
@@ -43,37 +46,34 @@ class ObscureLayer(Layer):
   def _update_mask(self):
     """Update mask for new obscure area."""
     temp_mask = np.ones(self.img_shape, dtype=np.float32)
-    temp_mask[self.upper_left[0]:self.upper_left[0] + self.size,
-              self.upper_left[1]:self.upper_left[1] + self.size,
+    temp_mask[self.mask_upper_left[0]:self.mask_upper_left[0] + self.mask_size,
+              self.mask_upper_left[1]:self.mask_upper_left[1] + self.mask_size,
               :] = 0
     #temp_mask is now a 3D numpy array of shape: (28, 28, 1)
 
-    # Update mask
-    self.sess.run(tf.assign(self.mask, self.assign_mask),
+    # Update mask variable
+    self.sess.run(tf.assign(self.var_mask, self.assign_mask),
                   {self.assign_mask: temp_mask})
 
-  def set_size(self, size: int):
-    """Set size for obscure area and update area"""
-    self.size = size
+  def set_mask_size(self, mask_size: int):
+    """Set mask_size for obscure area and update area"""
+    self.mask_size = mask_size
     self._update_mask()
 
-  def set_corner(self, corner: Tuple):
-    """Set upper left corner for obscure area and update area.
-
-    Corner is in format (row, column).
-    """
-    self.upper_left = corner
+  def set_mask_corner(self, corner: Tuple):
+    """Set mask upper left corner (row, column) of obscure area, update mask."""
+    self.mask_upper_left = corner
     self._update_mask()
 
   def call(self, inputs, **kwargs):
     if DEBUG: # print inputs and mask as strings
       inputs = tf.Print(inputs, [img_to_str(inputs)], 'Drop in    ',
                         first_n=300, summarize=10)
-      inputs = tf.Print(inputs, [mask_to_str(self.mask)], 'Drop mask  ',
+      inputs = tf.Print(inputs, [mask_to_str(self.var_mask)], 'Drop mask  ',
                         first_n=300, summarize=10)
 
     # Do masking
-    output = tf.multiply(self.mask, inputs)
+    output = tf.multiply(self.var_mask, inputs)
 
     if DEBUG: # print output as string
       output = tf.Print(output, [img_to_str(output)], 'Drop out   ',
