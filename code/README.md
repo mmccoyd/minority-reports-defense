@@ -1,24 +1,21 @@
-# Minority Reports Defense: Ensemble Against Adversarial Sticker
+# Minority Reports Defense
 
 Using an ensemble of CNNs that each see a different obscured view of an image
 to detect an adversaial sticker attack.
 
-# How to run
 
-Start virtualenv where tensorflow is installed, if needed:
+# Running
+
+- Run from ./src, with tensorflow and keras.
+- Datasets will be downloaded to ../data
+- Results will be created in ../results
+
 ```
-$ source ~/tensorflow/bin/activate
+$ cd src
+$ source ~/venv/tf19-env/bin/activate  # if you've created an isolated venv
+(tf19-env)$ python3 -m test.main_versions
+(tf19-env)$ python3 -m main -epochs 10 -repeats 3 -trim 6000 -log True
 ```
-
-Run from code/:
-```
-(tensorflow)$ python3 -m main -epochs 10 -repeats 3 -trim 6000 -log True
-```
-
-
-# Datasets
-
-They will be downloaded to data/datasets automatically.
 
 # Use
 

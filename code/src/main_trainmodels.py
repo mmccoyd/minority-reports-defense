@@ -28,20 +28,19 @@ After creation,
  manually symlinked saved models you like from: ./results/<store_base>
 
 Usage:
-  Real
+  Debug:
+  src$ python3 -m main_trainmodels -dataset TINYMNIST -trim 700 -obscure 3
+
+  Debug: Create small models to debug later phases
+  src$ python3 -m main_trainmodels -dataset TINYMNIST -epochs 20 -obscure 3 \
+               -store_base ../../results/my_foo_experiment_quick
+
+  Real:
   src$ python3 -m main_trainmodels -repeats 3 -epochs 30 \
                -store_base ../../results/my_experiment_foo_bar
 
-  Testing for making full size predict grids (takes 25 minutes and 4 Gigs)
+  Testing: for making full size predict grids (takes 25 minutes and 4 Gigs)
   src$ python3 -m main_trainmodels -trim 700 -repeats 2 -epochs 50
-
-  Debug model
-  src$ python3 -m main_trainmodels -dataset MNIST_TINY -trim 700 -obscure 3
-
-  Create small models to debug later phases
-  src$ python3 -m main_trainmodels -dataset MNIST_TINY -epochs 20 -obscure 3 \
-               -store_base ../../results/my_foo_experiment_quick
-
 
 Input:
   Labeled images data

@@ -1,0 +1,4 @@
+# Internal requirements for developers on project
+
+python:
+ - pylint      # To check style before committing
