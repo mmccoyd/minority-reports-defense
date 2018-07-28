@@ -205,6 +205,16 @@ class GenFactory(GenFactoryBase):
     # Loop infinitely, yielding batches of data, +1 so miss if would fall short
     while True:
       for cur in range(part_slice.start, part_slice.stop - step + 1, step):
+        # Randomize sparsity
+        sparsity[:, :, :, :] = 1.0
+        rands = np.random.rand(step, 2)
+        rands = np.floor(rands * np.array([[self.shape[0], self.shape[1]]]))
+        rands = rands.astype(np.int32)
+        for ind, (row, col) in enumerate(rands):
+          sparsity[ind, row:row+step, col:col+step, 0] = 0.0
+
+        # Yield batch
         batch = slice(cur, cur+step)
-        tup = [self.records.image[batch], sparsity], self.records.trueLab[batch]
+        tup = ([np.multiply(self.records.image[batch], sparsity), sparsity],
+               self.records.trueLab[batch])
         yield tup if as_tuple else list(tup)
