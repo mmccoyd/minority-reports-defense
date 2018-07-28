@@ -73,7 +73,7 @@ from keras.utils import plot_model
 from config import TIME_FORMAT, RESULTS_BASE
 import data
 import model
-from obscure_layer import ObscureLayer
+from layer.obscure import ObscureLayer
 from util_tensor import _d_print
 
 # Command line argument defaults

@@ -40,7 +40,7 @@ import numpy as np
 import tensorflow as tf
 
 from config import TIME_FORMAT, RESULTS_BASE
-from obscure_layer import ObscureLayer
+from layer.obscure import ObscureLayer
 import attack
 import data
 import data.util
