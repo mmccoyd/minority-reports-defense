@@ -74,6 +74,7 @@ from config import TIME_FORMAT, RESULTS_BASE
 import data
 import model
 from obscure_layer import ObscureLayer
+from util_tensor import _d_print
 
 # Command line argument defaults
 DEFAULT_STORE_BASE = os.path.join(
@@ -83,9 +84,9 @@ DEFAULT_STORE_BASE = os.path.join(
 VERBOSE_TRAIN = 0 # 0: none,  2: time, results,  1: 2 + batches progress
 VERBOSE_EVAL = 2
 
+DEBUG = True
 
 OPTIMIZER = keras.optimizers.Adadelta()  # not really change anymore
-
 
 def confidence(_y_true, y_pred):
   """Return confidence of top output label."""
@@ -187,11 +188,25 @@ def run(args) -> None:
 
     # Model: Softmax training
     # Image -> Obscure -> cnn_logit-> softmax
+
+    # Place holders
     place_image = Input(shape=dataset.shape, name='image')
     place_sparse = Input(shape=dataset.shape[:-1] + (1,), name='sparse')
-    lay_obscure = obscure_layer(place_image)
-    lay_logit = cnn_logit([lay_obscure, place_sparse])
+    _d_print(place_image, 'place_image')
+    _d_print(place_sparse, 'place_sparse')
+
+    # Obscure
+    lay_obscure_place = obscure_layer(place_image)
+    _d_print(lay_obscure_place, 'lay_obscure_place out')
+
+    # CNN model
+    lay_logit = cnn_logit(
+      _d_print([lay_obscure_place, place_sparse], 'cnn_logit call input')
+    )
+    _d_print(lay_logit, 'cnn_logit out')
     tf.summary.histogram("lay_logit", lay_logit) # add logit to tensorboard
+
+    # Program model
     model_soft = Model(inputs=[place_image, place_sparse],
                        outputs=Activation('softmax', name='softmax')(lay_logit))
     model_soft.compile(loss=keras.losses.sparse_categorical_crossentropy,
