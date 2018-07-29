@@ -196,6 +196,7 @@ class GenFactory(GenFactoryBase):
     step = batch_size or self.batch_size
 
     sparsity = np.ones((step,) + self.shape[:-1] + (1,), dtype=np.float32)
+    corner = np.ones((step,) + (2,), dtype=np.int32)
 
     if DEBUG:
       print('Generator get_gen numpy shapes: sparsity {}, batch {}'.format(
@@ -215,6 +216,5 @@ class GenFactory(GenFactoryBase):
 
         # Yield batch
         batch = slice(cur, cur+step)
-        tup = ([np.multiply(self.records.image[batch], sparsity), sparsity],
-               self.records.trueLab[batch])
+        tup = ([self.records.image[batch], corner], self.records.trueLab[batch])
         yield tup if as_tuple else list(tup)
