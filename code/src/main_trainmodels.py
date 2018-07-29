@@ -65,7 +65,7 @@ from time import time
 import tensorflow as tf
 import keras
 from keras import backend as K
-from keras.layers import Input, Activation
+from keras.layers import Input, Activation, Multiply
 from keras.models import Model
 from keras.callbacks import TensorBoard
 from keras.utils import plot_model
@@ -74,6 +74,7 @@ from config import TIME_FORMAT, RESULTS_BASE
 import data
 import model
 from layer.obscure import ObscureLayer
+from layer.sparse import SparseLayer
 from util_tensor import _d_print
 
 # Command line argument defaults
@@ -169,6 +170,13 @@ def run(args) -> None:
     os.makedirs(savedir)
     os.chdir(savedir)
 
+    # Add symlink to results
+    if not args.no_symlink:
+      link = os.path.join(RESULTS_BASE, model.DEFAULT_STORE_BASE)
+      with contextlib.suppress(FileNotFoundError):
+        os.remove(link)
+      os.symlink(os.getcwd(), link)
+
     log = stack.enter_context(open('model_train_log.txt', 'w'))
     stack.enter_context(redirect_stdout(log)) # fix: never exit context
 
@@ -191,23 +199,27 @@ def run(args) -> None:
 
     # Place holders
     place_image = Input(shape=dataset.shape, name='image')
-    place_sparse = Input(shape=dataset.shape[:-1] + (1,), name='sparse')
+    place_corner = Input(shape=(2,), dtype=tf.int32, name='corner')
     _d_print(place_image, 'place_image')
-    _d_print(place_sparse, 'place_sparse')
+    _d_print(place_corner, 'place_corner')
 
-    # Obscure
-    lay_obscure_place = obscure_layer(place_image)
-    _d_print(lay_obscure_place, 'lay_obscure_place out')
+    # Create sparsity mask
+    lay_sparse = SparseLayer(dataset.shape, args.obscure)(place_corner)
+    _d_print(lay_sparse, 'lay_sparse')
+
+    # Obscure image based on sparsity mask
+    obscured_image = Multiply(name='obscured_image')([place_image, lay_sparse])
+    _d_print(obscured_image, 'obscured_image')
 
     # CNN model
     lay_logit = cnn_logit(
-      _d_print([lay_obscure_place, place_sparse], 'cnn_logit call input')
+      _d_print([obscured_image, lay_sparse], 'cnn_logit call input')
     )
     _d_print(lay_logit, 'cnn_logit out')
     tf.summary.histogram("lay_logit", lay_logit) # add logit to tensorboard
 
     # Program model
-    model_soft = Model(inputs=[place_image, place_sparse],
+    model_soft = Model(inputs=[place_image, place_corner],
                        outputs=Activation('softmax', name='softmax')(lay_logit))
     model_soft.compile(loss=keras.losses.sparse_categorical_crossentropy,
                        optimizer=OPTIMIZER, metrics=['accuracy', confidence])
@@ -222,13 +234,6 @@ def run(args) -> None:
     for rep in range(args.repeats):
       tensorboard = TensorBoard(log_dir="logs/{}".format(time())) # for callback
       do_one_experiment(rep)
-
-    # Add symlink to results
-    if not args.no_symlink:
-      link = os.path.join(RESULTS_BASE, model.DEFAULT_STORE_BASE)
-      with contextlib.suppress(FileNotFoundError):
-        os.remove(link)
-      os.symlink(os.getcwd(), link)
 
     cnn_logit.cleanup()
     print('Done.')
