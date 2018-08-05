@@ -19,10 +19,13 @@ from keras.layers import BatchNormalization
 
 import tensorflow as tf
 
+from mods_keras.convolutional import SparseInvConv2D
+
 import data.set_mnist  # for SHAPE, NUM_LABELS
 import model.model_base  # for OurModel
 import model  # for _CNN_CONF
 import util.tensor  # for LayerImgToStr
+from util.tensor import _d_print
 
 DEBUG = False
 
@@ -68,7 +71,8 @@ class MnistCNN(model.model_base.OurModel):
     self.cnn_name = cnn_name
 
     # Inputs
-    inputs = Input(shape=(img_size, img_size, channels), name='image',)
+    image = Input(shape=(img_size, img_size, channels), name='image',)
+    sparsity = Input(shape=(img_size, img_size, 1), name='sparsity',)
 
     # Build the CNN
     if cnn_name == 'BN': # Keras MNIST CNN + BatchNormal   not 2x Dropout
@@ -109,21 +113,28 @@ class MnistCNN(model.model_base.OurModel):
         cnn_name, con1, con2, den1, drop))
 
       if DEBUG: # print first 10 rows of first image in each batch
-        inputs = Lambda(
+        image = Lambda(
           lambda p: tf.Print(
             p[0], [p[1]], 'CNN image rows ', first_n=300,
-            summarize=10))([inputs, util.tensor.LayerImgToStr()(inputs)])
+            summarize=10))([inputs, util_tensor.LayerImgToStr()(image)])
 
-      lay = Conv2D(con1, (5, 5), use_bias=True)(inputs)
-      lay = Activation('relu')(lay)
+      si_lay = SparseInvConv2D(con1, (5, 5), use_bias=True)([image, sparsity])
+      _d_print(si_lay, 'MNIST first conv output')
+      f_lay = Activation('relu')(si_lay[0])
 
-      lay = MaxPooling2D(pool_size=(2, 2))(lay)
+      f_lay = MaxPooling2D(pool_size=(2, 2))(f_lay)
+      s_lay = MaxPooling2D(pool_size=(2, 2))(si_lay[1])
+      _d_print(f_lay, 'MNIST feature maxpool output')
+      _d_print(s_lay, 'MNIST sparsity maxpool output')
 
-      lay = Conv2D(con2, (5, 5), use_bias=True)(lay)
-      lay = Activation('relu')(lay)
+      si_lay_2 = SparseInvConv2D(con2, (5, 5), use_bias=True)([f_lay, s_lay])
+      _d_print(si_lay_2, 'MNIST second conv output')
+      f_lay = Activation('relu')(si_lay_2[0])
 
-      lay = MaxPooling2D(pool_size=(2, 2))(lay)
-      lay = Flatten()(lay)
+      f_lay = MaxPooling2D(pool_size=(2, 2))(f_lay)
+      s_lay = MaxPooling2D(pool_size=(2, 2))(si_lay_2[1]) # not use
+
+      lay = Flatten()(f_lay)
 
       lay = Dense(1024, use_bias=True)(lay)
       lay = Activation('relu')(lay)
@@ -136,7 +147,7 @@ class MnistCNN(model.model_base.OurModel):
       assert False, cnn_name
 
     # Init parent
-    super().__init__(initial_weights_dir, inputs=inputs, outputs=lay)
+    super().__init__(initial_weights_dir, inputs=[image, sparsity], outputs=lay)
 
   def predict(self, data_in): # returns a function. returning a tensor...
     """Wrap model self(). Creating predictor function on that tensor data."""
