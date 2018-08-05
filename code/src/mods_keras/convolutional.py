@@ -52,6 +52,11 @@ from __future__ import absolute_import
 from __future__ import division
 from __future__ import print_function
 
+from functools import reduce
+import operator # for mul
+
+import tensorflow as tf
+
 from keras import backend as K
 from keras import activations
 from keras import initializers
@@ -61,11 +66,15 @@ from keras.engine.base_layer import Layer
 from keras.engine.base_layer import InputSpec
 from keras.utils import conv_utils
 from keras.legacy import interfaces
+from keras.layers import MaxPooling2D
 
 # Not our code, so:
 # pylint: disable=bad-indentation, bad-continuation, line-too-long,
 # pylint: disable=missing-docstring, too-many-arguments, too-many-locals
 # pylint: disable=too-many-instance-attributes, attribute-defined-outside-init
+# pylint: disable=consider-using-enumerate
+
+EPSILON = 1e-7
 
 class _SparseInvConv(Layer):
     """Abstract nD convolution layer (private, used as implementation base).
@@ -76,9 +85,16 @@ class _SparseInvConv(Layer):
     Finally, if `activation` is not `None`,
     it is applied to the outputs as well.
 
-    # Sparsity Invariant CNN
-    Modified to implement https://arxiv.org/abs/1708.06500 CNN layer.
-    With inputs: feature and sparce
+    # Sparsity Invariant CNN (MJM addition to Conv)
+      Modified to implement https://arxiv.org/abs/1708.06500 CNN layer.
+      - With inputs: [feature, sparsity]. With sparsity shape: (R, C, 1).
+      - We use 'sparsity' not 'mask' to not confuse with keras mask feature
+
+    ## Use:
+    ```
+       feature, sparsity = placeholder_foo, placeholder_bar
+       spconv = SparseInvConv2D(32, (3, 3))([feature, sparsity])
+    ```
 
     # Arguments
         rank: An integer, the rank of the convolution,
@@ -162,24 +178,57 @@ class _SparseInvConv(Layer):
         self.activity_regularizer = regularizers.get(activity_regularizer)
         self.kernel_constraint = constraints.get(kernel_constraint)
         self.bias_constraint = constraints.get(bias_constraint)
-        self.input_spec = InputSpec(ndim=self.rank + 2)
+        self.input_spec = [InputSpec(ndim=self.rank + 2),  # feature
+                           InputSpec(ndim=self.rank + 2)]  # sparsity
 
     def build(self, input_shape):
+        print('SparsityInvConv build input_shape:', input_shape)
+
+        # Assert input_shape is list of length 2
+        if (not isinstance(input_shape, list)) and len(list) == 2:
+          raise ValueError(
+            'Input of [feature, sparse] expected to SparseInvConv layer.')
+
+        # Split input_shapes
+        feature_shape, sparse_shape = tuple(input_shape)
+
         if self.data_format == 'channels_first':
             channel_axis = 1
         else:
             channel_axis = -1
-        if input_shape[channel_axis] is None:
-            raise ValueError('The channel dimension of the inputs '
-                             'should be defined. Found `None`.')
-        input_dim = input_shape[channel_axis]
-        kernel_shape = self.kernel_size + (input_dim, self.filters)
 
+        # Kernel expected inputs
+        self.scale_kernel_expect = reduce(operator.mul, self.kernel_size)
+        print('kernel expect scalar', self.scale_kernel_expect)
+
+        # Epsilon to not divide by zero.
+        self.sparse_epsilon = K.constant(EPSILON, name='sparse_epsilon')
+
+        # Assert feature channel known, sparce channel = 1
+        if feature_shape[channel_axis] is None:
+            raise ValueError('The feature channel dimension of the inputs '
+                             'should be defined. Found `None`.')
+        if sparse_shape[channel_axis] != 1:
+            raise ValueError('Sparce channel dimension of inputs should '
+                             'be 1, not ' + str(sparse_shape[channel_axis]))
+        # TODO assert dimensions are the same
+
+        input_dim = feature_shape[channel_axis]
+
+        kernel_shape = self.kernel_size + (input_dim, self.filters)
         self.kernel = self.add_weight(shape=kernel_shape,
                                       initializer=self.kernel_initializer,
                                       name='kernel',
                                       regularizer=self.kernel_regularizer,
                                       constraint=self.kernel_constraint)
+
+        sparsity_kernel_shape = self.kernel_size + (1, self.filters)
+        self.sparsity_kernel = self.add_weight(
+          shape=sparsity_kernel_shape,
+          initializer=initializers.Ones(),
+          name='sparsity_kernel',
+          trainable=False,)
+
         if self.use_bias:
             self.bias = self.add_weight(shape=(self.filters,),
                                         initializer=self.bias_initializer,
@@ -188,28 +237,62 @@ class _SparseInvConv(Layer):
                                         constraint=self.bias_constraint)
         else:
             self.bias = None
+
         # Set input spec.
-        self.input_spec = InputSpec(ndim=self.rank + 2,
-                                    axes={channel_axis: input_dim})
+        self.input_spec = [
+          InputSpec(ndim=self.rank + 2, axes={channel_axis: input_dim}),#feature
+          InputSpec(ndim=self.rank + 2, axes={channel_axis: 1}),#sparse
+        ]
+
         self.built = True
 
     def call(self, inputs):
+
+        # Split inputs
+        feature, sparse = tuple(inputs)
+        print('SpaInvConv call() shapes', K.int_shape(feature),
+              K.int_shape(sparse), flush=True)
+
         if self.rank == 1:
             outputs = K.conv1d(
-                inputs,
+                feature,
                 self.kernel,
                 strides=self.strides[0],
                 padding=self.padding,
                 data_format=self.data_format,
                 dilation_rate=self.dilation_rate[0])
+
         if self.rank == 2:
+            # Conv on features present
+            feature = tf.multiply(feature, sparse) # ensure missing are zero
             outputs = K.conv2d(
-                inputs,
+                feature,
                 self.kernel,
                 strides=self.strides,
                 padding=self.padding,
                 data_format=self.data_format,
                 dilation_rate=self.dilation_rate)
+
+            # Conv on sparsity counts
+            counts = K.conv2d(
+                sparse,
+                self.sparsity_kernel,
+                strides=self.strides,
+                padding=self.padding,
+                data_format=self.data_format,
+                dilation_rate=self.dilation_rate)
+            counts = tf.add(counts, self.sparse_epsilon) # avoid divide by zero
+
+            # Normalize by number of features present
+            outputs = tf.divide(outputs, counts)
+            # Scale back up to as if all features present (a change from paper)
+            outputs = tf.scalar_mul(self.scale_kernel_expect, outputs)
+
+            sparse_out = MaxPooling2D(pool_size=self.kernel_size,
+                                      strides=self.strides,
+                                      padding=self.padding,
+                                      data_format=self.data_format,
+            )(sparse)
 
         if self.use_bias:
             outputs = K.bias_add(
@@ -218,12 +301,14 @@ class _SparseInvConv(Layer):
                 data_format=self.data_format)
 
         if self.activation is not None:
-            return self.activation(outputs)
-        return outputs
+            return [self.activation(outputs), sparse_out]
+        return [outputs, sparse_out]
 
     def compute_output_shape(self, input_shape):
+        """Returns [output_feature_shape]. No output sparsity for now."""
+        feature_shape, _sparse_shape = tuple(input_shape)
         if self.data_format == 'channels_last':
-            space = input_shape[1:-1]
+            space = feature_shape[1:-1]
             new_space = []
             for i in range(len(space)):
                 new_dim = conv_utils.conv_output_length(
@@ -233,9 +318,10 @@ class _SparseInvConv(Layer):
                     stride=self.strides[i],
                     dilation=self.dilation_rate[i])
                 new_space.append(new_dim)
-            return (input_shape[0],) + tuple(new_space) + (self.filters,)
+            return [(feature_shape[0],) + tuple(new_space) + (self.filters,),
+                    (feature_shape[0],) + tuple(new_space) + (1,)]
         if self.data_format == 'channels_first':
-            space = input_shape[2:]
+            space = feature_shape[2:]
             new_space = []
             for i in range(len(space)):
                 new_dim = conv_utils.conv_output_length(
@@ -245,7 +331,8 @@ class _SparseInvConv(Layer):
                     stride=self.strides[i],
                     dilation=self.dilation_rate[i])
                 new_space.append(new_dim)
-            return (input_shape[0], self.filters) + tuple(new_space)
+            return [(feature_shape[0], self.filters) + tuple(new_space),
+                    (feature_shape[0], 1) + tuple(new_space)]
 
     def get_config(self):
         config = {
@@ -386,7 +473,7 @@ class SparseInvConv1D(_SparseInvConv):
             kernel_constraint=kernel_constraint,
             bias_constraint=bias_constraint,
             **kwargs)
-        self.input_spec = InputSpec(ndim=3)
+        self.input_spec = [InputSpec(ndim=3), InputSpec(ndim=3)]
 
     def get_config(self):
         config = super(SparseInvConv1D, self).get_config()
@@ -518,7 +605,7 @@ class SparseInvConv2D(_SparseInvConv):
             kernel_constraint=kernel_constraint,
             bias_constraint=bias_constraint,
             **kwargs)
-        self.input_spec = InputSpec(ndim=4)
+        self.input_spec = [InputSpec(ndim=4), InputSpec(ndim=4)]
 
     def get_config(self):
         config = super(SparseInvConv2D, self).get_config()
