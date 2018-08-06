@@ -1,4 +1,4 @@
-## Copyright (C) 2018, Michael McCoyd <mmccoyd@cs.berkeley.edu>.
+## Copyright (C) 2018 Michael McCoyd <mmccoyd@cs.berkeley.edu>.
 ##
 ## This program is licenced under the BSD 2-Clause licence,
 ## contained in the LICENCE file in the root code directory.
@@ -11,7 +11,7 @@ import numpy as np
 import tensorflow as tf
 from keras.engine import Layer
 
-from util_tensor import _d_print
+from util_tensor import _d_print, debug_build, debug_call, debug_compute
 
 DEBUG = True
 
@@ -43,14 +43,12 @@ class SparseLayer(Layer):
     self.feature_shape = feature_shape  # for compute output shape
     self.obscure = obscure  # needed to recreate mask array
 
+  @debug_build(DEBUG)
   def build(self, input_shape):
-    if DEBUG:
-      print('SparseLayer build input_shape', input_shape)
     assert input_shape == (None, 2), input_shape
 
-  def call(self, inputs):
-    if DEBUG:
-      _d_print(inputs, 'SparseLayer call inputs')
+  @debug_call(DEBUG)
+  def call(self, corner):
 
     def fun(corner):
       """Return image mask at corner."""
@@ -59,17 +57,12 @@ class SparseLayer(Layer):
       return self.masks[row, col]
 
     # Sparse map for each input corner
-    sparsity = tf.map_fn(fun, inputs, dtype=tf.float32, name='sparsity')
-    if DEBUG:
-      _d_print(sparsity, 'layer_sparse out internal')
-    return sparsity
+    return tf.map_fn(fun, corner, dtype=tf.float32, name='sparsity')
 
+  @debug_compute(DEBUG)
   def compute_output_shape(self, input_shape):
     # Ignore corner shape, take shape of masks after two index dimentions.
-    res = (None,) + self.feature_shape
-    if DEBUG:
-      print('layer_sparse compute_output_shape  shape:', res, flush=True)
-    return res
+    return (None,) + self.feature_shape
 
   def get_config(self):
     config = {'feature_shape': self.masks.shape[2:],
