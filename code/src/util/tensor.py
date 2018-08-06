@@ -120,3 +120,46 @@ def _d_print(inputs, name: str = 'Foo'):
       print('   ', ten.dtype, ten.shape, ten.name)
   print('', flush=True)
   return inputs
+
+
+class debug_build(object):
+  """Layer decorator logs build() input shape. `@debug_build(DEBUG)`"""
+  def __init__(self, debug):
+    self.debug = debug
+
+  def __call__(self, f):
+    def wrapped_f(*args):
+      if self.debug:
+        print('{} build() input_shape {}'.format(args[0].__class__.__name__, *args[1:]),
+              flush=True)
+      f(*args)
+    return wrapped_f
+
+class debug_call(object):
+  """Layer decorator logs call() I/O shapes. `@debug_call(DEBUG)`"""
+  def __init__(self, debug):
+    self.debug = debug
+
+  def __call__(self, f):
+    def wrapped_f(*args):
+      if self.debug:
+        _d_print(*args[1:], '{} call() inputs'.format(args[0].__class__.__name__))
+      ret = f(*args)
+      if self.debug:
+        _d_print(ret, '{} call() outputs'.format(args[0].__class__.__name__))
+      return ret
+    return wrapped_f
+
+class debug_compute(object):
+  """Layer decorator logs compute_output_shape() output. `@debug_compute(DEBUG)`"""
+  def __init__(self, debug):
+    self.debug = debug
+
+  def __call__(self, f):
+    def wrapped_f(*args):
+      ret = f(*args)
+      if self.debug:
+        print('{} compute_output_shape() {}'.format(args[0].__class__.__name__, ret),
+              flush=True)
+      return ret
+    return wrapped_f
