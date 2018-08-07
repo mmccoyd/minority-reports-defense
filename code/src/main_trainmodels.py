@@ -73,6 +73,7 @@ from keras.utils import plot_model
 from config import TIME_FORMAT, RESULTS_BASE
 import data
 import model
+from layer.corner import CornerLayer
 from layer.obscure import ObscureLayer
 from layer.sparse import SparseLayer
 from util_tensor import _d_print
@@ -153,6 +154,8 @@ def run(args) -> None:
       obscure_layer.set_mask_size(0)
       train_once(gen_fact, 0, 0, all_pixels=True)
 
+      return
+
       # Train and save at each obscure location
       print('Models with obscure areas')
       obscure_layer.set_mask_size(modelstore.obscure)
@@ -183,7 +186,6 @@ def run(args) -> None:
     # Set session for Keras
     sess = stack.enter_context(tf.Session())
     K.set_session(sess)
-    tf.summary.FileWriter('.', sess.graph) # Create events.out
 
     # Get dataset generator factory, model store, and cnn
     dataset = data.get_store('.', args.dataset, trim=args.trim)
@@ -199,12 +201,14 @@ def run(args) -> None:
 
     # Place holders
     place_image = Input(shape=dataset.shape, name='image')
-    place_corner = Input(shape=(2,), dtype=tf.int32, name='corner')
+    place_dummy = Input(shape=(1,), dtype=tf.bool, name='dummy')
     _d_print(place_image, 'place_image')
-    _d_print(place_corner, 'place_corner')
+    _d_print(place_dummy, 'place_dummy')
 
-    # Create sparsity mask
-    lay_sparse = SparseLayer(dataset.shape, args.obscure)(place_corner)
+    # Create random corners and sparsity mask
+    range_size = dataset.shape[0] - args.obscure + 1
+    lay_corner = CornerLayer(range_size)(place_dummy)
+    lay_sparse = SparseLayer(dataset.shape, args.obscure)(lay_corner)
     _d_print(lay_sparse, 'lay_sparse')
 
     # Obscure image based on sparsity mask
@@ -219,7 +223,7 @@ def run(args) -> None:
     tf.summary.histogram("lay_logit", lay_logit) # add logit to tensorboard
 
     # Program model
-    model_soft = Model(inputs=[place_image, place_corner],
+    model_soft = Model(inputs=[place_image, place_dummy],
                        outputs=Activation('softmax', name='softmax')(lay_logit))
     model_soft.compile(loss=keras.losses.sparse_categorical_crossentropy,
                        optimizer=OPTIMIZER, metrics=['accuracy', confidence])
@@ -230,8 +234,17 @@ def run(args) -> None:
     plot_model(cnn_logit, to_file='model_plot_cnn.png', show_shapes=True)
     plot_model(model_soft, to_file='model_plot_obscure.png', show_shapes=True)
 
+    # This is ineffective and needs work
+    merged = tf.summary.merge_all()
+    writer = tf.summary.FileWriter('.', sess.graph, session=sess) # events.out
+    #writer.add_event(merged)
+
     # Do each experiment
     for rep in range(args.repeats):
+      #mycall = MyCall(log_dir="logs/{}".format(rep),
+      #                image=place_image,
+      #                corner=place_corner,
+      #                obs_image=obscured_image)
       tensorboard = TensorBoard(log_dir="logs/{}".format(time())) # for callback
       do_one_experiment(rep)
 
