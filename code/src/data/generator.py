@@ -190,31 +190,19 @@ class GenFactory(GenFactoryBase):
               batch_size: int = None
               ):  # -> Iterator[Union[Tuple[np.ndarray, np.ndarray],
                        #      List[np.ndarray]]]:
-    """Flow full batches of ([img, sparsity], lab) or [[img, sparsity], lab].
+    """Flow full batches of ([image, corner], lab) or [[image, corner], lab].
 
     Lose any end partial batch."""
     step = batch_size or self.batch_size
 
-    sparsity = np.ones((step,) + self.shape[:-1] + (1,), dtype=np.float32)
-    corner = np.ones((step,) + (2,), dtype=np.int32)
-
-    if DEBUG:
-      print('Generator get_gen numpy shapes: sparsity {}, batch {}'.format(
-        sparsity.shape, self.records.image[0: step].shape),
-            flush=True)
+    # Dummy tensor of bools
+    dummy = np.full((step, 1), True)
 
     # Loop infinitely, yielding batches of data, +1 so miss if would fall short
+    d_count = 0
     while True:
       for cur in range(part_slice.start, part_slice.stop - step + 1, step):
-        # Randomize sparsity
-        sparsity[:, :, :, :] = 1.0
-        rands = np.random.rand(step, 2)
-        rands = np.floor(rands * np.array([[self.shape[0], self.shape[1]]]))
-        rands = rands.astype(np.int32)
-        for ind, (row, col) in enumerate(rands):
-          sparsity[ind, row:row+step, col:col+step, 0] = 0.0
-
         # Yield batch
         batch = slice(cur, cur+step)
-        tup = ([self.records.image[batch], corner], self.records.trueLab[batch])
+        tup = ([self.records.image[batch], dummy], self.records.trueLab[batch])
         yield tup if as_tuple else list(tup)
