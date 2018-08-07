@@ -234,17 +234,8 @@ def run(args) -> None:
     plot_model(cnn_logit, to_file='model_plot_cnn.png', show_shapes=True)
     plot_model(model_soft, to_file='model_plot_obscure.png', show_shapes=True)
 
-    # This is ineffective and needs work
-    merged = tf.summary.merge_all()
-    writer = tf.summary.FileWriter('.', sess.graph, session=sess) # events.out
-    #writer.add_event(merged)
-
     # Do each experiment
     for rep in range(args.repeats):
-      #mycall = MyCall(log_dir="logs/{}".format(rep),
-      #                image=place_image,
-      #                corner=place_corner,
-      #                obs_image=obscured_image)
       tensorboard = TensorBoard(log_dir="logs/{}".format(time())) # for callback
       do_one_experiment(rep)
 
