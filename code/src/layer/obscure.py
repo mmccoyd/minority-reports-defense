@@ -1,5 +1,5 @@
-## Copyright (C) 2017, Won Park <wonpark@berkeley.edu>,
-##                     Michael McCoyd <mmccoyd@cs.berkeley.edu>.
+## Copyright (C) 2017, 2018 Won Park <wonpark@berkeley.edu>,
+##                          Michael McCoyd <mmccoyd@cs.berkeley.edu>.
 ##
 ## This program is licenced under the BSD 2-Clause licence,
 ## contained in the LICENCE file in the root code directory.
@@ -19,7 +19,7 @@ from util.tensor import img_to_str, mask_to_str
 DEBUG = False
 
 class ObscureLayer(Layer):
-  """Layer obscures part of input to zero in output.
+  """Layer obscures all images with a fixed obscure area to zero in output.
 
   Static variable mask: 1 = present, 0 = obscured -> result image.
   """
