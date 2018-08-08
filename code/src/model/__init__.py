@@ -208,4 +208,7 @@ _ALL_PIXEL = 'model_all_pixel'
 """Under models rep: model trained on all pixels"""
 
 _OBSCURE = "model_ig_tl_{row}_{col}" # tl = top left row and column
-"""Under models rep: model trained on partially obscured pixels"""
+"""Under models rep: model trained with one area obscured."""
+
+_SPARSE = "model_sp_tl_{row}_{col}" # tl = top left row and column
+"""Under models rep: model trained with random areas obscured, in a range."""
