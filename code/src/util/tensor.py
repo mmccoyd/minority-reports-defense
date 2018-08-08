@@ -7,6 +7,8 @@
 Functions that help in using tensorflow.
 """
 
+from functools import wraps
+
 from keras import backend as K
 from keras.layers import Layer
 import tensorflow as tf
@@ -122,44 +124,49 @@ def _d_print(inputs, name: str = 'Foo'):
   return inputs
 
 
-class debug_build(object):
-  """Layer decorator logs build() input shape. `@debug_build(DEBUG)`"""
-  def __init__(self, debug):
-    self.debug = debug
-
-  def __call__(self, f):
-    def wrapped_f(*args):
-      if self.debug:
-        print('{} build() input_shape {}'.format(args[0].__class__.__name__, *args[1:]),
-              flush=True)
-      f(*args)
-    return wrapped_f
+def debug_build(debug):
+  """Decorator logs Layer.build() input shape. `@debug_build(DEBUG)`"""
+  def decorator(func):
+    @wraps(func)
+    def wrapped_func(*args, **kwargs):
+      if debug:
+        print('{} build() input_shape {}'.format(args[0].__class__.__name__,
+                                                 *args[1:]), flush=True)
+      return func(*args, **kwargs)
+    return wrapped_func
+  return decorator
 
 class debug_call(object):
-  """Layer decorator logs call() I/O shapes. `@debug_call(DEBUG)`"""
+  """Decorator logs Layer.call() I/O shapes. `@debug_call(DEBUG)`"""
+  # pylint: disable=invalid-name, useless-object-inheritance
+  # pylint: disable=too-few-public-methods
   def __init__(self, debug):
     self.debug = debug
 
-  def __call__(self, f):
-    def wrapped_f(*args):
+  def __call__(self, func):
+    @wraps(func)
+    def wrapped_func(*args, **kwargs):
       if self.debug:
-        _d_print(*args[1:], '{} call() inputs'.format(args[0].__class__.__name__))
-      ret = f(*args)
+        _d_print(
+          *args[1:], '{} call() inputs '.format(args[0].__class__.__name__))
+      ret = func(*args, **kwargs)
       if self.debug:
         _d_print(ret, '{} call() outputs'.format(args[0].__class__.__name__))
       return ret
-    return wrapped_f
+    return wrapped_func
 
-class debug_compute(object):
-  """Layer decorator logs compute_output_shape() output. `@debug_compute(DEBUG)`"""
-  def __init__(self, debug):
-    self.debug = debug
-
-  def __call__(self, f):
-    def wrapped_f(*args):
-      ret = f(*args)
-      if self.debug:
-        print('{} compute_output_shape() {}'.format(args[0].__class__.__name__, ret),
-              flush=True)
+def debug_compute(debug: bool):
+  """Decorator logs compute_output_shape output. `@debug_compute(DEBUG)`"""
+  def decorator(func):
+    @wraps(func)
+    def wrapped_func(*args, **kwargs):
+      if debug:
+        print('{} compute_output_shape() input  {}'.format(
+          args[0].__class__.__name__, *args[1:]), flush=True)
+      ret = func(*args, **kwargs)
+      if debug:
+        print('{} compute_output_shape() output {}'.format(args[0].__class__.__name__,
+                                                    ret), flush=True)
       return ret
-    return wrapped_f
+    return wrapped_func
+  return decorator
