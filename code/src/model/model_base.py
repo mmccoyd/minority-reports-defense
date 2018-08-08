@@ -13,8 +13,12 @@ But that would be common functionality as well, so the base class is helpful.
 import os
 from keras.models import Model
 
+from util_tensor import debug_call
+
 INITIAL_WEIGHTS = 'initial_weights_model.h5'
 """Name of initial weights stored for restore for next experiment."""
+
+DEBUG = True
 
 class OurModel(Model):
   """Provide initial weight store and restore ability."""
@@ -41,3 +45,8 @@ class OurModel(Model):
   def cleanup(self) -> None:
     """Remove initial weights from disk as cleanup."""
     os.remove(self.initial_weights_file)
+
+  @debug_call(DEBUG)
+  def call(self, inputs, *args, **kwargs):
+    """Debug wrap of call so we can log its I/O shapes."""
+    return super(OurModel, self).call(inputs, *args, **kwargs)
