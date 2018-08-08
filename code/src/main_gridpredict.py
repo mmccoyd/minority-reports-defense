@@ -1,4 +1,4 @@
-## Copyright (C) 2017, Michael McCoyd <mmccoyd@cs.berkeley.edu>
+## Copyright (C) 2017, 2018 Michael McCoyd <mmccoyd@cs.berkeley.edu>
 ##
 ## This program is licensed under the BSD 2-Clause license,
 ## contained in the LICENSE file in the root code directory.
@@ -34,32 +34,28 @@ import os
 import os.path
 
 from keras import backend as K
-from keras.layers import Input, Activation
+from keras.layers import Input, Activation, Multiply
 from keras.models import Model
 import numpy as np
 import tensorflow as tf
 
 from config import TIME_FORMAT, RESULTS_BASE
-from layer.obscure import ObscureLayer
 import attack
 import data
 import data.util
+from layer.corner import CornerLayer
+from layer.sparse import SparseLayer
 import model
 import prediction
+from util_tensor import _d_print
 
 def run(args) -> None:
   """Load images. Load saved models, making predictions for each."""
 
   # pylint: disable=too-many-locals, too-many-statements
 
-  def pred_once(gen_fact, #: GenFactoryBase,
-                rep: int,
-                row: int, col: int, all_pixels=False) -> np.ndarray:
+  def pred_once(gen_fact) -> np.ndarray:  #: GenFactoryBase,
     """Load for one obscure area and get predictions for all images."""
-    # Load weights for this obscure area, set obscure area location
-    modelstore.load_model(rep, row, col, all_pixels)
-    obscure_layer.set_corner((row, col))
-
     # Get validation predictions
     my_gen, batches = (gen_fact.get_gen(gen_fact.slice_valid),
                        gen_fact.valid_batches)
@@ -79,19 +75,14 @@ def run(args) -> None:
         gen_fact = dataset.load_gen_factory(rep)
 
       # Log first few images, to check they are not inverted
-      some_imgs, some_labels = next(gen_fact.get_gen(gen_fact.slice_valid))
+      (some_imgs, _), some_labels = next(gen_fact.get_gen(gen_fact.slice_valid))
       for i, (img, lab) in enumerate(zip(some_imgs, some_labels)):
         print('Image {}, True Label {}'.format(i, lab))
         print(data.util.img_to_str(img))
 
       # Find predictions with all pixels
-      obscure_layer.set_size(0)
-      all_pixel = pred_once(
-        gen_fact, rep, 0, 0, all_pixels=True,
-      ).astype(np.float16)
-
-      # Set sticker obscure size
-      obscure_layer.set_size(modelstore.obscure)
+      modelstore.load_model(rep, 0, 0, all_pixels=True)
+      all_pixel = pred_once(gen_fact).astype(np.float16)
 
       # Array for predictions
       pred_cols = cnn_logit.image_size - modelstore.obscure + 1
@@ -101,11 +92,12 @@ def run(args) -> None:
         (pred_cols, pred_rows, num_images, cnn_logit.num_labels), np.float16)
 
       # Find predicts at each obscure location
+      modelstore.load_model(rep, 0, 0, all_pixels=False)
       for row in range(0, cnn_logit.image_size - modelstore.obscure + 1,
                        model.ROW_SKIP):
         for col in range(0, cnn_logit.image_size - modelstore.obscure + 1,
                          model.COL_SKIP):
-          preds_grid[row, col, :, :] = pred_once(gen_fact, rep, row, col)
+          preds_grid[row, col, :, :] = pred_once(gen_fact)
 
       # Save predictions, after moving image axis first
       grid = np.moveaxis(preds_grid, 2, 0)
@@ -141,20 +133,28 @@ def run(args) -> None:
     sess = stack.enter_context(tf.Session())
     K.set_session(sess)
 
-    # Create obscure layer
-    obscure_layer = ObscureLayer(sess, dataset.shape)
+    # Input placeholders
+    place_image = Input(shape=cnn_logit.inputshape, name='img')
+    place_dummy = Input(shape=(1,), dtype=tf.bool, name='dummy')
+
+    # Create random corners and sparsity mask
+    range_size = dataset.shape[0] - modelstore.obscure + 1
+    lay_corner = CornerLayer(range_size)(place_dummy)
+    lay_sparse = SparseLayer(dataset.shape, modelstore.obscure)(lay_corner)
+
+    # Sparse image based on sparsity mask
+    sparse_image = Multiply(name='sparse_image')([place_image, lay_sparse])
+    _d_print(sparse_image, 'sparse_image')
 
     # Model: Softmax prediction
-    # Image -> Obscure -> cnn_logit -> softmax
-    place_img = Input(shape=cnn_logit.inputshape, name='img')
-    lay_obscure = obscure_layer(place_img)
-    lay_logit = cnn_logit(lay_obscure)
-    model_soft = Model(inputs=place_img,
+    # Image -> Sparse -> cnn_logit -> softmax
+    lay_logit = cnn_logit([sparse_image, lay_sparse])
+    model_soft = Model(inputs=[place_image, place_dummy],
                        outputs=Activation('softmax')(lay_logit))
 
     # Init variables
-    init = tf.variables_initializer(var_list=[obscure_layer.mask])
-    sess.run(init)
+    #init = tf.variables_initializer(var_list=[obscure_layer.mask])
+    #sess.run(init)
 
     # Do each experiment
     for rep in [0] if args.use_attacks else range(modelstore.repeats):
