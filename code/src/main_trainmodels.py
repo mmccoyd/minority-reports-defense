@@ -4,7 +4,7 @@
 ## contained in the LICENSE file in the root code directory.
 
 """
-Train models for all ignore areas with same train data
+Train two models: all-pixel and sparse.
 
 For <repeats> different experiments:
   randomize the training data and save those randomized indexes,
@@ -12,7 +12,7 @@ For <repeats> different experiments:
 
 Create models for:
   images with all pixels visible
-  all possible locations of an <obscure> by <obscure> white out area
+  random <obscure> sided square grayed out
 
 Log to file instead of console.
 
@@ -74,7 +74,6 @@ from config import TIME_FORMAT, RESULTS_BASE
 import data
 import model
 from layer.corner import CornerLayer
-from layer.obscure import ObscureLayer
 from layer.sparse import SparseLayer
 from util_tensor import _d_print
 
@@ -125,9 +124,8 @@ def run(args) -> None:
   @log_decorator
   def train_once(gen_fact, row: int, col: int,
                  all_pixels: bool = False) -> None:
-    """Train and save for one obscure area."""
-    # Set obscure location and restore initial weights
-    obscure_layer.set_mask_corner((row, col))
+    """Train and save one model."""
+    # Restore initial weights
     cnn_logit.restore_initialweights()
 
     # Train model
@@ -142,7 +140,9 @@ def run(args) -> None:
     modelstore.save_model(row=row, col=col, all_pixels=all_pixels)
 
   def do_one_experiment(rep: int) -> None:
-    """Randomize dataset, train and save full and obscured models."""
+    """Randomize dataset, train and save full and obscured model.
+
+    BUG: this is sparsity, not all_pixel"""
     # Start new model repetition
     with modelstore.create_repetition(rep):
 
@@ -151,19 +151,11 @@ def run(args) -> None:
 
       # Train and save all-pixel model
       print('Model with all pixels')
-      obscure_layer.set_mask_size(0)
       train_once(gen_fact, 0, 0, all_pixels=True)
 
-      return
-
-      # Train and save at each obscure location
-      print('Models with obscure areas')
-      obscure_layer.set_mask_size(modelstore.obscure)
-      for row in range(0, dataset.shape[0] - modelstore.obscure + 1,
-                       model.ROW_SKIP):
-        for col in range(0, dataset.shape[0] - modelstore.obscure + 1,
-                         model.COL_SKIP):
-          train_once(gen_fact, row, col)
+      # Train and save obscure model
+      print('Model with random obscure area')
+      train_once(gen_fact, 0, 0)
 
   with ExitStack() as stack:
     # Create save base dir, cd to it, print date-time to console
@@ -180,6 +172,7 @@ def run(args) -> None:
         os.remove(link)
       os.symlink(os.getcwd(), link)
 
+    # Start log file
     log = stack.enter_context(open('model_train_log.txt', 'w'))
     stack.enter_context(redirect_stdout(log)) # fix: never exit context
 
@@ -193,33 +186,24 @@ def run(args) -> None:
                                      args.repeats, args.obscure, args.epochs)
     cnn_logit = modelstore.getblankmodel()
 
-    # Create obscure layer
-    obscure_layer = ObscureLayer(sess, dataset.shape)
-
     # Model: Softmax training
-    # Image -> Obscure -> cnn_logit-> softmax
+    # corner -> sparsity -> obscured image + sparsity -> cnn_logit-> softmax
 
-    # Place holders
+    # Input placeholders
     place_image = Input(shape=dataset.shape, name='image')
     place_dummy = Input(shape=(1,), dtype=tf.bool, name='dummy')
-    _d_print(place_image, 'place_image')
-    _d_print(place_dummy, 'place_dummy')
 
     # Create random corners and sparsity mask
     range_size = dataset.shape[0] - args.obscure + 1
     lay_corner = CornerLayer(range_size)(place_dummy)
     lay_sparse = SparseLayer(dataset.shape, args.obscure)(lay_corner)
-    _d_print(lay_sparse, 'lay_sparse')
 
-    # Obscure image based on sparsity mask
-    obscured_image = Multiply(name='obscured_image')([place_image, lay_sparse])
-    _d_print(obscured_image, 'obscured_image')
+    # Sparse image based on sparsity mask
+    sparse_image = Multiply(name='sparse_image')([place_image, lay_sparse])
+    _d_print(sparse_image, 'sparse_image')
 
     # CNN model
-    lay_logit = cnn_logit(
-      _d_print([obscured_image, lay_sparse], 'cnn_logit call input')
-    )
-    _d_print(lay_logit, 'cnn_logit out')
+    lay_logit = cnn_logit([sparse_image, lay_sparse])
     tf.summary.histogram("lay_logit", lay_logit) # add logit to tensorboard
 
     # Program model
@@ -229,8 +213,8 @@ def run(args) -> None:
                        optimizer=OPTIMIZER, metrics=['accuracy', confidence])
 
     # Init tensorflow variables, plot model architectures
-    init = tf.variables_initializer(var_list=[obscure_layer.var_mask])
-    sess.run(init)
+    #init = tf.variables_initializer(var_list=[obscure_layer.var_mask])
+    #sess.run(init)
     plot_model(cnn_logit, to_file='model_plot_cnn.png', show_shapes=True)
     plot_model(model_soft, to_file='model_plot_obscure.png', show_shapes=True)
 
