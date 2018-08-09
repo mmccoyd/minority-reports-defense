@@ -21,6 +21,8 @@ from contextlib import contextmanager, redirect_stdout
 import os
 import os.path
 
+from keras import Model # for typing
+
 import model
 import model.factory
 
@@ -84,7 +86,7 @@ class ModelStore(object):
     self.epochs = cfg['Train'].getint('epochs')
     self.obscure = cfg['Train'].getint('obscure')
 
-  def getblankmodel(self, save=True):
+  def getblankmodel(self, save=True) -> Model:
     """Return blank CNN, optionally after storing initial weights."""
     self.cnn_logit = model.factory.make(
       self.dataset_name,
@@ -96,7 +98,7 @@ class ModelStore(object):
     return self.cnn_logit
 
   @contextmanager
-  def create_repetition(self, rep: int):
+  def create_repetition(self, rep: int): # -> None, yields
     """Create storage for next experiment repetition. Redirect stdout there."""
     self.current_rep = rep
     self.models_reps_dir = os.path.join(
@@ -108,7 +110,7 @@ class ModelStore(object):
         yield
 
   def save_model(self, row: int = None, col: int = None,
-                 all_pixels: bool = False):
+                 all_pixels: bool = False) -> None:
     """Save model based on obscure location, under current repetition.
 
     Pass row and column, or set all_pixels true.
@@ -124,7 +126,7 @@ class ModelStore(object):
     self.cnn_logit.save_weights(save_name)
 
   def load_model(self, rep: int,
-                 row: int = None, col: int = None, all_pixels=False):
+                 row: int = None, col: int = None, all_pixels=False) -> None:
     """Load self.model with weights trained with full or obscure images.
 
     Pass row and column, or set all_pixels true.
