@@ -1,7 +1,11 @@
-## Copyright (C) 2017, 2018 Michael McCoyd <mmccoyd@cs.berkeley.edu>.
+## Copyright (C) 2017, 2018 Michael McCoyd <mmccoyd@cs.berkeley.edu>,
+##							Neil Shah <neilshah430@berkeley.edu>.
 ##
 ## This program is licensed under the BSD 2-Clause license,
 ## contained in the LICENSE file in the root code directory.
+
+import prediction
+import attack
 
 """
 Constants about prediction grids dataset.
@@ -19,3 +23,14 @@ REC_TYPE = [  # Same as MNIST
   ('trueLab', 'u1'),  # 0 .. 9 labels, could do string, but hots are sequential
   ('image', 'f4', SHAPE),  # [0, 1] floats
 ]
+
+DEFAULT_GET_REPETITIONS = 0 # Hack to always get repetition 0 for input predictions and attacks
+
+def load_data(predictionBase: string, attackBase: string):
+	valid_store = prediction.get_store(predictionBase)
+	attack_store = attack.get_store(attackBase)
+	valid_pred_grid = valid_store.get_pred(DEFAULT_GET_REPETITIONS, prediction.Part.valid)
+	attack_pred_generator = attack_store.load_gen_attacks(DEFAULT_GET_REPETITIONS)
+	attack_pred_grid = attack_pred_generator.get_data(attack_pred_generator.slice_valid)[:, 2]
+	(valid_pred_grid, attack_pred_grid) 
+

@@ -317,12 +317,7 @@ class DatasetMnistPred(Dataset):
   def new_gen_factory(self, rep: int): # -> GenFactoryBase
     """Create generators for training."""
     # Get predictions from storebase for validation and attack
-    valid_store = prediction.get_store(self._valid_base)
-    attack_store = prediction.get_store(self._attack_base)
-    # load the predictions for validation and attack images.
-    valid_pred_grid = valid_store.get_pred(0, prediction.Part.valid)
-    #valid_pred_grid = valid_pred_grid[0:502]
-    attack_pred_grid = attack_store.get_pred(0, prediction.Part.valid)
+    valid_pred_grid, attack_pred_grid = mnistpred.load_data(self._valid_base, self._attack_base)
     print("SHAPE of attacks", attack_pred_grid.shape) 
     # concatenate data, transform that data
     combined_pred_grid = np.concatenate([valid_pred_grid, attack_pred_grid], axis=0)

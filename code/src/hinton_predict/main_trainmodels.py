@@ -63,7 +63,7 @@ from keras.layers import Input, Activation
 from keras.models import Model
 import tensorflow as tf
 
-from config import TIME_FORMAT, RESULTS_BASE
+#from config import TIME_FORMAT, RESULTS_BASE
 import data
 import model
 from obscure_layer import ObscureLayer
