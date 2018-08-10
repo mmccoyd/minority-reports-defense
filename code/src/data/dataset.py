@@ -290,7 +290,7 @@ class DatasetMnistPred(Dataset):
     """Set defaulted dataset properties. Store trim."""
     super().__init__(store_base)
     self._valid_base = "../../results/store_base"   # HACK
-    self._attack_base = "../../results/attack_20180405_004134"   # HACK
+    self._attack_base = "../../results/attack_base"   # HACK
     self._name = mnistpred.NAME  # should be class
     self._shape = mnistpred.SHAPE  # should be class
     self._num_labels = mnistpred.NUM_LABELS  # should be class
@@ -320,14 +320,14 @@ class DatasetMnistPred(Dataset):
     valid_store = prediction.get_store(self._valid_base)
     attack_store = prediction.get_store(self._attack_base)
     # load the predictions for validation and attack images.
-    valid_pred_grid = valid_store.get_pred(rep, prediction.Part.valid)
-    valid_pred_grid = valid_pred_grid[0:1000]
-    attack_pred_grid = attack_store.get_pred(rep, prediction.Part.valid) 
-    print(attack_pred_grid.shape)
+    valid_pred_grid = valid_store.get_pred(0, prediction.Part.valid)
+    #valid_pred_grid = valid_pred_grid[0:502]
+    attack_pred_grid = attack_store.get_pred(0, prediction.Part.valid)
+    print("SHAPE of attacks", attack_pred_grid.shape) 
     # concatenate data, transform that data
     combined_pred_grid = np.concatenate([valid_pred_grid, attack_pred_grid], axis=0)
     transformed_pred_grid = hinton_predict.execute_transform(combined_pred_grid)
-    # concatenate that data and label
+    # concatenate the data and label
     valid_labels = np.zeros(shape=(len(valid_pred_grid)))
     attack_labels = np.ones(shape=(len(attack_pred_grid)))
     combined_labels = np.concatenate([valid_labels, attack_labels], axis=0)

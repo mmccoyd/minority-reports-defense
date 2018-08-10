@@ -68,6 +68,8 @@ import data
 import model
 from obscure_layer import ObscureLayer
 
+import numpy as np
+
 # Command line argument defaults
 DEFAULT_STORE_BASE = os.path.join(
   RESULTS_BASE,
@@ -141,9 +143,34 @@ def run(args) -> None:
       #gen_fact.randomize()
 
       # Train and save model with no obscure area
-      print('Model with all pixels')
+      #print('Model with all pixels')
       #obscure_layer.set_size(0)
       train_once(gen_fact, 0, 0, all_pixels=True)
+
+      #Display statistics, like precision and recall
+      valid_id_label_data = gen_fact.get_data(gen_fact.slice_valid)
+      valid_true_labels = np.empty(shape = (valid_id_label_data.shape[0],))
+      valid_data = np.empty(shape = (valid_id_label_data.shape[0], 25, 25, 5))
+      for val in range(valid_id_label_data.shape[0]):
+        valid_true_labels[val] = valid_id_label_data[val][1]
+        valid_data[val] = valid_id_label_data[val][2]
+      
+      predictions_both_labels = model_soft.predict(valid_data, verbose=0)
+      argmax_array = np.argmax(predictions_both_labels, axis=1)
+      predicted_labels = np.where(argmax_array == 0, np.zeros(shape=argmax_array.shape), np.ones(shape=argmax_array.shape))
+
+      precision = sum([1 for i in range(len(predicted_labels)) if predicted_labels[i] == 1 
+        and predicted_labels[i] == valid_true_labels[i]])/sum(predicted_labels)
+
+      recall = sum([1 for i in range(len(predicted_labels)) if predicted_labels[i] == 1 
+        and predicted_labels[i] == valid_true_labels[i]])/sum(valid_true_labels)
+
+      false_positive = sum([1 for i in range(len(predicted_labels)) if predicted_labels[i] == 1 and valid_true_labels[i] == 0])/(len(predicted_labels) - sum(predicted_labels)) 
+      
+      print("THE PRECISION IS: ", precision)
+      print("THE RECALL IS: ", recall)
+      print("The false positive rate IS:", false_positive)
+
 
   with ExitStack() as stack:
     # Create save base dir, cd to it, print date-time to console
