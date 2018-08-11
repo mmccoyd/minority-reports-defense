@@ -11,10 +11,9 @@ import tensorflow as tf
 import keras
 
 print('numpy:', np.__version__)
-assert np.__version__ == '1.13.1', np.__version__
-
 print('tensorflow:', tf.__version__)
-assert tf.__version__ == '1.2.1', tf.__version__
-
 print('keras:', keras.__version__)
-assert keras.__version__ == '2.0.6', keras.__version__
+
+assert np.__version__ == '1.15.0', np.__version__
+assert tf.__version__ == '1.5.0', tf.__version__
+assert keras.__version__ == '2.2.2', keras.__version__
