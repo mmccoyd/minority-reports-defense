@@ -27,7 +27,7 @@ import os
 
 import numpy as np
 
-import data as d
+import data
 import metrics
 import prediction
 
@@ -51,7 +51,7 @@ def get_data_from_store(data_store, preds_store, rep, is_attack=False):
     perm, true = np.zeros((n,)), np.zeros((n,))
 
   else:
-    dataset = d.restore_store(data_store)
+    dataset = data.restore_store(data_store)
     gen_fact = dataset.load_gen_factory(rep)
     data = gen_fact.get_data(gen_fact.slice_valid)
 

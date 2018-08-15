@@ -13,7 +13,7 @@ Constants about prediction grids dataset.
  load_data() is done by main....
 """
 
-NAME = 'MNISTPRED'
+NAME = 'MNIST_PRED'
 SHAPE = (25, 25, 5)  # 21 x 21 MNIST pred grid  + 2 padding on all sides
 NUM_LABELS = 2
 # NUM_TRAIN = 60000

@@ -99,6 +99,6 @@ class MnistPredCNN(model.model_base.OurModel):
     # Init parent
     super().__init__(initial_weights_dir, inputs=inputs, outputs=lay)
 
-  def predict(self, data): # returns a function. returning a tensor...
+  def predict(self, data_in): # returns a function. returning a tensor...
     """Wrap model self(). Creating predictor function on that tensor data."""
-    return self(data)
+    return self(data_in)

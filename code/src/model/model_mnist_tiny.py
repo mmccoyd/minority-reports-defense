@@ -16,14 +16,14 @@ from keras.layers import Lambda
 
 import tensorflow as tf
 
-import data.set_tinymnist # for SHAPE, NUM_LABELS
+import data.set_mnist_tiny # for SHAPE, NUM_LABELS
 import model.model_base  # for OurModel
 import model  # for _CNN_CONF
 import util_tensor  # for LayerImgToStr
 
 DEBUG = False
 
-class TinyMnistCNN(model.model_base.OurModel):
+class MnistTinyCNN(model.model_base.OurModel):
   """Crude Tiny MNIST prediction CNN, for debugging.
 
   Properties image_size, num_channels, num_labels are needed for Carlini attack.
@@ -39,9 +39,9 @@ class TinyMnistCNN(model.model_base.OurModel):
     return cls(int(img_size), int(channels), int(num_labels), cnn_name)
 
   def __init__(self,
-               img_size: int = data.set_tinymnist.SHAPE[0],
-               channels: int = data.set_tinymnist.SHAPE[2],
-               num_labels: int = data.set_tinymnist.NUM_LABELS,
+               img_size: int = data.set_mnist_tiny.SHAPE[0],
+               channels: int = data.set_mnist_tiny.SHAPE[2],
+               num_labels: int = data.set_mnist_tiny.NUM_LABELS,
                cnn_name: str = 'LeNet-hack',
                save: bool = False,
                initial_weights_dir: str = None) -> None:
@@ -98,6 +98,6 @@ class TinyMnistCNN(model.model_base.OurModel):
     # Init parent
     super().__init__(initial_weights_dir, inputs=inputs, outputs=lay)
 
-  def predict(self, data): # returns a function. returning a tensor...
+  def predict(self, data_in): # returns a function. returning a tensor...
     """Wrap model self(). Creating predictor function on that tensor data."""
-    return self(data)
+    return self(data_in)

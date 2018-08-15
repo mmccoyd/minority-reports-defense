@@ -15,7 +15,10 @@ import configparser
 from enum import Enum, unique
 import os.path
 
-import data.dataset  # For Dataset[foo]
+import data.dataset_mnist
+import data.dataset_mnist_tiny
+import data.dataset_mnist_pred
+import data.dataset_gtsrb
 
 DEFAULT_DATASET = 'MNIST'
 """Default dataset to use."""
@@ -38,17 +41,17 @@ def get_store(store_base: str,
     dataset = data.get_store('MNIST', '../../results/my_experiment_today', trim)
   """
   if dataset_name == 'MNIST':
-    return data.dataset.DatasetMnist(store_base,
-                                     trim=trim, ratio=ratio, save=save,)
-  if dataset_name == 'TINYMNIST':
-    return data.dataset.DatasetTinyMnist(store_base,
-                                         trim=trim, ratio=ratio, save=save,)
+    return data.dataset_mnist.DatasetMnist(store_base,
+                                           trim=trim, ratio=ratio, save=save,)
+  if dataset_name == 'MNIST_TINY':
+    return data.dataset_mnist_tiny.DatasetMnistTiny(
+      store_base, trim=trim, ratio=ratio, save=save,)
   if dataset_name == 'GTSRB':
-    return data.dataset.DatasetGtsrb(store_base,
-                                     trim=trim, ratio=ratio, save=save,)
-  if dataset_name == 'MNISTPRED':
-    return data.dataset.DatasetMnistPred(store_base,
-                                         trim=trim, ratio=ratio, save=save,)
+    return data.dataset_gtsrb.DatasetGtsrb(store_base,
+                                           trim=trim, ratio=ratio, save=save,)
+  if dataset_name == 'MNIST_PRED':
+    return data.dataset_mnist_pred.DatasetMnistPred(
+      store_base, trim=trim, ratio=ratio, save=save,)
 
   raise ValueError('Invalid dataset name', dataset_name)
 

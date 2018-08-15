@@ -28,13 +28,13 @@ def make(dataset: str, save=True, conf_file=None,
   We do not really use the flexibility beyond this.
   Hence not exposing passing parameters through this factory.
   """
-  if dataset == 'TINYMNIST':
+  if dataset == 'MNIST_TINY':
     if conf_file is None:
-      return model.model_tinymnist.TinyMnistCNN(
+      return model.model_mnist_tiny.MnistTinyCNN(
         save=save,
         initial_weights_dir=initial_weights_dir)
 
-    return model.model_tinymnist.TinyMnistCNN.fromconfigfile(conf_file)
+    return model.model_mnist_tiny.MnistTinyCNN.fromconfigfile(conf_file)
 
   if dataset == 'MNIST':
     if conf_file is None:
@@ -45,13 +45,13 @@ def make(dataset: str, save=True, conf_file=None,
 
     return model.model_mnist.MnistCNN.fromconfigfile(conf_file)
 
-  if dataset == 'MNISTPRED':
+  if dataset == 'MNIST_PRED':
     if conf_file is None:
-      return model.model_mnistpred.MnistPredCNN(
+      return model.model_mnist_pred.MnistPredCNN(
         save=save,
         initial_weights_dir=initial_weights_dir)
 
-    return model.model_mnist.MnistPredCNN.fromconfigfile(conf_file)
+    return model.model_mnist_pred.MnistPredCNN.fromconfigfile(conf_file)
 
   if dataset == 'GTSRB':
     if conf_file is None:

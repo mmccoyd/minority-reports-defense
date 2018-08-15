@@ -5,7 +5,7 @@
 
 import prediction
 import data
-import data.set_mnist_pred as pred_set
+import data.set_mnist_pred
 import numpy as np
 from hinton_predict import execute_transform
 #import attack
@@ -28,5 +28,6 @@ def access_predictions():
 	return valid_pred_grid, labels
 
 execute()
-gen_fact = data.generator.GenFactory(x_train, y_train, pred_set.REC_TYPE,e
+gen_fact = data.generator.GenFactory(x_train, y_train,
+                                     data.set_mnist_pred.REC_TYPE,e
                                          train_ratio=self._train_ratio)

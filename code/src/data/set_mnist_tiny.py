@@ -9,7 +9,7 @@ Constants about TinyMNIST dataset.
  load_data() comes from mnist. Data is hacked down to size in generator.
 """
 
-NAME = 'TINYMNIST'
+NAME = 'MNIST_TINY'
 SHAPE = (7, 7, 1)  # Smaller than MNIST to train fewer models
 NUM_LABELS = 10
 NUM_TRAIN = 60000
