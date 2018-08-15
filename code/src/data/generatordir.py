@@ -91,7 +91,7 @@ class GenFactoryDir(object):
     """
     return self.records[part_slice]
 
-  def get_gen(self, part_slice: slice, as_tuple: bool = True,
+  def get_gen(self, _part_slice: slice, as_tuple: bool = True,
               _batch_size: int = None
              ):
     """Flow one all image batch as (img, lab) or [img, lab]"""

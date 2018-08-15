@@ -16,13 +16,13 @@ get_metrics() is more a demo used by the main_metrics demo
 get_metrics_as_dataset() is used internally.
 """
 
-from . import all_metrics
-from .util_metrics import metrics_to_dataset
 from collections import OrderedDict
-
 from typing import List, Tuple
 
 import numpy as np
+
+from . import all_metrics
+from .util_metrics import metrics_to_dataset
 
 class MetricsFactory():
 

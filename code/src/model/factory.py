@@ -1,4 +1,4 @@
-## Copyright (C) 2018, Michael McCoyd <mmccoyd@cs.berkeley.edu>.
+## Copyright (C) 2018 Michael McCoyd <mmccoyd@cs.berkeley.edu>.
 ##
 ## This program is licensed under the BSD 2-Clause license,
 ## contained in the LICENSE file in the root code directory.
@@ -7,10 +7,10 @@
 Creates model based on dataset name.
 """
 
-import model.model_gtsrb
 import model.model_mnist
-import model.model_tinymnist
-import model.model_mnistpred
+import model.model_mnist_tiny
+import model.model_mnist_pred
+import model.model_gtsrb
 
 def make(dataset: str, save=True, conf_file=None,
          initial_weights_dir=None): # -> Keras Model

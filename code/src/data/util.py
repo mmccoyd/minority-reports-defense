@@ -21,9 +21,9 @@ def make_float(images: np.ndarray) -> np.ndarray:
   return np.subtract(res, 0.5, out=res) # maybe return local
 
 def img_to_str(img1: np.ndarray,
-               img2: np.ndarray=None,
+               img2: np.ndarray = None,
                scale: float = 0.5,
-               intensity_map: np.ndarray=np.array(list(" .,:;ox%#@"))
+               intensity_map: np.ndarray = np.array(list(" .,:;ox%#@"))
               ) -> str:
   """Convert image of h x w x 1 into string of lines of gray scale chars.
 
@@ -51,7 +51,7 @@ def img_to_str(img1: np.ndarray,
   return '\n'.join(lines)
 
 def print_imgs_in_rows(imgs: np.ndarray,
-                       intensity_map: np.ndarray=np.array(list(" .,:;ox%#@"))
+                       intensity_map: np.ndarray = np.array(list(" .,:;ox%#@"))
                       ) -> None:
   """Print images as complete rows of 4."""
   row_count = 5

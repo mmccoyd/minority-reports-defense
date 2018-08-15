@@ -5,8 +5,9 @@
 
 """Load and randomize/split train (test), or load already randomized/split."""
 
-import numpy as np
 from typing import List
+
+import numpy as np
 
 import data
 
@@ -154,7 +155,7 @@ class GenFactory(object):
 
     return slice(start, end)
 
-  def randomize(self, perm: np.ndarray=None) -> None:
+  def randomize(self, perm: np.ndarray = None) -> None:
     """Randomize the data and labels in sync. Train/Valid split points stay."""
     if perm is None:
       perm = np.random.permutation(self.records.trueLab.size)
@@ -175,7 +176,7 @@ class GenFactory(object):
 
   def get_gen(self, part_slice: slice, as_tuple: bool = True,
               batch_size: int = None
-         ):  # -> Iterator[Union[Tuple[np.ndarray, np.ndarray],
+              ):  # -> Iterator[Union[Tuple[np.ndarray, np.ndarray],
                        #      List[np.ndarray]]]:
     """Flow batches as (img, lab) or [img, lab]. Lose any end partial batch."""
     step = batch_size or self.batch_size

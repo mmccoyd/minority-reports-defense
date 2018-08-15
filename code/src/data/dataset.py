@@ -11,8 +11,9 @@ from abc import ABC, abstractmethod
 import configparser
 import json
 import os.path
-import numpy as np  # for type annotation
 from typing import Tuple, List
+
+import numpy as np  # for type annotation
 
 import data
 
@@ -44,7 +45,7 @@ class Dataset(object):
   @property # class property really
   def rec_dtype(self) -> List:
     """Return list of numpy types of data columns: id, label, image"""
-    return self._rec_type
+    return self._rec_dtype
 
   def __init__(self, store_base: str):
     """Save store base, set other instance properties to None."""
@@ -89,18 +90,18 @@ def _save_permutation(store_base: str, rep: int, dataset_name: str,
                       records) -> None: # records: numpy recordset with id field
   """Save permutation file for data with integer ids, e.g. MNIST."""
   with open(
-    os.path.join(store_base,
-                 data._PERMUTE_FILE.format(rep=rep)), 'w') as perm_file:
+      os.path.join(store_base,
+                   data._PERMUTE_FILE.format(rep=rep)), 'w') as perm_file:
     perm_file.write("Dataset name followed by "
-                   "all image indices, train and validation.\n")
+                    "all image indices, train and validation.\n")
     perm_file.write('Dataset: ' + dataset_name + '\n')
     perm_file.write(json.dumps(records.id.tolist()))
 
 def _load_permutation(store_base: str, rep: int) -> np.ndarray:
   """Read and return permutation from file, with integer ids, e.g. MNIST."""
   with open(
-    os.path.join(store_base,
-                 data._PERMUTE_FILE.format(rep=rep)), 'r') as perm_file:
+      os.path.join(store_base,
+                   data._PERMUTE_FILE.format(rep=rep)), 'r') as perm_file:
     _ = perm_file.readline() # Ignore the comment line
     _ = perm_file.readline() # Ignore the name line
     perm = np.asarray(json.loads(perm_file.readline()))

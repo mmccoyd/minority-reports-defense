@@ -61,14 +61,13 @@ import keras
 from keras import backend as K
 from keras.layers import Input, Activation
 from keras.models import Model
+import numpy as np
 import tensorflow as tf
 
 #from config import TIME_FORMAT, RESULTS_BASE
 import data
 import model
 from obscure_layer import ObscureLayer
-
-import numpy as np
 
 # Command line argument defaults
 DEFAULT_STORE_BASE = os.path.join(
@@ -105,7 +104,7 @@ def run(args) -> None:
       val_metrics = model_soft.evaluate_generator(
         gen_fact.get_gen(gen_fact.slice_valid, as_tuple=False),
         gen_fact.valid_batches)
-      print(('({x:2d},{y:2d}): Train acc: {t_a:7.5f}'          
+      print(('({x:2d},{y:2d}): Train acc: {t_a:7.5f}'
              'Validation acc: {v_a:7.5f}  con: {v_c:7.5f} '
              'Took {time:5.0f} seconds').format(
                x=x_pos, y=y_pos,
@@ -154,19 +153,19 @@ def run(args) -> None:
       for val in range(valid_id_label_data.shape[0]):
         valid_true_labels[val] = valid_id_label_data[val][1]
         valid_data[val] = valid_id_label_data[val][2]
-      
+
       predictions_both_labels = model_soft.predict(valid_data, verbose=0)
       argmax_array = np.argmax(predictions_both_labels, axis=1)
       predicted_labels = np.where(argmax_array == 0, np.zeros(shape=argmax_array.shape), np.ones(shape=argmax_array.shape))
 
-      precision = sum([1 for i in range(len(predicted_labels)) if predicted_labels[i] == 1 
+      precision = sum([1 for i in range(len(predicted_labels)) if predicted_labels[i] == 1
         and predicted_labels[i] == valid_true_labels[i]])/sum(predicted_labels)
 
-      recall = sum([1 for i in range(len(predicted_labels)) if predicted_labels[i] == 1 
+      recall = sum([1 for i in range(len(predicted_labels)) if predicted_labels[i] == 1
         and predicted_labels[i] == valid_true_labels[i]])/sum(valid_true_labels)
 
-      false_positive = sum([1 for i in range(len(predicted_labels)) if predicted_labels[i] == 1 and valid_true_labels[i] == 0])/(len(predicted_labels) - sum(predicted_labels)) 
-      
+      false_positive = sum([1 for i in range(len(predicted_labels)) if predicted_labels[i] == 1 and valid_true_labels[i] == 0])/(len(predicted_labels) - sum(predicted_labels))
+
       print("THE PRECISION IS: ", precision)
       print("THE RECALL IS: ", recall)
       print("The false positive rate IS:", false_positive)
