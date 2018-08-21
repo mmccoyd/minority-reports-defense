@@ -1,10 +1,10 @@
-## Copyright (C) 2017, Michael McCoyd <mmccoyd@cs.berkeley.edu>
+## Copyright (C) 2017 Michael McCoyd <mmccoyd@cs.berkeley.edu>.
 ##
 ## This program is licensed under the BSD 2-Clause license,
 ## contained in the LICENSE file in the root code directory.
 
 """
-Create and save graphical display of prediction grid.
+Create and save graphical display of prediction grid of one image.
 
 Hinton diagram showing grid of labels and confidences,
   plus frequencies of labels.
@@ -13,12 +13,17 @@ Optional overlay of metric grid and attack sticker location.
 
 A handy abuse of Hinton diagrams.
 
-Usage: prediction.hinton.grid_picture(
-  grid_soft, full_img_soft, true_lab,
-  report_str,
-  outdir
-  max_metric, metric_grid,
-  attack_col, vote_size)
+Example:
+```
+prediction.hinton.grid_picture(grid_soft, # np.ndarray (rows, columns, labels)
+                               all_pixel_soft, # np.ndarray (labels)
+                               true_lab, # int
+                               report_str, # string of raw data details
+                               outdir, # string
+                               max_metric, # int
+                               metric_grid,
+                               attack_col, vote_size)
+```
 """
 
 import os.path
@@ -173,7 +178,7 @@ def _show_true_label(axi, y, lab, lab_to_place) -> None:
   axi.text(x, y, '{}'.format(lab), color=dig_color, va='center', ha='center')
 
 def grid_picture(grid_soft: np.ndarray, # shape (rows, cols, num_labels)
-                 full_img_soft: np.ndarray, # shape (num_labels,)
+                 all_pixel_soft: np.ndarray, # shape (num_labels,)
                  true_lab: int,
                  report_str: str, # used to create second page of pdf
                  outdir: str,
@@ -250,7 +255,7 @@ def grid_picture(grid_soft: np.ndarray, # shape (rows, cols, num_labels)
   _show_key(axi, rows, lab_freqs)
 
   # Full image prediction
-  _show_soft_max(axi, rows + 3, full_img_soft, lab_to_place, 'Full pred.:')
+  _show_soft_max(axi, rows + 3, all_pixel_soft, lab_to_place, 'Full pred.:')
 
   # Bottom background, to show data algorithm neither know nor produce
   axi.add_patch(plt.Rectangle([-0.5 + -MARG, rows + 3.5],

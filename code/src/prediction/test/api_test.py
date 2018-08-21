@@ -26,15 +26,15 @@ def test_code():
   #  name, num_labels = dataset.name, dataset.num_labels
 
 
-  # Get access to the validation predictions
+  # Get access to the predictions
   pred_store = prediction.get_store(STORE_BASE)
 
   # Get the predictions
-  all_pixel = pred_store.get_pred(0, prediction.Part.valid, all_pixel = True)
-  print('all_pixels valid pred shape', all_pixel.shape)
+  all_pixel = pred_store.get_pred(0, prediction.Part.whole, all_pixel = True)
+  print('all_pixels pred shape', all_pixel.shape)
 
-  grid = pred_store.get_pred(0, prediction.Part.valid, all_pixel = False)
-  print('grid valid pred shape', grid.shape)
+  grid = pred_store.get_pred(0, prediction.Part.whole, all_pixel = False)
+  print('grid pred shape', grid.shape)
 
 
 
@@ -42,11 +42,11 @@ def test_code():
   pred_store = prediction.get_store(STORE_BASE_ATTACK)
 
   # Get the predictions
-  all_pixel = pred_store.get_pred(0, prediction.Part.valid, all_pixel = True)
-  print('attack all_pixels valid pred shape', all_pixel.shape)
+  all_pixel = pred_store.get_pred(0, prediction.Part.whole, all_pixel = True)
+  print('attack all_pixels pred shape', all_pixel.shape)
 
-  grid = pred_store.get_pred(0, prediction.Part.valid, all_pixel = False)
-  print('attack grid valid pred shape', grid.shape)
+  grid = pred_store.get_pred(0, prediction.Part.whole, all_pixel = False)
+  print('attack grid pred shape', grid.shape)
 
 
 

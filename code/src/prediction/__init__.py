@@ -4,13 +4,13 @@
 ## contained in the LICENSE file in the root code directory.
 
 """
-Access to predictions on validation images.
+Store or retrieve grid or all_pixel predicts, benign or attack, at store_base.
 
 Saves a dict of all_pixel and grid predictions for each rep.
 
-Loads those then asked.
+Loads those when asked.
 
-Access which part of the validation prediction by an enum {valid|val1|val2}.
+Access which part of the predictions by an enum {whole|half1|half2}.
 """
 
 from contextlib import contextmanager, redirect_stdout
@@ -24,10 +24,10 @@ def get_store(store_base: str):
   return prediction.PredStore(store_base)
 
 class Part(object):
-  """Detail partitions of the validation and test data. Numbers may change."""
-  valid = 2 # all the validation
-  val1 = 3  # first half of validation
-  val2 = 4  # second half of validation
+  """Detail partitions of the prediction data. Numbers may change."""
+  whole = 2 # all the predictions
+  half1 = 3  # first half of predictions
+  half2 = 4  # second half of predictions
 
 class PredStore(object):
   """Access point returned to user."""
@@ -58,23 +58,23 @@ class PredStore(object):
     # Load predictions array
     self._data = np.load(os.path.join(self._store_base, _FILE.format(rep)))
     # Find its length
-    self._valid_start = 0
-    self._valid_end = self._data[_ALL_PIXEL].shape[0]
+    self._whole_start = 0
+    self._whole_end = self._data[_ALL_PIXEL].shape[0]
 
   def _get_part_slice(self, rep: int, part: int) -> slice:
-    """Return part begin, end slice for VALID/VAL1/VAL2."""
+    """Return part begin, end slice for WHOLE/HALF1/HALF2."""
     if self._rep != rep:
       self._load_rep(rep)
-    # Get valid part midpoint
-    val1_end = int((self._valid_end - 0) // 2)
+    # Get prediction part midpoint
+    half1_end = int((self._whole_end - 0) // 2)
 
     # Choose start and end by part
-    if part == prediction.Part.valid:
-      start, end = self._valid_start, self._valid_end
-    elif part == prediction.Part.val1:
-      start, end = self._valid_start, val1_end
-    elif part == prediction.Part.val2:
-      start, end = val1_end, self._valid_end
+    if part == prediction.Part.whole:
+      start, end = self._whole_start, self._whole_end
+    elif part == prediction.Part.half1:
+      start, end = self._whole_start, half1_end
+    elif part == prediction.Part.half2:
+      start, end = half1_end, self._whole_end
     else:
       raise ValueError("Bad part: {}".format(part))
 

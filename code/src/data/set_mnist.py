@@ -17,7 +17,7 @@ import mods_keras.mnist
 from data.util import make_float  # dictates returned pixel range
 
 NAME = 'MNIST'
-SHAPE = (28, 28, 1)
+SHAPE = (28, 28, 1) # rows, columns, channels
 NUM_LABELS = 10
 NUM_TRAIN = 60000
 NUM_TEST = 10000
