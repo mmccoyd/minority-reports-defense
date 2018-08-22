@@ -14,7 +14,9 @@ import numpy as np
 import data
 import data.dataset
 import data.set_mnist_pred
-import hinton_predict
+import data.hinton_grid_transform
+
+DEBUG = True
 
 class DatasetMnistPred(data.dataset.Dataset):
   """MNIST predictions dataset that makes randomized generator factories."""
@@ -23,9 +25,13 @@ class DatasetMnistPred(data.dataset.Dataset):
                save: bool = False, trim: int = None, ratio: float = None):
     """Set defaulted dataset properties. Store trim."""
     #pylint: disable=unused-argument
-    super().__init__(store_base)
-    self._valid_base = "../../results/store_base"   # HACK
-    self._attack_base = "../../results/attack_base"   # HACK
+    super().__init__(store_base) # store_base to put config/shuffle data
+
+    # Dataset source: benign and attack base, where read input 'images'
+    self._benign_base = "../../results/store_base"   # HACK
+    self._attack_base = "../../results/store_base_attack"   # HACK
+
+    # Dataset metadata
     self._name = data.set_mnist_pred.NAME  # should be class
     self._shape = data.set_mnist_pred.SHAPE  # should be class
     self._num_labels = data.set_mnist_pred.NUM_LABELS  # should be class
@@ -52,24 +58,25 @@ class DatasetMnistPred(data.dataset.Dataset):
 
   def new_gen_factory(self, rep: int): # -> GenFactoryBase
     """Create generators for training."""
-    # Get predictions from storebase for validation and attack
-    valid_pred_grid, attack_pred_grid = data.set_mnist_pred.load_data(
-      self._valid_base, self._attack_base)
-    print("SHAPE of attacks", attack_pred_grid.shape)
-    # concatenate data, transform that data
-    combined_pred_grid = np.concatenate([valid_pred_grid, attack_pred_grid],
-                                        axis=0)
-    transformed_pred_grid = hinton_predict.execute_transform(combined_pred_grid)
-    # concatenate the data and label
-    valid_labels = np.zeros(shape=(len(valid_pred_grid)))
-    attack_labels = np.ones(shape=(len(attack_pred_grid)))
-    combined_labels = np.concatenate([valid_labels, attack_labels], axis=0)
-    # Create
-    gen_fact = data.generator.GenFactory(transformed_pred_grid, combined_labels,
+    # Get dataset with benign and attack
+    (x_train, y_train), (_, _)  = data.set_mnist_pred.load_data(
+      self._benign_base, self._attack_base)
+    if DEBUG:
+      print("dataset_mnist_pred shape of images", x_train.shape)
+
+    # Transform data
+    x_train = data.hinton_grid_transform.execute_transform(x_train)
+
+    if DEBUG:
+      print('dataset_mnist_pred: transformed shape {}'.format(
+        x_train.shape), flush=True)
+
+    # Create generator
+    gen_fact = data.generator.GenFactory(x_train, y_train,
                                          self._rec_type,
                                          train_ratio=self._train_ratio)
 
-    #Randomize and save permutation
+    # Randomize and save permutation
     gen_fact.randomize()
     data.dataset._save_permutation(self._store_base, rep, self._name,
                                    gen_fact.records)

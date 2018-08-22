@@ -64,10 +64,9 @@ from keras.models import Model
 import numpy as np
 import tensorflow as tf
 
-#from config import TIME_FORMAT, RESULTS_BASE
+from config import TIME_FORMAT, RESULTS_BASE
 import data
 import model
-from obscure_layer import ObscureLayer
 
 # Command line argument defaults
 DEFAULT_STORE_BASE = os.path.join(
@@ -91,9 +90,9 @@ def run(args) -> None:
   def log_decorator(func):
     """Log accuracy and time to train model."""
     @wraps(func)
-    def _wrapper(gen_fact, x_pos, y_pos, **kwargs) -> None:
+    def _wrapper(gen_fact, **kwargs) -> None:
       _timestart = time()
-      func(gen_fact, x_pos, y_pos, **kwargs)
+      func(gen_fact, **kwargs)
       # Log accuracies as exit
       assert model_soft.metrics_names[1] == 'acc'
       assert model_soft.metrics_names[2] == 'confidence'
@@ -104,22 +103,19 @@ def run(args) -> None:
       val_metrics = model_soft.evaluate_generator(
         gen_fact.get_gen(gen_fact.slice_valid, as_tuple=False),
         gen_fact.valid_batches)
-      print(('({x:2d},{y:2d}): Train acc: {t_a:7.5f}'
+      print(('Train acc: {t_a:7.5f}'
              'Validation acc: {v_a:7.5f}  con: {v_c:7.5f} '
              'Took {time:5.0f} seconds').format(
-               x=x_pos, y=y_pos,
                t_a=train_metrics[1],
                v_a=val_metrics[1], v_c=val_metrics[2], time=time()-_timestart),
             flush=True)
     return _wrapper
 
   @log_decorator
-  def train_once(gen_fact,row: int, col: int,
-                 all_pixels: bool = False) -> None:
+  def train_once(gen_fact) -> None:
     """Train and save."""
     # Restore initial weights
     cnn_logit.restore_initialweights()
-
 
     # Train model
     model_soft.fit_generator(
@@ -141,12 +137,10 @@ def run(args) -> None:
 
       #gen_fact.randomize()
 
-      # Train and save model with no obscure area
-      #print('Model with all pixels')
-      #obscure_layer.set_size(0)
-      train_once(gen_fact, 0, 0, all_pixels=True)
+      # Train and save model
+      train_once(gen_fact)
 
-      #Display statistics, like precision and recall
+      # Get correct labels and validation data
       valid_id_label_data = gen_fact.get_data(gen_fact.slice_valid)
       valid_true_labels = np.empty(shape = (valid_id_label_data.shape[0],))
       valid_data = np.empty(shape = (valid_id_label_data.shape[0], 25, 25, 5))
@@ -154,17 +148,29 @@ def run(args) -> None:
         valid_true_labels[val] = valid_id_label_data[val][1]
         valid_data[val] = valid_id_label_data[val][2]
 
+      # Get predicited labels
       predictions_both_labels = model_soft.predict(valid_data, verbose=0)
       argmax_array = np.argmax(predictions_both_labels, axis=1)
-      predicted_labels = np.where(argmax_array == 0, np.zeros(shape=argmax_array.shape), np.ones(shape=argmax_array.shape))
+      predicted_labels = np.where(
+        argmax_array == 0,
+        np.zeros(shape=argmax_array.shape), np.ones(shape=argmax_array.shape))
 
-      precision = sum([1 for i in range(len(predicted_labels)) if predicted_labels[i] == 1
-        and predicted_labels[i] == valid_true_labels[i]])/sum(predicted_labels)
+      precision = sum(
+        [1 for i in range(len(predicted_labels))
+         if predicted_labels[i] == 1
+         and predicted_labels[i] == valid_true_labels[i]]
+      )/sum(predicted_labels)
 
-      recall = sum([1 for i in range(len(predicted_labels)) if predicted_labels[i] == 1
-        and predicted_labels[i] == valid_true_labels[i]])/sum(valid_true_labels)
+      recall = sum(
+        [1 for i in range(len(predicted_labels))
+         if predicted_labels[i] == 1
+         and predicted_labels[i] == valid_true_labels[i]]
+      )/sum(valid_true_labels)
 
-      false_positive = sum([1 for i in range(len(predicted_labels)) if predicted_labels[i] == 1 and valid_true_labels[i] == 0])/(len(predicted_labels) - sum(predicted_labels))
+      false_positive = sum(
+        [1 for i in range(len(predicted_labels))
+         if predicted_labels[i] == 1 and valid_true_labels[i] == 0]
+      )/(len(predicted_labels) - sum(predicted_labels))
 
       print("THE PRECISION IS: ", precision)
       print("THE RECALL IS: ", recall)
@@ -221,7 +227,7 @@ def parse_args():
     formatter_class=argparse.RawDescriptionHelpFormatter)
 
   parser.add_argument(
-    '-dataset', default='MNISTPRED',
+    '-dataset', default='MNIST_PRED',
     help="What dataset to use. (default: %(default)s)",
   )
   parser.add_argument(

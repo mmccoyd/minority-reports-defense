@@ -67,7 +67,8 @@ class GenFactory(object):
     self.shape = images.shape[1:]  # own shape <- shape of input images
     assert self.shape[0] == self.shape[1], self.shape  # square images
     self.num_labels = np.unique(labels).size
-    print('Image shape: {}, num labels {}'.format(self.shape, self.num_labels))
+    print('GenFactory: image shape: {}, num labels {}'.format(
+      self.shape, self.num_labels))
 
     # Save meta info
     self.batch_size = batch_size

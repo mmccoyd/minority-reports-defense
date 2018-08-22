@@ -15,6 +15,7 @@ Access which part of the predictions by an enum {whole|half1|half2}.
 
 from contextlib import contextmanager, redirect_stdout
 import os.path
+
 import numpy as np  # for typing
 
 import prediction

@@ -17,7 +17,7 @@ import os.path
 
 import data.dataset_mnist
 import data.dataset_mnist_tiny
-#import data.dataset_mnist_pred
+import data.dataset_mnist_pred
 #import data.dataset_gtsrb
 
 DEFAULT_DATASET = 'MNIST'

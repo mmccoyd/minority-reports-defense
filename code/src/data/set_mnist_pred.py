@@ -7,33 +7,80 @@
 """
 Constants about prediction grids dataset.
 
- load_data() is done by main....
+ load_data() from benign and attack store and label as 0 and 1.
 """
+from typing import Tuple
+
+import numpy as np  # For np.ndarray
 
 import prediction
-import attack
+
+DEBUG = True
 
 NAME = 'MNIST_PRED'
 SHAPE = (25, 25, 5)  # 21 x 21 MNIST pred grid  + 2 padding on all sides
 NUM_LABELS = 2
 # NUM_TRAIN = 60000
 # NUM_TEST = 10000
-REC_TYPE = [  # Same as MNIST
-  ('id', 'u4'), # 'S5'),  # strings '    0' .. '59999', and '60000' .. '69999')
-  ('trueLab', 'u1'),  # 0 .. 9 labels, could do string, but hots are sequential
-  ('image', 'f4', SHAPE),  # [0, 1] floats
+REC_TYPE = [  # Same as MNIST though ranges differ
+  ('id', 'u4'), # 'S5'),  # strings '    0' .. '???', and '???' .. '???')
+  ('trueLab', 'u1'),  # 0=benign, 1=attack
+  ('image', 'f4', SHAPE),  # [0, 1] softmax as floats
 ]
 
-DEFAULT_GET_REPETITIONS = 0
+DEFAULT_GET_REPETITION = 0
 # Hack to always get repetition 0 for input predictions and attacks
 
-def load_data(prediction_base: str, attack_base: str):
-  """Return mnist_pred datasets, as (benign_preds, attack_preds)."""
+def load_data(prediction_base: str, attack_base: str
+              )-> Tuple[Tuple[np.ndarray, np.ndarray],
+                        Tuple[np.ndarray, np.ndarray]]:
+  """Return mnist_pred softmax grid 'image', and label 0=benign, 1=attack.
+
+  Return: ((x_train, y_train), (x_test, y_test)), image shape (21, 21, 10).
+  """
+
+  # Get stores
   benign_store = prediction.get_store(prediction_base)
-  attack_store = attack.get_store(attack_base)
-  benign_pred_grid = benign_store.get_pred(DEFAULT_GET_REPETITIONS,
-                                           prediction.Part.valid)
-  attack_pred_generator = attack_store.load_gen_attacks(DEFAULT_GET_REPETITIONS)
-  attack_pred_grid = attack_pred_generator.get_data(
-    attack_pred_generator.slice_valid)[:, 2]
-  return (benign_pred_grid, attack_pred_grid)
+  attack_store = prediction.get_store(attack_base)
+
+  # Get grids
+  benign_pred_grid = benign_store.get_pred(DEFAULT_GET_REPETITION,
+                                           prediction.Part.whole)
+  attack_pred_grid = attack_store.get_pred(DEFAULT_GET_REPETITION,
+                                           prediction.Part.whole)
+  assert benign_pred_grid.shape[1:] == attack_pred_grid.shape[1:]
+  if DEBUG:
+    print('set_minst_pred shapes, benign: {}, attack: {}'.format(
+      benign_pred_grid.shape, attack_pred_grid.shape), flush=True)
+
+  # Stick predicts together. Label first part 0=benign, second part 1=attack.
+  x_train = np.concatenate((benign_pred_grid, attack_pred_grid), axis=0)
+  y_train = np.concatenate((np.zeros(benign_pred_grid.shape[0], dtype=np.int8),
+                            np.ones(attack_pred_grid.shape[0], dtype=np.int8)),
+                           axis=0)
+  assert x_train.shape[0] == y_train.shape[0], (x_train.shape, y_train.shape)
+  assert y_train[0] != y_train[-1], ('labels', y_train[0], y_train[-1])
+  if DEBUG:
+    print('set_mnist_pred shapes, x_train: {}, y_train: {}'.format(
+      x_train.shape, y_train.shape), flush=True)
+    print('set_mnist_pred labels y_train[0]: {}, y_train[-1]: {}'.format(
+      y_train[0], y_train[-1]))
+
+
+  # One hot the predictions
+  num_softmax = x_train.shape[-1]
+  x_train = np.argmax(x_train, axis=3)
+  if DEBUG:
+    print('set_mnist_pred argmax shape, x_train: {}'.format(
+      x_train.shape), flush=True)
+
+  x_train = np.eye(num_softmax)[x_train]
+  if DEBUG:
+    print('set_mnist_pred one hot shape, x_train: {}'.format(
+      x_train.shape), flush=True)
+
+  # No test data for now, so use None
+  x_test = None
+  y_test = None
+
+  return ((x_train, y_train), (x_test, y_test))

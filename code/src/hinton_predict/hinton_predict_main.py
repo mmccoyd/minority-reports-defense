@@ -7,7 +7,8 @@ import prediction
 import data
 import data.set_mnist_pred
 import numpy as np
-from hinton_predict import execute_transform
+
+from data.hinton_grid_transform import execute_transform
 #import attack
 
 VALID_STORE = '../../results/pred_store'
