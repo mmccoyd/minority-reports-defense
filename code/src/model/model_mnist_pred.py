@@ -71,7 +71,7 @@ class MnistPredCNN(model.model_base.OurModel):
       con1 = 64
       den1 = 1024
       drop = 0.5
-      print('TinyMnistCNN {}: con:{} dense:{} drop:{:4.2f}'.format(
+      print('MnistPredCNN {}: con:{} dense:{} drop:{:4.2f}'.format(
         cnn_name, con1, den1, drop))
 
       if DEBUG: # print first 10 rows of first image in each batch
@@ -94,7 +94,7 @@ class MnistPredCNN(model.model_base.OurModel):
       lay = Dense(num_labels, use_bias=True, name='logit')(lay)
 
     else:
-      raise ValueError('Invalid TinyMNIST model name', cnn_name)
+      raise ValueError('Invalid MNISTPred model name', cnn_name)
 
     # Init parent
     super().__init__(initial_weights_dir, inputs=inputs, outputs=lay)

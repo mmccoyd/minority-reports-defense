@@ -4,7 +4,15 @@
 ## This program is licensed under the BSD 2-Clause license,
 ## contained in the LICENSE file in the root code directory.
 
-"""MNIST prediction grids as a data source for classification."""
+"""
+MNIST prediction grids as a data source for classification.
+
+Before providing data, converts:
+- softmax predictions to one hot predictions,
+- n channel 'image' to a 5 most common channel image.
+
+Reads benign and attack from ../../results/store_base[_attack].
+"""
 
 import configparser
 import os.path
@@ -18,6 +26,8 @@ import data.hinton_grid_transform
 
 DEBUG = True
 
+ONE_HOT = True # Normally convert softmax to one hot
+
 class DatasetMnistPred(data.dataset.Dataset):
   """MNIST predictions dataset that makes randomized generator factories."""
 
@@ -28,8 +38,8 @@ class DatasetMnistPred(data.dataset.Dataset):
     super().__init__(store_base) # store_base to put config/shuffle data
 
     # Dataset source: benign and attack base, where read input 'images'
-    self._benign_base = "../../results/store_base"   # HACK
-    self._attack_base = "../../results/store_base_attack"   # HACK
+    self._benign_base = "../../results/store_base"
+    self._attack_base = "../../results/store_base_attack"
 
     # Dataset metadata
     self._name = data.set_mnist_pred.NAME  # should be class
@@ -60,7 +70,7 @@ class DatasetMnistPred(data.dataset.Dataset):
     """Create generators for training."""
     # Get dataset with benign and attack
     (x_train, y_train), (_, _)  = data.set_mnist_pred.load_data(
-      self._benign_base, self._attack_base)
+      self._benign_base, self._attack_base, ONE_HOT)
     if DEBUG:
       print("dataset_mnist_pred shape of images", x_train.shape)
 
