@@ -23,7 +23,8 @@ import csv
 import matplotlib.pyplot as plt
 import numpy as np
 
-NUM_CLASSES = 43 # GTSRB has 43 classes, labelled 0 - 42.
+from data import G_NUM_LABELS
+
 
 def read_dataset(path_dir):
   """
@@ -36,7 +37,7 @@ def read_dataset(path_dir):
   labels = [] # corresponding labels.
   tracks = [] # track numbers, represent which video the image was from.
   # loop over all 43 classes.
-  for cls in range(NUM_CLASSES):
+  for cls in range(G_NUM_LABELS):
     prefix = path_dir + '/' + format(cls, '05d') + '/' # subdir for a class.
     gt_file = open(prefix + 'GT-'+ format(cls, '05d') + '.csv')#annotations file
     gt_reader = csv.reader(gt_file, delimiter=';') #csv parser  annotations file.

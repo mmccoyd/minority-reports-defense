@@ -26,13 +26,14 @@ import time
 import urllib.request
 import numpy as np
 
+from PIL import Image
+from data import G_NUM_LABELS
 from data.util import make_float
 from gtsrbmods.readTrafficSigns import read_dataset
-from PIL import Image
-
-NUM_CLASSES = 43 # GTSRB has 43 classes, labelled 0 - 42.
-NEW_SIZE = 48 # Crop and resize all GTSRB images to 48x48.
-TEST_RATIO = 0.3 # 70% traning set -> train/valid; 30% training set -> test.
+from config import URL_TRAIN, URL_TEST, \
+                   PATH_DATA_DIR, PATH_GTSRB_DIR, PATH_GTSRB_TRAIN_DIR, \
+                   PATH_GTSRB_TEST_DIR, PATH_NEW_GTSRB_TRAIN_DIR, \
+                   NEW_SIZE, TEST_RATIO
 
 def download_file(url, path):
   """
@@ -42,61 +43,46 @@ def download_file(url, path):
   zip_file_obj = zipfile.ZipFile(zip_filename, 'r')
   zipfile.ZipFile.extractall(zip_file_obj, path)
 
-def dowload_dataset(url):
+def dowload_dataset():
   """
   If not already stored locally, download GTSRB dataset.
   """
-  url_train = url[0]
-  url_test = url[1]
-  # Creat paths.
-  path_data_dir = os.path.abspath(__file__ + '/../../../data/')
-  path_gtsrb_dir = os.path.abspath(__file__ + '/../../../data/GTSRB')
-  path_gtsrb_train_dir = os.path.abspath(
-    __file__ + '/../../../data/GTSRB/Final_Training/images')
-  path_gtsrb_test_dir = os.path.abspath(
-    __file__ + '/../../../data/GTSRB/Final_Test/images')
-
   # First check if there is a data directory that stores datasets.
-  if not os.path.isdir(path_data_dir):
+  if not os.path.isdir(PATH_DATA_DIR):
     print('Data dir does not exist.')
 
   # Check gtsrb_training and gtsrb_testing dir exist. If not, download.
-  if not os.path.isdir(path_gtsrb_dir):
+  if not os.path.isdir(PATH_GTSRB_DIR):
     print('GTSRB dir does not exist. Download training and testing sets.')
     # download both train and test.
-    download_file(url_train, path_data_dir)
-    download_file(url_test, path_data_dir)
-  elif not os.path.isdir(path_gtsrb_train_dir):
+    download_file(URL_TRAIN, PATH_DATA_DIR)
+    download_file(URL_TEST, PATH_DATA_DIR)
+  elif not os.path.isdir(PATH_GTSRB_TRAIN_DIR):
     print('GTSRB dir exists. Training set do not exist. download.')
     # download train.
-    download_file(url_train, path_data_dir)
-  elif not os.path.isdir(path_gtsrb_test_dir):
+    download_file(URL_TRAIN, PATH_DATA_DIR)
+  elif not os.path.isdir(PATH_GTSRB_TEST_DIR):
     print('GTSRB dir exists. Testing set do not exist. download.')
     # download test.
-    download_file(url_test, path_data_dir)
+    download_file(URL_TEST, PATH_DATA_DIR)
   else:
     print('GTSRB dir exists. Training and testing sets exist.')
 
-  return path_gtsrb_train_dir, path_gtsrb_test_dir
+  print('Download complete.')
 
-def preprocess(path_gtsrb_train_dir, size=48):
+def preprocess(size=48):
   """
   Crop out image in bounding box, then resize new image to (size, size).
   """
-  # path_gtsrb_dir = os.path.abspath(__file__ + '/../../../data/GTSRB')
-  path_new_gtsrb_train_dir = \
-  os.path.abspath(__file__ +
-                  '/../../../data/GTSRB/Processed_Final_Training/images')
-
   # Crop, rescale and save images in new dir.
   # Loop over all 43 classes.
-  for cls in range(NUM_CLASSES):
+  for cls in range(G_NUM_LABELS):
     # If not already done it, create new dir to store cropped, resized images.
-    new_prefix = path_new_gtsrb_train_dir + '/' + format(cls, '05d') + '/'
+    new_prefix = PATH_NEW_GTSRB_TRAIN_DIR + '/' + format(cls, '05d') + '/'
     if not os.path.isdir(new_prefix):
       os.makedirs(new_prefix)
     # Read original GTSRB images.
-    prefix = path_gtsrb_train_dir + '/' \
+    prefix = PATH_GTSRB_TRAIN_DIR + '/' \
              + format(cls, '05d') + '/' # subdirectory for a specific class.
     metadata_file = prefix + 'GT-'+ format(cls, '05d') + '.csv' # annotations file.
     gt_file = open(metadata_file)
@@ -114,7 +100,7 @@ def preprocess(path_gtsrb_train_dir, size=48):
     new_metadata_file = new_prefix + 'GT-'+ format(cls, '05d') + '.csv'
     shutil.copy(metadata_file, new_metadata_file)
 
-  return path_new_gtsrb_train_dir
+  print('Preprocess complete.')
 
 def train_test_split(x_all, y_all, tracks, test_ratio=0.3):
   """
@@ -123,7 +109,7 @@ def train_test_split(x_all, y_all, tracks, test_ratio=0.3):
                   data associated with other tracks appear only in test.
   """
   x_train, y_train, tracks_train, x_test, y_test, tracks_test = ([] for _ in range(6))
-  for cls in range(NUM_CLASSES):
+  for cls in range(G_NUM_LABELS):
     # Select all images and tracks from a class.
     x_c = x_all[y_all == cls]
     tracks_c = tracks[y_all == cls]
@@ -156,14 +142,7 @@ def train_test_split(x_all, y_all, tracks, test_ratio=0.3):
 
   return x_train, y_train, tracks_train, x_test, y_test, tracks_test
 
-def load_data(train_trim=1000) -> Tuple[
-    Tuple[np.ndarray,  # x_train TODO TYPE (num_images, 48, 48, 3) the pixels
-          np.ndarray,  # y_train ints shape (num_images) the class
-          np.ndarray], # tracks of ints shape (num_images) the track id
-    Tuple[np.ndarray,  # x_test TODO TYPE (num_images, 48, 48, 3) the pixels
-          np.ndarray,  # y_test ints shape (num_images) the class
-          np.ndarray]  # tracks of ints shape (num_images) the track id
-                       # we will have multiple images with same class and track]:
+def load_data(train_trim=1000):
   """
   If not already stored locally, download GTSRB dataset.
   If not arealy done it, crop and resize images in GTSRB to 48x48.
@@ -173,10 +152,8 @@ def load_data(train_trim=1000) -> Tuple[
     Possible to use a part of training dataset.
   """
   # Download.
-  url = ('http://benchmark.ini.rub.de/Dataset/GTSRB_Final_Training_Images.zip',
-         'http://benchmark.ini.rub.de/Dataset/GTSRB_Final_Test_Images.zip')
   start_time = time.time()
-  path_train_dir, path_test_dir = dowload_dataset(url)
+  dowload_dataset()
   print('Downloading datasets took {}s'.format(time.time()-start_time))
 
   # # Read original images and labels from training set (labels not available for test set).
@@ -187,18 +164,16 @@ def load_data(train_trim=1000) -> Tuple[
   # plt.show()
 
   # Crop then resize images in gtsrb.
-  path_new_gtsrb_train_dir = \
-  os.path.abspath(__file__ + '/../../../data/GTSRB/Processed_Final_Training/images')
   start_time = time.time()
-  if not os.path.isdir(path_new_gtsrb_train_dir):
-    path_new_gtsrb_train_dir = preprocess(path_train_dir, NEW_SIZE)
+  if not os.path.isdir(PATH_NEW_GTSRB_TRAIN_DIR):
+    preprocess(NEW_SIZE)
   else:
     print('Training set already processed.')
   print('Preprocess datasets took {}s'.format(time.time()-start_time))
 
   # Read pre-processed images and labels from train set (labels not available for test set).
   start_time = time.time()
-  x_train, y_train, tracks = read_dataset(path_new_gtsrb_train_dir)
+  x_train, y_train, tracks = read_dataset(PATH_NEW_GTSRB_TRAIN_DIR)
   print('Reading datasets took {}s'.format(time.time()-start_time))
   # print(x_train.shape, y_train.shape, tracks.shape)
   # plt.imshow(x_train[20])
@@ -231,7 +206,7 @@ if __name__ == '__main__':
   # print(x_train.shape, y_train.shape, tracks_train.shape)
   # print(x_test.shape, y_test.shape, tracks_test.shape)
 
-  # for cls in range(NUM_CLASSES):
+  # for cls in range(G_NUM_LABELS):
   #   print(tracks_train[y_train==cls])
   #   print(tracks_test[y_test==cls])
 
