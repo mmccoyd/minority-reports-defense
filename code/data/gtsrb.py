@@ -8,9 +8,16 @@
 """
 Get, preprocess (crop and resize), then provide access to GTSRB dataset.
 
-
-Returns pixels in range [TODO, TODO]   want [-0.5, 0.5]
+Original GTSRB pixel values in [0, 255], cast to [-0.5, 0.5].
 """
+# Add code dir to search path, so import custom packages works.
+# https://stackoverflow.com/questions/17806673/where-shall-i-put-my-self-written-python-packages
+import os
+import sys
+CURRENT_DIR = os.path.dirname(os.path.abspath(__file__+'../../'))
+sys.path.append(CURRENT_DIR)
+# sys.path.append('/Users/JasonLiu/research/security/area_defense/areadefense/code/')
+
 import os
 import zipfile
 import shutil
@@ -18,9 +25,9 @@ import csv
 import time
 import urllib.request
 import numpy as np
-import matplotlib.pyplot as plt
 
 from data.util import make_float
+from gtsrbmods.readTrafficSigns import read_dataset
 from PIL import Image
 
 NUM_CLASSES = 43 # GTSRB has 43 classes, labelled 0 - 42.
@@ -72,31 +79,6 @@ def dowload_dataset(url):
 
   return path_gtsrb_train_dir, path_gtsrb_test_dir
 
-def read_dataset(path_dir):
-  """
-  Read GTSRB training set, which contains 39,209 train samples.
-
-  Arguments: path to GTSRB training set, for example './GTSRB/Training/images'
-  Returns:   list of images, list of corresponding labels
-  Modified code from http://benchmark.ini.rub.de/Dataset/GTSRB_Python_code.zip.
-  """
-  images = [] # images.
-  labels = [] # corresponding labels.
-  tracks = [] # track numbers, represent which video the image was from.
-  # loop over all 43 classes.
-  for cls in range(NUM_CLASSES):
-    prefix = path_dir + '/' + format(cls, '05d') + '/' # subdir for a class.
-    gtFile = open(prefix + 'GT-'+ format(cls, '05d') + '.csv')#annotations file
-    gtReader = csv.reader(gtFile, delimiter=';') #csv parser  annotations file.
-    next(gtReader) # skip header.
-    # loop over all images in current annotations file.
-    for row in gtReader:
-      images.append(plt.imread(prefix + row[0])) # 1th column is the filename.
-      labels.append(int(row[7])) # 8th column is the label.
-      tracks.append(int(row[0][:5]))
-    gtFile.close()
-  return np.array(images), np.array(labels), np.array(tracks)
-
 def preprocess(path_gtsrb_train_dir, size=48):
   """
   Crop out image in bounding box, then resize new image to (size, size).
@@ -109,7 +91,7 @@ def preprocess(path_gtsrb_train_dir, size=48):
   # Crop, rescale and save images in new dir.
   # Loop over all 43 classes.
   for cls in range(NUM_CLASSES):
-    # If not already done it, create new dir to store cropped and resized images.
+    # If not already done it, create new dir to store cropped, resized images.
     new_prefix = path_new_gtsrb_train_dir + '/' + format(cls, '05d') + '/'
     if not os.path.isdir(new_prefix):
       os.makedirs(new_prefix)
@@ -117,17 +99,17 @@ def preprocess(path_gtsrb_train_dir, size=48):
     prefix = path_gtsrb_train_dir + '/' \
              + format(cls, '05d') + '/' # subdirectory for a specific class.
     metadata_file = prefix + 'GT-'+ format(cls, '05d') + '.csv' # annotations file.
-    gtFile = open(metadata_file)
-    gtReader = csv.reader(gtFile, delimiter=';') # csv parser for annotations file.
-    next(gtReader) # skip header.
+    gt_file = open(metadata_file)
+    gt_reader = csv.reader(gt_file, delimiter=';') # csv parser for annotations file.
+    next(gt_reader) # skip header.
     # Loop over all images in current annotations file.
-    for row in gtReader:
+    for row in gt_reader:
       old_image = Image.open(prefix + row[0]) # 1th col: filename.
       bounding_box = (int(row[3]), int(row[4]), int(row[5]), int(row[6]))
       new_image = old_image.crop(bounding_box) # 3rd-6th cols: coords of bounding box.
       new_image = new_image.resize((size, size))
       new_image.save(new_prefix + row[0]) # save cropped, resized image at new dir.
-    gtFile.close()
+    gt_file.close()
     # Copy annotation file.
     new_metadata_file = new_prefix + 'GT-'+ format(cls, '05d') + '.csv'
     shutil.copy(metadata_file, new_metadata_file)
@@ -175,20 +157,19 @@ def train_test_split(x_all, y_all, tracks, test_ratio=0.3):
   return x_train, y_train, tracks_train, x_test, y_test, tracks_test
 
 def load_data(train_trim=1000) -> Tuple[
-    Tuple[np.ndarray, # x_train TODO TYPE (num_images, 48, 48, 3) the pixels
-          np.ndarray, # y_train ints shape (num_images) the class
-          np.ndarray],# tracks of ints shape (num_images) the track id
-                      # we will have multiple images with same class and track
-    Tuple[np.ndarray, np.ndarray, np.ndarray]
-]:
+    Tuple[np.ndarray,  # x_train TODO TYPE (num_images, 48, 48, 3) the pixels
+          np.ndarray,  # y_train ints shape (num_images) the class
+          np.ndarray], # tracks of ints shape (num_images) the track id
+    Tuple[np.ndarray,  # x_test TODO TYPE (num_images, 48, 48, 3) the pixels
+          np.ndarray,  # y_test ints shape (num_images) the class
+          np.ndarray]  # tracks of ints shape (num_images) the track id
+                       # we will have multiple images with same class and track]:
   """
-  TODO want output as -0.5 0.5
-
   If not already stored locally, download GTSRB dataset.
   If not arealy done it, crop and resize images in GTSRB to 48x48.
    Then store new dataset.
   Return:
-    (x_train, y_train, tracks_test)
+    (x_train, y_train, tracks_train, x_test, y_test, tracks_test)
     Possible to use a part of training dataset.
   """
   # Download.
@@ -215,7 +196,7 @@ def load_data(train_trim=1000) -> Tuple[
     print('Training set already processed.')
   print('Preprocess datasets took {}s'.format(time.time()-start_time))
 
-  # Read pre-processed images and labels from training set (labels not available for test set).
+  # Read pre-processed images and labels from train set (labels not available for test set).
   start_time = time.time()
   x_train, y_train, tracks = read_dataset(path_new_gtsrb_train_dir)
   print('Reading datasets took {}s'.format(time.time()-start_time))
@@ -223,7 +204,7 @@ def load_data(train_trim=1000) -> Tuple[
   # plt.imshow(x_train[20])
   # plt.show()
 
-  # Split training set to train/valid and test.
+  # Split train set to train/valid and test.
   start_time = time.time()
   x_train, y_train, tracks_train, x_test, y_test, tracks_test = \
   train_test_split(x_train, y_train, tracks, TEST_RATIO)
@@ -232,15 +213,15 @@ def load_data(train_trim=1000) -> Tuple[
   # Trim train dataset.
   train_range = slice(None, train_trim)
 
-  # return ((make_float(x_train[train_range]), y_train[train_range], tracks_train[train_range]),
-  #         (make_float(x_test), y_test, tracks_test))
-  return (x_train[train_range], y_train[train_range], tracks_train[train_range]), \
-         (x_test, y_test, tracks_test)
-
+  return ((make_float(x_train[train_range]), y_train[train_range], tracks_train[train_range]),
+          (make_float(x_test), y_test, tracks_test))
 
 # For testing purpose.
 if __name__ == '__main__':
   (x_train, y_train, tracks_train), (x_test, y_test, tracks_test) = load_data()
+
+  print(len(x_train.shape))
+  print('pixel intensity ragne: [{}, {}].'.format(np.amin(x_train), np.amax(x_train)))
 
   # print(y_train[200])
   # print(tracks_train[200])
