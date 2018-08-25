@@ -15,7 +15,10 @@ def make_float(images: np.ndarray) -> np.ndarray:
       or (28, 28) -> (28, 28, 1)
       or (foo,) -> (foo, 1)
   """
-  res = np.expand_dims(images, -1) # add at end regardless of shape
+  if len(images.shape) == 3: # if images from MNIST, add channel (4th) dim.
+    res = np.expand_dims(images, -1) # add at end regardless of shape
+  else: # if images from GTSRB, already have channel (4th) dimension.
+    res = images
   res = res.astype(np.float32)
   res = np.multiply(res, 1.0 / 255.0, out=res)
   return np.subtract(res, 0.5, out=res) # maybe return local
