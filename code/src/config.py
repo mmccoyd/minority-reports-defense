@@ -40,3 +40,23 @@ def vote_start_end(attack_pos: int, vote_size) -> Tuple[int, int]:
 
 PLOTS_VALIDATION = os.path.join(RESULTS_BASE, 'plots/validation')
 PLOTS_ATTACKS = os.path.join(RESULTS_BASE, 'plots/attacks')
+
+
+###### GTSRB configurations. #####
+NEW_SIZE = 48 # Crop and resize all GTSRB images to 48x48.
+TEST_RATIO = 0.3 # 70% traning set -> train/valid; 30% training set -> test.
+
+# Download urls.
+URL_TRAIN = 'http://benchmark.ini.rub.de/Dataset/GTSRB_Final_Training_Images.zip'
+URL_TEST = 'http://benchmark.ini.rub.de/Dataset/GTSRB_Final_Test_Images.zip'
+
+# Path to train and test sets.
+PATH_DATA_DIR = '../../data/'
+PATH_GTSRB_DIR = '../../data/GTSRB/'
+PATH_GTSRB_TRAIN_DIR = '../../data/GTSRB/Final_Training/images/'
+PATH_GTSRB_TEST_DIR = '../../data/GTSRB/Final_Test/images/'
+PATH_NEW_GTSRB_TRAIN_DIR = '../../data/GTSRB/Processed_Final_Training/images'
+
+# Model dir
+GTSRB_CONF_FILE = 'gtsrb_nn.conf'
+>>>>>>> 592825d... - config update
