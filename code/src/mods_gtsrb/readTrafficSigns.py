@@ -24,7 +24,7 @@ import csv
 import matplotlib.pyplot as plt
 import numpy as np
 
-from data import G_NUM_LABELS
+from data.set_gtsrb import NUM_LABELS
 
 
 def read_dataset(path_dir):
@@ -38,7 +38,7 @@ def read_dataset(path_dir):
   labels = [] # corresponding labels.
   tracks = [] # track numbers, represent which video the image was from.
   # Loop over all 43 classes.
-  for cls in range(G_NUM_LABELS):
+  for cls in range(NUM_LABELS):
     prefix = path_dir + '/' + format(cls, '05d') + '/' # subdir for a class.
     gt_file = open(prefix + 'GT-'+ format(cls, '05d') + '.csv')#annotation file
     gt_reader = csv.reader(gt_file, delimiter=';') # csv parser annotation file
@@ -59,7 +59,10 @@ def read_processed_dataset(path_dir):
 
   Args: path to GTSRB train set,
         e.g. '../data/GTSRB/Processed_Final_Training/images'
-  Returns:   list of images, list of corresponding labels and track ids.
+  Returns:  (np.array images, np.array corresponding labels, np.arry track ids)
+     E.g. (np.array([  <20>,  <20>, ...,  <20>, ...,  <30>,  <30>, ...]),
+           np.array([ 00000, 00000, ..., 00000, ..., 00001, 00001, ...]),
+           np.array([ 00000, 00000, ..., 00001, ..., 00000, 00000, ...]))
   """
   images = [] # images.
   labels = [] # corresponding labels.

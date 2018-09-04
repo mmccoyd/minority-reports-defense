@@ -53,18 +53,6 @@ URL_TEST = 'http://benchmark.ini.rub.de/Dataset/GTSRB_Final_Test_Images.zip'
 
 # Path to train and test sets.
 PATH_DATA_DIR = os.path.abspath(__file__ + '/../../../data')
-PATH_GTSRB_DIR = os.path.abspath(__file__ + '/../../../data/GTSRB/')
-PATH_GTSRB_TRAIN_DIR = os.path.abspath(
-  __file__ + '/../../../data/GTSRB/Final_Training/images/')
-PATH_GTSRB_TEST_DIR = os.path.abspath(
-  __file__ + '/../../../data/GTSRB/Final_Test/images/')
-PATH_NEW_GTSRB_TRAIN_DIR = os.path.abspath(
-  __file__ + '/../../../data/GTSRB/Processed_Final_Training/images/')
-# PATH_DATA_DIR = '../../../data/'
-# PATH_GTSRB_DIR = '../../../data/GTSRB/'
-# PATH_GTSRB_TRAIN_DIR = '../../../data/GTSRB/Final_Training/images/'
-# PATH_GTSRB_TEST_DIR = '../../../data/GTSRB/Final_Test/images/'
-# PATH_NEW_GTSRB_TRAIN_DIR = '../../../data/GTSRB/Processed_Final_Training/images/'
 
 # Model dir
 GTSRB_CONF_FILE = 'gtsrb_cnn.conf'
