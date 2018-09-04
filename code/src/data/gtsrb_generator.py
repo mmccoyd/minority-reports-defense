@@ -88,15 +88,18 @@ class GenFactory(object):
         first_track_c += len(track_c)
 
       # Select all images and tracks from a class.
-      x_c = images[labels == cls]
+      _x_c = images[labels == cls]
       track_c = tracks[labels == cls]
 
       # Randomize tracks.
       num_tracks = np.unique(track_c)
       perm = np.random.permutation(num_tracks)
-      num_tracks_train = int(num_tracks.size * self.train_ratio) # num of tracks only in train.
-      perm_track_train = perm[:num_tracks_train] # first num_tracks_train track ids only in train.
-      # perm_track_valid = perm[num_tracks_train:] # rest of track ids only in valid.
+      # num of tracks only in train.
+      num_tracks_train = int(num_tracks.size * self.train_ratio)
+      # first num_tracks_train track ids only in train.
+      perm_track_train = perm[:num_tracks_train]
+      # rest of track ids only in valid.
+      # perm_track_valid = perm[num_tracks_train:]
 
       # For each track id in track_train, set boolean array to True.
       track_bool_c = np.isin(track_c, perm_track_train)
@@ -169,7 +172,8 @@ class GenFactory(object):
     while True:
       for cur in range(start, end, step):
         batch = slice(cur, cur+step)
-        tup = self.records.image[batch], self.records.label[batch], self.records.track[batch]
+        tup = (self.records.image[batch],
+               self.records.label[batch], self.records.track[batch])
         yield tup if as_tuple else list(tup)
 
   def train(self, as_tuple=True, batch_size=None):

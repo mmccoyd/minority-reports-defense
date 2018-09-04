@@ -11,7 +11,8 @@ import os
 import sys
 CURRENT_DIR = os.path.dirname(os.path.abspath(__file__+'../../'))
 sys.path.append(os.path.dirname(CURRENT_DIR))
-# sys.path.append('/Users/JasonLiu/research/security/area_defense/areadefense/code/')
+# sys.path.append(
+#   '/Users/JasonLiu/research/security/area_defense/areadefense/code/')
 
 import os
 import time
@@ -49,15 +50,20 @@ def test_type_shap():
 def test_preprocess():
   """
   Test method preprocess.
-  For each class, check origianl labels, track ids & processed labels, track ids match respectively,
+  For each class, check origianl labels, track ids & processed labels,
+  track ids match respectively,
   and display original and processed images.
   """
   x_train, y_train, track_train = read_dataset(PATH_GTSRB_TRAIN_DIR)
-  x_ptrain, y_ptrain, track_ptrain = read_processed_dataset(PATH_NEW_GTSRB_TRAIN_DIR)
+  x_ptrain, y_ptrain, track_ptrain = read_processed_dataset(
+    PATH_NEW_GTSRB_TRAIN_DIR)
 
   for y, track, py, ptrack in zip(y_train, track_train, y_ptrain, track_ptrain):
-    assert y == py, 'labels do not match. original: {}, processed: {}'.format(y, py)
-    assert track == ptrack, 'track ids do not match. original: {}, processed: {}'.format(track, ptrack)
+    assert y == py, ('labels do not match. original: {}, processed: {}'.format(
+      y, py))
+    assert track == ptrack, (
+      'track ids do not match. original: {}, processed: {}'.format(track,
+                                                                   ptrack))
 
   # for img, pimg in zip(x_train, x_ptrain):
   #   f, (ax1, ax2) = plt.subplots(1, 2)
@@ -68,16 +74,20 @@ def test_preprocess():
 def test_train_test_split():
   """
   Test method train_test_split.
-  For each class, pick a track, check it exists in either train/valid or test, not both.
+  For each class, pick a track, check it exists in either train/valid or test,
+  not both.
   """
   # Get gtsrb data.
   x_train, y_train, track_train, x_test, y_test, track_test = load_data()
 
   # Loop over all 43 classes.
   for cls in range(G_NUM_LABELS):
-    unique_track_train = np.unique(track_train[y_train == cls]) # track ids only in train.
-    unique_track_test = np.unique(track_test[y_test == cls]) # track ids only in test.
-    track_id = np.concatenate((unique_track_train, unique_track_test)) # all track ids in a class.
+    # track ids only in train.
+    unique_track_train = np.unique(track_train[y_train == cls])
+    # track ids only in test.
+    unique_track_test = np.unique(track_test[y_test == cls])
+    # all track ids in a class.
+    track_id = np.concatenate((unique_track_train, unique_track_test))
 
     # Check neither unique_track_train nor unique_track_test is empty.
     assert len(unique_track_train), 'unique_track_train is empty.'

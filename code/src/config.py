@@ -47,15 +47,19 @@ NEW_SIZE = 48 # Crop and resize all GTSRB images to 48x48.
 TEST_RATIO = 0.3 # 70% traning set -> train/valid; 30% training set -> test.
 
 # Download urls.
-URL_TRAIN = 'http://benchmark.ini.rub.de/Dataset/GTSRB_Final_Training_Images.zip'
+URL_TRAIN = (
+  'http://benchmark.ini.rub.de/Dataset/GTSRB_Final_Training_Images.zip')
 URL_TEST = 'http://benchmark.ini.rub.de/Dataset/GTSRB_Final_Test_Images.zip'
 
 # Path to train and test sets.
 PATH_DATA_DIR = os.path.abspath(__file__ + '/../../../data')
 PATH_GTSRB_DIR = os.path.abspath(__file__ + '/../../../data/GTSRB/')
-PATH_GTSRB_TRAIN_DIR = os.path.abspath(__file__ + '/../../../data/GTSRB/Final_Training/images/')
-PATH_GTSRB_TEST_DIR = os.path.abspath(__file__ + '/../../../data/GTSRB/Final_Test/images/')
-PATH_NEW_GTSRB_TRAIN_DIR = os.path.abspath(__file__ + '/../../../data/GTSRB/Processed_Final_Training/images/')
+PATH_GTSRB_TRAIN_DIR = os.path.abspath(
+  __file__ + '/../../../data/GTSRB/Final_Training/images/')
+PATH_GTSRB_TEST_DIR = os.path.abspath(
+  __file__ + '/../../../data/GTSRB/Final_Test/images/')
+PATH_NEW_GTSRB_TRAIN_DIR = os.path.abspath(
+  __file__ + '/../../../data/GTSRB/Processed_Final_Training/images/')
 # PATH_DATA_DIR = '../../../data/'
 # PATH_GTSRB_DIR = '../../../data/GTSRB/'
 # PATH_GTSRB_TRAIN_DIR = '../../../data/GTSRB/Final_Training/images/'
@@ -71,7 +75,8 @@ GTSRB_CONF_FILE = 'gtsrb_cnn.conf'
 DEFAULT_GTSRB_MODELSBASE = '../../results/gtsrb_models'
 """Directory under which all models are stored."""
 
-DEFAULT_GTSRB_MODELS = os.path.join(DEFAULT_GTSRB_MODELSBASE, DEFAULT_MODELS_DIR)
+DEFAULT_GTSRB_MODELS = os.path.join(DEFAULT_GTSRB_MODELSBASE,
+                                    'models')
 """The default saved models dir. Likely a symlink to a more complex name.
    So ../results/gtsrb_models/models/"""
 

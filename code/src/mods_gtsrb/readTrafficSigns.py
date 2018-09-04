@@ -40,8 +40,8 @@ def read_dataset(path_dir):
   # Loop over all 43 classes.
   for cls in range(G_NUM_LABELS):
     prefix = path_dir + '/' + format(cls, '05d') + '/' # subdir for a class.
-    gt_file = open(prefix + 'GT-'+ format(cls, '05d') + '.csv') # annotation file.
-    gt_reader = csv.reader(gt_file, delimiter=';') # csv parser annotation file.
+    gt_file = open(prefix + 'GT-'+ format(cls, '05d') + '.csv')#annotation file
+    gt_reader = csv.reader(gt_file, delimiter=';') # csv parser annotation file
     next(gt_reader) # skip header.
     # Loop over all images in current annotation file.
     for row in gt_reader:
@@ -57,15 +57,18 @@ def read_processed_dataset(path_dir):
   The processed GTSRB does not have an annotation file for each class as
   in original GTSRB dataset.
 
-  Args: path to GTSRB train set, e.g. '../data/GTSRB/Processed_Final_Training/images'
+  Args: path to GTSRB train set,
+        e.g. '../data/GTSRB/Processed_Final_Training/images'
   Returns:   list of images, list of corresponding labels and track ids.
   """
   images = [] # images.
   labels = [] # corresponding labels.
   tracks = [] # track numbers, represent which video the image was from.
 
-  class_dirs = next(os.walk(path_dir))[1] # get all immediate child subdirectories.
+  # get immediate child subdirectories, as class ids
+  class_dirs = next(os.walk(path_dir))[1]
   class_dirs.sort()
+
   # Loop over all 43 class directories.
   for cls in class_dirs:
     path_cls = os.path.join(path_dir, cls)
@@ -78,6 +81,6 @@ def read_processed_dataset(path_dir):
         path_img = os.path.join(path_cls, img)
 
         images.append(plt.imread(path_img))
-        labels.append(int(cls[:5])) # class name is first 5 chars of class dirname.
-        tracks.append(int(img[:5])) # track id is first 5 chars of image filename.
+        labels.append(int(cls[:5])) #class name: first 5 chars of class dirname
+        tracks.append(int(img[:5])) #track id: first 5 chars of image filename.
   return np.array(images), np.array(labels), np.array(tracks)
