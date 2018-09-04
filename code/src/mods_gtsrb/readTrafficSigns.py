@@ -24,8 +24,7 @@ import csv
 import matplotlib.pyplot as plt
 import numpy as np
 
-from data.set_gtsrb import NUM_LABELS
-
+NUM_LABELS = 43 # Duplicates constant in data.set_gtsrb. Avoids circular import.
 
 def read_dataset(path_dir):
   """

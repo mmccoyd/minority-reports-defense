@@ -20,13 +20,13 @@ Load cropped data.
 Randomly split GTSRB 'Training' data into train/validate and test tracks,
  by, within each class, picking tracks to be in test.
 
-Return as (x_train, y_train, track_train, x_test, y_test, track_test)
+TODO save the train test split for later reuse.
 
-Tracks needed so that clients can do train/validation splits by tracks.
+Tracks returned so that clients can do train/validation splits by tracks.
 
 Implementation returns train and test in order by class, track, image.
 
-TODO save the train test split for later reuse.
+Return as (x_train, y_train, track_train, x_test, y_test, track_test)
 """
 
 import os
@@ -43,12 +43,27 @@ from mods_gtsrb.readTrafficSigns import read_processed_dataset
 from config import URL_TRAIN, URL_TEST, \
                    NEW_SIZE, TEST_RATIO
 from config import PATH_DATA_DIR
-from data.set_gtsrb import NUM_LABELS
-from data.set_gtsrb import PATH_GTSRB_TRAIN_DIR
-from data.set_gtsrb import PATH_GTSRB_TEST_DIR, PATH_NEW_GTSRB_TRAIN_DIR
 from data.util import make_float
 
 DEBUG = False
+
+NAME = 'GTSRB'
+SHAPE = (48, 48, 3)
+
+# Parameter associated with GTSRB dataset.
+IM_SZ = 48  # image width and height
+IM_C = 3  # image channels
+INPUT_SHAPE = (IM_SZ, IM_SZ, IM_C)
+NUM_LABELS = 43
+
+# GTSRB data files go into areadefense/data/GTSRB
+PATH_GTSRB_DIR = os.path.abspath(__file__ + '/../../../../data/GTSRB/')
+PATH_GTSRB_TRAIN_DIR = os.path.abspath(
+  __file__ + '/../../../../data/GTSRB/Final_Training/images/')
+PATH_GTSRB_TEST_DIR = os.path.abspath(
+  __file__ + '/../../../../data/GTSRB/Final_Test/images/')
+PATH_NEW_GTSRB_TRAIN_DIR = os.path.abspath(
+  __file__ + '/../../../../data/GTSRB/Processed_Final_Training/images/')
 
 def _download_file(url, path):
   """
@@ -118,8 +133,7 @@ def _train_test_split(images, labels, tracks, test_ratio=0.3):
     else:
       first_track_cls += len(track_c)
 
-    # Select all images and tracks from a class.
-    x_c = images[labels == cls]
+    # Select all tracks from a class.
     track_c = tracks[labels == cls]
 
     # Randomize tracks.
@@ -203,6 +217,11 @@ def load_data(train_trim=None):
 # Testing
 def main():
   """Load the data and print shape and min, max."""
+  print('__file__', __file__)
+  print('GTSRB_DIR', PATH_GTSRB_DIR)
+  print('TRAIN_DIR', PATH_GTSRB_TRAIN_DIR)
+  print('TEST_DIR', PATH_GTSRB_TEST_DIR)
+
   x_train, _y_train, _track_train, _x_test, _y_test, _track_test = load_data()
   print('x_train shape', x_train.shape)
   print('pixel intensity range: [{}, {}].'.format(np.amin(x_train),
