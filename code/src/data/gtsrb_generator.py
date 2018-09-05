@@ -1,5 +1,3 @@
-## gtsrb_generator.py -- generator for GTSRB images/labels
-##
 ## Copyright (C) 2017, Michael McCoyd <mmccoyd@cs.berkeley.edu>,
 ##                     Xinyu Liu <xinyuliu@berkeley.edu>.
 ##
@@ -7,7 +5,7 @@
 ## contained in the LICENSE file in the root code directory.
 
 """
-Generate randomized trainning, validation datasets from GTSRB training data.
+Generate randomized training, validation datasets from GTSRB training data.
 """
 import numpy as np
 
