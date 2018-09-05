@@ -76,9 +76,9 @@ from keras.models import Model
 from keras.utils import plot_model
 import tensorflow as tf
 
-from config import TIME_FORMAT, \
-                   GTSRB_CNN_NAME, \
-                   DEFAULT_GTSRB_MODELSBASE, DEFAULT_MODELS_DIR, MODELS_REPS_DIR, \
+from config import TIME_FORMAT
+from config import GTSRB_CNN_NAME, DEFAULT_GTSRB_MODELSBASE
+from config import DEFAULT_MODELS_DIR, MODELS_REPS_DIR, \
                    DATA_PERMUTE_FILE, MODEL_ALL_PIXELS, MODEL_OBSCURE
 from gtsrb_cnn import OurCNN
 from AreaDropoutLayer import AreaDropOutLayer
@@ -119,7 +119,7 @@ def run(args):
   """Train and save models for all ignore area locations. """
   # pylint: disable=too-many-locals, too-many-statements
 
-  def train_once(rep, x_pos, y_pos, save_name = None):
+  def train_once(rep, x_pos, y_pos, save_name=None):
   # def train_once(rep: int, x_pos: int, y_pos: int,
   #                save_name: str = None):
     """Train and save for one obscure area."""
@@ -212,7 +212,8 @@ def run(args):
 
     log = stack.enter_context(open('log_train.txt', 'w'))
     # stack.enter_context(redirect_stdout(log)) # fix: never exit context
-    # https://stackoverflow.com/questions/35370052/is-contextlib-redirect-stdout-always-a-good-idea
+    # https://stackoverflow.com/questions/35370052/
+      #is-contextlib-redirect-stdout-always-a-good-idea
 
     # Start/End pixel values
     x_start, x_end = 10, 15 # have at least 3x3 voting area of ignore areas
@@ -249,7 +250,8 @@ def run(args):
                        outputs=Activation('softmax')(lay))
     model_soft.compile(loss=keras.losses.sparse_categorical_crossentropy,
                        optimizer=OPTIMIZER, metrics=['accuracy', confidence])
-    # # Use code below to see layer info in gtsrb_cnn after calling model_soft.summary()
+    # # Use code below to see layer info in gtsrb_cnn
+    # after calling model_soft.summary()
     # model_soft = Model(inputs=gtsrb_cnn.inputs,
     #                    outputs=Activation('softmax')(gtsrb_cnn.outputs[0]))
     # model_soft.compile(loss=keras.losses.sparse_categorical_crossentropy,

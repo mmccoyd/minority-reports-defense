@@ -38,7 +38,8 @@ class OurCNN(Model):
     (img_size, channels, num_labels, cnn_name) = line
     return cls(int(img_size), int(channels), int(num_labels), cnn_name)
 
-  def __init__(self, img_size, channels, num_labels, cnn_name=GTSRB_CNN_NAME, save=False):
+  def __init__(self, img_size, channels, num_labels, cnn_name=GTSRB_CNN_NAME,
+               save=False):
     """Build the CNN, CNN or MLP from parameter arguments."""
     # Save parameters to file
     if save:
