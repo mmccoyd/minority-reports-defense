@@ -205,7 +205,8 @@ def load_data(train_trim=None):
   start_time = time.time()
   x_train, y_train, track_train, x_test, y_test, track_test = \
   _train_test_split(x_train, y_train, tracks, TEST_RATIO)
-  print('Train/valid & test set split took {}s'.format(time.time()-start_time))
+  print('Train/valid & test set split took {:.0f}s'.format(
+    time.time()-start_time))
 
   # Return after trim train dataset if specified.
   train_range = slice(None, train_trim)
