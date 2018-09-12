@@ -18,9 +18,9 @@ from keras.layers import BatchNormalization
 from keras.models import Model
 
 from config import GTSRB_CONF_FILE, GTSRB_CNN_NAME
-from data import NORMALIZATION_AXIS  # for batch normalization
+#from data import NORMALIZATION_AXIS  # for batch normalization
 
-class OurCNN(Model):
+class GtsrbCNN(Model):
   """
   Neural Network models used in the paper,
   "A Committee of Neural Networks for Traffic Sign Classification,"
@@ -90,7 +90,7 @@ class OurCNN(Model):
       lay = Activation('tanh')(lay)
 
     # Init parent
-    super(OurCNN, self).__init__(inputs=inputs, outputs=lay)
+    super(GtsrbCNN, self).__init__(inputs=inputs, outputs=lay)
 
 # TODO:
 # Explore BatchNormalization, other activation functions,

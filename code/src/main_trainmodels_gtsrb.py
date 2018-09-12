@@ -59,6 +59,7 @@ Output:
 
 Train and save a CNN model on GTSRB dataset.
 """
+
 import argparse
 import configparser
 import contextlib
@@ -67,8 +68,8 @@ import datetime
 import os
 from time import time
 import pickle
-import h5py
 
+import h5py
 import keras
 from keras import backend as K
 from keras.layers import Input, Activation
@@ -76,15 +77,16 @@ from keras.models import Model
 from keras.utils import plot_model
 import tensorflow as tf
 
-from config import TIME_FORMAT
+from config import TIME_FORMAT, RESULTS_BASE
 from config import GTSRB_CNN_NAME, DEFAULT_GTSRB_MODELSBASE
-from config import DEFAULT_MODELS_DIR, MODELS_REPS_DIR, \
-                   DATA_PERMUTE_FILE, MODEL_ALL_PIXELS, MODEL_OBSCURE
-from gtsrb_cnn import OurCNN
-from AreaDropoutLayer import AreaDropOutLayer
-from data import G_IM_SZ, G_IM_C, G_INPUT_SHAPE, G_NUM_LABELS
-import data.gtsrb
-from data.gtsrb_generator import GenFactory
+#from config import DATA_PERMUTE_FILE,
+
+from obscure_layer import ObscureLayer
+from data.set_gtsrb import IM_SZ, IM_C, INPUT_SHAPE, NUM_LABELS
+import data.set_gtsrb
+from data.generator_gtsrb import GenFactory
+import model
+from model.model_gtsrb import GtsrbCNN
 
 # Command line argument defaults
 DEFAULT_TRIM = None
@@ -105,8 +107,8 @@ YSKIP = 1
 OPTIMIZER = keras.optimizers.Adadelta()  # not really change anymore.
 
 # Results of each repeat.
-PERMUTE_FILE = os.path.join(MODELS_REPS_DIR, DATA_PERMUTE_FILE)
-MDL_FILE = os.path.join(MODELS_REPS_DIR, MODEL_OBSCURE)
+#PERMUTE_FILE = os.path.join(MODELS_REPS_DIR, DATA_PERMUTE_FILE)
+MDL_FILE = os.path.join(model._REPS_DIR, model._OBSCURE)
 
 DEBUG = True
 
@@ -157,14 +159,15 @@ def run(args):
            'Took {time:5.0f} seconds').format(
              x=x_pos, y=y_pos,
              t_a=train_metrics[1],
-             v_a=val_metrics[1], v_c=val_metrics[2], time=time()-_timestart))
+             v_a=val_metrics[1], v_c=val_metrics[2], time=time()-_timestart),
+          flush=True)
     print(('({x:2d},{y:2d}): Train acc: {t_a:7.5f} '
            'Validation acc: {v_a:7.5f}  con: {v_c:7.5f} '
            'Took {time:5.0f} seconds').format(
              x=x_pos, y=y_pos,
              t_a=train_metrics[1],
              v_a=val_metrics[1], v_c=val_metrics[2], time=time()-_timestart),
-          file=log)
+          file=log, flush=True)
     # print(('({x:2d},{y:2d}): Train acc: {t_a:7.5f} '
     #        'Validation acc: {v_a:7.5f}  con: {v_c:7.5f} '
     #        'Took {time:5.0f} seconds').format(
@@ -176,7 +179,7 @@ def run(args):
   def do_one_experiment(rep):
     """Pick dataset; train and save models."""
     # Make this experiment's models dir, start training log
-    models_reps_dir = MODELS_REPS_DIR.format(rep=rep)
+    models_reps_dir = model._REPS_DIR.format(rep=rep)
     os.makedirs(models_reps_dir, exist_ok=True)
     log = stack.enter_context(
       open(os.path.join(models_reps_dir, 'log_train.txt'), 'w'))
@@ -191,7 +194,7 @@ def run(args):
     print('Model with all pixels')
     obscure_layer.set_size(0)
     train_once(
-      rep, 0, 0, save_name=os.path.join(models_reps_dir, MODEL_ALL_PIXELS))
+      rep, 0, 0, save_name=os.path.join(models_reps_dir, model._ALL_PIXEL))
 
     # Set sticker ignore area
     obscure_layer.set_size(args.obscure)
@@ -210,8 +213,8 @@ def run(args):
     os.makedirs(savedir)
     os.chdir(savedir)
 
-    log = stack.enter_context(open('log_train.txt', 'w'))
-    # stack.enter_context(redirect_stdout(log)) # fix: never exit context
+    log = stack.enter_context(open('model_train_log.txt', 'w'))
+    stack.enter_context(redirect_stdout(log)) # fix: never exit context
     # https://stackoverflow.com/questions/35370052/
       #is-contextlib-redirect-stdout-always-a-good-idea
 
@@ -228,18 +231,20 @@ def run(args):
     sess = stack.enter_context(tf.Session())
     K.set_session(sess)
 
+    # TODO use dataset like main_trainmodels
+
     # Get data and generator
-    x_train, y_train, track_train, _x_test, _y_test, _track_test \
-    = data.gtsrb.load_data(args.trim)
+    x_train, y_train, track_train, _x_test, _y_test, _track_test = (
+      data.set_gtsrb.load_data(args.trim))
     gen_fact = GenFactory(x_train, y_train, track_train)
 
     # Create CNN and save weights
-    gtsrb_cnn = OurCNN(G_IM_SZ, G_IM_C, G_NUM_LABELS,
-                       cnn_name=GTSRB_CNN_NAME, save=True)
+    gtsrb_cnn = GtsrbCNN(IM_SZ, IM_C, NUM_LABELS,
+                         cnn_name=GTSRB_CNN_NAME, save=True)
     gtsrb_cnn.save_weights('initial_weights_gtsrb_model.h5')
 
     # Create dropout layer
-    obscure_layer = AreaDropOutLayer(sess, gen_fact.shape)
+    obscure_layer = ObscureLayer(sess, gen_fact.shape)
 
     # Model: Softmax training
     # Image -> AreaDrop -> gtsrb_cnn -> softmax
@@ -279,7 +284,7 @@ def run(args):
 
     # Add symlink to results
     if not args.no_symlink:
-      link = os.path.join(os.pardir, DEFAULT_MODELS_DIR)
+      link = os.path.join(RESULTS_BASE, model.DEFAULT_STORE_BASE)
       with contextlib.suppress(FileNotFoundError):
         os.remove(link)
       os.symlink(os.getcwd(), link)
