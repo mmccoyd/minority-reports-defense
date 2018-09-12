@@ -46,6 +46,7 @@ def get_store(store_base: str,
   if dataset_name == 'MNIST_TINY':
     return data.dataset_mnist_tiny.DatasetMnistTiny(
       store_base, trim=trim, ratio=ratio, save=save,)
+
   if dataset_name == 'GTSRB':
     return data.dataset_gtsrb.DatasetGtsrb(store_base,
                                            trim=trim, ratio=ratio, save=save,)
