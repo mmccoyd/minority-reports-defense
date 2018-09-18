@@ -10,8 +10,59 @@ from typing import List
 import numpy as np
 
 import data
+import data.generator_simple
 
-class GenFactory(object):
+
+class GenFactoryBase(object):
+  """This baseclass implements slice property for subclasses."""
+
+  def __init__(self):
+    pass
+
+  @property
+  def slice_train(self) -> slice:
+    """Slice defining training data."""
+    return self._get_part_slice(data.Part.train)
+
+  @property
+  def slice_valid(self) -> slice:
+    """Slice defining validation data."""
+    return self._get_part_slice(data.Part.valid)
+
+  @property
+  def slice_val1(self) -> slice:
+    """Slice defining first half of validation data."""
+    return self._get_part_slice(data.Part.val1)
+
+  @property
+  def slice_val2(self) -> slice:
+    """Slice defining second half of validation data."""
+    return self._get_part_slice(data.Part.val2)
+
+  def _get_part_slice(self, part) -> slice:
+    """Return part begin, end slice for TRAIN/VALID/VAL1/VAL2.
+
+    Part of generator as split ratio is not part of the whole dataset.
+    """
+    # Get valid part midpoint
+    val1_end = self.train_end + int((self.valid_end - self.valid_start) // 2)
+
+    # Choose start, end by part
+    if part == data.Part.train:
+      start, end = self.train_start, self.train_end
+    elif part == data.Part.valid:
+      start, end = self.valid_start, self.valid_end
+    elif part == data.Part.val1:
+      start, end = self.valid_start, val1_end
+    elif part == data.Part.val2:
+      start, end = val1_end, self.valid_end
+    else:
+      raise ValueError("Bad part: {}".format(part))
+
+    return slice(start, end)
+
+
+class GenFactory(GenFactoryBase):
   """
   Generator factory for train/validation data, each with: id, label, image.
 
@@ -114,47 +165,6 @@ class GenFactory(object):
       print('  {name:<20}  {elem:>7,d} elements, {bat:>5,d} batches.'.format(
         name=name, elem=elem, bat=bat))
 
-  @property
-  def slice_train(self) -> slice:
-    """Slice defining training data."""
-    return self._get_part_slice(data.Part.train)
-
-  @property
-  def slice_valid(self) -> slice:
-    """Slice defining validation data."""
-    return self._get_part_slice(data.Part.valid)
-
-  @property
-  def slice_val1(self) -> slice:
-    """Slice defining first half of validation data."""
-    return self._get_part_slice(data.Part.val1)
-
-  @property
-  def slice_val2(self) -> slice:
-    """Slice defining second half of validation data."""
-    return self._get_part_slice(data.Part.val2)
-
-  def _get_part_slice(self, part) -> slice:
-    """Return part begin, end slice for TRAIN/VALID/VAL1/VAL2.
-
-    Part of generator as split ratio is not part of the whole dataset.
-    """
-    # Get valid part midpoint
-    val1_end = self.train_end + int((self.valid_end - self.valid_start) // 2)
-
-    # Choose start, end by part
-    if part == data.Part.train:
-      start, end = self.train_start, self.train_end
-    elif part == data.Part.valid:
-      start, end = self.valid_start, self.valid_end
-    elif part == data.Part.val1:
-      start, end = self.valid_start, val1_end
-    elif part == data.Part.val2:
-      start, end = val1_end, self.valid_end
-    else:
-      raise ValueError("Bad part: {}".format(part))
-
-    return slice(start, end)
 
   def randomize(self, perm: np.ndarray = None) -> None:
     """Randomize the data and labels in sync. Train/Valid split points stay."""
