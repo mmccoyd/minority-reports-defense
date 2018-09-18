@@ -20,7 +20,10 @@ from keras.models import Model
 from config import GTSRB_CONF_FILE, GTSRB_CNN_NAME
 #from data import NORMALIZATION_AXIS  # for batch normalization
 
-class GtsrbCNN(Model):
+import data.set_gtsrb  # for SHAPE, NUM_LABELS
+import model.model_base  # for OurModel
+
+class GtsrbCNN(model.model_base.OurModel):
   """
   Neural Network models used in the paper,
   "A Committee of Neural Networks for Traffic Sign Classification,"
@@ -38,8 +41,13 @@ class GtsrbCNN(Model):
     (img_size, channels, num_labels, cnn_name) = line
     return cls(int(img_size), int(channels), int(num_labels), cnn_name)
 
-  def __init__(self, img_size, channels, num_labels, cnn_name=GTSRB_CNN_NAME,
-               save=False):
+  def __init__(self,
+               img_size: int = data.set_gtsrb.SHAPE[0],
+               channels: int = data.set_gtsrb.SHAPE[2],
+               num_labels: int = data.set_gtsrb.NUM_LABELS,
+               cnn_name=GTSRB_CNN_NAME,
+               save=False,
+               initial_weights_dir: str = None):
     """Build the CNN, CNN or MLP from parameter arguments."""
     # Save parameters to file
     if save:
@@ -90,7 +98,8 @@ class GtsrbCNN(Model):
       lay = Activation('tanh')(lay)
 
     # Init parent
-    super(GtsrbCNN, self).__init__(inputs=inputs, outputs=lay)
+    super(GtsrbCNN, self).__init__(initial_weights_dir,
+                                   inputs=inputs, outputs=lay)
 
 # TODO:
 # Explore BatchNormalization, other activation functions,

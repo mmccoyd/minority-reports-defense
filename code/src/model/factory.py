@@ -55,7 +55,9 @@ def make(dataset: str, save=True, conf_file=None,
 
   if dataset == 'GTSRB':
     if conf_file is None:
-      return model.model_gtsrb.GtsrbCNN(save=save)
+      return model.model_gtsrb.GtsrbCNN(
+        save=save,
+        initial_weights_dir=initial_weights_dir)
 
     return model.model_gtsrb.GtsrbCNN.fromconfigfile(conf_file)
 
