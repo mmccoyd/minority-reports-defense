@@ -13,7 +13,7 @@ Stores model weights for each experiment.
 Stores log of training.
 
 ## Internal creation path
-* __init__.py gets store from modelstore.py, with experiment details.
+* __init__.py creates ModelStore, with experiment details.
 * Store calls factory.py for instange of XxxCNN from model_xx.py,
    with repetion weights.
 
