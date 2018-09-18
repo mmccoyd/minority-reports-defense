@@ -77,7 +77,7 @@ DEFAULT_STORE_BASE = os.path.join(
   RESULTS_BASE,
   "model_{0.dataset}_{0.now}_trim{0.trim}_r{0.repeats}_ep{0.epochs}")
 
-VERBOSE_TRAIN = 0   # 0= nothing,  1: 2 + batches progress,  2: time, results
+VERBOSE_TRAIN = 0 # 0: none,  2: time, results,  1: 2 + batches progress
 VERBOSE_EVAL = 2
 
 
@@ -95,9 +95,9 @@ def run(args) -> None:
   def log_decorator(func):
     """Log accuracy and time to train model."""
     @wraps(func)
-    def _wrapper(gen_fact, x_pos, y_pos, **kwargs) -> None:
+    def _wrapper(gen_fact, row: int, col: int, **kwargs) -> None:
       _timestart = time()
-      func(gen_fact, x_pos, y_pos, **kwargs)
+      func(gen_fact, row, col, **kwargs)
       # Log accuracies as exit
       assert model_soft.metrics_names[1] == 'acc'
       assert model_soft.metrics_names[2] == 'confidence'
@@ -107,10 +107,10 @@ def run(args) -> None:
       val_metrics = model_soft.evaluate_generator(
         gen_fact.get_gen(gen_fact.slice_valid, as_tuple=False),
         gen_fact.valid_batches)
-      print(('({x:2d},{y:2d}): Train acc: {t_a:7.5f} '
+      print(('({row:2d},{col:2d}): Train acc: {t_a:7.5f} '
              'Validation acc: {v_a:7.5f}  con: {v_c:7.5f} '
              'Took {time:5.0f} seconds').format(
-               x=x_pos, y=y_pos,
+               row=row, col=col,
                t_a=train_metrics[1],
                v_a=val_metrics[1], v_c=val_metrics[2], time=time()-_timestart),
             flush=True)
