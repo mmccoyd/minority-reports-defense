@@ -7,8 +7,8 @@
 """
 Generate randomized training, validation datasets from GTSRB training data.
 """
-import numpy as np
 
+import numpy as np
 
 class GenFactory(object):
   """

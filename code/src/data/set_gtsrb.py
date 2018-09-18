@@ -57,6 +57,8 @@ IM_SZ = 48  # image width and height
 IM_C = 3  # image channels
 INPUT_SHAPE = (IM_SZ, IM_SZ, IM_C)
 NUM_LABELS = 43
+NUM_TRAIN = 27930  # Based on GTSRB hard coded Train/Valid and Test split ratio
+# TODO REC_TYPE
 
 # GTSRB data files go into areadefense/data/GTSRB
 PATH_GTSRB_DIR = os.path.abspath(__file__ + '/../../../../data/GTSRB/')
@@ -212,9 +214,9 @@ def load_data(train_trim=None):
 
   # Return after trim train dataset if specified.
   train_range = slice(None, train_trim)
-  return (make_float(x_train[train_range]), y_train[train_range],
-          track_train[train_range],
-          make_float(x_test), y_test, track_test)
+  return ((make_float(x_train[train_range]), y_train[train_range],
+          track_train[train_range]),
+          (make_float(x_test), y_test, track_test))
 
 
 # Testing

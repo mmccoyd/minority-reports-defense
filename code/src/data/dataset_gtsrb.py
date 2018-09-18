@@ -14,53 +14,44 @@ GTSRB train ratio will be rounded as needed to keep tracks together.
 """
 
 import data.dataset
-import data.generatorgtsrb
+import data.generator_gtsrb
 import data.set_gtsrb
 
 class DatasetGtsrb(data.dataset.Dataset):
-  """GTSRB that makes randomized generator factories."""
+  """GTSRB dataset that makes randomized generator factories."""
   _name = data.set_gtsrb.NAME
   _shape = data.set_gtsrb.SHAPE
-  _num_labels = 10
+  _num_labels = data.set_gtsrb.NUM_LABELS
   _rec_type = None
+
 
   def __init__(self, store_base: str,
                trim: int = None, ratio: float = None,
                save: bool = False,):
-    """Set defaulted dataset properties. Store trim."""
-    super().__init__()
-    _ = store_base, save, trim, ratio
-    #self._num_train = 60000 if not trim else trim  # fix
-    #self._train_ratio = 0.9   # may change
-#
-#  def new_gen_factory(self, rep: int): # -> GenFactoryBase
-#    """Create generators for training."""
-#    # Create with dataset
-#    #(x_train, y_train), (_x_test, _y_test) = load_data(self._num_train)
-#    gen_fact = data.generator.GenFactoryGtsrb() # add args
-#
-#    # Randomize and save permutation
-#    gen_fact.randomize()
-#    perm_save_file = os.path.join(self.store_base_dir,
-#                                  PERMUTE_FILE.format(rep=rep))
-#    with open(perm_save_file, 'w') as perm_file:
-#      gen_fact.save_ratio_perm(perm_file)
-#
-#    self._assert_properties(gen)
-#    return gen_fact
-#
-#  def load_gen_factory(self, rep: int):
-#    """Create generator based on permutation file."""
-#    # Create with dataset
-#    #(x_train, y_train), (_x_test, _y_test) = load_data(self._gnum_train)
-#    gen_fact = data.generator.GenFactoryGtsrb() # add args
-#
-#    # Load permutation
-#    perm_save_file = os.path.join(self.store_base_dir,
-#                                  PERMUTE_FILE.format(rep=rep))
-#    with open(perm_save_file, 'r') as perm_file:
-#      gen_fact.load_ratio_perm(perm_file)
-#
-#    self._assert_properties(gen_fact)
-#    return gen_fact
-#
+    """Set dataset properties. Store trim."""
+    super().__init__(store_base)
+    self._num_train = data.set_gtsrb.NUM_TRAIN if not trim else trim
+
+    self._train_ratio = 0.9 if not ratio else ratio
+    if save:
+      self._save_config()
+
+
+  def new_gen_factory(self, rep: int): # -> GenFactoryBase
+    """Create generators for training. Save randomization of data."""
+    # Create with dataset  (pass set_XX.load results to GenFactory.__init__)
+    (x_train, y_train, track_train), (_x_test, _y_test, _track_test) = (
+      data.set_gtsrb.load_data(self._num_train))
+    gen_fact = data.generator_gtsrb.GenFactory(x_train, y_train, track_train,
+                                               train_ratio=self._train_ratio)
+
+    # Randomize and save permutation
+    # TODO check ramdomize across repetitions, init does randomize befor split
+    # gen_fact.randomize()
+
+    # TODO FIX
+    #data.dataset._save_permutation(
+    # self._store_base, rep, self._name, gen_fact.records)
+
+    # TODO fix - fails if do trim self._assert_properties(gen_fact)
+    return gen_fact

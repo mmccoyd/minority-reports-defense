@@ -16,6 +16,9 @@ STICKER_SIZE = 6
 RESULTS_BASE = '../../results'
 """Where result files live. Based on running from code/src/."""
 
+RESULTS_BASE_GTSRB = '../../results_gtsrb'
+"""Where gtsrb result files live. Based on running from code/src/."""
+
 
 # Cross stuff
 
