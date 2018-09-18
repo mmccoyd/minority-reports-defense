@@ -5,9 +5,12 @@
 ## contained in the LICENSE file in the root code directory.
 
 """
-Constants about prediction grids dataset, load method.
+MNIST_PRED as image, label. Image softmax. Label one hot [benign, attack].
 
-load_data() from benign and attack store, label as 0 and 1, make one hot.
+load_data() from benign and attack store, default one hot the labels.
+  return (x_train, y_train), (x_test, y_test), one hot label [benign, attack].
+
+Dataset constants.
 """
 
 from typing import Tuple
@@ -38,9 +41,11 @@ def load_data(prediction_base: str, attack_base: str,
               one_hot: bool = True # convert softmax data to one hot
               )-> Tuple[Tuple[np.ndarray, np.ndarray],
                         Tuple[np.ndarray, np.ndarray]]:
-  """Return mnist_pred softmax grid 'image', and label 0=benign, 1=attack.
+  """Return mnist_pred softmax grid 'image', one hot label [benign, attack]
 
   Return: ((x_train, y_train), (x_test, y_test)), image shape (21, 21, 10).
+  Default to one hot labels of [benign, attack]; can return as int label [0, 1]
+  0=benign, 1=attack.
   """
 
   # Get stores

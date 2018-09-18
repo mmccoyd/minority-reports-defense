@@ -4,9 +4,10 @@
 ## contained in the LICENSE file in the root code directory.
 
 """
-Constants about TinyMNIST dataset.
+Dataset Constants.
 
  load_data() comes from mnist. Data is hacked down to size in generator.
+  TODO move load_data and size hacking here to mirror GTSRB.
 """
 
 NAME = 'MNIST_TINY'

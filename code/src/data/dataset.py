@@ -4,7 +4,13 @@
 ## contained in the LICENSE file in the root code directory.
 
 """
-Classes for access to dataset information and randomized generator creation.
+Dataset provides dataset properties. Subclasses do generator (re)creation.
+
+- Init sets: store_base, num_train, train_ratio; saves config.
+- Sub classes specialize:
+   - properties: name, shape, num_labels, rec_type.
+   - Abstract methods: new_generator_factory and load_generator_factory.
+- Helpers for subclasses to store config and permutation, and load permutation.
 """
 
 from abc import ABC, abstractmethod
@@ -68,6 +74,14 @@ class Dataset(object):
     """Return what percent of train/validation is train. For reporting."""
     return self._train_ratio
 
+  def new_gen_factory(self, rep: int): # -> GenFactoryBase
+    """Return factory to create data generators. Save randomizatio of data."""
+    raise NotImplementedError()
+
+  def load_gen_factory(self, rep: int):
+    """Create generator based on rep's permutation file."""
+    raise NotImplementedError()
+
   def _assert_properties(self, gen) -> None:
     """Check that factory and generator's data agree on dataset meta data."""
     assert gen.shape == self.shape, (gen.shape, self.shape)
@@ -78,7 +92,7 @@ class Dataset(object):
   def _save_config(self):
     """Save basic configuration details {name, num_train, train_ratio}."""
     cfg = configparser.ConfigParser()
-    print('dataset', self._name, self._num_train, self._train_ratio)
+    print('dataset', self._name, self._num_train, self._train_ratio, flush=True)
     cfg['Data'] = {'dataset': self._name,
                    'num train/valid': self._num_train,
                    'ratio': str(self._train_ratio),}

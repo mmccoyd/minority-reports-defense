@@ -19,7 +19,8 @@ class GenFactory(object):
   Tracks are ints.
   """
 
-  def __init__(self, images, labels, tracks, batch_size=128, train_ratio=0.9):
+  def __init__(self, images: np.ndarray, labels: np.ndarray, tracks: np.ndarray,
+               batch_size: int = 128, train_ratio: float = 0.9):
     """Save data.
     args:
       images: array of images in format desired, e.g. [-0.5, 0.5] or [0, 255]

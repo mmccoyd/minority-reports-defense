@@ -4,7 +4,16 @@
 ## contained in the LICENSE file in the root code directory.
 
 """
-Get, preprocess (crop and resize), then provide access to GTSRB training set.
+GTSRB as image, label, track. Image crop resize to 48x48 [-0.5, 0.5]. Label int.
+
+Load_data returns (x_train, y_train, track_train), (x_test, y_test, track_test)
+from the GTSRB training set, storing in local cache as needed.
+
+Dataset constants.
+
+Randomly split GTSRB 'Training' data into train/validate and test tracks,
+ by, within each class, picking tracks to be in test.
+TODO save the train test split for later reuse.
 
 (GTSRB has 39,209 train, 12,639 test. Labels not available for test set).
 
@@ -17,16 +26,9 @@ Download, crop, resize if needed.
 
 Load cropped data.
 
-Randomly split GTSRB 'Training' data into train/validate and test tracks,
- by, within each class, picking tracks to be in test.
-
-TODO save the train test split for later reuse.
-
 Tracks returned so that clients can do train/validation splits by tracks.
 
-Implementation returns train and test in order by class, track, image.
-
-Return as (x_train, y_train, track_train, x_test, y_test, track_test)
+Current implementation returns train and test in order by class, track, image.
 """
 
 import os

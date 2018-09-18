@@ -4,10 +4,13 @@
 ## contained in the LICENSE file in the root code directory.
 
 """
-Loader function and constants about MNIST dataset.
+MNIST as image, label; image [-.5, .5], label int.
 
 load_data(trim):
   returns trimmed list of train images/labels [-.5, .5], and test images/labels
+  as (x_train, y_train), (x_test, y_test)
+
+Dataset constants.
 """
 
 from typing import Tuple

@@ -4,7 +4,13 @@
 ## contained in the LICENSE file in the root code directory.
 
 """
-MNIST dataset
+GTSRB generator (re)creation, with consistent permutation of data.
+
+- Specializes:
+  - properties: name, shape, num_labels, and rec_type.
+  - methods: new_generator_factory and load_generator_factory.
+
+GTSRB train ratio will be rounded as needed to keep tracks together.
 """
 
 import data.dataset
