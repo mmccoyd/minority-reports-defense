@@ -29,6 +29,8 @@ Load cropped data.
 Tracks returned so that clients can do train/validation splits by tracks.
 
 Current implementation returns train and test in order by class, track, image.
+
+Any trim extends from start of in-order train/validate set, losing classes.
 """
 
 import os
@@ -47,7 +49,7 @@ from config import URL_TRAIN, URL_TEST, \
 from config import PATH_DATA_DIR
 from data.util import make_float
 
-DEBUG = False
+DEBUG = True
 
 NAME = 'GTSRB'
 SHAPE = (48, 48, 3)
@@ -118,7 +120,7 @@ def _preprocess(size=48):
       new_image.save(new_prefix + row[0]) # save crop, resize image at new dir.
     gt_file.close()
 
-  print('Preprocess complete.')
+  print(__name__, 'Preprocess complete.', flush=True)
 
 def _train_test_split(images, labels, tracks, test_ratio=0.3):
   """
@@ -155,6 +157,7 @@ def _train_test_split(images, labels, tracks, test_ratio=0.3):
 
     # Test track_bool_c matches perm_train.
     if DEBUG and cls == 0:
+      print(__file__)
       print('track_c: {}'.format(track_c))
       print('perm_train: {}'.format(perm_train))
       print('track_bool_c: {}'.format(track_bool_c))
@@ -173,9 +176,10 @@ def _train_test_split(images, labels, tracks, test_ratio=0.3):
   y_test = labels[np.invert(track_bool)]
   track_test = tracks[np.invert(track_bool)]
 
-  print('train {}, {}, {}'.format(x_train.shape, y_train.shape,
-                                  track_train.shape))
-  print('test {}, {}, {}'.format(x_test.shape, y_test.shape, track_test.shape))
+  print('set_gtsrb.py train/valid shapes {}, {}, {}'.format(
+    x_train.shape, y_train.shape, track_train.shape))
+  print('set_gtsrb.py test        shapes {}, {}, {}'.format(
+    x_test.shape, y_test.shape, track_test.shape))
 
   return x_train, y_train, track_train, x_test, y_test, track_test
 
@@ -184,9 +188,14 @@ def load_data(train_trim=None):
   If not already stored locally, download GTSRB dataset.
   If not arealy done it, crop and resize images in GTSRB to 48x48,
     then store new dataset.
+  Split the GTSRB 'Train' into train/validate and test.
+
   Return:
     ((x_train, y_train, track_train), (x_test, y_test, track_test))
   """
+  if DEBUG:
+    print('set_gtsrb train_trim:', train_trim, flush=True)
+
   # Download gtsrb dataset.
   start_time = time.time()
   _download_dataset_if_not_exist()
@@ -212,8 +221,10 @@ def load_data(train_trim=None):
   print('Train/valid & test set split took {:.0f}s'.format(
     time.time()-start_time))
 
-  # Return after trim train dataset if specified.
+  # Return after trim train/validate dataset if specified, thus losing classes.
   train_range = slice(None, train_trim)
+  if DEBUG:
+    print('set_gtsrb trim range:', train_range, flush=True)
   return ((make_float(x_train[train_range]), y_train[train_range],
           track_train[train_range]),
           (make_float(x_test), y_test, track_test))

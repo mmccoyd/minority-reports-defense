@@ -17,6 +17,8 @@ import data.dataset
 import data.generator_gtsrb
 import data.set_gtsrb
 
+DEBUG = True
+
 class DatasetGtsrb(data.dataset.Dataset):
   """GTSRB dataset that makes randomized generator factories."""
   _name = data.set_gtsrb.NAME
@@ -29,6 +31,8 @@ class DatasetGtsrb(data.dataset.Dataset):
                trim: int = None, ratio: float = None,
                save: bool = False,):
     """Set dataset properties. Store trim."""
+    if DEBUG:
+      print('dataset_gtsrb.py args:', store_base, trim, ratio, save, flush=True)
     super().__init__(store_base)
     self._num_train = data.set_gtsrb.NUM_TRAIN if not trim else trim
 

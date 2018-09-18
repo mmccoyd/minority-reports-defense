@@ -42,6 +42,7 @@ DEFAULT_REPEATS = 1
 DEFAULT_EPOCHS = 1
 DEFAULT_OBSCURE = 8
 
+DEFAULT_TRIM_GTSRB = None
 DEFAULT_OBSCURE_GTSRB = 8
 
 # How many pixels are skipped per iteration

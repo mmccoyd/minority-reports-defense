@@ -6,7 +6,8 @@
 
 """
 Keras based GTSRB NNs, presented in the paper
-A Committee of Neural Networks for Traffic Sign Classification.
+A Committee of Neural Networks for Traffic Sign Classification., 2011
+Dan Ciresan, Uele Meier, Jonathan Masci, Jurgen Schmiduber
 
 CNN:
 MLP:

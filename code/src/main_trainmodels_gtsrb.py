@@ -196,7 +196,7 @@ def run(args):
     if args.doall:
       x_start, x_end = 0, IM_SZ - args.obscure + 1
       y_start, y_end = 0, IM_SZ - args.obscure + 1
-    print('x start, end, y start, end: {}, {}, {}, {}'.format(
+    print('main_train: x start, end, y start, end: {}, {}, {}, {}'.format(
       x_start, x_end, y_start, y_end), file=log)
 
     # Set session for Keras
@@ -256,7 +256,7 @@ def parse_args():
   # dataset name hardcoded below
 
   parser.add_argument(
-    '-trim', type=int, default=model.DEFAULT_TRIM,
+    '-trim', type=int, default=model.DEFAULT_TRIM_GTSRB,
     help="When to stop reading data for train/val sets. "
     "700 fast, 6000 decent,  None full data. (default: %(default)s)",
   )
