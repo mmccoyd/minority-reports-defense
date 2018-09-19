@@ -40,7 +40,7 @@ After creation,
   src$ python3 -m main_trainmodels -repeats 3 -epochs 30 \
                -store_base ../../results/my_experiment_foo_bar
 
-  Testing: for making full size predict grids (takes 25 minutes and 4 Gigs)
+  Testing: for making full size predict grids (takes ...)
   src$ python3 -m main_trainmodels -trim 700 -repeats 2 -epochs 50
 ````
 
@@ -55,7 +55,6 @@ Output:
 """
 
 import argparse
-import contextlib
 from contextlib import ExitStack, redirect_stdout, suppress
 import datetime
 from functools import wraps
@@ -129,7 +128,8 @@ def run(args) -> None:
 
     # Train model
     model_soft.fit_generator(
-      gen_fact.get_gen(gen_fact.slice_train), gen_fact.train_batches,
+      gen_fact.get_gen(gen_fact.slice_train),
+      gen_fact.train_batches,
       validation_data=gen_fact.get_gen(gen_fact.slice_valid),
       validation_steps=gen_fact.valid_batches,
       epochs=modelstore.epochs, verbose=VERBOSE_TRAIN,
