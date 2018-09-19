@@ -157,6 +157,18 @@ class GenFactory(object):
       print('  {name:<20}  {elem:>7,d} elements, {bat:>5,d} batches.'.format(
         name=name, elem=elem, bat=bat))
 
+  def get_data(self, from_train=True):
+    """Return numpy record array of [id, label, image]"""
+
+    if from_train:
+      start, end = self.train_start, self.train_end
+    else:
+      start, end = self.valid_start, self.valid_end
+
+    batch = slice(start, end)
+    return (self.records.image[batch],
+            self.records.label[batch], self.records.track[batch])
+
   def gen(self, from_train=True, as_tuple=True, batch_size=None):
     # -> Iterator[Union[Tuple[np.ndarray, np.ndarray], List[np.ndarray]]]:
     """Flow batches as (img, lab) or [img, lab]. Lose any end partial batch."""

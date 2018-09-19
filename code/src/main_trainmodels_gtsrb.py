@@ -75,6 +75,7 @@ import keras
 from keras import backend as K
 from keras.layers import Input, Activation
 from keras.models import Model
+from keras.preprocessing.image import ImageDataGenerator
 from keras.utils import plot_model
 import tensorflow as tf
 
@@ -146,9 +147,25 @@ def run(args):
     obscure_layer.set_corner((row, col))
     cnn_logit.restore_initialweights()
 
+    # Create data augmentation helper
+    datagen = ImageDataGenerator(
+      featurewise_center=True,
+      featurewise_std_normalization=True,
+      rotation_range=20,
+      width_shift_range=0.1,
+      height_shift_range=0.1,
+      horizontal_flip=False)
+
+    # Get data
+    x_train, y_train, track_train = gen_fact.get_data(from_train=True)
+
+    # Prep data augmentor
+    datagen.fit(x_train)
+
     # Train model
     model_soft.fit_generator(
-      gen_fact.gen(from_train=True), gen_fact.train_batches,
+      datagen.flow(x_train, y_train, batch_size=gen_fact.batch_size),
+      gen_fact.train_batches,
       validation_data=gen_fact.gen(from_train=False),
       validation_steps=gen_fact.valid_batches,
       epochs=modelstore.epochs, verbose=VERBOSE_TRAIN,)
