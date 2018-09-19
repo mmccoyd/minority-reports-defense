@@ -10,7 +10,6 @@ from typing import List
 import numpy as np
 
 import data
-import data.generator_simple
 
 DEBUG = False
 

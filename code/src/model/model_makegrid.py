@@ -12,7 +12,7 @@ from keras.layers import Input, Activation
 #import tensorflow as tf
 
 import data
-from util_tensor import debug_call
+from util.tensor import debug_call
 
 def make_predgrid_model(
     cnn_sparse: Model,
@@ -51,7 +51,7 @@ def make_predgrid_model(
   # Debug logging of call I/O shapes
   #model_soft.call = debug_call(True)(model_soft.call)
 
-  # from util_tensor import _d_print, debug_build, debug_call, debug_compute
+  # from util.tensor import _d_print, debug_build, debug_call, debug_compute
   #  self.inputshape = (img_size, img_size, channels)
 
   #@debug_call(DEBUG)

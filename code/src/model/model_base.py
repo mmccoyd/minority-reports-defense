@@ -13,7 +13,7 @@ But that would be common functionality as well, so the base class is helpful.
 import os
 from keras.models import Model
 
-from util_tensor import debug_call
+from util.tensor import debug_call
 
 INITIAL_WEIGHTS = 'initial_weights_model.h5'
 """Name of initial weights stored for restore for next experiment."""

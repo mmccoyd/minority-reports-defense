@@ -47,7 +47,7 @@ from layer.corner import CornerLayer
 from layer.sparse import SparseLayer
 import model
 import prediction
-from util_tensor import _d_print
+from util.tensor import _d_print
 
 def run(args) -> None:
   """Load images. Load saved models, making predictions for each."""

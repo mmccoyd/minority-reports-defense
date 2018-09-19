@@ -84,7 +84,7 @@ from data.set_gtsrb import IM_SZ, IM_C, INPUT_SHAPE, NUM_LABELS
 import model
 from model.model_gtsrb import GtsrbCNN
 from model.util import confidence  # as logging metric in training
-from obscure_layer import ObscureLayer
+from layer.obscure import ObscureLayer
 
 # Command line argument defaults
 DEFAULT_STORE_BASE = os.path.join(

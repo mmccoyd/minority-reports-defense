@@ -11,7 +11,7 @@ import numpy as np
 import tensorflow as tf
 from keras.engine import Layer
 
-from util_tensor import _d_print, debug_build, debug_call, debug_compute
+from util.tensor import _d_print, debug_build, debug_call, debug_compute
 
 DEBUG = True
 

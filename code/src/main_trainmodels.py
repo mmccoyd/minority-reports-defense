@@ -75,7 +75,7 @@ import data
 import model
 from layer.corner import CornerLayer
 from layer.sparse import SparseLayer
-from util_tensor import _d_print
+from util.tensor import _d_print
 
 # Command line argument defaults
 DEFAULT_STORE_BASE = os.path.join(
