@@ -70,7 +70,8 @@ from time import time
 
 import keras
 from keras import backend as K
-from keras.layers import Input, Activation
+from keras.callbacks import TensorBoard
+from keras.layers import Input, Activation, Multiply
 from keras.models import Model
 from keras.preprocessing.image import ImageDataGenerator
 from keras.utils import plot_model
@@ -79,7 +80,6 @@ import tensorflow as tf
 from config import TIME_FORMAT, RESULTS_BASE_GTSRB
 
 import data
-from data.set_gtsrb import IM_SZ
 import model
 from layer.corner import CornerLayer
 from layer.sparse import SparseLayer
@@ -90,14 +90,10 @@ from util.tensor import _d_print
 # Command line argument defaults
 DEFAULT_STORE_BASE = os.path.join(
   RESULTS_BASE_GTSRB,
-  "models_{0.now}_trim{0.trim}_r{0.repeats}_ep{0.epochs}{all:}")
+  "models_{0.now}_trim{0.trim}_r{0.repeats}_ep{0.epochs}")
 
 VERBOSE_TRAIN = 2 # 0: none, 2: time, results, 1: 2 + batches progress
 VERBOSE_EVAL = 2
-
-# How many pixels are skipped per iteration.
-XSKIP = 1
-YSKIP = 1
 
 OPTIMIZER = keras.optimizers.Adadelta()  # not really change anymore.
 
@@ -136,7 +132,6 @@ def run(args):
                  all_pixels: bool = False) -> None:
     """Train and save for one obscure area."""
     # Set obscure location and restore initial weights
-    obscure_layer.set_corner((row, col))
     cnn_logit.restore_initialweights()
 
     # Create data augmentation helper
@@ -166,45 +161,41 @@ def run(args):
     modelstore.save_model(row=row, col=col, all_pixels=all_pixels)
 
   def do_one_experiment(rep):
-    """Pick dataset; train and save models."""
-    print('experiment {}'.format(rep))
+    """Randomize dataset, train and save full and obscured model.
 
+    BUG: this is sparsity, not all_pixel"""
     # Start new model repetition
     with modelstore.create_repetition(rep):
 
       # Get new randomized data generator
       gen_fact = dataset.new_gen_factory(rep)
 
-      # Train and save model with no obscure area
+      # Train and save all-pikel model
       print('Model with all pixels')
-      obscure_layer.set_size(0)
       train_once(gen_fact, 0, 0, all_pixels=True)
 
       # Train and save at each obscure location
-      #print('Models with obscure areas')
-      #for x_pos in range(x_start, x_end, XSKIP):
-      #  for y_pos in range(y_start, y_end, YSKIP):
-      #    train_once(rep, x_pos, y_pos)
+      print('Models with random obscure area')
+      train_once(rep, 0, 0)
 
   with ExitStack() as stack:
     # Create save base dir, cd to it, print date-time to console
     args.now = datetime.datetime.now().strftime(TIME_FORMAT)
     print(args.now)
-    savedir = args.store_base.format(args, all='_doall' if args.doall else '')
+    savedir = args.store_base.format(args)
     os.makedirs(savedir)
     os.chdir(savedir)
 
+    # Add symlink to results
+    if not args.no_symlink:
+      link = os.path.join(RESULTS_BASE_GTSRB, model.DEFAULT_STORE_BASE)
+      with suppress(FileNotFoundError):
+        os.remove(link)
+      os.symlink(os.getcwd(), link)
+
+    # Start log file
     log = stack.enter_context(open('model_train_log.txt', 'w'))
     stack.enter_context(redirect_stdout(log)) # fix: never exit context
-
-    # Start/End pixel values  # TODO remove after add sparsity
-    x_start, x_end = 10, 15 # have at least 3x3 voting area of ignore areas
-    y_start, y_end = 10, 15
-    if args.doall:
-      x_start, x_end = 0, IM_SZ - args.obscure + 1
-      y_start, y_end = 0, IM_SZ - args.obscure + 1
-    print('main_train: x start, end, y start, end: {}, {}, {}, {}'.format(
-      x_start, x_end, y_start, y_end), file=log)
 
     # Set session for Keras
     sess = stack.enter_context(tf.Session())
@@ -216,18 +207,38 @@ def run(args):
                                      args.repeats, args.obscure, args.epochs)
     cnn_logit = modelstore.getblankmodel()
 
-    # Create obscure layer
-    obscure_layer = ObscureLayer(sess, dataset.shape)
-
     # Model: Softmax training
-    # Image -> Obscure -> cnn_logit -> softmax
-    place_img = Input(shape=dataset.shape, name='img')
-    lay_obscure = obscure_layer(place_img)
-    lay_logit = cnn_logit(lay_obscure)
-    model_soft = Model(inputs=place_img,
-                       outputs=Activation('softmax')(lay_logit))
+    # corner -> sparsity -> obscured image + sparsity -> cnn_logit-> softmax
+
+    # Input placeholders
+    place_image = Input(shape=dataset.shape, name='image')
+    place_dummy = Input(shape=(1,), dtype=tf.bool, name='dummy')
+
+    # Create random corners and sparsity mask
+    range_size = dataset.shape[0] - args.obscure + 1
+    lay_corner = CornerLayer(range_size)(place_dummy)
+    lay_sparse = SparseLayer(dataset.shape, args.obscure)(lay_corner)
+
+    # Sparse image based on sparsity mask
+    sparse_image = Multiply(name='sparse_image')([place_image, lay_sparse])
+    _d_print(sparse_image, 'sparse_image')
+
+    # CNN model
+    lay_logit = cnn_logit([sparse_image, lay_sparse])
+    tf.summary.histogram("lay_logit", lay_logit) # add logit to tensorboard
+
+    # Program model
+    model_soft = Model(inputs=[place_image, place_dummy],
+                       outputs=Activation('softmax', name='softmax')(lay_logit))
     model_soft.compile(loss=keras.losses.sparse_categorical_crossentropy,
                        optimizer=OPTIMIZER, metrics=['accuracy', confidence])
+
+    # Init tensorflow variables, plot model architectures
+    #init = tf.variables_initializer(var_list=[obscure_layer.var_mask])
+    #sess.run(init)
+    plot_model(cnn_logit, to_file='model_plot_cnn.png', show_shapes=True)
+    plot_model(model_soft, to_file='model_plot_obscure.png', show_shapes=True)
+
     # # Use code below to see layer info in gtsrb_cnn
     # after calling model_soft.summary()
     # model_soft = Model(inputs=gtsrb_cnn.inputs,
@@ -236,20 +247,9 @@ def run(args):
     #                    optimizer=OPTIMIZER, metrics=['accuracy', confidence])
     model_soft.summary()
 
-    # Init tensorflow variables
-    init = tf.variables_initializer(var_list=[obscure_layer.mask])
-    sess.run(init)
-
     # Do each experiment
     for rep in range(args.repeats):
       do_one_experiment(rep)
-
-    # Add symlink to results
-    if not args.no_symlink:
-      link = os.path.join(RESULTS_BASE_GTSRB, model.DEFAULT_STORE_BASE)
-      with suppress(FileNotFoundError):
-        os.remove(link)
-      os.symlink(os.getcwd(), link)
 
     cnn_logit.cleanup()
     print('Done.')
@@ -287,11 +287,6 @@ def parse_args():
     '-store_base', default=DEFAULT_STORE_BASE,
     help="Where to save experiment (models and datasets). "
          "(default: %(default)s)",
-  )
-  parser.add_argument(
-    '-doall', action='store_true',
-    help="Predict for all obscure locations or just test code with a few."
-    " (default: %(default)s)",
   )
   parser.add_argument(
     '-no-symlink', action='store_true',
