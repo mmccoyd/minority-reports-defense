@@ -71,11 +71,14 @@ from keras.callbacks import TensorBoard
 from keras.utils import plot_model
 
 from config import TIME_FORMAT, RESULTS_BASE
+
 import data
 import model
 from layer.corner import CornerLayer
 from layer.sparse import SparseLayer
+from model.util import confidence  # as logging metric in training
 from util.tensor import _d_print
+
 
 # Command line argument defaults
 DEFAULT_STORE_BASE = os.path.join(
@@ -85,13 +88,9 @@ DEFAULT_STORE_BASE = os.path.join(
 VERBOSE_TRAIN = 0 # 0: none,  2: time, results,  1: 2 + batches progress
 VERBOSE_EVAL = 2
 
-DEBUG = True
-
 OPTIMIZER = keras.optimizers.Adadelta()  # not really change anymore
 
-def confidence(_y_true, y_pred):
-  """Return confidence of top output label."""
-  return tf.reduce_mean(tf.reduce_max(y_pred, axis=1), name='confidence')
+DEBUG = True
 
 def run(args) -> None:
   """Train and save models for all ignore area locations."""
