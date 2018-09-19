@@ -5,20 +5,19 @@
 ## contained in the LICENSE file in the root code directory.
 
 """
-Train models for gtsrb
+Train two models: all-pixel and sparse, for GTSRB.
 
 For <repeats> different experiments:
   randomize the training data and save those randomized indexes,
   train and save models with <epochs> epochs.
 
 Create models for:
-  the full input images,
-  all possible locations of an <obscure> by <obscure> white out area.
+  images with all pixels visible
+  random <obscure> sided square grayed out
 
 Log to file instead of console.
 
 Optionally <trim> down the data set before starting.
-By default, <doall> is false, so only do for a few ignore areas for testing.
 By default, symlink results/gtsrb_models/models to the produced models.
 
 Disk use:
@@ -29,15 +28,17 @@ Expects to run in ./code/src.
 After creation,
  manually symlinked saved models you like from: ./results/gtsrb_models/models.
 
-Usage:
-  Real
-  code$ python3 -m main_trainmodels_gtsrb -repeats 3 -epochs 30 -doall
+# Examples
+````
+  Debug:
+  src$ python3 -m main_trainmodels_gtsrb
 
-  Testing for making full size predict grids
-  code$ python3 -m main_trainmodels_gtsrb -trim 700 -repeats 2 -epochs 50 -doall
+  Real:
+  src$ python3 -m main_trainmodels_gtsrb -repeats 3 -epochs 30
 
-  Debug
-  code$ python3 -m main_trainmodels_gtsrb -trim 700 -repeats 2 -epochs 4
+  Testing: for making full size predict grids
+  src$ python3 -m main_trainmodels_gtsrb -repeats 2 -epochs 10
+````
 
 Input:
   Labeled images data
@@ -61,7 +62,6 @@ Train and save a CNN model on GTSRB dataset.
 """
 
 import argparse
-import configparser
 from contextlib import ExitStack, redirect_stdout, suppress
 import datetime
 from functools import wraps
@@ -90,17 +90,17 @@ from util.tensor import _d_print
 # Command line argument defaults
 DEFAULT_STORE_BASE = os.path.join(
   RESULTS_BASE_GTSRB,
-  "models_{0.now}_trim{0.trim}_r{0.repeats}_ep{0.epochs}")
+  "model_{0.now}_trim{0.trim}_r{0.repeats}_ep{0.epochs}")
 
-VERBOSE_TRAIN = 2 # 0: none, 2: time, results, 1: 2 + batches progress
+VERBOSE_TRAIN = 2 # 0: none,  2: time, results,  1: 2 + batches progress
 VERBOSE_EVAL = 2
 
-OPTIMIZER = keras.optimizers.Adadelta()  # not really change anymore.
+OPTIMIZER = keras.optimizers.Adadelta()  # not really change anymore
 
 DEBUG = True
 
-def run(args):
-  """Train and save models for all ignore area locations. """
+def run(args) -> None:
+  """Train and save models for all ignore area locations."""
   # pylint: disable=too-many-locals, too-many-statements
 
   def log_decorator(func):
@@ -155,12 +155,13 @@ def run(args):
       gen_fact.train_batches,
       validation_data=gen_fact.gen(from_train=False),
       validation_steps=gen_fact.valid_batches,
-      epochs=modelstore.epochs, verbose=VERBOSE_TRAIN,)
+      epochs=modelstore.epochs, verbose=VERBOSE_TRAIN,
+      callbacks=[tensorboard] if all_pixels else None)
 
     # Save model
     modelstore.save_model(row=row, col=col, all_pixels=all_pixels)
 
-  def do_one_experiment(rep):
+  def do_one_experiment(rep: int) -> None:
     """Randomize dataset, train and save full and obscured model.
 
     BUG: this is sparsity, not all_pixel"""
@@ -170,13 +171,13 @@ def run(args):
       # Get new randomized data generator
       gen_fact = dataset.new_gen_factory(rep)
 
-      # Train and save all-pikel model
+      # Train and save all-pixel model
       print('Model with all pixels')
       train_once(gen_fact, 0, 0, all_pixels=True)
 
-      # Train and save at each obscure location
-      print('Models with random obscure area')
-      train_once(rep, 0, 0)
+      # Train and save obscure model
+      print('Model with random obscure area')
+      train_once(gen_fact, 0, 0)
 
   with ExitStack() as stack:
     # Create save base dir, cd to it, print date-time to console
@@ -249,6 +250,7 @@ def run(args):
 
     # Do each experiment
     for rep in range(args.repeats):
+      tensorboard = TensorBoard(log_dir="logs/{}".format(time())) # for callback
       do_one_experiment(rep)
 
     cnn_logit.cleanup()
@@ -265,7 +267,7 @@ def parse_args():
   parser.add_argument(
     '-trim', type=int, default=model.DEFAULT_TRIM_GTSRB,
     help="When to stop reading data for train/val sets. "
-    "700 fast, 6000 decent,  None full data. (default: %(default)s)",
+    "700 fast, 6000 decent,  None full dataset. (default: %(default)s)",
   )
   parser.add_argument(
     '-repeats', type=int, default=model.DEFAULT_REPEATS,
