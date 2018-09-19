@@ -62,15 +62,12 @@ Train and save a CNN model on GTSRB dataset.
 
 import argparse
 import configparser
-import contextlib
-from contextlib import ExitStack, redirect_stdout
+from contextlib import ExitStack, redirect_stdout, suppress
 import datetime
 from functools import wraps
 import os
 from time import time
-import pickle
 
-import h5py
 import keras
 from keras import backend as K
 from keras.layers import Input, Activation
@@ -80,16 +77,14 @@ from keras.utils import plot_model
 import tensorflow as tf
 
 from config import TIME_FORMAT, RESULTS_BASE_GTSRB
-from config import GTSRB_CNN_NAME, DEFAULT_GTSRB_MODELSBASE
-#from config import DATA_PERMUTE_FILE,
 
-from obscure_layer import ObscureLayer
-from data.set_gtsrb import IM_SZ, IM_C, INPUT_SHAPE, NUM_LABELS
 import data.set_gtsrb
 from data.generator_gtsrb import GenFactory
+from data.set_gtsrb import IM_SZ, IM_C, INPUT_SHAPE, NUM_LABELS
 import model
 from model.model_gtsrb import GtsrbCNN
 from model.util import confidence  # as logging metric in training
+from obscure_layer import ObscureLayer
 
 # Command line argument defaults
 DEFAULT_STORE_BASE = os.path.join(
@@ -173,8 +168,6 @@ def run(args):
     # Save model
     modelstore.save_model(row=row, col=col, all_pixels=all_pixels)
 
-
-
   def do_one_experiment(rep):
     """Pick dataset; train and save models."""
     print('experiment {}'.format(rep))
@@ -257,7 +250,7 @@ def run(args):
     # Add symlink to results
     if not args.no_symlink:
       link = os.path.join(RESULTS_BASE_GTSRB, model.DEFAULT_STORE_BASE)
-      with contextlib.suppress(FileNotFoundError):
+      with suppress(FileNotFoundError):
         os.remove(link)
       os.symlink(os.getcwd(), link)
 
