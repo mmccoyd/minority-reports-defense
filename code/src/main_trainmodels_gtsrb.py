@@ -78,13 +78,14 @@ import tensorflow as tf
 
 from config import TIME_FORMAT, RESULTS_BASE_GTSRB
 
-import data.set_gtsrb
-from data.generator_gtsrb import GenFactory
-from data.set_gtsrb import IM_SZ, IM_C, INPUT_SHAPE, NUM_LABELS
+import data
+from data.set_gtsrb import IM_SZ
 import model
-from model.model_gtsrb import GtsrbCNN
+from layer.corner import CornerLayer
+from layer.sparse import SparseLayer
 from model.util import confidence  # as logging metric in training
-from layer.obscure import ObscureLayer
+from util.tensor import _d_print
+
 
 # Command line argument defaults
 DEFAULT_STORE_BASE = os.path.join(
@@ -99,10 +100,6 @@ XSKIP = 1
 YSKIP = 1
 
 OPTIMIZER = keras.optimizers.Adadelta()  # not really change anymore.
-
-# Results of each repeat.
-#PERMUTE_FILE = os.path.join(MODELS_REPS_DIR, DATA_PERMUTE_FILE)
-MDL_FILE = os.path.join(model._REPS_DIR, model._OBSCURE)
 
 DEBUG = True
 

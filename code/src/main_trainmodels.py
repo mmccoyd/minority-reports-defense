@@ -56,19 +56,19 @@ Output:
 
 import argparse
 import contextlib
-from contextlib import ExitStack, redirect_stdout
+from contextlib import ExitStack, redirect_stdout, suppress
 import datetime
 from functools import wraps
 import os
 from time import time
 
-import tensorflow as tf
 import keras
 from keras import backend as K
+from keras.callbacks import TensorBoard
 from keras.layers import Input, Activation, Multiply
 from keras.models import Model
-from keras.callbacks import TensorBoard
 from keras.utils import plot_model
+import tensorflow as tf
 
 from config import TIME_FORMAT, RESULTS_BASE
 
@@ -167,7 +167,7 @@ def run(args) -> None:
     # Add symlink to results
     if not args.no_symlink:
       link = os.path.join(RESULTS_BASE, model.DEFAULT_STORE_BASE)
-      with contextlib.suppress(FileNotFoundError):
+      with suppress(FileNotFoundError):
         os.remove(link)
       os.symlink(os.getcwd(), link)
 
