@@ -10,8 +10,6 @@ from typing import List
 import numpy as np
 
 import data
-import data.generator_simple
-
 
 class GenFactoryBase(object):
   """This baseclass implements slice property for subclasses."""
@@ -164,7 +162,6 @@ class GenFactory(GenFactoryBase):
       ]:
       print('  {name:<20}  {elem:>7,d} elements, {bat:>5,d} batches.'.format(
         name=name, elem=elem, bat=bat))
-
 
   def randomize(self, perm: np.ndarray = None) -> None:
     """Randomize the data and labels in sync. Train/Valid split points stay."""
