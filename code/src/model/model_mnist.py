@@ -116,7 +116,7 @@ class MnistCNN(model.model_base.OurModel):
         image = Lambda(
           lambda p: tf.Print(
             p[0], [p[1]], 'CNN image rows ', first_n=300,
-            summarize=10))([inputs, util.tensor.LayerImgToStr()(image)])
+            summarize=10))([image, util.tensor.LayerImgToStr()(image)])
 
       # Conv + pooling
       si_lay = SparseInvConv2D(con1, (5, 5), use_bias=True)([image, sparsity])
