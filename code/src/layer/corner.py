@@ -5,9 +5,6 @@
 
 """Layer creates random corners."""
 
-from typing import Tuple
-import numpy as np
-
 import tensorflow as tf
 from keras.engine import Layer
 
@@ -16,13 +13,13 @@ from util.tensor import _d_print, debug_build, debug_call, debug_compute
 DEBUG = True
 
 class CornerLayer(Layer):
-  """Generates random 2D corners in ([0..size-1], [0..size-1]) .
+  """Generate random 2D corners in ([0..size-1], [0..size-1]), from dummy input.
 
-  Init with size. Input tensor is a dummy stream of bools.
+   Input tensor is dummy stream, of images, used to trigger corner production.
 
-  # Examples
+  # Example
   ```
-    lay_corner = CornerLayer((21, 21))(dummy_placeholder_bool)
+    lay_corner = CornerLayer(21)(dummy_placeholder)
     lay_sp_masks = SparseLayer((28, 28, 1), 8)(lay_corner)  -> sparse_masks
   ```
   """
@@ -37,9 +34,9 @@ class CornerLayer(Layer):
     self.size = size
 
   @debug_build(DEBUG)
-  def build(self, dummy_input_shape):
-    """Assert input_shape is scalar."""
-    assert dummy_input_shape == (None, 1), dummy_input_shape
+  def build(self, _dummy_input_shape):
+    """Ignore input shape."""
+    pass
 
   @debug_call(DEBUG)
   def call(self, dummy_inputs):
@@ -57,7 +54,6 @@ class CornerLayer(Layer):
     return (None, 2)
 
   def get_config(self):
-    config = {'rows': self.rows,
-              'cols': self.cols,}
+    config = {'size': self.size}
     base_config = super(CornerLayer, self).get_config()
     return dict(list(base_config.items()) + list(config.items()))

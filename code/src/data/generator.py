@@ -189,13 +189,10 @@ class GenFactory(GenFactoryBase):
               batch_size: int = None
               ):  # -> Iterator[Union[Tuple[np.ndarray, np.ndarray],
                        #      List[np.ndarray]]]:
-    """Flow full batches of ([image, corner], lab) or [[image, corner], lab].
+    """Flow full batches of (image, lab) or [image, lab].
 
     Lose any end partial batch."""
     step = batch_size or self.batch_size
-
-    # Dummy tensor of bools
-    dummy = np.full((step, 1), True)
 
     # Loop infinitely, yielding batches of data, +1 so miss if would fall short
     d_count = 0
@@ -203,5 +200,5 @@ class GenFactory(GenFactoryBase):
       for cur in range(part_slice.start, part_slice.stop - step + 1, step):
         # Yield batch
         batch = slice(cur, cur+step)
-        tup = ([self.records.image[batch], dummy], self.records.trueLab[batch])
+        tup = (self.records.image[batch], self.records.trueLab[batch])
         yield tup if as_tuple else list(tup)

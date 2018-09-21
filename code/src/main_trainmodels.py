@@ -190,12 +190,12 @@ def run(args) -> None:
 
     # Input placeholders
     place_image = Input(shape=dataset.shape, name='image')
-    place_dummy = Input(shape=(1,), dtype=tf.bool, name='dummy')
 
     # Create random corners and sparsity mask
     range_size = dataset.shape[0] - args.obscure + 1
-    lay_corner = CornerLayer(range_size)(place_dummy)
+    lay_corner = CornerLayer(range_size)(place_image)
     lay_sparse = SparseLayer(dataset.shape, args.obscure)(lay_corner)
+    _d_print(lay_sparse, 'lay_sparse')
 
     # Sparse image based on sparsity mask
     sparse_image = Multiply(name='sparse_image')([place_image, lay_sparse])
@@ -206,7 +206,7 @@ def run(args) -> None:
     tf.summary.histogram("lay_logit", lay_logit) # add logit to tensorboard
 
     # Program model
-    model_soft = Model(inputs=[place_image, place_dummy],
+    model_soft = Model(inputs=place_image,
                        outputs=Activation('softmax', name='softmax')(lay_logit))
     model_soft.compile(loss=keras.losses.sparse_categorical_crossentropy,
                        optimizer=OPTIMIZER, metrics=['accuracy', confidence])
