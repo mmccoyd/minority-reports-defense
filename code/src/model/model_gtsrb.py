@@ -5,13 +5,13 @@
 ## contained in the LICENSE file in the root code directory.
 
 """
-Keras based GTSRB NNs, presented in the paper
+Keras based GTSRB CNN.
+
+Presented in the paper:
 A Committee of Neural Networks for Traffic Sign Classification., 2011
 Dan Ciresan, Uele Meier, Jonathan Masci, Jurgen Schmiduber
-
-CNN:
-MLP:
 """
+
 from keras.layers import Input
 from keras.layers import Dense, Dropout, Activation, Flatten
 from keras.layers import Conv2D, MaxPooling2D
@@ -19,16 +19,12 @@ from keras.layers import BatchNormalization
 from keras.models import Model
 
 from config import GTSRB_CONF_FILE, GTSRB_CNN_NAME
-#from data import NORMALIZATION_AXIS  # for batch normalization
 
 import data.set_gtsrb  # for SHAPE, NUM_LABELS
 import model.model_base  # for OurModel
 
 class GtsrbCNN(model.model_base.OurModel):
-  """
-  Neural Network models used in the paper,
-  "A Committee of Neural Networks for Traffic Sign Classification,"
-  to classify GTSRB dataset.
+  """GTSRB CNN.
 
   Properties image_size, num_channels, num_labels are needed for Carlini attack.
   """
@@ -46,8 +42,8 @@ class GtsrbCNN(model.model_base.OurModel):
                img_size: int = data.set_gtsrb.SHAPE[0],
                channels: int = data.set_gtsrb.SHAPE[2],
                num_labels: int = data.set_gtsrb.NUM_LABELS,
-               cnn_name=GTSRB_CNN_NAME,
-               save=False,
+               cnn_name: str = GTSRB_CNN_NAME,
+               save: bool = False,
                initial_weights_dir: str = None):
     """Build the CNN, CNN or MLP from parameter arguments."""
     # Save parameters to file

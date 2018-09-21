@@ -40,7 +40,7 @@ class SparseLayer(Layer):
         masks[row, col, row:row+obscure, col:col+obscure, :] = 0.0
     self.masks = tf.constant(masks, dtype=tf.float32, name='mask')
 
-    self.feature_shape = feature_shape  # for compute output shape
+    self.feature_shape = feature_shape  # needed to compute output shape
     self.obscure = obscure  # needed to recreate mask array
 
   @debug_build(DEBUG)

@@ -165,8 +165,8 @@ def debug_compute(debug: bool):
           args[0].__class__.__name__, *args[1:]), flush=True)
       ret = func(*args, **kwargs)
       if debug:
-        print('{} compute_output_shape() output {}'.format(args[0].__class__.__name__,
-                                                    ret), flush=True)
+        print('{} compute_output_shape() output {}'.format(
+          args[0].__class__.__name__, ret), flush=True)
       return ret
     return wrapped_func
   return decorator
