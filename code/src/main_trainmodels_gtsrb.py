@@ -217,7 +217,8 @@ def run(args) -> None:
     # Create random corners and sparsity mask
     range_size = dataset.shape[0] - args.obscure + 1
     lay_corner = CornerLayer(range_size)(place_image)
-    lay_sparse = SparseLayer(dataset.shape, args.obscure)(lay_corner)
+    lay_sparse = SparseLayer(dataset.shape[:2] + (1,), args.obscure)(lay_corner)
+    _d_print(lay_sparse, 'lay_sparse')
 
     # Sparse image based on sparsity mask
     sparse_image = Multiply(name='sparse_image')([place_image, lay_sparse])
