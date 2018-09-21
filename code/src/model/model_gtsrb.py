@@ -10,18 +10,27 @@ Keras based GTSRB CNN.
 Presented in the paper:
 A Committee of Neural Networks for Traffic Sign Classification., 2011
 Dan Ciresan, Uele Meier, Jonathan Masci, Jurgen Schmiduber
+
+Changed tanh to relu.
 """
 
 from keras.layers import Input
 from keras.layers import Dense, Dropout, Activation, Flatten
 from keras.layers import Conv2D, MaxPooling2D
-from keras.layers import BatchNormalization
-from keras.models import Model
+from keras.layers import Lambda
+
+import tensorflow as tf
+
+from mods_keras.convolutional import SparseInvConv2D
 
 from config import GTSRB_CONF_FILE, GTSRB_CNN_NAME
 
 import data.set_gtsrb  # for SHAPE, NUM_LABELS
 import model.model_base  # for OurModel
+import util.tensor  # for LayerImgToStr
+from util.tensor import _d_print
+
+DEBUG = False
 
 class GtsrbCNN(model.model_base.OurModel):
   """GTSRB CNN.
@@ -61,7 +70,8 @@ class GtsrbCNN(model.model_base.OurModel):
     self.cnn_name = cnn_name
 
     # Inputs
-    inputs = Input(shape=(img_size, img_size, channels))
+    image = Input(shape=(img_size, img_size, channels), name='image',)
+    sparsity = Input(shape=(img_size, img_size, 1), name='sparsity',)
 
     # Build the CNN
     if cnn_name == GTSRB_CNN_NAME:
@@ -72,31 +82,59 @@ class GtsrbCNN(model.model_base.OurModel):
       print('CNN {}: con {} con {} con {} dense {}'.format(
         cnn_name, con1, con2, con3, den1))
 
-      lay = Conv2D(con1, (3, 3), use_bias=True)(inputs)
-      lay = Activation('tanh')(lay)
+      if DEBUG: # print first 10 rows of first image in each batch
+        image = Lambda(
+          lambda p: tf.Print(
+            p[0], [p[1]], 'CNN image rows ', first_n=300,
+            summarize=10))([image, util.tensor.LayerImgToStr()(image)])
 
-      lay = MaxPooling2D(pool_size=(2, 2))(lay)
+      # Conv + pooling
+      si_lay = SparseInvConv2D(con1, (3, 3), use_bias=True)([image, sparsity])
+      _d_print(si_lay, 'GTSRB first conv output')
+      f_lay = Activation('relu')(si_lay[0])
 
-      lay = Conv2D(con2, (4, 4), use_bias=True)(lay)
-      lay = Activation('tanh')(lay)
+      f_lay = MaxPooling2D(pool_size=(2, 2))(f_lay)
+      s_lay = MaxPooling2D(pool_size=(2, 2))(si_lay[1])
+      _d_print(f_lay, 'GTSRB feature maxpool output')
+      _d_print(s_lay, 'GTSRB sparsity maxpool output')
 
-      lay = MaxPooling2D(pool_size=(2, 2))(lay)
 
-      lay = Conv2D(con3, (3, 3), use_bias=True)(lay)
-      lay = Activation('tanh')(lay)
+      # Conv + pooling
+      si_lay_2 = SparseInvConv2D(con2, (4, 4), use_bias=True)([f_lay, s_lay])
+      _d_print(si_lay_2, 'GTSRB second conv output')
+      f_lay = Activation('relu')(si_lay_2[0])
 
-      lay = MaxPooling2D(pool_size=(2, 2))(lay)
-      lay = Flatten()(lay)
+      f_lay = MaxPooling2D(pool_size=(2, 2))(f_lay)
+      s_lay = MaxPooling2D(pool_size=(2, 2))(si_lay_2[1]) # not use
+      _d_print(f_lay, 'GTSRB feature maxpool output')
+      _d_print(s_lay, 'GTSRB sparsity maxpool output')
+
+
+      # Conv + pooling
+      f_lay = Conv2D(con3, (3, 3), use_bias=True)(f_lay)
+      _d_print(f_lay, 'GTSRB third conv output')
+      f_lay = Activation('relu')(f_lay)
+
+      f_lay = MaxPooling2D(pool_size=(2, 2))(f_lay)
+      _d_print(f_lay, 'GTSRB third maxpool output')
+
+
+      # Flatten
+      lay = Flatten()(f_lay)
 
       lay = Dense(den1, use_bias=True)(lay)
-      lay = Activation('tanh')(lay)
+      lay = Activation('relu')(lay)
 
       lay = Dense(num_labels, use_bias=True)(lay)
-      lay = Activation('tanh')(lay)
+      lay = Activation('relu')(lay)
+
+    else:
+      assert False, cnn_name
 
     # Init parent
     super(GtsrbCNN, self).__init__(initial_weights_dir,
-                                   inputs=inputs, outputs=lay)
+                                   inputs=[image, sparsity], outputs=lay)
 
-# TODO:
-# Explore BatchNormalization, other activation functions,
+  def predict(self, data_in): # returns a function. returning a tensor...
+    """Wrap model self(). Creating predictor function on that tensor data."""
+    return self(data_in)
