@@ -60,7 +60,11 @@ IM_C = 3  # image channels
 INPUT_SHAPE = (IM_SZ, IM_SZ, IM_C)
 NUM_LABELS = 43
 NUM_TRAIN = 27930  # Based on GTSRB hard coded Train/Valid and Test split ratio
-# TODO REC_TYPE
+REC_TYPE = [
+  ('image', 'f4', SHAPE),
+  ('label', 'i4'),
+  ('track', 'i4')
+]
 
 # GTSRB data files go into areadefense/data/GTSRB
 PATH_GTSRB_DIR = os.path.abspath(__file__ + '/../../../../data/GTSRB/')

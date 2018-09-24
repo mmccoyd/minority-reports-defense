@@ -24,7 +24,7 @@ class DatasetGtsrb(data.dataset.Dataset):
   _name = data.set_gtsrb.NAME
   _shape = data.set_gtsrb.SHAPE
   _num_labels = data.set_gtsrb.NUM_LABELS
-  _rec_type = None
+  _rec_type = data.set_gtsrb.REC_TYPE
 
 
   def __init__(self, store_base: str,
@@ -33,20 +33,23 @@ class DatasetGtsrb(data.dataset.Dataset):
     """Set dataset properties. Store trim."""
     if DEBUG:
       print('dataset_gtsrb.py args:', store_base, trim, ratio, save, flush=True)
-    super().__init__(store_base)
-    self._num_train = data.set_gtsrb.NUM_TRAIN if not trim else trim
 
+    super().__init__(store_base)
+
+    self._num_train = data.set_gtsrb.NUM_TRAIN if not trim else trim
     self._train_ratio = 0.9 if not ratio else ratio
+
     if save:
       self._save_config()
-
 
   def new_gen_factory(self, rep: int): # -> GenFactoryBase
     """Create generators for training. Save randomization of data."""
     # Create with dataset  (pass set_XX.load results to GenFactory.__init__)
     (x_train, y_train, track_train), (_x_test, _y_test, _track_test) = (
       data.set_gtsrb.load_data(self._num_train))
-    gen_fact = data.generator_gtsrb.GenFactory(x_train, y_train, track_train,
+    gen_fact = data.generator_gtsrb.GenFactory(x_train, y_train,
+                                               track_train,
+                                               self._rec_type,
                                                train_ratio=self._train_ratio)
 
     # Randomize and save permutation
@@ -59,3 +62,6 @@ class DatasetGtsrb(data.dataset.Dataset):
 
     # TODO fix - fails if do trim self._assert_properties(gen_fact)
     return gen_fact
+
+  def load_gen_factory(self, rep: int):
+    raise NotImplementedError()

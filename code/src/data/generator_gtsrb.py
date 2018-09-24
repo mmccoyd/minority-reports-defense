@@ -8,6 +8,8 @@
 Generate randomized training, validation datasets from GTSRB training data.
 """
 
+from typing import List
+
 import numpy as np
 
 class GenFactory(object):
@@ -19,8 +21,11 @@ class GenFactory(object):
   Tracks are ints.
   """
 
-  def __init__(self, images: np.ndarray, labels: np.ndarray, tracks: np.ndarray,
-               batch_size: int = 128, train_ratio: float = 0.9):
+  def __init__(self, images: np.ndarray, labels: np.ndarray,
+               tracks: np.ndarray,
+               rec_dtype: List,
+               batch_size: int = 128,
+               train_ratio: float = 0.9):
     """Save data.
     args:
       images: array of images in format desired, e.g. [-0.5, 0.5] or [0, 255]
@@ -47,9 +52,8 @@ class GenFactory(object):
     self.batch_size = batch_size
     self.train_ratio = train_ratio
 
-    # Save labels, images, tracks.
-    self.rec_dtype = [
-      ('image', 'f4', self.shape), ('label', 'i4'), ('track', 'i4')]
+    # Record array for data: Save labels, images, tracks.
+    self.rec_dtype = rec_dtype
     self.records = np.rec.array(np.zeros((len(labels),), dtype=self.rec_dtype))
     self.records.image = images
     self.records.label = labels

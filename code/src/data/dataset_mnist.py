@@ -29,8 +29,10 @@ class DatasetMnist(data.dataset.Dataset):
                save: bool = False):
     """Set dataset properties. Store trim."""
     super().__init__(store_base)
+
     self._num_train = data.set_mnist.NUM_TRAIN if not trim else trim
     self._train_ratio = 0.9 if not ratio else ratio
+
     if save:
       self._save_config()
 
@@ -39,7 +41,8 @@ class DatasetMnist(data.dataset.Dataset):
     # Create with dataset
     (x_train, y_train), (_x_test, _y_test) = data.set_mnist.load_data(
       self._num_train)
-    gen_fact = data.generator.GenFactory(x_train, y_train, self._rec_type)
+    gen_fact = data.generator.GenFactory(x_train, y_train,
+                                         self._rec_type)
 
     # Randomize and save permutation
     gen_fact.randomize()

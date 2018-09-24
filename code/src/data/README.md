@@ -1,6 +1,10 @@
 # Data Module
 
-For a dataset:
+# Module
+
+get_store(location, dataset) returns a dataset object describing that dataset.
+
+# Dataset:
 
 * Provides general information
    (e.g. name, shape, number of labels, record data type).
@@ -30,6 +34,8 @@ The dataset object describes the conditions of your experiment.
 _, _, _, _ = dataset.name, dataset.shape, dataset.num_labels, dataset.rec_dtype
 _, _, _ = dataset.store_base, dataset.num_train, dataset.train_ratio
 ```
+
+# Generator
 
 For each repetition of your experiment,
 you create a new randomized generator factory.
