@@ -138,7 +138,8 @@ def run(args) -> None:
     datagen = ImageDataGenerator(
       featurewise_center=True,
       featurewise_std_normalization=True,
-      rotation_range=20,
+      zoom_range=0.1,
+      rotation_range=10,
       width_shift_range=0.1,
       height_shift_range=0.1,
       horizontal_flip=False)
