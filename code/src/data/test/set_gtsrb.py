@@ -21,22 +21,19 @@ def test_type_shap():
   Test size and shape of processed GTSRB train set and print parameters.
   """
   # Get gtsrb data.
-  x_train, y_train, track_train, _x_test, _y_test, _track_test = (
+  (x_train, y_train, track_train), (_x_test, _y_test, _track_test) = (
     set_gtsrb.load_data())
   print('Test size and shape of processed GTSRB train set',
         '\nTest type',
-        '\ntype of train image: {}'.format(type(x_train)),
-        '\ntype of train label: {}'.format(type(y_train)),
-        '\ntype of train track: {}'.format(type(track_train)),
-        '\nTest shape',
-        '\nshape of train images: {}'.format(x_train.shape),
-        '\nshape of train labels: {}'.format(y_train.shape),
-        '\nshape of train tracks: {}'.format(track_train.shape))
+        '\ntrain image: type {}, shape {}'.format(type(x_train), x_train.shape),
+        '\ntrain label: type {}, shape {}'.format(type(y_train), y_train.shape),
+        '\ntrain track: type {}, shape {}'.format(
+          type(track_train), track_train.shape))
 
   test_id = 20
   print('label: {}, track: {}'.format(y_train[test_id], track_train[test_id]))
-  plt.imshow(x_train[test_id])
-  plt.show()
+  #plt.imshow(x_train[test_id])
+  #plt.show()
 
 def test_preprocess():
   """
@@ -65,7 +62,7 @@ def test_train_test_split():
   not both.
   """
   # Get gtsrb data.
-  _x_train, y_train, track_train, _x_test, y_test, track_test = (
+  (_x_train, y_train, track_train), (_x_test, y_test, track_test) = (
     set_gtsrb.load_data())
 
   # Loop over all 43 classes.
@@ -88,16 +85,52 @@ def test_train_test_split():
                \ntracks in train: {}\n tracks in test: {}\n intersection: {}.' \
                 .format(unique_track_train, unique_track_test, intersection)
 
+
+def print_set(lab, track):
+  """Print tracks for each label."""
+  print('labels size: {}, tracks size: {}'.format(lab.size, track.size))
+  prev_lab, prev_track = 99, 99
+  for id, (lab, track) in enumerate(zip(lab, track)):
+    if prev_lab != lab:
+      print()
+      print('{:2d}: {:2d} '.format(lab, track), end='')
+    elif prev_track != track:
+      print('{:2d} '.format(track), end='')
+    prev_lab, prev_track = lab, track
+  print()
+
+def test_train_test_split2():
+  """
+  List where tracks change.
+  """
+  # Get gtsrb data.
+  (_x_train, y_train, track_train), (_x_test, y_test, track_test) = (
+    set_gtsrb.load_data())
+  print('\nTrain:')
+  print_set(y_train, track_train)
+  print('\nTest:')
+  print_set(y_test, track_test)
+
+
 def main():
   """Run above tests."""
   start_time = time.time()
 
   # Test type and shape.
+  print('\n')
   test_type_shap()
+
   # Test method preprocess.
+  print('\n')
   test_preprocess()
+
   # Test method train_test_split.
+  print('\n')
   test_train_test_split()
+
+  # Print out when id and tracks change
+  print('\n')
+  test_train_test_split2()
 
   print('test code took {:.0f}s.'.format(time.time()-start_time))
 

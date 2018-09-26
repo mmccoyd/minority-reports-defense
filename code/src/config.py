@@ -46,13 +46,6 @@ PLOTS_ATTACKS = os.path.join(RESULTS_BASE, 'plots/attacks')
 
 
 ######  GTSRB Dataset Configurations.  #####
-NEW_SIZE = 48 # Crop and resize all GTSRB images to 48x48.
-TEST_RATIO = 0.3 # 70% traning set -> train/valid; 30% training set -> test.
-
-# Download urls.
-URL_TRAIN = (
-  'http://benchmark.ini.rub.de/Dataset/GTSRB_Final_Training_Images.zip')
-URL_TEST = 'http://benchmark.ini.rub.de/Dataset/GTSRB_Final_Test_Images.zip'
 
 # Path to train and test sets.
 PATH_DATA_DIR = os.path.abspath(__file__ + '/../../../data')

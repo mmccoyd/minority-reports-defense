@@ -17,6 +17,10 @@ TODO save the train test split for later reuse.
 
 (GTSRB has 39,209 train, 12,639 test. Labels not available for test set).
 
+Labels range: [0, 42]
+Tracks range: low: 0, high: 6 - 74
+Images: 30 per track
+
 Original GTSRB pixel values in [0, 255], cast to [-0.5, 0.5].
 
 Download, crop, resize if needed.
@@ -44,8 +48,6 @@ from PIL import Image
 
 from mods_gtsrb.readTrafficSigns import read_processed_dataset
 
-from config import URL_TRAIN, URL_TEST, \
-                   NEW_SIZE, TEST_RATIO
 from config import PATH_DATA_DIR
 from data.util import make_float
 
@@ -66,14 +68,20 @@ REC_TYPE = [
   ('track', 'i4')
 ]
 
+NEW_SIZE = 48 # Crop and resize all GTSRB images to 48x48.
+TEST_RATIO = 0.3 # 70% traning set -> train/valid; 30% training set -> test.
+
+# Download urls
+_SITE = 'http://benchmark.ini.rub.de/Dataset/'
+URL_TRAIN = _SITE + 'GTSRB_Final_Training_Images.zip'
+URL_TEST = _SITE + 'GTSRB_Final_Test_Images.zip'
+
 # GTSRB data files go into areadefense/data/GTSRB
-PATH_GTSRB_DIR = os.path.abspath(__file__ + '/../../../../data/GTSRB/')
-PATH_GTSRB_TRAIN_DIR = os.path.abspath(
-  __file__ + '/../../../../data/GTSRB/Final_Training/images/')
-PATH_GTSRB_TEST_DIR = os.path.abspath(
-  __file__ + '/../../../../data/GTSRB/Final_Test/images/')
-PATH_NEW_GTSRB_TRAIN_DIR = os.path.abspath(
-  __file__ + '/../../../../data/GTSRB/Processed_Final_Training/images/')
+PATH_GTSRB_DIR = os.path.abspath(__file__ + '/../../../../data/GTSRB')
+PATH_GTSRB_TRAIN_DIR = os.path.join(PATH_GTSRB_DIR, 'Final_Training/images/')
+PATH_GTSRB_TEST_DIR = os.path.join(PATH_GTSRB_DIR, 'Final_Test/images/')
+PATH_NEW_GTSRB_TRAIN_DIR = os.path.join(PATH_GTSRB_DIR,
+                                        'Processed_Final_Training/images/')
 
 def _download_file(url, path):
   """
