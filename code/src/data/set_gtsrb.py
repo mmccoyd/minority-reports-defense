@@ -63,9 +63,10 @@ INPUT_SHAPE = (IM_SZ, IM_SZ, IM_C)
 NUM_LABELS = 43
 NUM_TRAIN = 27930  # Based on GTSRB hard coded Train/Valid and Test split ratio
 REC_TYPE = [
-  ('image', 'f4', SHAPE),
+  ('id', 'u4'),
   ('label', 'i4'),
-  ('track', 'i4')
+  ('track', 'i4'),
+  ('image', 'f4', SHAPE),
 ]
 
 NEW_SIZE = 48 # Crop and resize all GTSRB images to 48x48.

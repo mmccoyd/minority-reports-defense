@@ -19,6 +19,8 @@ class GenFactory(object):
   Image values are whatever it is in provided arrays.
   Labels are ints.
   Tracks are ints.
+
+  Does randomize and split together and in constructor as intimately linked.
   """
 
   def __init__(self, images: np.ndarray, labels: np.ndarray,
@@ -35,39 +37,35 @@ class GenFactory(object):
               images & labels corresponding to 1-train_ratio tracks in valid.
       batch_size & train_ratio may cause orphaned data at end of epoch.
     """
-    # Assert not softmax, images and labels same length.
-    assert len(labels.shape) == 1, labels.shape
-    assert len(labels) == len(images), (len(labels), len(images))
+    # Assert inputs: hard labels, images and labels same length.
+    assert images.shape[1] == images.shape[2], ('not squares', images.shape)
+    assert len(labels.shape) == 1, ('not hard labels', labels.shape)
+    assert len(labels) == len(images), ('not same', len(labels), len(images))
 
-    # # Get and test image shape.
-    # assert images.shape[1:] == IMG_SHAPE, images.shape[1:]
-
-    # Get and test shape, num_labels, then print.
+    # Save shape, num_labels. Log.
     self.shape = images.shape[1:] # (48, 48, 3)
-    assert self.shape[0] == self.shape[1], self.shape
     self.num_labels = np.unique(labels).size
-    print('Image shape: {}, num labels {}'.format(self.shape, self.num_labels))
+    print('GenFactory: Image shape: {}, num labels {}'.format(
+      self.shape, self.num_labels))
 
-    # Save meta info.
+    # Save other meta info.
     self.batch_size = batch_size
     self.train_ratio = train_ratio
 
-    # Record array for data: Save labels, images, tracks.
+    # Record array for data: Save ids, labels, tracks, images.
     self.rec_dtype = rec_dtype
-    self.records = np.rec.array(np.zeros((len(labels),), dtype=self.rec_dtype))
-    self.records.image = images
-    self.records.label = labels
-    self.records.track = tracks
+    self.records = np.rec.fromarrays(
+      [np.arange(labels.size), labels, tracks, images,],
+      dtype=self.rec_dtype)
 
     # Calculate number of batches.
     self.batches = labels.size // self.batch_size
     assert self.batch_size < labels.size, (self.batch_size, labels.size)
 
-    self.randomize()
-    self._set_split()
+    self.randomize_and_split()
     self._describe()
 
-  def randomize(self):
+  def randomize_and_split(self):
     """
     Re-arrange images, labels based on train & valid split, i.e.
     images, labels corresponding to some track ids appear only in train
@@ -75,9 +73,9 @@ class GenFactory(object):
     images, labels corresponding to other track ids appear only in valid
     form second part of new self.images, self.labels.
     """
-    images = self.records.image
     labels = self.records.label
     tracks = self.records.track
+    images = self.records.image
     (x_train, y_train, track_train,
      x_valid, y_valid, track_valid) = ([] for _ in range(6))
     # Allocate boolean array, initilize to all False.
@@ -118,6 +116,7 @@ class GenFactory(object):
     track_valid = tracks[np.invert(track_bool)]
 
     # Randomize train and valid sets.
+    # TODO BUG do IDs
     perm_train = np.random.permutation(y_train.size)
     x_train = x_train[perm_train]
     y_train = y_train[perm_train]
@@ -136,8 +135,8 @@ class GenFactory(object):
     # Set start of valid batches (used in _set_split) to be end of train data.
     self.valid_start = y_train.size
 
-  def _set_split(self):
-    """Set train and validate start end points based on ratio."""
+    # def _set_split(self):
+    # """Set train and validate start end points based on ratio."""
     # pylint: disable=attribute-defined-outside-init
 
     # Train.
