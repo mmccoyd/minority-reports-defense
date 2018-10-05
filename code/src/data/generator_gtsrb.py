@@ -12,22 +12,28 @@ from typing import List
 
 import numpy as np
 
+import data.set_gtsrb # for MAX_TRAIN_RATIO
+
+DEBUG = False
+
 class GenFactory(object):
   """
   Create generators that return data for train or validation.
   We use the same size of batch for train and validate, though not necessary.
-  Image values are whatever it is in provided arrays.
+
+  Ids, ints, are assigned 0.. to images in order by class, track, image.
   Labels are ints.
   Tracks are ints.
+  Image values are whatever it is in provided arrays.
 
-  Does randomize and split together and in constructor as intimately linked.
+  Constructor neither splits nor randomizes.
   """
 
   def __init__(self, images: np.ndarray, labels: np.ndarray,
                tracks: np.ndarray,
                rec_dtype: List,
                batch_size: int = 128,
-               train_ratio: float = 0.9):
+               train_ratio: float = data.set_gtsrb.MAX_TRAIN_RATIO):
     """Save data.
     args:
       images: array of images in format desired, e.g. [-0.5, 0.5] or [0, 255]
@@ -35,12 +41,18 @@ class GenFactory(object):
       tracks: split images, labels to train and valid based on track ids.
               images & labels corresponding to train_ratio tracks in train.
               images & labels corresponding to 1-train_ratio tracks in valid.
-      batch_size & train_ratio may cause orphaned data at end of epoch.
+      train_ratio: should be <= .857 = 6/7 to ensure validation tracks
+                  it is applied as an at-most per class
+
+      batch_size &
+      train_ratio may cause orphaned data at end of epoch.
     """
     # Assert inputs: hard labels, images and labels same length.
     assert images.shape[1] == images.shape[2], ('not squares', images.shape)
     assert len(labels.shape) == 1, ('not hard labels', labels.shape)
     assert len(labels) == len(images), ('not same', len(labels), len(images))
+    assert train_ratio <= data.set_gtsrb.MAX_TRAIN_RATIO, (
+      'train_ratio too big for GTSRB', train_ratio)
 
     # Save shape, num_labels. Log.
     self.shape = images.shape[1:] # (48, 48, 3)
@@ -52,20 +64,14 @@ class GenFactory(object):
     self.batch_size = batch_size
     self.train_ratio = train_ratio
 
-    # Record array for data: Save ids, labels, tracks, images.
+    # Record array for data: ids, labels, tracks, images.
     self.rec_dtype = rec_dtype
     self.records = np.rec.fromarrays(
       [np.arange(labels.size), labels, tracks, images,],
       dtype=self.rec_dtype)
 
-    # Calculate number of batches.
-    self.batches = labels.size // self.batch_size
-    assert self.batch_size < labels.size, (self.batch_size, labels.size)
-
-    self.randomize_and_split()
-    self._describe()
-
-  def randomize_and_split(self):
+  def split_and_randomize(self, perm: np.ndarray = None,
+                          valid_start: int = None):
     """
     Re-arrange images, labels based on train & valid split, i.e.
     images, labels corresponding to some track ids appear only in train
@@ -73,95 +79,100 @@ class GenFactory(object):
     images, labels corresponding to other track ids appear only in valid
     form second part of new self.images, self.labels.
     """
-    labels = self.records.label
-    tracks = self.records.track
-    images = self.records.image
-    (x_train, y_train, track_train,
-     x_valid, y_valid, track_valid) = ([] for _ in range(6))
-    # Allocate boolean array, initilize to all False.
-    track_bool = np.zeros(tracks.shape, dtype=bool)
+    # Put record array in order by image id, as that is basis for permutation
+    self.records.sort(order='id')
 
-    for cls in range(self.num_labels):
-      # Indexer of 1st track id in each class.
-      if not cls:
-        first_track_c = 0
-      else:
-        first_track_c += len(track_c)
+    # Boolean array for what will be train, initilized to all False.
+    in_trainset = np.zeros(self.records.track.shape, dtype=bool)
 
-      # Select all images and tracks from a class.
-      _x_c = images[labels == cls]
-      track_c = tracks[labels == cls]
+    # If perm and valid_start, check agree with ratio
+    if perm:
+      assert valid_start, ('need valid_start if give a permutation')
+      assert abs(valid_start / perm.size - self.train_ration) < .05, (
+        'valid start and ration do not agree')
 
-      # Randomize tracks.
-      num_tracks = np.unique(track_c)
-      perm = np.random.permutation(num_tracks)
-      # num of tracks only in train.
-      num_tracks_train = int(num_tracks.size * self.train_ratio)
-      # first num_tracks_train track ids only in train.
-      perm_track_train = perm[:num_tracks_train]
-      # rest of track ids only in valid.
-      # perm_track_valid = perm[num_tracks_train:]
+    # If no permutation, create perm and valid_start
+    else:
+      for cls in range(self.num_labels):
 
-      # For each track id in track_train, set boolean array to True.
-      track_bool_c = np.isin(track_c, perm_track_train)
-      track_bool[first_track_c : first_track_c + len(track_c)] = track_bool_c
+        # Track where current class starts
+        if cls == 0:
+          first_track_c = 0
+        else:
+          first_track_c += len(track_c)
 
-    # Split train and valid.
-    x_train = images[track_bool]
-    y_train = labels[track_bool]
-    track_train = tracks[track_bool]
+        # Select all track records from current class.
+        track_c = self.records.track[self.records.trueLab == cls]
 
-    x_valid = images[np.invert(track_bool)]
-    y_valid = labels[np.invert(track_bool)]
-    track_valid = tracks[np.invert(track_bool)]
+        # Pick first ratio of track numbers for train, after randomizing
+        perm_of_tracks = np.random.permutation(np.unique(track_c))
+        num_tracks_train = int(perm_of_tracks.size * self.train_ratio) # floored
+        track_train = perm_of_tracks[:num_tracks_train]
+        if DEBUG:
+          print('{:2d} {:40} {:40}'.format(
+            cls, str(track_train), str(perm_of_tracks[num_tracks_train:])))
 
-    # Randomize train and valid sets.
-    # TODO BUG do IDs
-    perm_train = np.random.permutation(y_train.size)
-    x_train = x_train[perm_train]
-    y_train = y_train[perm_train]
-    track_train = track_train[perm_train]
+        # For each track number in track_train, mark as in train set
+        track_bool_c = np.isin(track_c, track_train)
+        in_trainset[first_track_c : first_track_c + len(track_c)] = track_bool_c
 
-    perm_valid = np.random.permutation(y_valid.size)
-    x_valid = x_valid[perm_valid]
-    y_valid = y_valid[perm_valid]
-    track_valid = track_valid[perm_valid]
+      # Retrieve ids for train and valid
+      id_train = self.records.id[in_trainset]
+      id_valid = self.records.id[np.invert(in_trainset)]
 
-    # Concatenate train & valid, then store new image, label, track.
-    self.records.image = np.concatenate((x_train, x_valid))
-    self.records.label = np.concatenate((y_train, y_valid))
-    self.records.track = np.concatenate((track_train, track_valid))
+      # Randomize order of ids within train and validation
+      id_train = id_train[np.random.permutation(id_train.size)]
+      id_valid = id_valid[np.random.permutation(id_valid.size)]
 
-    # Set start of valid batches (used in _set_split) to be end of train data.
-    self.valid_start = y_train.size
+      # Create perm with trains followed by valid
+      perm = np.concatenate((id_train, id_valid))
+      valid_start = id_train.size
 
-    # def _set_split(self):
-    # """Set train and validate start end points based on ratio."""
-    # pylint: disable=attribute-defined-outside-init
+    # Using perm, split into train and validation, on id, on sorted records
+    self.records = self.records[perm]
 
-    # Train.
-    self.train_batches = int(self.batches * self.train_ratio)
+    # Set start/end of train/valid and batch sizes
     self.train_start = 0
-    self.train_end = self.train_start + self.train_batches * self.batch_size
+    self.train_end = valid_start
 
-    # Validate. self.valid_start determined in randomize.
-    self.valid_batches = self.batches - self.train_batches
-    self.valid_end = self.valid_start + self.valid_batches * self.batch_size
+    self.valid_start = valid_start
+    self.valid_end = self.records.size
+
+    self.train_batches = int((self.train_end - self.train_start)
+                             / self.batch_size)
+    self.valid_batches = int((self.valid_end - self.valid_start)
+                             / self.batch_size)
+
+    # Log
+    self._describe()
 
   def _describe(self):
     """Print details of data for record of training."""
-    print('GenFactory: batch size {}'.format(self.batch_size))
-    for (name, elem, bat) in [
-        ('All', self.records.label.size, self.batches),
-        ('Train', self.train_end - self.train_start, self.train_batches),
-        ('Valid', self.valid_end - self.valid_start, self.valid_batches),
-        ('Extras', self.records.label.size - self.valid_end, 0),
+    batch_size = self.batch_size
+
+    train = self.train_end - self.train_start
+    valid = self.valid_end - self.valid_start
+    all = train + valid
+
+    batches = int(self.records.size / batch_size)
+
+    all_extra = all - batches * batch_size
+    train_extra = train - self.train_batches * batch_size
+    valid_extra = valid - self.valid_batches * batch_size
+
+    print('GenFactory: batch size {}, train ratio {:4.2f}'.format(
+      batch_size, train / all))
+    for (name, elem, bat, extra) in [
+        ('All', all, batches, all_extra),
+        ('Train', train, self.train_batches, train_extra),
+        ('Valid', valid, self.valid_batches, valid_extra),
       ]:
-      print('  {name:<20}  {elem:>7,d} elements, {bat:>5,d} batches.'.format(
-        name=name, elem=elem, bat=bat))
+      print('  {name:<20}  {elem:>7,d} elements, {bat:>5,d} batches,'
+            ' extra {extra:>3d}.'.format(
+              name=name, elem=elem, bat=bat, extra=extra), flush=True)
 
   def get_data(self, from_train=True):
-    """Return numpy record array of [id, label, image]"""
+    """Return numpy record array of [id, trueLab, track, image]"""
 
     if from_train:
       start, end = self.train_start, self.train_end
@@ -169,8 +180,7 @@ class GenFactory(object):
       start, end = self.valid_start, self.valid_end
 
     batch = slice(start, end)
-    return (self.records.image[batch],
-            self.records.label[batch], self.records.track[batch])
+    return self.records[batch]
 
   def gen(self, from_train=True, as_tuple=True, batch_size=None):
     # -> Iterator[Union[Tuple[np.ndarray, np.ndarray], List[np.ndarray]]]:
@@ -182,12 +192,12 @@ class GenFactory(object):
     else:
       start, end = self.valid_start, self.valid_end-step+1
 
-    # Loop infinitely, yielding batches of data
+    # Loop infinitely, yielding batches of data image and label (no track...)
     while True:
       for cur in range(start, end, step):
+        # Yield batch
         batch = slice(cur, cur+step)
-        tup = (self.records.image[batch],
-               self.records.label[batch], self.records.track[batch])
+        tup = (self.records.image[batch], self.records.trueLab[batch])
         yield tup if as_tuple else list(tup)
 
   def train(self, as_tuple=True, batch_size=None):

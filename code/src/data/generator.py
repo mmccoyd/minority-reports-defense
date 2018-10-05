@@ -111,23 +111,23 @@ class GenFactory(GenFactoryBase):
 
     batch_size and train ratio may cause orphaned data at end of epoch.
     """
-    # Assert hard labels, images and labels same length
-    assert len(labels.shape) == 1, labels.shape
-    assert len(labels) == len(images), (len(labels), len(images))
+    # Assert inputs: hard labels, images and labels same length.
+    assert images.shape[1] == images.shape[2], ('not squares', images.shape)
+    assert len(labels.shape) == 1, ('not hard labels', labels.shape)
+    assert len(labels) == len(images), ('not same', len(labels), len(images))
 
-    # Get shape and num_labels, and print
+    # Save shape, num_labels. Log.
     self.shape = images.shape[1:]  # own shape <- shape of input images
-    assert self.shape[0] == self.shape[1], self.shape  # square images
     self.num_labels = np.unique(labels).size
     print('GenFactory: image shape: {}, num labels {}'.format(
       self.shape, self.num_labels))
 
-    # Save meta info
+    # Save other meta info
     self.batch_size = batch_size
     self.train_ratio = train_ratio
 
-    # Record array for data
-    end_id = start_id + len(labels)
+    # Record array for data: ids, labels, tracks, images.  (from start id)
+    end_id = start_id + labels.size
     self.rec_dtype = rec_dtype
     self.records = np.rec.fromarrays(
       [np.arange(start_id, end_id), labels, images,],

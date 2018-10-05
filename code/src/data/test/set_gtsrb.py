@@ -108,8 +108,8 @@ def test_train_test_split2():
     set_gtsrb.load_data())
   print('\nTrain:')
   print_set(y_train, track_train)
-  print('\nTest:')
-  print_set(y_test, track_test)
+  #print('\nTest:')
+  #print_set(y_test, track_test)
 
 
 def main():
@@ -118,15 +118,15 @@ def main():
 
   # Test type and shape.
   print('\n')
-  test_type_shap()
+  #test_type_shap()
 
   # Test method preprocess.
   print('\n')
-  test_preprocess()
+  #test_preprocess()
 
   # Test method train_test_split.
   print('\n')
-  test_train_test_split()
+  #test_train_test_split()
 
   # Print out when id and tracks change
   print('\n')

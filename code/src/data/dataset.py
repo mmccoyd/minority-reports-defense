@@ -23,6 +23,8 @@ import numpy as np  # for type annotation
 
 import data
 
+_VAL_START_KEY = 'Validation start'
+
 class Dataset(object):
   """Base class for data access, creates randomized generator factories.
 
@@ -76,7 +78,7 @@ class Dataset(object):
 
 
   def new_gen_factory(self, rep: int): # -> GenFactoryBase
-    """Return factory to create data generators. Save randomizatio of data."""
+    """Return factory to create data generators. Save randomization of data."""
     raise NotImplementedError()
 
   def load_gen_factory(self, rep: int):
@@ -104,13 +106,16 @@ class Dataset(object):
       cfg.write(configfile)
 
 def _save_permutation(store_base: str, rep: int, dataset_name: str,
-                      records) -> None: # records: numpy recordset with id field
+                      records, # records: numpy recordset with id field
+                      validation_start: int = None) -> None:
   """Save permutation file for data with integer ids, e.g. MNIST."""
   with open(
       os.path.join(store_base,
                    data._PERMUTE_FILE.format(rep=rep)), 'w') as perm_file:
-    perm_file.write("Dataset name followed by "
+    perm_file.write("Optional validation start, then dataset name followed by "
                     "all image indices, train and validation.\n")
+    if validation_start:
+      perm_file.write(_VAL_START_KEY + str(validation_start) + '\n')
     perm_file.write('Dataset: ' + dataset_name + '\n')
     perm_file.write(json.dumps(records.id.tolist()))
 
@@ -120,10 +125,18 @@ def _load_permutation(store_base: str, rep: int) -> np.ndarray:
       os.path.join(store_base,
                    data._PERMUTE_FILE.format(rep=rep)), 'r') as perm_file:
     _ = perm_file.readline() # Ignore the comment line
-    _ = perm_file.readline() # Ignore the name line
-    perm = np.asarray(json.loads(perm_file.readline()))
-  return perm
 
+    # Read val_start line and name line, or just name line, ignore name line
+    key, val = perm_file.readline().split(':')
+    if key == _VAL_START_KEY:
+      val_start = val
+      perm_file.readline() # Ignore the comment line
+    else:
+      val_start = None
+
+      # Read permutation
+    perm = np.asarray(json.loads(perm_file.readline()))
+  return perm, val_start
 
 class GenFactoryBase(ABC):
   """Factory for generators."""

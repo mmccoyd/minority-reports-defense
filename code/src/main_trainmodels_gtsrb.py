@@ -145,14 +145,15 @@ def run(args) -> None:
       horizontal_flip=False)
 
     # Get data
-    x_train, y_train, track_train = gen_fact.get_data(from_train=True)
+    train_records = gen_fact.get_data(from_train=True)
 
     # Prep data augmentor
-    datagen.fit(x_train)
+    datagen.fit(train_records.image)
 
     # Train model
     model_soft.fit_generator(
-      datagen.flow(x_train, y_train, batch_size=gen_fact.batch_size),
+      datagen.flow(train_records.image, train_records.trueLab,
+                   batch_size=gen_fact.batch_size),
       gen_fact.train_batches,
       validation_data=gen_fact.gen(from_train=False),
       validation_steps=gen_fact.valid_batches,
@@ -173,8 +174,8 @@ def run(args) -> None:
       gen_fact = dataset.new_gen_factory(rep)
 
       # Train and save all-pixel model
-      print('Model with all pixels')
-      train_once(gen_fact, 0, 0, all_pixels=True)
+      #print('Model with all pixels')
+      #train_once(gen_fact, 0, 0, all_pixels=True)
 
       # Train and save obscure model
       print('Model with random obscure area')

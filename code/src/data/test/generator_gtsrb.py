@@ -11,9 +11,20 @@ import os
 
 import h5py
 import matplotlib.pyplot as plt
+import numpy as np
 
-from data.set_gtsrb import load_data
+from data.set_gtsrb import load_data, REC_TYPE
 from data.generator_gtsrb import GenFactory
+
+
+def test_load():
+  """Test generator creation with some data prints."""
+  (x_train, y_train, tracks_train), (x_test, y_test, tracks_test) = load_data()
+  gen_fact = GenFactory(x_train, y_train, tracks_train, REC_TYPE)
+  gen_fact.split_and_randomize()
+  gen_fact.split_and_randomize()
+
+  box_graph_split(gen_fact.get_data(True), gen_fact.get_data(False))
 
 def tester():
   """Test generator output, by use of quickly trained model."""
@@ -31,7 +42,8 @@ def tester():
     tracks_test = h5f['tracks_test'][:]
   else:
     # Get GTSRB data.
-    x_train, y_train, tracks_train, x_test, y_test, tracks_test = load_data()
+    (x_train, y_train, tracks_train), (
+      x_test, y_test, tracks_test) = load_data()
 
     # Save GTSRB data to cache.
     os.makedirs(os.path.dirname(path_gtsrb_cache), exist_ok=True)
@@ -50,7 +62,8 @@ def tester():
 
   # Create generator.
   gen_fact = GenFactory(x_train, y_train, tracks_train, batch_size=128,
-                        train_ratio=0.9)
+                        train_ratio=0.8)
+  gen_fact.split_and_randomize()
 
   # Test train generator
   gen_train = gen_fact.train(True)
@@ -78,5 +91,55 @@ def tester():
   # genTest = GenTest(gen_fact)
   # gen_fact.randomize()
 
+
+def box_graph_split(data_train, data_valid):
+  """Graphicaly show tracks of train and validite by class."""
+  # Find classes in each,
+  train_cls = np.unique(data_train.trueLab)
+  valid_cls = np.unique(data_valid.trueLab)
+  print(train_cls, '\n', valid_cls)
+  assert train_cls.size == valid_cls.size, (train_cls.size, valid_cls.size)
+
+  for cls in train_cls:
+    print('{:2d}: '.format(cls), end='')
+
+    # Find train tracks
+    train_recs_with_cls = data_train[data_train.trueLab == cls]
+    train_tracks = np.unique(train_recs_with_cls.track)
+
+    # Find valid tracks
+    valid_recs_with_cls = data_valid[data_valid.trueLab == cls]
+    valid_tracks = np.unique(valid_recs_with_cls.track)
+
+    # Check not intersect
+    intersection = np.intersect1d(train_tracks, valid_tracks)
+    assert not intersection.size
+
+    # Print if each track in train|valid|both|neither
+    max_track = max(train_tracks[-1], valid_tracks[-1])
+    for track in range(max_track + 1):
+      in_train = track in train_tracks
+      in_valid = track in valid_tracks
+
+      if in_train and in_valid:
+        print('▓', end='')
+      elif in_train:
+        print('▁', end='')
+      elif in_valid:
+        print('▉', end='')
+      else:
+        print(' ', end='')
+
+    # Print train/valid stats within the class
+    print('<        ratio: {:4.2f}, T: {:2d} V: {:2d} {}'.format(
+      train_tracks.size / (max_track + 1), train_tracks.size,
+      valid_tracks.size, str(valid_tracks)))
+
+
+
+def main():
+  test_load()
+  #tester()
+
 if __name__ == '__main__':
-  tester()
+  main()
