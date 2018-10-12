@@ -92,8 +92,8 @@ class ModelStore(object):
     # Helper attributes for creating sub paths.
     self.all_pixel_fmt = os.path.join(self.store_base,
                                       model._REPS_DIR, model._ALL_PIXEL)
-    self.obscure_fmt = os.path.join(self.store_base,
-                                    model._REPS_DIR, model._OBSCURE)
+    self.sparse_fmt = os.path.join(self.store_base,
+                                   model._REPS_DIR, model._SPARSE)
     # What
     self.dataset_name = dataset_name
 
@@ -129,7 +129,7 @@ class ModelStore(object):
     self.epochs = cfg['Train'].getint('epochs')
     self.obscure = cfg['Train'].getint('obscure')
 
-  def getblankmodel(self, save=True):
+  def getblankmodel(self, save=True): # -> keras.Model:
     """Return blank CNN, optionally after storing initial weights."""
     self.cnn_logit = model.factory.make(
       self.dataset_name,
@@ -141,7 +141,7 @@ class ModelStore(object):
     return self.cnn_logit
 
   @contextmanager
-  def create_repetition(self, rep: int):
+  def create_repetition(self, rep: int): # -> None, yields
     """Create storage for next experiment repetition. Redirect stdout there."""
     self.current_rep = rep
     self.models_reps_dir = os.path.join(
@@ -153,20 +153,23 @@ class ModelStore(object):
         yield
 
   def save_model(self, row: int = None, col: int = None,
-                 all_pixels: bool = False):
+                 all_pixels: bool = False) -> None:
     """Save model based on obscure location, under current repetition.
 
     Pass row and column, or set all_pixels true.
+    Row, col define region of image model is trained for.
+    It could be just exactly that location, if model trained for one obscure,
+    or a range starting there, if model trained for range of obscures.
     """
     if all_pixels:
       save_name = self.all_pixel_fmt.format(rep=self.current_rep)
     else:
-      save_name = self.obscure_fmt.format(rep=self.current_rep,
-                                          row=row, col=col)
+      save_name = self.sparse_fmt.format(rep=self.current_rep,
+                                         row=row, col=col)
     self.cnn_logit.save_weights(save_name)
 
   def load_model(self, rep: int,
-                 row: int = None, col: int = None, all_pixels=False):
+                 row: int = None, col: int = None, all_pixels=False) -> None:
     """Load self.model with weights trained with full or obscure images.
 
     Pass row and column, or set all_pixels true.
@@ -174,7 +177,7 @@ class ModelStore(object):
     if all_pixels:
       save_name = self.all_pixel_fmt.format(rep=rep)
     else:
-      save_name = self.obscure_fmt.format(rep=rep, row=row, col=col)
+      save_name = self.sparse_fmt.format(rep=rep, row=row, col=col)
     self.cnn_logit.load_weights(save_name)
 
 
