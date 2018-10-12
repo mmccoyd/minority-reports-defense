@@ -4,7 +4,7 @@
 ## contained in the LICENSE file in the root code directory.
 
 """
-Creates model based on dataset name.
+Creates model based on dataset name. Just a dispatch function to constructors.
 """
 
 import model.model_mnist

@@ -23,12 +23,11 @@ import tensorflow as tf
 
 from mods_keras.convolutional import SparseInvConv2D
 
-from config import GTSRB_CONF_FILE, GTSRB_CNN_NAME
-
 import data.set_gtsrb  # for SHAPE, NUM_LABELS
 import model.model_base  # for OurModel
-import util.tensor  # for LayerImgToStr
-from util.tensor import _d_print
+import util.tensor  # for LayerImgToStr, _d_print
+
+_d_print = util.tensor._d_print
 
 DEBUG = False
 
@@ -51,14 +50,14 @@ class GtsrbCNN(model.model_base.OurModel):
                img_size: int = data.set_gtsrb.SHAPE[0],
                channels: int = data.set_gtsrb.SHAPE[2],
                num_labels: int = data.set_gtsrb.NUM_LABELS,
-               cnn_name: str = GTSRB_CNN_NAME,
+               cnn_name: str = 'gtsrb_cnn', # only CNN_NAME we have so far
                save: bool = False,
                initial_weights_dir: str = None):
     """Build the CNN, CNN or MLP from parameter arguments."""
 
     # Save parameters to file
     if save:
-      with open(GTSRB_CONF_FILE, 'w') as conf_file:
+      with open(model.model_base._CNN_CONF, 'w') as conf_file:
         conf_file.write("{} {} {} {}".format(
           img_size, channels, num_labels, cnn_name))
 
@@ -75,7 +74,7 @@ class GtsrbCNN(model.model_base.OurModel):
     sparsity = Input(shape=(img_size, img_size, 1), name='sparsity',)
 
     # Build the CNN
-    if cnn_name == GTSRB_CNN_NAME:
+    if cnn_name == 'gtsrb_cnn':
       con1 = 100
       con2 = 150
       con3 = 250

@@ -50,10 +50,6 @@ PLOTS_ATTACKS = os.path.join(RESULTS_BASE, 'plots/attacks')
 # Path to train and test sets.
 PATH_DATA_DIR = os.path.abspath(__file__ + '/../../../data')
 
-# Model dir
-GTSRB_CONF_FILE = 'gtsrb_cnn.conf'
-
-
 #####  GTSRB Model Parameters.  #####
 # Top Models Base and Dir
 DEFAULT_GTSRB_MODELSBASE = '../../results/gtsrb_models'
@@ -63,6 +59,3 @@ DEFAULT_GTSRB_MODELS = os.path.join(DEFAULT_GTSRB_MODELSBASE,
                                     'models')
 """The default saved models dir. Likely a symlink to a more complex name.
    So ../results/gtsrb_models/models/"""
-
-# GTSRB_CNN
-GTSRB_CNN_NAME = 'gtsrb_cnn'

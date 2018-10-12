@@ -15,7 +15,9 @@ Our models add:
 
 Provides API so client does not need to know internals. See model/README.md.
 
-Internally, stores data as:
+# Internal
+
+Stores data as:
   cnn.conf:  shape of data
   train.conf:  trim, obscure, repeat, epochs
   log_train.txt:  with general data after training finishes
@@ -187,6 +189,8 @@ class ModelStore(object):
 # CNN
 _CNN_NAME = 'LeNet'  # Model 'BN' is not suited for small training sets.
 
+_GTSRB_CNN_NAME = 'gtsrb_cnn' # We only use one so far, but in case
+
 # Path names
 
 _MODELS_DIR = 'models'
@@ -195,9 +199,6 @@ _MODELS_DIR = 'models'
 _MODELS = os.path.join(DEFAULT_STORE_BASE, _MODELS_DIR)
 """The default saved models dir. Likely a symlink to a more complex name.
    So ../results/models/models/"""
-
-_CNN_CONF = 'model_cnn.conf'
-"""Under models dir: cnn config file."""
 
 _CONF = "model.conf"
 """Under models dir: train config file."""
@@ -210,8 +211,8 @@ _REPS_DIR = 'models{rep}'
 _ALL_PIXEL = 'model_all_pixel'
 """Under models rep: model trained on all pixels"""
 
-_OBSCURE = "model_ig_tl_{row}_{col}" # tl = top left row and column
+_OBSCURE = "model_ig_tl_{row}_{col}" # tl = top left row and column  # OLD
 """Under models rep: model trained with one area obscured."""
 
-_SPARSE = "model_sp_tl_{row}_{col}" # tl = top left row and column
-"""Under models rep: model trained with random areas obscured, in a range."""
+_SPARSE = "model_sp_tl_{row}_{col}" # tl = top left row and column   # NEW
+"""Under models rep: model trained with random areas sparse, in a range."""

@@ -19,7 +19,6 @@ import tensorflow as tf
 
 import data.set_mnist_pred # for SHAPE, NUM_LABELS
 import model.model_base  # for OurModel
-import model  # for _CNN_CONF
 import util.tensor  # for LayerImgToStr
 
 DEBUG = False
@@ -51,7 +50,7 @@ class MnistPredCNN(model.model_base.OurModel):
 
     # Save parameters to file
     if save:
-      with open(model._CNN_CONF, 'w') as conf_file:
+      with open(model.model_base._CNN_CONF, 'w') as conf_file:
         conf_file.write("{} {} {} {}".format(
           img_size, channels, num_labels, cnn_name))
 

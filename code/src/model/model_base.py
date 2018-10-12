@@ -50,3 +50,9 @@ class OurModel(Model):
   def call(self, inputs, *args, **kwargs):
     """Debug wrap of call so we can log its I/O shapes."""
     return super(OurModel, self).call(inputs, *args, **kwargs)
+
+###
+# Internal
+
+_CNN_CONF = 'model_cnn.conf'
+"""Under models dir: cnn config file."""
