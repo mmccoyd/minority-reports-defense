@@ -29,8 +29,8 @@ After creation,
 
 # Examples
 ````
-  Debug:
-  src$ python3 -m main_trainmodels -dataset TINYMNIST -trim 700 -obscure 3
+  Debug: takes 3 min on laptop
+  src$ python3 -m main_trainmodels -trim 1000 -epochs 10 -repeat 2
 
   Debug: Create small models to debug later phases
   src$ python3 -m main_trainmodels -dataset TINYMNIST -epochs 20 -obscure 3 \

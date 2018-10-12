@@ -1,5 +1,13 @@
 # Data Module
 
+Line art of access to classes
+
+
+- dataset_gtsrb(store_base): load/new_get_factory() - set_gtsrb.load_data()
+                                                    - generator_gtsrb
+- dataset_mnist(store_base): 
+
+
 # Module
 
 get_store(location, dataset) returns a dataset object describing that dataset.

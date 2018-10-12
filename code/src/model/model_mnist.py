@@ -118,7 +118,7 @@ class MnistCNN(model.model_base.OurModel):
             p[0], [p[1]], 'CNN image rows ', first_n=300,
             summarize=10))([image, util.tensor.LayerImgToStr()(image)])
 
-      # Conv + pooling
+      # Conv 1 + pooling
       si_lay = SparseInvConv2D(con1, (5, 5), use_bias=True)([image, sparsity])
       _d_print(si_lay, 'MNIST first conv output')
       f_lay = Activation('relu')(si_lay[0])
@@ -128,7 +128,7 @@ class MnistCNN(model.model_base.OurModel):
       _d_print(f_lay, 'MNIST feature maxpool output')
       _d_print(s_lay, 'MNIST sparsity maxpool output')
 
-      # Conv + pooling
+      # Conv 2 + pooling
       si_lay_2 = SparseInvConv2D(con2, (5, 5), use_bias=True)([f_lay, s_lay])
       _d_print(si_lay_2, 'MNIST second conv output')
       f_lay = Activation('relu')(si_lay_2[0])
@@ -139,7 +139,7 @@ class MnistCNN(model.model_base.OurModel):
       # Flatten
       lay = Flatten()(f_lay)
 
-      lay = Dense(1024, use_bias=True)(lay)
+      lay = Dense(den1, use_bias=True)(lay)
       lay = Activation('relu')(lay)
 
       lay = Dropout(drop)(lay)

@@ -20,3 +20,4 @@ matplotlib # used by mods_gtsrb, gave us matplotlib-2.2.3
 #moto   # and many depends for pandas tests
 pydot  # for keras.utils.plot_model
 pylint 
+pycycle  # But not really very useful as not tell where cycle is!!

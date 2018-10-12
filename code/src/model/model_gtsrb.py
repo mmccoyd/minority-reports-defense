@@ -55,6 +55,7 @@ class GtsrbCNN(model.model_base.OurModel):
                save: bool = False,
                initial_weights_dir: str = None):
     """Build the CNN, CNN or MLP from parameter arguments."""
+
     # Save parameters to file
     if save:
       with open(GTSRB_CONF_FILE, 'w') as conf_file:
@@ -88,7 +89,7 @@ class GtsrbCNN(model.model_base.OurModel):
             p[0], [p[1]], 'CNN image rows ', first_n=300,
             summarize=10))([image, util.tensor.LayerImgToStr()(image)])
 
-      # Conv + pooling
+      # Conv 1 + pooling
       si_lay = SparseInvConv2D(con1, (3, 3), use_bias=True)([image, sparsity])
       _d_print(si_lay, 'GTSRB first conv output')
       f_lay = Activation('relu')(si_lay[0])
@@ -99,7 +100,7 @@ class GtsrbCNN(model.model_base.OurModel):
       _d_print(s_lay, 'GTSRB sparsity maxpool output')
 
 
-      # Conv + pooling
+      # Conv 2 + pooling
       si_lay_2 = SparseInvConv2D(con2, (4, 4), use_bias=True)([f_lay, s_lay])
       _d_print(si_lay_2, 'GTSRB second conv output')
       f_lay = Activation('relu')(si_lay_2[0])
@@ -110,7 +111,7 @@ class GtsrbCNN(model.model_base.OurModel):
       _d_print(s_lay, 'GTSRB sparsity maxpool output')
 
 
-      # Conv + pooling
+      # Conv 3 + pooling
       f_lay = Conv2D(con3, (3, 3), use_bias=True)(f_lay)
       _d_print(f_lay, 'GTSRB third conv output')
       f_lay = Activation('relu')(f_lay)

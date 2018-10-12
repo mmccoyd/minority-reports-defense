@@ -36,8 +36,8 @@ After creation,
   Real:
   src$ python3 -m main_trainmodels_gtsrb -repeats 3 -epochs 30
 
-  Testing: for making full size predict grids
-  src$ python3 -m main_trainmodels_gtsrb -repeats 2 -epochs 10
+  Testing: for making predict grids  (4 minutes on laptop)
+  src$ python3 -m main_trainmodels_gtsrb -repeats 2 -epochs 10 -trim 1000
 ````
 
 Input:
