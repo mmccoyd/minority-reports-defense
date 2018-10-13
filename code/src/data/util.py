@@ -104,3 +104,49 @@ def read_png(name: str) -> np.ndarray:
   img = 255 - img # swap intensity meaning
 
   return make_float(img)
+
+def box_graph_gtsrb_split(data_train, data_valid):
+  """Graphicaly show tracks of train and validite by class."""
+  print('data.util.box_graph_gtsrb_split:')
+
+  # Find classes in each,
+  train_cls = np.unique(data_train.trueLab)
+  valid_cls = np.unique(data_valid.trueLab)
+  print('Train classes include: \n{}\nValid classes include: \n{}'.format(
+    train_cls, valid_cls))
+  assert train_cls.size == valid_cls.size, (train_cls.size, valid_cls.size)
+
+  for cls in train_cls:
+    print('{:2d}: '.format(cls), end='')
+
+    # Find train tracks
+    train_recs_with_cls = data_train[data_train.trueLab == cls]
+    train_tracks = np.unique(train_recs_with_cls.track)
+
+    # Find valid tracks
+    valid_recs_with_cls = data_valid[data_valid.trueLab == cls]
+    valid_tracks = np.unique(valid_recs_with_cls.track)
+
+    # Check not intersect
+    intersection = np.intersect1d(train_tracks, valid_tracks)
+    assert not intersection.size
+
+    # Print if each track in train|valid|both|neither
+    max_track = max(train_tracks[-1], valid_tracks[-1])
+    for track in range(max_track + 1):
+      in_train = track in train_tracks
+      in_valid = track in valid_tracks
+
+      if in_train and in_valid:
+        print('▓', end='')
+      elif in_train:
+        print('▁', end='')
+      elif in_valid:
+        print('▉', end='')
+      else:
+        print(' ', end='')
+
+    # Print train/valid stats within the class
+    print('<        ratio: {:4.2f}, T: {:2d} V: {:2d} {}'.format(
+      train_tracks.size / (max_track + 1), train_tracks.size,
+      valid_tracks.size, str(valid_tracks)))
