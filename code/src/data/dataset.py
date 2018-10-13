@@ -21,10 +21,6 @@ from typing import Tuple, List
 
 import numpy as np  # for type annotation
 
-import data
-
-_VAL_START_KEY = 'Validation start'
-
 class Dataset(object):
   """Base class for data access, creates randomized generator factories.
 
@@ -101,7 +97,7 @@ class Dataset(object):
     cfg['Data'] = {'dataset': self._name,
                    'num train/valid': self._num_train,
                    'ratio': str(self._train_ratio),}
-    with open(os.path.join(self._store_base, data._DATASET_FILE),
+    with open(os.path.join(self._store_base, _DATASET_FILE),
               'w') as configfile:
       cfg.write(configfile)
 
@@ -111,7 +107,7 @@ def _save_permutation(store_base: str, rep: int, dataset_name: str,
   """Save permutation file for data with integer ids, e.g. MNIST."""
   with open(
       os.path.join(store_base,
-                   data._PERMUTE_FILE.format(rep=rep)), 'w') as perm_file:
+                   _PERMUTE_FILE.format(rep=rep)), 'w') as perm_file:
     perm_file.write("Optional validation start, then dataset name followed by "
                     "all image indices, train and validation.\n")
     if validation_start:
@@ -123,7 +119,7 @@ def _load_permutation(store_base: str, rep: int) -> np.ndarray:
   """Read and return permutation from file, with integer ids, e.g. MNIST."""
   with open(
       os.path.join(store_base,
-                   data._PERMUTE_FILE.format(rep=rep)), 'r') as perm_file:
+                   _PERMUTE_FILE.format(rep=rep)), 'r') as perm_file:
     _ = perm_file.readline() # Ignore the comment line
 
     # Read val_start line and name line, or just name line, ignore name line
@@ -138,19 +134,13 @@ def _load_permutation(store_base: str, rep: int) -> np.ndarray:
     perm = np.asarray(json.loads(perm_file.readline()))
   return perm, val_start
 
-class GenFactoryBase(ABC):
-  """Factory for generators."""
 
-  @abstractmethod
-  def train(self):
-    """Return generator for train set."""
-    pass
+###
+# Internal details
+_DATASET_FILE = 'dataset.conf'
+"""Dataset, trim, and train ratio."""
 
-  @abstractmethod
-  def valid(self):
-    """Return generator for validation set."""
-    pass
+_PERMUTE_FILE = 'dataset{rep}'
+"""Permutation indexes of data."""
 
-  # also train_batches, valid_batches,
-
-  # later test(),  test_batches
+_VAL_START_KEY = 'Validation start'

@@ -75,11 +75,3 @@ PIXEL_DEPTH = 255  # pixel values BEFORE rescaled to [PX_MIN, PX_MAX]
 
 # Data partitioning and use
 PARTS = ['train', 'valid']
-
-###
-# Internal details
-_DATASET_FILE = 'dataset.conf'
-"""Dataset, trim, and train ratio."""
-
-_PERMUTE_FILE = 'dataset{rep}'
-"""Permutation indexes of data."""
