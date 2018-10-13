@@ -14,12 +14,8 @@ Before providing data, converts:
 Reads benign and attack from ../../results/store_base[_attack].
 """
 
-import configparser
-import os.path
+import numpy as np # for type annotation
 
-import numpy as np
-
-import data
 import data.dataset
 import data.set_mnist_pred
 import data.hinton_grid_transform
@@ -50,16 +46,8 @@ class DatasetMnistPred(data.dataset.Dataset):
     self._num_train = None # as need to find from input data
 
     self._train_ratio = 0.9 # HACK if not ratio else ratio
-    if False:
-      cfg = configparser.ConfigParser()
-      cfg['Data'] = {'dataset': self._name,
-                     'num train/valid': self._num_train,  # might fail
-                     'ratio': str(self._train_ratio),}
 
-      # this may need to change for prediction
-      with open(os.path.join(store_base, data._DATASET_FILE),
-                'w') as configfile:
-        cfg.write(configfile)
+    # TODO later, save config with self._save_config()
 
   @staticmethod
   def _transform(_images: np.ndarray) -> np.ndarray:
