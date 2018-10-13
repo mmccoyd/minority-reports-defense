@@ -13,6 +13,8 @@ import data.part # for Part
 
 DEBUG = False
 
+_TRAIN_RATIO = 0.9
+
 class GenFactoryBase(object):
   """This baseclass implements slice property for subclasses."""
 
@@ -98,7 +100,6 @@ class GenFactory(GenFactoryBase):
   def __init__(self, images: np.ndarray, labels: np.ndarray,
                rec_dtype: List,
                batch_size: int = 128,
-               train_ratio: float = 0.9,
                start_id: int = 0, # for test data
               ) -> None:
     # pylint: disable=too-many-arguments
@@ -115,6 +116,8 @@ class GenFactory(GenFactoryBase):
     assert len(labels.shape) == 1, ('not hard labels', labels.shape)
     assert len(labels) == len(images), ('not same', len(labels), len(images))
 
+    self.train_ratio = _TRAIN_RATIO
+
     # Save shape, num_labels. Log.
     self.shape = images.shape[1:]  # own shape <- shape of input images
     self.num_labels = np.unique(labels).size
@@ -123,7 +126,6 @@ class GenFactory(GenFactoryBase):
 
     # Save other meta info
     self.batch_size = batch_size
-    self.train_ratio = train_ratio
 
     # Record array for data: ids, labels, tracks, images.  (from start id)
     end_id = start_id + labels.size

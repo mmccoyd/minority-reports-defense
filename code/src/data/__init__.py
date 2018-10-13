@@ -25,7 +25,7 @@ DEFAULT_DATASET = 'MNIST'
 
 def get_store(store_base: str,
               dataset_name: str = DEFAULT_DATASET,
-              save: bool = True, trim: int = None, ratio: float = None):
+              save: bool = True, trim: int = None):
   """
   Return generator factory for dataset based on name. Save dataset info.
 
@@ -33,18 +33,18 @@ def get_store(store_base: str,
     dataset = data.get_store('MNIST', '../../results/my_experiment_today', trim)
   """
   if dataset_name == 'MNIST':
-    return data.dataset_mnist.DatasetMnist(store_base,
-                                           trim=trim, ratio=ratio, save=save,)
+    return data.dataset_mnist.DatasetMnist(store_base, trim=trim, save=save,)
+
   if dataset_name == 'MNIST_TINY':
     return data.dataset_mnist_tiny.DatasetMnistTiny(
-      store_base, trim=trim, ratio=ratio, save=save,)
+      store_base, trim=trim, save=save,)
 
   if dataset_name == 'GTSRB':
-    return data.dataset_gtsrb.DatasetGtsrb(store_base,
-                                           trim=trim, ratio=ratio, save=save,)
+    return data.dataset_gtsrb.DatasetGtsrb(store_base, trim=trim, save=save,)
+
   if dataset_name == 'MNIST_PRED':
     return data.dataset_mnist_pred.DatasetMnistPred(
-      store_base, trim=trim, ratio=ratio, save=save,)
+      store_base, trim=trim, save=save,)
 
   raise ValueError('Invalid dataset name', dataset_name)
 
@@ -62,7 +62,7 @@ def restore_store(store_base: str):#TODO merge w/ get_store with new = False arg
   ratio = cfg['Data'].getfloat('ratio')
 
   # Use factory to return that dataset
-  return get_store(store_base, name, save=False, trim=num_train, ratio=ratio)
+  return get_store(store_base, name, save=False, trim=num_train,)
 
 
 PX_MIN = -0.5  # pixel min value

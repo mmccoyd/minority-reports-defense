@@ -32,27 +32,23 @@ class GenFactory(object):
   def __init__(self, images: np.ndarray, labels: np.ndarray,
                tracks: np.ndarray,
                rec_dtype: List,
-               batch_size: int = 128,
-               train_ratio: float = data.set_gtsrb.MAX_TRAIN_RATIO):
+               batch_size: int = 128):
     """Save data.
     args:
       images: array of images in format desired, e.g. [-0.5, 0.5] or [0, 255]
       labels: array of int labels
       tracks: split images, labels to train and valid based on track ids.
-              images & labels corresponding to train_ratio tracks in train.
-              images & labels corresponding to 1-train_ratio tracks in valid.
-      train_ratio: should be <= .857 = 6/7 to ensure validation tracks
-                  it is applied as an at-most per class
+              images & labels corresponding to MAX_TRAIN_RATIO tracks in train.
+              images & labels corresponding to 1-MAX_TRAIN_RATIO tracks in valid
 
-      batch_size &
-      train_ratio may cause orphaned data at end of epoch.
+      batch_size & max_train_ratio may cause orphaned data at end of epoch.
     """
     # Assert inputs: hard labels, images and labels same length.
     assert images.shape[1] == images.shape[2], ('not squares', images.shape)
     assert len(labels.shape) == 1, ('not hard labels', labels.shape)
     assert len(labels) == len(images), ('not same', len(labels), len(images))
-    assert train_ratio <= data.set_gtsrb.MAX_TRAIN_RATIO, (
-      'train_ratio too big for GTSRB', train_ratio)
+
+    self.train_ratio = data.set_gtsrb.MAX_TRAIN_RATIO
 
     # Save shape, num_labels. Log.
     self.shape = images.shape[1:] # (48, 48, 3)
@@ -62,7 +58,6 @@ class GenFactory(object):
 
     # Save other meta info.
     self.batch_size = batch_size
-    self.train_ratio = train_ratio
 
     # Record array for data: ids, labels, tracks, images.
     self.rec_dtype = rec_dtype

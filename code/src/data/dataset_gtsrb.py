@@ -31,16 +31,15 @@ class DatasetGtsrb(data.dataset.Dataset):
 
 
   def __init__(self, store_base: str,
-               trim: int = None, ratio: float = None,
+               trim: int = None,
                save: bool = False,):
     """Set dataset properties. Store trim."""
     if DEBUG:
-      print('dataset_gtsrb.py args:', store_base, trim, ratio, save, flush=True)
+      print('dataset_gtsrb.py args:', store_base, trim, save, flush=True)
 
     super().__init__(store_base)
 
     self._num_train = data.set_gtsrb.NUM_TRAIN if not trim else trim
-    self._train_ratio = data.set_gtsrb.MAX_TRAIN_RATIO if not ratio else ratio
 
     if save:
       self._save_config()
@@ -52,8 +51,7 @@ class DatasetGtsrb(data.dataset.Dataset):
       data.set_gtsrb.load_data(self._num_train))
     gen_fact = data.generator_gtsrb.GenFactory(x_train, y_train,
                                                track_train,
-                                               self._rec_type,
-                                               train_ratio=self._train_ratio)
+                                               self._rec_type,)
 
     # Randomize and save permutation
     gen_fact.split_and_randomize()
@@ -73,8 +71,7 @@ class DatasetGtsrb(data.dataset.Dataset):
       data.set_gtsrb.load_data(self._num_train))
     gen_fact = data.generator_gtsrb.GenFactory(x_train, y_train,
                                                track_train,
-                                               self._rec_type,
-                                               train_ratio=self._train_ratio)
+                                               self._rec_type,)
     gen_fact.split_and_randomize(np.array(perm), val_start)
 
     # TODO self._assert_properties(gen_fact)

@@ -115,7 +115,7 @@ def _save_permutation(store_base: str, rep: int, dataset_name: str,
     perm_file.write("Optional validation start, then dataset name followed by "
                     "all image indices, train and validation.\n")
     if validation_start:
-      perm_file.write(_VAL_START_KEY + str(validation_start) + '\n')
+      perm_file.write(_VAL_START_KEY + ': ' + str(validation_start) + '\n')
     perm_file.write('Dataset: ' + dataset_name + '\n')
     perm_file.write(json.dumps(records.id.tolist()))
 
