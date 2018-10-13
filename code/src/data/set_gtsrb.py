@@ -1,23 +1,31 @@
-## Copyright (C) 2017, Xinyu Liu <xinyuliu@berkeley.edu>.
+## Copyright (C) 2017, 2018 Xinyu Liu <xinyuliu@berkeley.edu>,
+##                          Michael McCoyd <mmccoyd@cs.berkeley.edu>
 ##
 ## This program is licensed under the BSD 2-Clause license,
 ## contained in the LICENSE file in the root code directory.
 
 """
-GTSRB as image, label, track. Image crop resize to 48x48 [-0.5, 0.5]. Label int.
+GTSRB as np.arrays: 48x48x3 [-0.5, 0.5], label int [0, 42], track int.
 
-Load_data returns (x_train, y_train, track_train), (x_test, y_test, track_test)
-from the GTSRB training set, storing in local cache as needed.
+load_data() returns ((x_train, y_train, track_train),
+                     (x_test, y_test, track_test)) # now (None, None, None)
+from the GTSRB training and test sets, storing in local cache as needed.
+Only parameter is trim, which chops off later classes.
 
-Dataset constants.
+Dataset constants: like shape, # labels, record fields, MAX_TRAIN_RATIO
 
-GTSRB has 39,209 train 30/track; 12,639 test untracked.
+
+# Details
+
+GTSRB has:
+- 39,209 train 30/track
+- 12,639 test untracked but labeled.
 
 Labels range: [0, 42]
 Tracks range: low: 0, high: 6 - 74
-Images: 30 per track
+Images: 30 per track (but clearly not all of them)
 
-Train ratio should be < .83, to ensure at least one track in validation.
+Other code uses train ratio .86, so at least one track per class in validation.
 
 Original GTSRB pixel values in [0, 255], cast to [-0.5, 0.5].
 
@@ -53,7 +61,7 @@ DEBUG = True
 
 NAME = 'GTSRB'
 SHAPE = (48, 48, 3)
-MAX_TRAIN_RATIO = 0.86  # else will not have validation tracks for all classes
+MAX_TRAIN_RATIO = 0.86 # need <= .857 = 6/7 to ensure valid tracks for all class
 
 # Parameter associated with GTSRB dataset.
 IM_SZ = 48  # image width and height
@@ -71,71 +79,21 @@ REC_TYPE = [
 NEW_SIZE = 48 # Crop and resize all GTSRB images to 48x48.
 TEST_RATIO = 0.3 # 70% traning set -> train/valid; 30% training set -> test.
 
-# Download urls
+
+# (internal) Download urls
 _SITE = 'http://benchmark.ini.rub.de/Dataset/'
 URL_TRAIN = _SITE + 'GTSRB_Final_Training_Images.zip'
 URL_TEST = _SITE + 'GTSRB_Final_Test_Images.zip' # with GTSRB/ as top level
-URL_TEST_ANN = _SITE + 'GTSRB_Final_Test_GT.zip' # with .csv as top level
+URL_TEST_ANNOT = _SITE + 'GTSRB_Final_Test_GT.zip' # with .csv as top level
 
-# GTSRB data files go into areadefense/data/GTSRB
+# (internal) GTSRB data files go into areadefense/data/GTSRB
 PATH_GTSRB_DIR = os.path.abspath(__file__ + '/../../../../data/GTSRB')
 PATH_GTSRB_TRAIN_DIR = os.path.join(PATH_GTSRB_DIR, 'Final_Training/images/')
 PATH_GTSRB_TEST_DIR = os.path.join(PATH_GTSRB_DIR, 'Final_Test/images/')
 PATH_NEW_GTSRB_TRAIN_DIR = os.path.join(PATH_GTSRB_DIR,
                                         'Processed_Final_Training/images/')
-PATH_ANN_FILE = os.path.join(PATH_GTSRB_DIR, '..', 'GT-final_test.csv')
+PATH_ANNOT_FILE = os.path.join(PATH_GTSRB_DIR, '..', 'GT-final_test.csv')
 
-def _download_file(url, path):
-  """
-  Download and upzip a zip file from url, then store it at path.
-  Create directories in path, if not exist.
-  """
-  zip_filename, _ = urllib.request.urlretrieve(url)
-  zip_file_obj = zipfile.ZipFile(zip_filename, 'r')
-  zip_file_obj.extractall(path)
-  # zipfile.ZipFile.extractall(zip_file_obj, path)
-
-def _download_dataset_if_not_exist():
-  """If not already stored locally, download GTSRB train and test sets."""
-  # Check if gtsrb_training dir exists. If not, download.
-  if not os.path.isdir(PATH_GTSRB_TRAIN_DIR):
-    print('GTSRB training set does not exist. downloading to', PATH_DATA_DIR)
-    _download_file(URL_TRAIN, PATH_DATA_DIR)
-  # Check if gtsrb_testing dir exists. If not, download.
-  if not os.path.isdir(PATH_GTSRB_TEST_DIR):
-    print('GTSRB testing set does not exist. downloading to', PATH_DATA_DIR)
-    _download_file(URL_TEST, PATH_DATA_DIR)
-    _download_file(URL_TEST_ANN, PATH_DATA_DIR)
-
-  print('Download complete.')
-
-def _preprocess(size=48):
-  """
-  Crop out image in bounding box, resize new image to (size, size), then save.
-  """
-  # Loop over all 43 classes.
-  for cls in range(NUM_LABELS):
-    # If not already done it, create new dir to store cropped, resized images.
-    new_prefix = PATH_NEW_GTSRB_TRAIN_DIR + '/' + format(cls, '05d') + '/'
-    if not os.path.isdir(new_prefix):
-      os.makedirs(new_prefix)
-    # Create CSV reader for annotation file of original GTSRB images.
-    prefix = PATH_GTSRB_TRAIN_DIR + '/' \
-             + format(cls, '05d') + '/' # subdirectory for a specific class.
-    metadata_file = prefix + 'GT-'+ format(cls, '05d') + '.csv'# annotation file
-    gt_file = open(metadata_file)
-    gt_reader = csv.reader(gt_file, delimiter=';') # parser for annotation file
-    next(gt_reader) # skip header.
-    # Loop over all images in current annotation file.
-    for row in gt_reader:
-      old_image = Image.open(prefix + row[0]) # 1th col: filename.
-      bounding_box = (int(row[3]), int(row[4]), int(row[5]), int(row[6]))
-      new_image = old_image.crop(bounding_box)#3rd-6th cols: bounding box coords
-      new_image = new_image.resize((size, size))
-      new_image.save(new_prefix + row[0]) # save crop, resize image at new dir.
-    gt_file.close()
-
-  print(__name__, 'Preprocess complete.', flush=True)
 
 def load_data(train_trim=None):
   """
@@ -180,19 +138,57 @@ def load_data(train_trim=None):
           track_train[train_range]),
           (None, None, None,))
 
+###
+# Internals
 
-# Testing
-def main():
-  """Load the data and print shape and min, max."""
-  print('__file__', __file__)
-  print('GTSRB_DIR', PATH_GTSRB_DIR)
-  print('TRAIN_DIR', PATH_GTSRB_TRAIN_DIR)
-  print('TEST_DIR', PATH_GTSRB_TEST_DIR)
+def _download_file(url, path):
+  """
+  Download and upzip a zip file from url, then store it at path.
+  Create directories in path, if not exist.
+  """
+  zip_filename, _ = urllib.request.urlretrieve(url)
+  zip_file_obj = zipfile.ZipFile(zip_filename, 'r')
+  zip_file_obj.extractall(path)
+  # zipfile.ZipFile.extractall(zip_file_obj, path)
 
-  x_train, _y_train, _track_train, _x_test, _y_test, _track_test = load_data()
-  print('x_train shape', x_train.shape)
-  print('pixel intensity range: [{}, {}].'.format(np.amin(x_train),
-                                                  np.amax(x_train)))
+def _download_dataset_if_not_exist():
+  """If not already stored locally, download GTSRB train and test sets."""
+  # Check if gtsrb_training dir exists. If not, download.
+  if not os.path.isdir(PATH_GTSRB_TRAIN_DIR):
+    print('GTSRB training set does not exist. downloading to', PATH_DATA_DIR)
+    _download_file(URL_TRAIN, PATH_DATA_DIR)
+  # Check if gtsrb_testing dir exists. If not, download.
+  if not os.path.isdir(PATH_GTSRB_TEST_DIR):
+    print('GTSRB testing set does not exist. downloading to', PATH_DATA_DIR)
+    _download_file(URL_TEST, PATH_DATA_DIR)
+    _download_file(URL_TEST_ANNOT, PATH_DATA_DIR)
 
-if __name__ == '__main__':
-  main()
+  print('Download complete.')
+
+def _preprocess(size=48):
+  """
+  Crop out image in bounding box, resize new image to (size, size), then save.
+  """
+  # Loop over all 43 classes.
+  for cls in range(NUM_LABELS):
+    # If not already done it, create new dir to store cropped, resized images.
+    new_prefix = PATH_NEW_GTSRB_TRAIN_DIR + '/' + format(cls, '05d') + '/'
+    if not os.path.isdir(new_prefix):
+      os.makedirs(new_prefix)
+    # Create CSV reader for annotation file of original GTSRB images.
+    prefix = PATH_GTSRB_TRAIN_DIR + '/' \
+             + format(cls, '05d') + '/' # subdirectory for a specific class.
+    metadata_file = prefix + 'GT-'+ format(cls, '05d') + '.csv'# annotation file
+    gt_file = open(metadata_file)
+    gt_reader = csv.reader(gt_file, delimiter=';') # parser for annotation file
+    next(gt_reader) # skip header.
+    # Loop over all images in current annotation file.
+    for row in gt_reader:
+      old_image = Image.open(prefix + row[0]) # 1th col: filename.
+      bounding_box = (int(row[3]), int(row[4]), int(row[5]), int(row[6]))
+      new_image = old_image.crop(bounding_box)#3rd-6th cols: bounding box coords
+      new_image = new_image.resize((size, size))
+      new_image.save(new_prefix + row[0]) # save crop, resize image at new dir.
+    gt_file.close()
+
+  print(__name__, 'Preprocess complete.', flush=True)

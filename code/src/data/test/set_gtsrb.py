@@ -112,7 +112,19 @@ def test_train_test_split2():
   #print_set(y_test, track_test)
 
 
-def main():
+def main1():
+  """Load the data and print shape and min, max."""
+  print('__file__', __file__)
+  print('GTSRB_DIR', PATH_GTSRB_DIR)
+  print('TRAIN_DIR', PATH_GTSRB_TRAIN_DIR)
+  print('TEST_DIR', PATH_GTSRB_TEST_DIR)
+
+  x_train, _y_train, _track_train, _x_test, _y_test, _track_test = load_data()
+  print('x_train shape', x_train.shape)
+  print('pixel intensity range: [{}, {}].'.format(np.amin(x_train),
+                                                  np.amax(x_train)))
+
+def main2():
   """Run above tests."""
   start_time = time.time()
 
@@ -135,4 +147,5 @@ def main():
   print('test code took {:.0f}s.'.format(time.time()-start_time))
 
 if __name__ == '__main__':
-  main()
+  main1()
+  main2()
