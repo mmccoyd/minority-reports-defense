@@ -1,18 +1,31 @@
 # Data Module
 
-Line art of access to classes
+* Access to image data and labels: original or attack.
+* Gives randomize access to data.
+* Store how we used same data: trim, ratios, random order used.
 
+Should not import other of our packages.
+
+# Creates
+
+<store_base>/
+  - dataset.conf: name, num train/valid
+	- dataset[0..n]: name, valid_start, random permutation
+
+
+# Line art of access to classes
 
 - dataset_gtsrb(store_base): load/new_get_factory() - set_gtsrb.load_data()
                                                     - generator_gtsrb
 - dataset_mnist(store_base): 
 
 
-# Module
+# Package
 
-get_store(location, dataset) returns a dataset object describing that dataset.
+Package creates/restores Dataset of MNIST|GTSRB|PRED with a store location.
 
-# Dataset:
+
+# Dataset
 
 * Provides general information
    (e.g. name, shape, number of labels, record data type).
@@ -42,6 +55,7 @@ The dataset object describes the conditions of your experiment.
 _, _, _, _ = dataset.name, dataset.shape, dataset.num_labels, dataset.rec_dtype
 _, _, _ = dataset.store_base, dataset.num_train, dataset.train_ratio
 ```
+
 
 # Generator
 

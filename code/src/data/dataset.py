@@ -26,10 +26,10 @@ class Dataset(object):
 
   Properties provide basic info about dataset: name, size, labels, etc.
   """
-  _name = None # {'MNIST'|'MNIST_TINY'|...}
-  _shape = None
-  _num_labels = None # {10|10|...}
-  _rec_dtype = None
+  _name = None # type: str  # {'MNIST'|'MNIST_TINY'|...}
+  _shape = None # type: Tuple[int, int, int]
+  _num_labels = None # type: int  # {10|10|...}
+  _rec_dtype = None # type: List
 
   @property # class property really
   def name(self) -> str:
