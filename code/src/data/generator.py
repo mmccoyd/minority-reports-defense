@@ -9,10 +9,9 @@ from typing import List
 
 import numpy as np
 
-import data
+import data.part # for Part
 
 DEBUG = False
-
 
 class GenFactoryBase(object):
   """This baseclass implements slice property for subclasses."""
@@ -23,22 +22,22 @@ class GenFactoryBase(object):
   @property
   def slice_train(self) -> slice:
     """Slice defining training data."""
-    return self._get_part_slice(data.Part.train)
+    return self._get_part_slice(data.part.Part.train)
 
   @property
   def slice_valid(self) -> slice:
     """Slice defining validation data."""
-    return self._get_part_slice(data.Part.valid)
+    return self._get_part_slice(data.part.Part.valid)
 
   @property
   def slice_val1(self) -> slice:
     """Slice defining first half of validation data."""
-    return self._get_part_slice(data.Part.val1)
+    return self._get_part_slice(data.part.Part.val1)
 
   @property
   def slice_val2(self) -> slice:
     """Slice defining second half of validation data."""
-    return self._get_part_slice(data.Part.val2)
+    return self._get_part_slice(data.part.Part.val2)
 
   def _get_part_slice(self, part) -> slice:
     """Return part begin, end slice for TRAIN/VALID/VAL1/VAL2.
@@ -49,13 +48,13 @@ class GenFactoryBase(object):
     val1_end = self.train_end + int((self.valid_end - self.valid_start) // 2)
 
     # Choose start, end by part
-    if part == data.Part.train:
+    if part == data.part.Part.train:
       start, end = self.train_start, self.train_end
-    elif part == data.Part.valid:
+    elif part == data.part.Part.valid:
       start, end = self.valid_start, self.valid_end
-    elif part == data.Part.val1:
+    elif part == data.part.Part.val1:
       start, end = self.valid_start, val1_end
-    elif part == data.Part.val2:
+    elif part == data.part.Part.val2:
       start, end = val1_end, self.valid_end
     else:
       raise ValueError("Bad part: {}".format(part))

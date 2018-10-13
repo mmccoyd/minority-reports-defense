@@ -23,14 +23,6 @@ import data.dataset_gtsrb
 DEFAULT_DATASET = 'MNIST'
 """Default dataset to use."""
 
-class Part(object):
-  """Detail partitions of the train and test data. Numbers may change."""
-  train = 1
-  valid = 2 # all the validation
-  val1 = 3  # first half of validation
-  val2 = 4  # second half of validation
-  test = 30
-
 def get_store(store_base: str,
               dataset_name: str = DEFAULT_DATASET,
               save: bool = True, trim: int = None, ratio: float = None):
