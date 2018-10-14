@@ -3,7 +3,7 @@
 ## This program is licenced under the BSD 2-Clause licence,
 ## contained in the LICENCE file in the root code directory.
 
-"""Layer creates random corners."""
+"""Layer creates random coordinate pairs."""
 
 import tensorflow as tf
 from keras.engine import Layer

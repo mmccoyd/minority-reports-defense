@@ -6,8 +6,8 @@
 """Layer creates prediction grid for images its given."""
 
 from typing import Tuple
-import numpy as np
 
+import numpy as np
 import tensorflow as tf
 from keras.engine import Layer
 
@@ -67,7 +67,7 @@ class GridPredLayer(Layer):
     self.masks = tf.constant(masks, dtype=tf.float32, name='mask')
 
   @debug_build(DEBUG)
-  def build(self, input_shape):
+  def build(self, input_shape) -> None:
     assert len(input_shape) == 4, input_shape
     self._make_mask(input_shape[1:])
 

@@ -5,7 +5,7 @@
 ## contained in the LICENCE file in the root code directory.
 
 """
-Layer obscures part of the input image by setting pixels [-0.5, 0.5] to 0.
+Layer obscures part of the image, set in python.
 """
 
 from typing import Tuple
@@ -21,6 +21,9 @@ DEBUG = False
 class ObscureLayer(Layer):
   """Layer obscures all images with a fixed obscure area to zero in output.
 
+  Obscure is set in python, between tensor runs.
+
+  Sets pixels, [-0.5, 0.5], to 0.
   Static variable mask: 1 = present, 0 = obscured -> result image.
   """
 

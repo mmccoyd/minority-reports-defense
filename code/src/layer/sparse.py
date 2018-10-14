@@ -6,8 +6,8 @@
 """Layer creates sparsity grids based on corner locations."""
 
 from typing import Tuple
-import numpy as np
 
+import numpy as np
 import tensorflow as tf
 from keras.engine import Layer
 
@@ -30,25 +30,26 @@ class SparseLayer(Layer):
                obscure: int,
                **kwargs):
     super(SparseLayer, self).__init__(**kwargs)
-
-    # A mask for each obscure location
-    f_rows, f_cols = feature_shape[:2]
-    m_rows, m_cols = f_rows - obscure + 1, f_cols - obscure + 1
-    masks = np.ones((m_rows, m_cols) + feature_shape, dtype=np.float32)
-    for row in range(m_rows):
-      for col in range(m_cols):
-        masks[row, col, row:row+obscure, col:col+obscure, :] = 0.0
-    self.masks = tf.constant(masks, dtype=tf.float32, name='mask')
-
     self.feature_shape = feature_shape  # needed to compute output shape
     self.obscure = obscure  # needed to recreate mask array
 
+  def _make_mask(self, feature_shape: Tuple[int, int, int]):
+    """Create mask for each obscure location."""
+    f_rows, f_cols = feature_shape[:2]
+    m_rows, m_cols = f_rows - self.obscure + 1, f_cols - self.obscure + 1
+    masks = np.ones((m_rows, m_cols) + feature_shape, dtype=np.float32)
+    for row in range(m_rows):
+      for col in range(m_cols):
+        masks[row, col, row:row+self.obscure, col:col+self.obscure, :] = 0.0
+    self.masks = tf.constant(masks, dtype=tf.float32, name='mask')
+
   @debug_build(DEBUG)
-  def build(self, input_shape):
+  def build(self, input_shape) -> None:
     assert input_shape == (None, 2), input_shape
+    self._make_mask(self.feature_shape)
 
   @debug_call(DEBUG)
-  def call(self, corner):
+  def call(self, corners):
 
     def fun(corner):
       """Return image mask at corner."""
@@ -57,7 +58,7 @@ class SparseLayer(Layer):
       return self.masks[row, col]
 
     # Sparse map for each input corner
-    return tf.map_fn(fun, corner, dtype=tf.float32, name='sparsity')
+    return tf.map_fn(fun, corners, dtype=tf.float32, name='sparsity')
 
   @debug_compute(DEBUG)
   def compute_output_shape(self, input_shape):

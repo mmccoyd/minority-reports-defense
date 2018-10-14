@@ -27,7 +27,7 @@ from data import IM_SZ, IM_C, INPUT_SHAPE, PARTS, NUM_LABELS
 import data.mnist
 from data.generator import GenFactory
 from cnn import OurCNN
-from layer_report import LayerClassRate
+from layer.classrate import LayerClassRate
 from layer_report import find_rates, print_rates, print_rates_head
 
 from obscure_layer import ObscureLayer
