@@ -3,7 +3,7 @@
 Manage attack images and prediction by model grid on them.
 
 Usage:
-1) Pick targets to use with main_targets
+1) Pick targets to use with main_targets  (main_pick_targets)
 2) Measure success at targets for different sizes and confidences.
 3) Use created attacks to train and measure defense.
 

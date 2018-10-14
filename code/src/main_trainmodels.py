@@ -212,7 +212,7 @@ def run(args) -> None:
     model_soft.compile(loss=keras.losses.sparse_categorical_crossentropy,
                        optimizer=OPTIMIZER, metrics=['accuracy', confidence])
 
-    # Init tensorflow variables, plot model architectures
+    # Init tensorflow variables, plot model architecture
     #init = tf.variables_initializer(var_list=[obscure_layer.var_mask])
     #sess.run(init)
     plot_model(model_soft, to_file='model_plot_obscure.png', show_shapes=True)

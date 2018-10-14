@@ -12,6 +12,18 @@ Stores model weights for each experiment.
 
 Stores log of training.
 
+# Creates
+
+<store_base>/
+  - model.conf: repeats, epochs, obscure
+	- model_cnn.conf: shape, model name
+	- models[0..n]
+	  * model_all_pixel
+	  * model_sp_tl_0_0
+
+
+# Details
+
 ## Internal creation path
 * __init__.py creates ModelStore, with experiment details.
 * Store calls factory.py for instange of XxxCNN from model_xx.py,

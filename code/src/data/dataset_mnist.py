@@ -46,8 +46,7 @@ class DatasetMnist(data.dataset.Dataset):
     # Create with dataset. Pass set_XX.load results to GenFactory.__init__
     (x_train, y_train), (_x_test, _y_test) = (
       data.set_mnist.load_data(self._num_train))
-    gen_fact = data.generator.GenFactory(x_train, y_train,
-                                         self._rec_type)
+    gen_fact = data.generator.GenFactory(x_train, y_train, self._rec_type)
 
     # Randomize and save permutation
     gen_fact.randomize()
@@ -65,8 +64,7 @@ class DatasetMnist(data.dataset.Dataset):
     # Create with dataset and permutation
     (x_train, y_train), (_x_test, _y_test) = (
       data.set_mnist.load_data(self._num_train))
-    gen_fact = data.generator.GenFactory(x_train, y_train, self._rec_type,
-                                         train_ratio=self._train_ratio)
+    gen_fact = data.generator.GenFactory(x_train, y_train, self._rec_type,)
     gen_fact.randomize(np.array(perm))
 
     self._assert_properties(gen_fact)

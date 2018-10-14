@@ -15,6 +15,7 @@ import configparser
 from enum import Enum, unique
 import os.path
 
+import data.dataset
 import data.dataset_mnist
 import data.dataset_mnist_tiny
 import data.dataset_mnist_pred
@@ -53,7 +54,7 @@ def restore_store(store_base: str):#TODO merge w/ get_store with new = False arg
 
   # Read config file
   cfg = configparser.ConfigParser()
-  with open(os.path.join(store_base, _DATASET_FILE)) as in_file:
+  with open(os.path.join(store_base, data.dataset._DATASET_FILE)) as in_file:
     cfg.read_file(in_file)
 
   # Extract config data
