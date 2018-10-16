@@ -11,9 +11,9 @@ Check verisons relative to current CodeOcean, Ubunto 16.04.
 Started with tensorflow 1.1.0,  keras 2.0.4
 """
 
-CO_PYTHON = '3.5.2'
-CO_TENSORFLOW = '1.4.0'
-CO_KERAS = '2.2.4'
+CO_PYTHON = '3.6.6'
+CO_TENSORFLOW = '1.10.0'
+CO_KERAS = '2.2.0'
 
 def main():
   import os
