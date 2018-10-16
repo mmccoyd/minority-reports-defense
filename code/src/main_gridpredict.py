@@ -36,6 +36,7 @@ import os.path
 from keras import backend as K
 from keras.layers import Input, Activation, Multiply
 from keras.models import Model
+from keras.utils import plot_model
 import numpy as np
 import tensorflow as tf
 
@@ -75,7 +76,7 @@ def run(args) -> None:
         gen_fact = dataset.load_gen_factory(rep)
 
       # Log first few images, to check they are not inverted
-      (some_imgs, _), some_labels = next(gen_fact.get_gen(gen_fact.slice_valid))
+      some_imgs, some_labels = next(gen_fact.get_gen(gen_fact.slice_valid))
       for i, (img, lab) in enumerate(zip(some_imgs, some_labels)):
         print('Image {}, True Label {}'.format(i, lab))
         print(data.util.img_to_str(img))
@@ -110,16 +111,21 @@ def run(args) -> None:
     args.now = datetime.datetime.now().strftime(TIME_FORMAT)
     print(args.now)
 
-    # Start a log
+    # Start log file
     log_dir = args.store_base_attack if args.use_attacks else args.store_base
     log = stack.enter_context(
       open(os.path.join(log_dir, 'pred_log_main.txt'), 'w'))
     stack.enter_context(redirect_stdout(log)) # fix: never exit context
 
+    # Set session for Keras
+    sess = stack.enter_context(tf.Session())
+    K.set_session(sess)
+
     # Get dataset type, models and model training info, CNN
     dataset = data.restore_store(args.store_base) # initially for shape
     modelstore = model.getmodelstore(args.store_base, dataset.name)
     cnn_logit = modelstore.getblankmodel(save=False)
+    plot_model(cnn_logit, to_file='model_plot_cnn.png', show_shapes=True)
 
     # Create prediction store, and if needed, get attack store.
     if args.use_attacks:
@@ -129,32 +135,33 @@ def run(args) -> None:
       attackstore = None
       predstore = prediction.get_store(args.store_base)
 
-    # Set session for Keras
-    sess = stack.enter_context(tf.Session())
-    K.set_session(sess)
+    # Model: Softmax prediction
+    # Image -> Sparse -> cnn_logit -> softmax
 
     # Input placeholders
-    place_image = Input(shape=cnn_logit.inputshape, name='img')
-    place_dummy = Input(shape=(1,), dtype=tf.bool, name='dummy')
+    place_image = Input(shape=dataset.shape, name='image')
 
     # Create random corners and sparsity mask
     range_size = dataset.shape[0] - modelstore.obscure + 1
-    lay_corner = CornerLayer(range_size)(place_dummy)
+    lay_corner = CornerLayer(range_size)(place_image)
     lay_sparse = SparseLayer(dataset.shape, modelstore.obscure)(lay_corner)
+    _d_print(lay_sparse, 'lay_sparse')
 
     # Sparse image based on sparsity mask
     sparse_image = Multiply(name='sparse_image')([place_image, lay_sparse])
     _d_print(sparse_image, 'sparse_image')
 
-    # Model: Softmax prediction
-    # Image -> Sparse -> cnn_logit -> softmax
+    # CNN model
     lay_logit = cnn_logit([sparse_image, lay_sparse])
-    model_soft = Model(inputs=[place_image, place_dummy],
-                       outputs=Activation('softmax')(lay_logit))
 
-    # Init variables
+    # Program model
+    model_soft = Model(inputs=place_image,
+                       outputs=Activation('softmax', name='softmax')(lay_logit))
+
+    # Init tensorflow variables, plot architechure
     #init = tf.variables_initializer(var_list=[obscure_layer.mask])
     #sess.run(init)
+    plot_model(model_soft, to_file='model_plot_obscure.png', show_shapes=True)
 
     # Do each experiment
     for rep in [0] if args.use_attacks else range(modelstore.repeats):
