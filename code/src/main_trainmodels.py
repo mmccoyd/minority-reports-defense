@@ -84,7 +84,7 @@ DEFAULT_STORE_BASE = os.path.join(
   RESULTS_BASE,
   "model_{0.dataset}_{0.now}_trim{0.trim}_r{0.repeats}_ep{0.epochs}")
 
-VERBOSE_TRAIN = 0 # 0: none,  2: time, results,  1: 2 + batches progress
+VERBOSE_TRAIN = 2 # 0: none,  2: time, results,  1: 2 + batches progress
 VERBOSE_EVAL = 2
 
 OPTIMIZER = keras.optimizers.Adadelta()  # not really change anymore
@@ -159,7 +159,7 @@ def run(args) -> None:
   with ExitStack() as stack:
     # Create save base dir, cd to it, print date-time to console
     args.now = datetime.datetime.now().strftime(TIME_FORMAT)
-    print(args.now)
+    print('\n{}'.format(args.now))
     savedir = args.store_base.format(args)
     os.makedirs(savedir)
     os.chdir(savedir)
@@ -187,7 +187,7 @@ def run(args) -> None:
     plot_model(cnn_logit, to_file='model_plot_cnn.png', show_shapes=True)
 
     # Model: Softmax training
-    # corner -> sparsity -> obscured image + sparsity -> cnn_logit-> softmax
+    # corner -> sparsity -> obscured image + sparsity -> cnn_logit -> softmax
 
     # Input placeholders
     place_image = Input(shape=dataset.shape, name='image')

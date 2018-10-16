@@ -16,9 +16,9 @@ from util.tensor import _d_print, debug_build, debug_call, debug_compute
 DEBUG = True
 
 class SparseLayer(Layer):
-  """Generates sparsity mask from input of corner locations.
+  """Generate sparsity mask with corner from input tensor.
 
-  Init with shape of mask and size of obscure area.
+  Init with shape of mask and size of sparse area.
 
   # Examples
   ```
@@ -30,6 +30,8 @@ class SparseLayer(Layer):
                obscure: int,
                **kwargs):
     super(SparseLayer, self).__init__(**kwargs)
+
+    # Save args
     self.feature_shape = feature_shape  # needed to compute output shape
     self.obscure = obscure  # needed to recreate mask array
 

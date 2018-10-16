@@ -54,6 +54,8 @@ class GridPredLayer(Layer):
                obscure: int,
                **kwargs):
     super(GridPredLayer, self).__init__(**kwargs)
+
+    # Save args
     self.obscure = obscure  # needed to recreate mask array
 
   def _make_mask(self, feature_shape: Tuple[int, int, int]):
