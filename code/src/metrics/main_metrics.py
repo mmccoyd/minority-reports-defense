@@ -16,7 +16,7 @@ Uses prediction API to get all-pixel and grid predictions from stores at:
 Uses metrics MetricsFactory and MetricsStore APIs to create and store metrics.
 
 Example usage:
-  $ python3 -m main_metrics -use-attack
+  $ python3 -m metrics.main_metrics -use-attack
 
 TODO not getting/using id's and original labels of attacks
 """
@@ -39,9 +39,9 @@ def get_data_from_store(data_store, preds_store, rep, is_attack=False):
   """
   # Get predictions, all-pixel and grid
   pred_store = prediction.get_store(preds_store)
-  all_pixel_preds = pred_store.get_pred(rep, prediction.Part.valid,
+  all_pixel_preds = pred_store.get_pred(rep, prediction.Part.whole,
                                        all_pixel=True)
-  grid_preds = pred_store.get_pred(rep, prediction.Part.valid, all_pixel=False)
+  grid_preds = pred_store.get_pred(rep, prediction.Part.whole, all_pixel=False)
 
   n = all_pixel_preds.shape[0]
 
@@ -53,11 +53,11 @@ def get_data_from_store(data_store, preds_store, rep, is_attack=False):
   else:
     dataset = data.restore_store(data_store)
     gen_fact = dataset.load_gen_factory(rep)
-    data = gen_fact.get_data(gen_fact.slice_valid)
+    data_recs = gen_fact.get_data(gen_fact.slice_valid)
 
-    cols = data.dtype.names
+    cols = data_recs.dtype.names
 
-    perm, true = data[cols[0]], data[cols[1]]
+    perm, true = data_recs[cols[0]], data_recs[cols[1]]
 
   n = min(all_pixel_preds.shape[0], perm.shape[0])
 
