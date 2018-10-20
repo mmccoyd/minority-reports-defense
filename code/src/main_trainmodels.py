@@ -28,7 +28,7 @@ After creation,
  manually symlinked saved models you like from: ./results/<store_base>
 
 # Examples
-````
+```
   Debug: takes 3 min on laptop
   src$ python3 -m main_trainmodels -trim 1000 -epochs 10 -repeat 2
 
@@ -42,7 +42,7 @@ After creation,
 
   Testing: for making full size predict grids (takes ...)
   src$ python3 -m main_trainmodels -trim 700 -repeats 2 -epochs 50
-````
+```
 
 Input:
   Labeled images data
@@ -139,7 +139,7 @@ def run(args) -> None:
     modelstore.save_model(row=row, col=col, all_pixels=all_pixels)
 
   def do_one_experiment(rep: int) -> None:
-    """Randomize dataset, train and save full and obscured model.
+    """Randomize dataset, train and save all_pixel and sparse models.
 
     BUG: this is sparsity, not all_pixel"""
     # Start new model repetition
@@ -189,7 +189,7 @@ def run(args) -> None:
     # Model: Softmax training
     # corner -> sparsity -> obscured image + sparsity -> cnn_logit -> softmax
 
-    # Input placeholders
+    # Input placeholder
     place_image = Input(shape=dataset.shape, name='image')
 
     # Create random corners and sparsity mask
@@ -198,7 +198,7 @@ def run(args) -> None:
     lay_sparse = SparseLayer(dataset.shape, args.obscure)(lay_corner)
     _d_print(lay_sparse, 'lay_sparse')
 
-    # Sparse image based on sparsity mask
+    # Sparse image based on (possibly) sparse mask
     sparse_image = Multiply(name='sparse_image')([place_image, lay_sparse])
     _d_print(sparse_image, 'sparse_image')
 
