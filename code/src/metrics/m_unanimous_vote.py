@@ -18,7 +18,7 @@ class UnanimousVoteMetric(MetricBase):
   Returns metric defined under unanimous_vote.py
   """
 
-  def output_decision(self, size, image, threshold):
+  def output_decision(self, size, grid, threshold):
     """
     Method that outputs decision.
 
@@ -26,7 +26,7 @@ class UnanimousVoteMetric(MetricBase):
     meeting some threshod.
     Size is determined by input.
     Inputs: size: size of voting grid
-            image: a 2D numpy array of classifications for an image
+            grid: a 2D numpy array of classifications for an image
     Returns: A set of all majority elements found.
     """
     image_decision = set()
@@ -34,22 +34,22 @@ class UnanimousVoteMetric(MetricBase):
 
     #Convert threshold to disagreeing values
     if threshold <= 0:
-      disagreeing_values = abs(threshold)
+      allowed_disagreeing_values = abs(threshold)
     else:
-      disagreeing_values = size * size * (1 - threshold)
+      allowed_disagreeing_values = size * size * (1 - threshold)
 
 
-    #Loop through all the pixels
-    for x in range(len(image) - size + 1):
-      for y in range(len(image[0]) - size + 1):
+    #Loop through all the predicted labels
+    for row in range(len(grid) - size + 1):
+      for col in range(len(grid[0]) - size + 1):
 
+        # Create dict of votes and their counts
         voting_window_results = dict()
-
         for i in range(size):
           for j in range(size):
-            val = image[x + i][y + j]
+            val = grid[row + i][col + j]
 
-            if val not in voting_window_results:
+            if val not in voting_window_results: # use default dict
               voting_window_results[val] = 0
             voting_window_results[val] += 1
 
@@ -58,13 +58,13 @@ class UnanimousVoteMetric(MetricBase):
                                 key=voting_window_results.get)
         count = voting_window_results[majority_decision]
 
-        if size * size - count <= disagreeing_values:
+        if size * size - count <= allowed_disagreeing_values:
 
           image_decision.add(majority_decision)
 
     return image_decision
 
-  def rolling_score_single_image(self, size, image, max_threshold=9):
+  def rolling_score_single_image(self, size, grid, max_threshold=9):
     """
     Calculates the "score" of every prediction.
 
@@ -72,21 +72,21 @@ class UnanimousVoteMetric(MetricBase):
     to be an attack
 
     Note:
+    When we set the threshold highr, more and more images will be output
+    as attacks.
     The higher the threhold, the more likely it is that an image will be
     output as an attack
 
     Inputs:
       size: size of voting window
-      image: numpy array of single image prediction
+      grid: numpy array of the arg max predicitons for one image
     Returns:
       An array of length equal to the number of predictions.
       Each element in the array is equal to the score.
     """
-
-
     for threshold in range(0, max_threshold + 1):
 
-      result = self.output_decision(size, image, -1 * threshold)
+      result = self.output_decision(size, grid, -1 * threshold)
       if len(result) > 1:
         return threshold
 
@@ -101,10 +101,10 @@ class UnanimousVoteMetric(MetricBase):
     num_predictions = len(self.grid_predictions)
 
     for image_num in range(num_predictions):
-      image = self.grid_predictions[image_num]
-      image = np.argmax(image, 2)
+      grid = self.grid_predictions[image_num]
+      grid = np.argmax(grid, 2) # -> grid of predicted labels
 
-      score_0 = self.rolling_score_single_image(3, image, 0)
+      score_0 = self.rolling_score_single_image(3, grid, 9)
       metrics[image_num, 0] = score_0
 
     return metrics
