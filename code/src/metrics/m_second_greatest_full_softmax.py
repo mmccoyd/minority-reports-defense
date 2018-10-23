@@ -17,8 +17,8 @@ class SecondGreatestSoftMaxMetric(MetricBase):
   Return the second greatest softmax value.
 
   Given the softmax values (for each class) predicted by the all pixel model,
-  computes the second greatest softmax value. (i.e. the probability
-  of the second most likely class).
+  compute the second greatest softmax value.
+  (i.e. the probability of the second most likely class).
   """
 
   def get_metric_names(self):

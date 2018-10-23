@@ -79,13 +79,17 @@ class MnistPredCNN(model.model_base.OurModel):
             p[0], [p[1]], 'CNN image rows ', first_n=300,
             summarize=10))([inputs, util.tensor.LayerImgToStr()(inputs)])
 
+      # Conv 1 + pooling
       lay = Conv2D(con1, (2, 2), use_bias=True)(inputs)
       lay = Activation('relu')(lay)
 
       lay = MaxPooling2D(pool_size=(2, 2))(lay)
+
+      # Flatten
       lay = Flatten()(lay)
 
-      lay = Dense(1024, use_bias=True)(lay)
+      # Dense
+      lay = Dense(den1, use_bias=True)(lay)
       lay = Activation('relu')(lay)
 
       lay = Dropout(drop)(lay)

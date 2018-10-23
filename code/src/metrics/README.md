@@ -26,9 +26,21 @@ $ python -m metrics.main_metrics
                      feed predictions -> get metrics, does not store them
   * main_metrics: Creates metrics store using all metrics
   * metrics_store: Access metrics in store
+	
 * Metrics 
   * m_foo: Metric classes, each provides one or more metrics
   * main_m_foo: Excercise foo metric as test
+
+  * Num grid predictions (Steven) Good separation
+	* Second greatest softmax (Steven) Not good separation
+
+  * Unanimous vote (Won) great
+	* Search attack size 3 (Won) great
+
+  * cross entropy (Michael) good
+	
+
+
 * Internal details
   * all_metrics: imports current metrics and places in dict.
   * base: baseclass for m_foo files providing metrics  TODO rename m_base

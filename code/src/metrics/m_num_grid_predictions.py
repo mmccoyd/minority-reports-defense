@@ -25,16 +25,17 @@ class NumGridPredictionsMetric(MetricBase):
 
   def get_metrics(self):
     grid_class_predictions = np.apply_along_axis(
-      np.argmax, 3, self.grid_predictions)
+      np.argmax, 3, self.grid_predictions) # shape (images, row, col)
+
 
     grid_pred_shape = self.grid_predictions.shape
     flattened_shape = (grid_pred_shape[0],
                        grid_pred_shape[1] * grid_pred_shape[2])
     flattened_class_predictions = (
-      grid_class_predictions.reshape(flattened_shape))
+      grid_class_predictions.reshape(flattened_shape)) #(images, rows * cols)
 
     num_distinct_classes_predicted = np.apply_along_axis(
-      _count_distinct_classes, 1, flattened_class_predictions)
+      _count_distinct_classes, 1, flattened_class_predictions) #(images, )
 
     return num_distinct_classes_predicted.reshape(
       (self.num_images, self.num_features))
