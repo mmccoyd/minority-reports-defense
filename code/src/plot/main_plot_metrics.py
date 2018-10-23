@@ -11,9 +11,13 @@ import os.path
 import numpy as np
 try:
   import matplotlib.pyplot as plt
-  MATPLOT = False
+  from matplotlib.backends.backend_pdf import PdfPages
+  MATPLOT = True
 except ImportError:
   MATPLOT = False
+  print('No matplotlib')
+
+
 
 import metrics
 
@@ -28,6 +32,11 @@ BLK = ' ▁▂▃▄▅▆▇█'  # unicode block elements, for console use
 PLOTS = 'plots'  # where results go
 PLOT_NAME = 'metrics.png'
 
+TITLES = {'num_distinct_grid_predictions': 'Distinct Grid Predictions',
+          'second_greatest_full_softmax': 'Second Softmax',
+          'search_attack_size3': 'Search Attack',
+          'unanimous_vote': 'Unanimous Vote'}
+
 def block_plot(proportions):
   """Turns iterable of [0.0, 1.0] into unicode block graph."""
   return ''.join([BLK[int(p * (len(BLK) - 1) + 0.5)] for p in proportions])
@@ -40,15 +49,21 @@ def plot(benign_metric, attack_metric, met_name):
   min_ = min(np.amin(benign_metric), np.amin(attack_metric))
   max_ = max(np.amax(benign_metric), np.amax(attack_metric))
   edges = np.linspace(min_, max_, num=BINS+1)
-  if met_name == 'num_distinct_grid_predictions':
+  if met_name in ['num_distinct_grid_predictions',
+                  'unanimous_vote']:
     edges = np.arange(0, int(max_) + 1, 1)
 
   # Find percent mass per bin
   frq = {}
+  ret =  '    '
+  ret += ' '.join(['{:6.1f}'.format(x) for x in edges]) + '\n'
+  # Print as blocks and with values
   for nam, met in [('ben', benign_metric), ('att', attack_metric)]:
     freq, _ = np.histogram(met, bins=edges)
     frq[nam] = freq/len(met)
     print(nam, block_plot(frq[nam]))
+    ret += nam + ' '
+    ret += ' '.join([' {:5.1f}'.format(x * 100) for x in frq[nam]]) + '\n'
 
   if MATPLOT:
 
@@ -59,18 +74,27 @@ def plot(benign_metric, attack_metric, met_name):
             label='attack')
 
     # Setup plot
-    #plt.yscale('log')
     plt.ylim(0, 1.0)
 
     # Add labels
-    plt.title(met_name)
+    plt.title(TITLES[met_name])
     #plt.text(max_/2, .9, met_name, horizontalalignment='center',)
     plt.legend()#(max_/2, .5))
     plt.ylabel('Proportion')
     plt.legend(prop={'size': 10})
 
+  return ret
+
+def remove_axis_lines(axi):
+  """Turn off axis ticks and lines."""
+  axi.xaxis.set_major_locator(plt.NullLocator())
+  axi.yaxis.set_major_locator(plt.NullLocator())
+  for side in ['top', 'right', 'bottom', 'left']:
+    axi.spines[side].set_visible(False)
+
 def main(_args):
   """Create histograms of benign vs attack metrics."""
+
   rep = 0
 
   # Get metrics stores and metrics
@@ -86,14 +110,22 @@ def main(_args):
     ben = benign[:, i]
     att = attack[:, i]
 
-    if MATPLOT:
-      plt.subplot(2, 2, i + 1)
-    plot(ben, att, met_name)
+    report_str = plot(ben, att, met_name)
 
-  if MATPLOT:
-    plt.tight_layout()
-    plt.savefig(os.path.join(RESULTS_BASE, PLOTS, PLOT_NAME))
-    plt.show()
+    with PdfPages(
+      os.path.join(RESULTS_BASE, PLOTS, met_name + '.pdf')) as pdf:
+
+      # Save graph
+      pdf.savefig(bbox_inches='tight', pad_inches=0, dpi=900)
+      plt.clf()
+
+      # Create log page, write log, save
+      axi = plt.gca()
+      remove_axis_lines(axi)
+      plt.text(0, 1, report_str, family='monospace')
+      pdf.savefig(bbox_inches='tight', pad_inches=0, dpi=900)
+      plt.clf()
+
 
 def parse_args():
   """Parse arguments."""
