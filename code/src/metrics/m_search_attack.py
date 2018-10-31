@@ -22,25 +22,24 @@ class SearchAttackMetric(MetricBase):
   Returns metric defined under search_attack.py
   """
 
-  def search_for_attack(self, size, image, threshold_attack,
+  def search_for_attack(self, size, grid, threshold_attack,
                         threshold_decision):
     """
     Method that searches for an attack given 3D numpy array of image.
 
     Inputs: size: size of voting window
-      image: 3D numpy array of image.
+      grid: 3D numpy array of image label softmax predictions
       threshold_decision: threshold for how many votes should be in a window
-      threshold_attack: threshold for how many votes in image can not be mode
+      threshold_attack: threshold for how many votes in grid can not be mode
     Returns: result of votes, return code
     """
 
-    image_decision = set()
+    grid_decision = set()
 
-    num_decisions = image.shape[0] * image.shape[1]
+    num_decisions = grid.shape[0] * grid.shape[1]
 
     if threshold_attack <= 0:
       threshold_attack = num_decisions + threshold_attack
-
     else:
       threshold_attack = int(num_decisions * threshold_attack)
 
@@ -69,17 +68,17 @@ class SearchAttackMetric(MetricBase):
 
     #We must be under attack.
 
-    image_decision = set()
+    grid_decision = set()
     #Slide the voting window along
-    for x in range(len(image) - size + 1):
-      for y in range(len(image[0]) - size + 1):
+    for x in range(len(grid) - size + 1):
+      for y in range(len(grid[0]) - size + 1):
 
         voting_window_results = dict()
 
         #Iterate through the voting window
         for i in range(size):
           for j in range(size):
-            val = image[x + i][y + j]
+            val = grid[x + i][y + j]
 
             if val not in voting_window_results:
               voting_window_results[val] = 0
@@ -93,33 +92,33 @@ class SearchAttackMetric(MetricBase):
         if (count >= threshold_decision and
             majority_decision != most_frequent_decisions[0]):
 
-          image_decision.add(majority_decision)
+          grid_decision.add(majority_decision)
 
-    return image_decision, CODE_ATTACK
+    return grid_decision, CODE_ATTACK
 
 
-  def rolling_score_single_image(self, size, image, threshold_decision,
+  def rolling_score_single_image(self, size, grid, threshold_decision,
                                  max_threshold=100):
     """
-    Calculates the "score" of every prediction.
+    Calculates the "score" of one image's prediction grid
 
-    The score is the lowest attack_threshold at which the image is
+    The score is the lowest attack_threshold at which the grid is
     predicted to be not an attack
 
-    Note: Low attack_thresholds = image more likely to be flagged as attack
+    Note: Low attack_thresholds = grid more likely to be flagged as attack
 
     Inputs:
       size: size of voting window
-      image: 3D numpy array of image.
+      grid: 2D numpy array of argmax labels
       threshold_decision: threshold for how many votes should be in a window
-      threshold_attack: threshold for how many votes in image can not be  mode
+      threshold_attack: threshold for how many votes in grid can not be mode
     Returns:
       An array of length equal to the number of predictions.
       Each element in the array is equal to the score.
     """
-    #Check for lowest threwhold value in which output is "No Attack"
+    #Check for lowest threshold value in which output is "No Attack"
     for threshold in range(0, max_threshold):
-      _result, return_code = self.search_for_attack(size, image, -1 * threshold,
+      _result, return_code = self.search_for_attack(size, grid, -1 * threshold,
                                                     threshold_decision)
       if return_code == CODE_NO_ATTACK:
         return threshold
@@ -131,15 +130,22 @@ class SearchAttackMetric(MetricBase):
     return ["search_attack_size3"]
 
   def get_metrics(self):
+    # Check grid preds is softmaxes
+    assert self.grid_predictions.ndim == 4, (
+      'grid_preds should be 4D array of all images label softmax',
+      self.grid_predictions.shape)
+
     metrics = np.empty((self.num_images, 1), dtype=np.float16)
 
-    num_predictions = len(self.grid_predictions)
+    # For each image
+    for image_num in range(self.num_images):
+      # Get 2D grid of argmax labels
+      grid = np.argmax(self.grid_predictions[image_num], 2)
+      if image_num == 0:
+        assert grid.ndim == 2, ('grid should be 2D argmax labels', grid.ndim)
 
-    for image_num in range(num_predictions):
-      image = self.grid_predictions[image_num]
-      image = np.argmax(image, 2)
-
-      score_0 = self.rolling_score_single_image(3, image, 0)
+      # Score and save metric
+      score_0 = self.rolling_score_single_image(3, grid, 0)
       metrics[image_num, 0] = score_0
 
     return metrics
