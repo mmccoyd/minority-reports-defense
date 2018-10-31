@@ -32,10 +32,10 @@ BLK = ' ▁▂▃▄▅▆▇█'  # unicode block elements, for console use
 PLOTS = 'plots'  # where results go
 PLOT_NAME = 'metrics.png'
 
-TITLES = {'num_distinct_grid_predictions': 'Distinct Grid Predictions',
+TITLES = {'num_distinct_grid_predictions': 'Number of Labels Predicted in Grid',
           'second_greatest_full_softmax': 'Second Softmax',
-          'search_attack_size3': 'Search Attack',
-          'unanimous_vote': 'Unanimous Vote'}
+          'search_attack_size3': 'Number of non Mode Predictions',
+          'unanimous_vote': 'Unanimous Degrade Needed to Create Two Labels'}
 
 def block_plot(proportions):
   """Turns iterable of [0.0, 1.0] into unicode block graph."""
@@ -77,10 +77,11 @@ def plot(benign_metric, attack_metric, met_name):
     plt.ylim(0, 1.0)
 
     # Add labels
-    plt.title(TITLES[met_name])
+    #plt.title(TITLES[met_name])
     #plt.text(max_/2, .9, met_name, horizontalalignment='center',)
     plt.legend()#(max_/2, .5))
     plt.ylabel('Proportion')
+    plt.xlabel(TITLES[met_name])
     plt.legend(prop={'size': 10})
 
   return ret
