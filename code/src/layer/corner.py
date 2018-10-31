@@ -6,16 +6,22 @@
 """Layer creates random coordinate pairs."""
 
 import tensorflow as tf
+import tensorflow.contrib.eager
 from keras.engine import Layer
+
 
 from util.tensor import _d_print, debug_build, debug_call, debug_compute
 
 DEBUG = True
 
 class CornerLayer(Layer):
-  """Generate random 2D corners in ([0..size-1], [0..size-1]), from dummy input.
+  """Create fixed or random 2D coordinates, [0..size-1], from dummy input.
 
-   Input tensor is dummy stream, of images, used to trigger corner production.
+  If coord is:
+  * Fixed: stream it
+  * None: stream random coordinate pairs
+
+  Input tensor is dummy stream, of images, used to trigger corner production.
 
   # Example
   ```
@@ -31,7 +37,15 @@ class CornerLayer(Layer):
     if DEBUG:
       print('CornerLayer __init__() size:', size)
 
+    # Save args
     self.size = size
+
+    # Variable for fixed sparsity
+    self.var_fixed = tf.contrib.eager.Variable(False)
+    self.var_coord = tf.contrib.eager.Variable((0, 0))
+
+    # Placeholder to update variable
+    #self.assign_mask = tf.placeholder(
 
   @debug_build(DEBUG)
   def build(self, _dummy_input_shape):
@@ -41,9 +55,13 @@ class CornerLayer(Layer):
   @debug_call(DEBUG)
   def call(self, dummy_inputs):
     def fun(_dummy):
-      """Return random corner."""
+      """Return a corner for each dummy input."""
       _d_print(_dummy, 'CornerLayer call fun inputs')
-      return tf.random_uniform([2], minval=0, maxval=self.size, dtype=tf.int32)
+      return tf.cond(
+        self.var_fixed,
+        lambda: self.var_coord,
+        lambda: tf.random_uniform([2], minval=0, maxval=self.size,
+                                  dtype=tf.int32))
 
     # Sparse map for each input corner
     return tf.map_fn(fun, dummy_inputs, dtype=tf.int32, name='corner')
