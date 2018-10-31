@@ -3,7 +3,7 @@
 ## This program is licenced under the BSD 2-Clause licence,
 ## contained in the LICENCE file in the root code directory.
 
-"""Layer creates sparsity grids based on corner locations."""
+"""Layer returns sparsity grids based on input corner locations."""
 
 from typing import Tuple
 
@@ -16,38 +16,40 @@ from util.tensor import _d_print, debug_build, debug_call, debug_compute
 DEBUG = True
 
 class SparseLayer(Layer):
-  """Generate sparsity mask with corner from input tensor.
+  """Generate mask with sparse area at corner from input tensor.
 
-  Init with shape of mask and size of sparse area.
+  Init with mask shape and square sparse area size.
 
   # Examples
   ```
     sp_masks = SparseLayer((28, 28, 1), 8)(corner_tl)  -> sparse_masks
   ```
+
+  With size = 0, create masks that mask nothing, for use on all_pixel model.
   """
   def __init__(self,
-               feature_shape: Tuple[int, int, int],
-               obscure: int,
+               feature_shape: Tuple[int, int, int], # image size
+               size: int, # size of the sparse area
                **kwargs):
     super(SparseLayer, self).__init__(**kwargs)
 
     # Save args
     self.feature_shape = feature_shape  # needed to compute output shape
-    self.obscure = obscure  # needed to recreate mask array
+    self.size = size  # needed to recreate mask array
 
   def _make_mask(self, feature_shape: Tuple[int, int, int]):
-    """Create mask for each obscure location."""
+    """Create mask for each sparse location."""
     f_rows, f_cols = feature_shape[:2]
-    m_rows, m_cols = f_rows - self.obscure + 1, f_cols - self.obscure + 1
+    m_rows, m_cols = f_rows - self.size + 1, f_cols - self.size + 1
     masks = np.ones((m_rows, m_cols) + feature_shape, dtype=np.float32)
     for row in range(m_rows):
       for col in range(m_cols):
-        masks[row, col, row:row+self.obscure, col:col+self.obscure, :] = 0.0
+        masks[row, col, row:row+self.size, col:col+self.size, :] = 0.0
     self.masks = tf.constant(masks, dtype=tf.float32, name='mask')
 
   @debug_build(DEBUG)
   def build(self, input_shape) -> None:
-    assert input_shape == (None, 2), input_shape
+    assert input_shape == (None, 2), input_shape # input is the corner coords
     self._make_mask(self.feature_shape)
 
   @debug_call(DEBUG)
@@ -69,6 +71,6 @@ class SparseLayer(Layer):
 
   def get_config(self):
     config = {'feature_shape': self.masks.shape[2:],
-              'obscure': self.obscure,}
+              'size': self.size,}
     base_config = super(SparseLayer, self).get_config()
     return dict(list(base_config.items()) + list(config.items()))
