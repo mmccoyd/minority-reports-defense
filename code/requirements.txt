@@ -7,6 +7,8 @@
 tensorflow==1.10.1   # as 1.11 seems to want keras >2.2.0
 keras==2.2.0   # as we stole Conv2D from v2.2.0
 
+sklearn # for forest
+
 # How we save images and data
 
 #imageio
