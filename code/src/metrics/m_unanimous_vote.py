@@ -39,7 +39,7 @@ class UnanimousVoteMetric(MetricBase):
       allowed_disagreeing_values = size * size * (1 - threshold)
 
 
-    #Loop through all the predicted labels
+    #Loop through all the windows of predicted labels
     for row in range(len(grid) - size + 1):
       for col in range(len(grid[0]) - size + 1):
 
@@ -79,7 +79,7 @@ class UnanimousVoteMetric(MetricBase):
 
     Inputs:
       size: size of voting window
-      grid: numpy array of the arg max predicitons for one image
+      grid: numpy array of the argmax labels for one image
     Returns:
       An array of length equal to the number of predictions.
       Each element in the array is equal to the score.
@@ -98,12 +98,14 @@ class UnanimousVoteMetric(MetricBase):
   def get_metrics(self):
     metrics = np.empty((self.num_images, 1), dtype=np.float16)
 
-    num_predictions = len(self.grid_predictions)
+    # For each image
+    for image_num in range(self.num_images):
+      # Get 2D grid of argmax labels
+      grid = np.argmax(self.grid_predictions[image_num], 2)
+      if image_num == 0:
+        assert grid.ndim == 2, ('grid should be 2D argmax labels', grid.ndim)
 
-    for image_num in range(num_predictions):
-      grid = self.grid_predictions[image_num]
-      grid = np.argmax(grid, 2) # -> grid of predicted labels
-
+      # Score and save metric
       score_0 = self.rolling_score_single_image(3, grid, 9)
       metrics[image_num, 0] = score_0
 
