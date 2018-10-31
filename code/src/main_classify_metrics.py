@@ -40,8 +40,8 @@ DEFAULT_DATA = '../../results/models'
 def get_data_from_store(data_store, preds_store, rep, is_attack=False):
   # Get full net and grid predictions
   pred_store = prediction.get_store(preds_store)
-  full_net_preds = pred_store.get_pred(rep, prediction.Part.valid, all_pixel=True)
-  grid_preds = pred_store.get_pred(rep, prediction.Part.valid, all_pixel=False)
+  full_net_preds = pred_store.get_pred(rep, prediction.Part.whole, all_pixel=True)
+  grid_preds = pred_store.get_pred(rep, prediction.Part.whole, all_pixel=False)
 
   n = full_net_preds.shape[0]
 
