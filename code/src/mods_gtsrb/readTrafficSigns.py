@@ -21,7 +21,8 @@ Original code from
 """
 import os
 import csv
-import matplotlib.pyplot as plt
+
+import imageio
 import numpy as np
 
 NUM_LABELS = 43 # Duplicates constant in data.set_gtsrb. Avoids circular import.
@@ -44,7 +45,7 @@ def read_dataset(path_dir):
     next(gt_reader) # skip header.
     # Loop over all images in current annotation file.
     for row in gt_reader:
-      images.append(plt.imread(prefix + row[0])) # 1th column is the filename.
+      images.append(imageio.imread(prefix + row[0])) # 1th column is filename.
       labels.append(int(row[7])) # 8th column is the label.
       tracks.append(int(row[0][:5]))
     gt_file.close()
@@ -82,7 +83,7 @@ def read_processed_dataset(path_dir):
       if img.endswith('.ppm'): # skip DOS etc. files.
         path_img = os.path.join(path_cls, img)
 
-        images.append(plt.imread(path_img))
+        images.append(imageio.imread(path_img))
         labels.append(int(cls[:5])) #class name: first 5 chars of class dirname
         tracks.append(int(img[:5])) #track id: first 5 chars of image filename.
   return np.array(images), np.array(labels), np.array(tracks)
