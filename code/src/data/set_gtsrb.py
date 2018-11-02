@@ -88,10 +88,10 @@ URL_TEST_ANNOT = _SITE + 'GTSRB_Final_Test_GT.zip' # with .csv as top level
 
 # (internal) GTSRB data files go into areadefense/data/GTSRB
 PATH_GTSRB_DIR = os.path.abspath(__file__ + '/../../../../data/GTSRB')
-PATH_GTSRB_TRAIN_DIR = os.path.join(PATH_GTSRB_DIR, 'Final_Training/images/')
-PATH_GTSRB_TEST_DIR = os.path.join(PATH_GTSRB_DIR, 'Final_Test/images/')
+PATH_GTSRB_TRAIN_DIR = os.path.join(PATH_GTSRB_DIR, 'Final_Training/Images/')
+PATH_GTSRB_TEST_DIR = os.path.join(PATH_GTSRB_DIR, 'Final_Test/Images/')
 PATH_NEW_GTSRB_TRAIN_DIR = os.path.join(PATH_GTSRB_DIR,
-                                        'Processed_Final_Training/images/')
+                                        'Processed_Final_Training/Images/')
 PATH_ANNOT_FILE = os.path.join(PATH_GTSRB_DIR, '..', 'GT-final_test.csv')
 
 
@@ -155,15 +155,17 @@ def _download_dataset_if_not_exist():
   """If not already stored locally, download GTSRB train and test sets."""
   # Check if gtsrb_training dir exists. If not, download.
   if not os.path.isdir(PATH_GTSRB_TRAIN_DIR):
-    print('GTSRB training set does not exist. downloading to', PATH_DATA_DIR)
+    print('GTSRB training set does not exist at {}\n downloading to {}'.format(
+      PATH_GTSRB_TRAIN_DIR, PATH_DATA_DIR), flush=True)
     _download_file(URL_TRAIN, PATH_DATA_DIR)
   # Check if gtsrb_testing dir exists. If not, download.
   if not os.path.isdir(PATH_GTSRB_TEST_DIR):
-    print('GTSRB testing set does not exist. downloading to', PATH_DATA_DIR)
+    print('GTSRB testing set does not exist at {}\n downloading to {}'.format(
+      PATH_GTSRB_TEST_DIR, PATH_DATA_DIR), flush=True)
     _download_file(URL_TEST, PATH_DATA_DIR)
     _download_file(URL_TEST_ANNOT, PATH_DATA_DIR)
 
-  print('Download complete.')
+  print('Download complete.', flush=True)
 
 def _preprocess(size=48):
   """
@@ -172,23 +174,22 @@ def _preprocess(size=48):
   # Loop over all 43 classes.
   for cls in range(NUM_LABELS):
     # If not already done it, create new dir to store cropped, resized images.
-    new_prefix = PATH_NEW_GTSRB_TRAIN_DIR + '/' + format(cls, '05d') + '/'
+    new_prefix = os.path.join(PATH_NEW_GTSRB_TRAIN_DIR, format(cls, '05d'))
     if not os.path.isdir(new_prefix):
       os.makedirs(new_prefix)
     # Create CSV reader for annotation file of original GTSRB images.
-    prefix = PATH_GTSRB_TRAIN_DIR + '/' \
-             + format(cls, '05d') + '/' # subdirectory for a specific class.
-    metadata_file = prefix + 'GT-'+ format(cls, '05d') + '.csv'# annotation file
+    prefix = os.path.join(PATH_GTSRB_TRAIN_DIR, '{:05d}'.format(cls)) # cls dir
+    metadata_file = os.path.join(prefix, 'GT-{:05d}.csv'.format(cls)) # meta
     gt_file = open(metadata_file)
     gt_reader = csv.reader(gt_file, delimiter=';') # parser for annotation file
     next(gt_reader) # skip header.
     # Loop over all images in current annotation file.
     for row in gt_reader:
-      old_image = Image.open(prefix + row[0]) # 1th col: filename.
+      old_image = Image.open(os.path.join(prefix, row[0])) # 1th col: filename.
       bounding_box = (int(row[3]), int(row[4]), int(row[5]), int(row[6]))
       new_image = old_image.crop(bounding_box)#3rd-6th cols: bounding box coords
       new_image = new_image.resize((size, size))
-      new_image.save(new_prefix + row[0]) # save crop, resize image at new dir.
+      new_image.save(os.path.join(new_prefix, row[0])) # cropped img -> new dir.
     gt_file.close()
 
   print(__name__, 'Preprocess complete.', flush=True)

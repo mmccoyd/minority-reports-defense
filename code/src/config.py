@@ -48,7 +48,8 @@ PLOTS_ATTACKS = os.path.join(RESULTS_BASE, 'plots/attacks')
 ######  GTSRB Dataset Configurations.  #####
 
 # Path to train and test sets.
-PATH_DATA_DIR = os.path.abspath(__file__ + '/../../../data')
+PATH_DATA_DIR = os.path.abspath(os.path.join(__file__, '/../../../data'))
+print('config PATH_DATA_DIR', PATH_DATA_DIR, flush=True)
 
 #####  GTSRB Model Parameters.  #####
 # Top Models Base and Dir
