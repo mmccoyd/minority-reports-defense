@@ -66,7 +66,7 @@ from keras import backend as K
 from keras.callbacks import TensorBoard
 from keras.layers import Input, Activation, Multiply
 from keras.models import Model
-from keras.utils import plot_model
+#from keras.utils import plot_model
 import tensorflow as tf
 
 from config import TIME_FORMAT, RESULTS_BASE
@@ -184,7 +184,7 @@ def run(args) -> None:
     modelstore = model.getmodelstore('.', dataset.name,
                                      args.repeats, args.obscure, args.epochs)
     cnn_logit = modelstore.getblankmodel()
-    plot_model(cnn_logit, to_file='model_plot_cnn.png', show_shapes=True)
+    #plot_model(cnn_logit, to_file='model_plot_cnn.png', show_shapes=True)
 
     # Model: Softmax training
     # corner -> sparsity -> obscured image + sparsity -> cnn_logit -> softmax
@@ -215,7 +215,7 @@ def run(args) -> None:
     # Init tensorflow variables, plot model architecture
     #init = tf.variables_initializer(var_list=[obscure_layer.var_mask])
     #sess.run(init)
-    plot_model(model_soft, to_file='model_plot_obscure.png', show_shapes=True)
+    #plot_model(model_soft, to_file='model_plot_obscure.png', show_shapes=True)
 
     # Do each experiment
     for rep in range(args.repeats):
