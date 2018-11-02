@@ -40,12 +40,14 @@
 # y_train, y_test:
 #  uint8 array of digit labels (integers in range 0-9) with shape (num_samples,)
 
-# Below from https://github.com/keras-team/keras/blob/master/keras/datasets/mnist.py
+# Below from github.com/keras-team/keras/blob/master/keras/datasets/mnist.py
 """MNIST handwritten digits dataset.
 """
 from __future__ import absolute_import
 from __future__ import division
 from __future__ import print_function
+
+import os
 
 from keras.utils.data_utils import get_file
 import numpy as np
@@ -58,6 +60,7 @@ def load_data(path='mnist.npz', cache_dir='../../data'):# mjm # TODO Not cache??
     # Returns
         Tuple of Numpy arrays: `(x_train, y_train), (x_test, y_test)`.
     """
+    os.makedirs(os.path.join(cache_dir, 'datasets'), exist_ok=True)
     path = get_file(path,
                     origin='https://s3.amazonaws.com/img-datasets/mnist.npz',
                     file_hash='8a61469f7ea1b51cbae51d4f78837e45',
