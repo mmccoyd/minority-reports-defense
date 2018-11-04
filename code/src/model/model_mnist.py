@@ -50,7 +50,7 @@ class MnistCNN(model.model_base.OurModel):
                img_size: int = data.set_mnist.SHAPE[0],
                channels: int = data.set_mnist.SHAPE[2],
                num_labels: int = data.set_mnist.NUM_LABELS,
-               cnn_name: str = 'BN',
+               cnn_name: str = 'LeNet',
                save: bool = False,
                initial_weights_dir: str = None) -> None:
     # pylint: disable=too-many-arguments
