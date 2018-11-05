@@ -87,6 +87,7 @@ import data
 import model
 from layer.corner import CornerLayer
 from layer.sparse import SparseLayer
+from layer.true import TrueLayer
 from model.util import confidence  # as logging metric in training
 from util.tensor import _d_print
 
@@ -223,7 +224,8 @@ def run(args) -> None:
 
     # Create random corners and sparsity mask
     range_size = dataset.shape[0] - args.obscure + 1
-    lay_corner = CornerLayer(range_size)(place_image)
+    lay_true = TrueLayer()(place_image)
+    lay_corner = CornerLayer(range_size)(lay_true)
     lay_sparse = SparseLayer(dataset.shape[:2] + (1,), args.obscure)(lay_corner)
     _d_print(lay_sparse, 'lay_sparse')
 
