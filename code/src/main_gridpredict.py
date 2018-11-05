@@ -54,6 +54,8 @@ import data.util
 from layer.corner import CornerLayer
 from layer.sparse import SparseLayer
 from layer.true import TrueLayer
+#TODO from layer.gridpred import GridPredLayer
+#TODO from model.model_makegrid import make_predgrid_model
 import model
 import prediction
 from util.tensor import _d_print
@@ -148,6 +150,15 @@ def run(args) -> None:
     else:
       attackstore = None
       predstore = prediction.get_store(args.store_base)
+
+    # TODO
+    # Fake 1
+    #preds_fake = GridPredLayer(cnn_logit, modelstore.obscure)(place_image)
+    # Fake 2
+    #preds_model = make_predgrid_model(cnn_logit, 7, 1, 10)
+    #lay_preds = preds_model([place_image, lay_sparse])
+    #_d_print(lay_preds, 'lay_preds')
+
 
     # Model: Softmax prediction
     # Image -> Sparse -> cnn_logit -> softmax
