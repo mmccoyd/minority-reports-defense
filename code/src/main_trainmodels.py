@@ -61,6 +61,7 @@ from functools import wraps
 import os
 import random
 from time import time
+from typing import Tuple
 
 import tensorflow as tf
 tf.set_random_seed(0)
@@ -71,6 +72,7 @@ from keras.callbacks import TensorBoard
 from keras.layers import Input, Activation, Multiply
 from keras.models import Model
 try: # import plot_model if not on server
+  import pydot
   from keras.utils import plot_model
 except ImportError: # otherwise define as no-op
   def plot_model(*args, **kwargs):
@@ -163,10 +165,12 @@ def run(args) -> None:
 
       # Train and save all-pixel model
       print('Model with all pixels')
+      sparse_ref.use_mask(False)
       train_once(gen_fact, 0, 0, all_pixels=True)
 
       # Train and save obscure model
       print('Model with random obscure area')
+      sparse_ref.use_mask(True)
       train_once(gen_fact, 0, 0)
 
   with ExitStack() as stack:
@@ -208,8 +212,9 @@ def run(args) -> None:
     # Create random corners and sparsity mask
     range_size = dataset.shape[0] - args.obscure + 1
     lay_true = TrueLayer()(place_image)
-    lay_corner = CornerLayer(range_size)(lay_true)
-    lay_sparse = SparseLayer(dataset.shape, args.obscure)(lay_corner)
+    lay_corner = CornerLayer(sess, range_size)(lay_true)
+    sparse_ref = SparseLayer(sess, dataset.shape, args.obscure)
+    lay_sparse = sparse_ref(lay_corner)
     _d_print(lay_sparse, 'lay_sparse')
 
     # Sparse image based on (possibly) sparse mask
