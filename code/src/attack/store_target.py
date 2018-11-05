@@ -126,6 +126,8 @@ _PRED_RANGE_FILE = 'data_predict_range{rep}.gz'
 
 _HEADER = """\
 # Original, predictions, and selected target for this repetition of image order
+#
+# Fields are:
 # image id, orig label, isCorrect,
 # best prediction, best confidence,
 # second best prediction, second best confidence,

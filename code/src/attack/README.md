@@ -8,7 +8,7 @@ Usage:
 3) Use created attacks to train and measure defense.
 
 
-## Target store
+# Target store
 
 Greate random selection of targets with:
 
@@ -19,11 +19,11 @@ Access targets via API:
 target_store = attack.get_target_store('path')
 
 
-## Quantify attack success
+# Quantify attack success
 
 
 
-## Attack store
+# Attack store
 
 Attack images are stored in one directory per experiment repetition.
 
@@ -31,14 +31,14 @@ Log meta info about attacks and the base image.
   Log takes the place of the data store for original image datasets.
 	Its data can be retrieved (TODO) and used in analysis.
 
-## Attack architecture
+# Attack architecture
 
 We use the Carlini attack, limiting its allowed pixels to the sticker area.
 For efficiency, we want the GPU to work on multiple images at once.
 It is more efficient to fix the sticker and vary the image.
 
 
-## Target Selection
+# Target Selection
 
 Takes trained model and picks targets for images.
 
@@ -57,7 +57,7 @@ Input:
 	  Which images were reserved for validation set
 	  e.g.: models/models/models0/data_permute		
 
-## Prediction store
+# Prediction store
 
 Predictions, on the attacks, are stored in the same directory,
   but are accessed using the prediction package API,

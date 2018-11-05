@@ -10,7 +10,7 @@ Prediction is fairly cheap, so overwrites any existing work and is stored in
   same store_base as images it is done on.
 
 Input:
-  Models in ../../results/store_base/.
+  Models in ../../results<_GTSRB>/store_base/.
   Images from either:
   a) restored validation set from saved ratio and train/validation indexes, or
   b) directory of attack images.
@@ -37,11 +37,17 @@ import os.path
 from keras import backend as K
 from keras.layers import Input, Activation, Multiply
 from keras.models import Model
-from keras.utils import plot_model
+try: # import plot_model if not on server
+  import pydot
+  from keras.utils import plot_model
+except ImportError: # otherwise define as no-op
+  def plot_model(*args, **kwargs):
+    pass
 import numpy as np
 import tensorflow as tf
 
-from config import TIME_FORMAT, RESULTS_BASE
+from config import TIME_FORMAT, RESULTS_BASE, RESULTS_BASE_GTSRB
+#RESULTS_BASE = RESULTS_BASE_GTSRB   # HACK
 import attack
 import data
 import data.util
@@ -100,10 +106,13 @@ def run(args) -> None:
       modelstore.load_model(rep, 0, 0, all_pixels=False)
       for row in range(0, cnn_logit.image_size - modelstore.obscure + 1,
                        model.ROW_SKIP):
+        print('\nrow {}: '.format(row), end='', flush=True)
         for col in range(0, cnn_logit.image_size - modelstore.obscure + 1,
                          model.COL_SKIP):
           corner_ref.update(True, (row, col))
           preds_grid[row, col, :, :] = pred_once(gen_fact)
+          print('.', end='', flush=True)
+      print('')
 
       # Save predictions, after moving image axis first
       grid = np.moveaxis(preds_grid, 2, 0)
