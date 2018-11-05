@@ -33,7 +33,7 @@ After creation,
   src$ python3 -m main_trainmodels -trim 1000 -epochs 10 -repeat 2
 
   Debug: Create small models to debug later phases
-  src$ python3 -m main_trainmodels -dataset TINYMNIST -epochs 20 -obscure 3 \
+  src$ python3 -m main_trainmodels -dataset MNIST_TINY -epochs 20 -obscure 3 \
                -store_base ../../results/my_foo_experiment_quick
 
   Real:
@@ -70,8 +70,12 @@ from keras import backend as K
 from keras.callbacks import TensorBoard
 from keras.layers import Input, Activation, Multiply
 from keras.models import Model
-#from keras.utils import plot_model
-import tensorflow as tf
+try: # import plot_model if not on server
+  from keras.utils import plot_model
+except ImportError: # otherwise define as no-op
+  def plot_model(*args, **kwargs):
+    pass
+import numpy as np  # to set seed
 
 from config import TIME_FORMAT, RESULTS_BASE
 
@@ -192,7 +196,7 @@ def run(args) -> None:
     modelstore = model.getmodelstore('.', dataset.name,
                                      args.repeats, args.obscure, args.epochs)
     cnn_logit = modelstore.getblankmodel()
-    #plot_model(cnn_logit, to_file='model_plot_cnn.png', show_shapes=True)
+    plot_model(cnn_logit, to_file='model_plot_cnn.png', show_shapes=True)
 
     # Model: Softmax training
     # corner -> sparsity -> obscured image + sparsity -> cnn_logit -> softmax
@@ -223,7 +227,7 @@ def run(args) -> None:
     # Init tensorflow variables, plot model architecture
     #init = tf.variables_initializer(var_list=[obscure_layer.var_mask])
     #sess.run(init)
-    #plot_model(model_soft, to_file='model_plot_obscure.png', show_shapes=True)
+    plot_model(model_soft, to_file='model_plot_obscure.png', show_shapes=True)
 
     # Do each experiment
     for rep in range(args.repeats):
