@@ -66,7 +66,9 @@ from contextlib import ExitStack, redirect_stdout, suppress
 import datetime
 from functools import wraps
 import os
+import random
 from time import time
+from typing import Tuple
 
 import keras
 from keras import backend as K
@@ -75,11 +77,13 @@ from keras.layers import Input, Activation, Multiply
 from keras.models import Model
 from keras.preprocessing.image import ImageDataGenerator
 try: # import plot_model if not on server
+  import pydot
   from keras.utils import plot_model
 except ImportError: # otherwise define as no-op
   def plot_model(*args, **kwargs):
     pass
 import tensorflow as tf
+import numpy as np
 
 from config import TIME_FORMAT, RESULTS_BASE_GTSRB
 
@@ -99,6 +103,7 @@ DEFAULT_STORE_BASE = os.path.join(
 
 VERBOSE_TRAIN = 2 # 0: none,  2: time, results,  1: 2 + batches progress
 VERBOSE_EVAL = 2
+SEEDS = [0, 1, 2]
 
 OPTIMIZER = keras.optimizers.Adadelta()  # not really change anymore
 
@@ -136,8 +141,8 @@ def run(args) -> None:
   def train_once(gen_fact, row: int, col: int,
                  all_pixels: bool = False) -> None:
     """Train and save for one obscure area."""
-    # Set obscure location and restore initial weights
-    cnn_logit.restore_initialweights()
+    # Reinitialize model to new set of inital weight values
+    cnn_logit.reset_weights()
 
     # Create data augmentation helper
     datagen = ImageDataGenerator(
@@ -169,11 +174,14 @@ def run(args) -> None:
     modelstore.save_model(row=row, col=col, all_pixels=all_pixels)
 
   def do_one_experiment(rep: int) -> None:
-    """Randomize dataset, train and save full and obscured model.
+    """Reset random, randomize dataset, train save all_pixel and sparse model.
 
     BUG: this is sparsity, not all_pixel"""
     # Start new model repetition
     with modelstore.create_repetition(rep):
+      # Seed random number generator for this repetition
+      random.seed(SEEDS[rep])
+      np.random.seed(SEEDS[rep])
 
       # Get new randomized data generator
       gen_fact = dataset.new_gen_factory(rep)
@@ -264,7 +272,6 @@ def run(args) -> None:
       tensorboard = TensorBoard(log_dir="logs/{}".format(time())) # for callback
       do_one_experiment(rep)
 
-    cnn_logit.cleanup()
     print('Done.')
 
 def parse_args():
