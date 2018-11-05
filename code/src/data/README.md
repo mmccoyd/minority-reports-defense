@@ -6,6 +6,12 @@
 
 Should not import other of our packages.
 
+# External imports
+- dataset_mnist_pred.py:import hinton_predict
+- generatordir.py: from attack.util_attack import parse_file_name
+- set_mnist_pred.py:import prediction
+- set_mnist_pred.py:import attack
+
 # Creates
 
 <store_base>/
