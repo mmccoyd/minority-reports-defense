@@ -28,14 +28,22 @@ class SparseLayer(Layer):
   With size = 0, create masks that mask nothing, for use on all_pixel model.
   """
   def __init__(self,
+               sess: tf.Session,
                feature_shape: Tuple[int, int, int], # image size
                size: int, # size of the sparse area
                **kwargs):
     super(SparseLayer, self).__init__(**kwargs)
 
     # Save args
+    self.sess = sess  # to update variable
     self.feature_shape = feature_shape  # needed to compute output shape
     self.size = size  # needed to recreate mask array
+
+    # Variable for use mask
+    self.var_use_mask = tf.contrib.eager.Variable(True) # bool
+
+    # Placeholder to update variable
+    self.assign_use_mask = tf.placeholder(np.bool, shape=())
 
   def _make_mask(self, feature_shape: Tuple[int, int, int]):
     """Create mask for each sparse location."""
@@ -46,20 +54,30 @@ class SparseLayer(Layer):
       for col in range(m_cols):
         masks[row, col, row:row+self.size, col:col+self.size, :] = 0.0
     self.masks = tf.constant(masks, dtype=tf.float32, name='mask')
+    self.all_ones = tf.constant(
+      np.ones(feature_shape, dtype=np.float32), dtype=tf.float32,
+      name='all-ones')
 
   @debug_build(DEBUG)
   def build(self, input_shape) -> None:
     assert input_shape == (None, 2), input_shape # input is the corner coords
     self._make_mask(self.feature_shape)
 
+  def use_mask(self, use_mask: bool):
+    """Set if to use a mask."""
+    self.sess.run(tf.assign(self.var_use_mask, self.assign_use_mask),
+                  {self.assign_use_mask: use_mask,})
+
   @debug_call(DEBUG)
   def call(self, corners):
 
     def fun(corner):
-      """Return image mask at corner."""
+      """Return image mask at corner, or all-ones map if map not used."""
       _d_print(corner, 'SparseLayer call fun inputs')
-      row, col = corner[0], corner[1]  # which are Tensors...
-      return self.masks[row, col]
+      return tf.cond(
+        self.var_use_mask,
+        lambda: self.masks[corner[0], corner[1]],
+        lambda: self.all_ones)
 
     # Sparse map for each input corner
     return tf.map_fn(fun, corners, dtype=tf.float32, name='sparsity')
