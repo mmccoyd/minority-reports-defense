@@ -5,10 +5,13 @@
 
 """Layer creates random coordinate pairs."""
 
+from typing import Tuple
+
+import numpy as np
+
 import tensorflow as tf
 import tensorflow.contrib.eager
 from keras.engine import Layer
-
 
 from util.tensor import _d_print, debug_build, debug_call, debug_compute
 
@@ -23,6 +26,11 @@ class CornerLayer(Layer):
 
   Input tensor is dummy stream, of images, used to trigger corner production.
 
+  # Usage
+
+  - Random corner(s) to train model
+  - Fixed corner(s) to create prediction grid
+
   # Example
   ```
     lay_corner = CornerLayer(21)(dummy_input)
@@ -30,6 +38,7 @@ class CornerLayer(Layer):
   ```
   """
   def __init__(self,
+               sess: tf.Session,
                size: int,
                **kwargs):
     """Save range of rows, columns."""
@@ -38,19 +47,28 @@ class CornerLayer(Layer):
       print('CornerLayer __init__() size:', size)
 
     # Save args
+    self.sess = sess  # to update variable
     self.size = size
 
     # Variable for fixed sparsity
-    self.var_fixed = tf.contrib.eager.Variable(False)
-    self.var_coord = tf.contrib.eager.Variable((0, 0))
+    self.var_fixed = tf.contrib.eager.Variable(False) # bool
+    self.var_coord = tf.contrib.eager.Variable((0, 0)) # (int, int)
 
     # Placeholder to update variable
-    #self.assign_mask = tf.placeholder(
+    self.assign_fixed = tf.placeholder(np.bool, shape=())
+    self.assign_coord = tf.placeholder(np.int32, shape=(2,))
 
   @debug_build(DEBUG)
   def build(self, _dummy_input_shape):
     """Ignore input shape."""
     pass
+
+  def update(self, fixed: bool, coord: Tuple):
+    """Set if corner is fixed, and, if fixed, its location."""
+    self.sess.run([tf.assign(self.var_fixed, self.assign_fixed),
+                   tf.assign(self.var_coord, self.assign_coord),],
+                  {self.assign_fixed: fixed,
+                   self.assign_coord: coord,})
 
   @debug_call(DEBUG)
   def call(self, dummy_inputs):
