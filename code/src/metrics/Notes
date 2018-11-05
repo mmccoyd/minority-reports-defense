@@ -1,0 +1,7 @@
+We run threhold 0 ... 100
+
+so inner runs
+  threshold attack as  0, then -1, -2...
+	threshold decision 0
+
+Threshold attack becomes some less than all the predicts (<=441)
