@@ -43,8 +43,7 @@ class MnistPredCNN(model.model_base.OurModel):
                channels: int = data.set_mnist_pred.SHAPE[2],
                num_labels: int = data.set_mnist_pred.NUM_LABELS,
                cnn_name: str = 'LeNet-pred',
-               save: bool = False,
-               initial_weights_dir: str = None) -> None:
+               save: bool = False,) -> None:
     # pylint: disable=too-many-arguments
     """Build the CNN from parameter arguments."""
 
@@ -100,7 +99,7 @@ class MnistPredCNN(model.model_base.OurModel):
       raise ValueError('Invalid MNISTPred model name', cnn_name)
 
     # Init parent
-    super().__init__(initial_weights_dir, inputs=inputs, outputs=lay)
+    super().__init__(inputs=inputs, outputs=lay)
 
   def predict(self, data_in): # returns a function. returning a tensor...
     """Wrap model self(). Creating predictor function on that tensor data."""

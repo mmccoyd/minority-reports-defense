@@ -59,7 +59,11 @@ from contextlib import ExitStack, redirect_stdout, suppress
 import datetime
 from functools import wraps
 import os
+import random
 from time import time
+
+import tensorflow as tf
+tf.set_random_seed(0)
 
 import keras
 from keras import backend as K
@@ -86,6 +90,7 @@ DEFAULT_STORE_BASE = os.path.join(
 
 VERBOSE_TRAIN = 2 # 0: none,  2: time, results,  1: 2 + batches progress
 VERBOSE_EVAL = 2
+SEEDS = [0, 1, 2]
 
 OPTIMIZER = keras.optimizers.Adadelta()  # not really change anymore
 
@@ -123,8 +128,8 @@ def run(args) -> None:
   def train_once(gen_fact, row: int, col: int,
                  all_pixels: bool = False) -> None:
     """Train and save one model."""
-    # Restore initial weights
-    cnn_logit.restore_initialweights()
+    # Reinitialize model to new set of inital weight values
+    cnn_logit.reset_weights()
 
     # Train model
     model_soft.fit_generator(
@@ -139,11 +144,14 @@ def run(args) -> None:
     modelstore.save_model(row=row, col=col, all_pixels=all_pixels)
 
   def do_one_experiment(rep: int) -> None:
-    """Randomize dataset, train and save all_pixel and sparse models.
+    """Reset random, randomize dataset, train save all_pixel and sparse models.
 
     BUG: this is sparsity, not all_pixel"""
     # Start new model repetition
     with modelstore.create_repetition(rep):
+      # Seed random number generator for this repetition
+      random.seed(SEEDS[rep])
+      np.random.seed(SEEDS[rep])
 
       # Get new randomized data generator
       gen_fact = dataset.new_gen_factory(rep)
@@ -222,7 +230,6 @@ def run(args) -> None:
       tensorboard = TensorBoard(log_dir="logs/{}".format(time())) # for callback
       do_one_experiment(rep)
 
-    cnn_logit.cleanup()
     print('Done.')
 
 def parse_args():

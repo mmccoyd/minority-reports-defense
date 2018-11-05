@@ -46,8 +46,7 @@ class MnistTinyCNN(model.model_base.OurModel):
                channels: int = data.set_mnist_tiny.SHAPE[2],
                num_labels: int = data.set_mnist_tiny.NUM_LABELS,
                cnn_name: str = 'LeNet-hack',
-               save: bool = False,
-               initial_weights_dir: str = None) -> None:
+               save: bool = False,) -> None:
     # pylint: disable=too-many-arguments
     """Build the CNN from parameter arguments."""
 
@@ -103,7 +102,7 @@ class MnistTinyCNN(model.model_base.OurModel):
       raise ValueError('Invalid TinyMNIST model name', cnn_name)
 
     # Init parent
-    super().__init__(initial_weights_dir, inputs=[image, sparsity], outputs=lay)
+    super().__init__(inputs=[image, sparsity], outputs=lay)
 
   def predict(self, data_in): # returns a function. returning a tensor...
     """Wrap model self(). Creating predictor function on that tensor data."""

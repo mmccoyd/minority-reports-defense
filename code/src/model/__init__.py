@@ -137,9 +137,8 @@ class ModelStore(object):
       self.dataset_name,
       # TODO FIX save=False,  causing main_attack to save conf_file in src/
       # TODO FIX conf_file=os.path.join(self.store_base, model._CNN_CONF),
-      initial_weights_dir=self.store_base)
-    if save:
-      self.cnn_logit.save_initialweights()
+     )
+
     return self.cnn_logit
 
   @contextmanager

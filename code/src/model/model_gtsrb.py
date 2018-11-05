@@ -51,8 +51,7 @@ class GtsrbCNN(model.model_base.OurModel):
                channels: int = data.set_gtsrb.SHAPE[2],
                num_labels: int = data.set_gtsrb.NUM_LABELS,
                cnn_name: str = 'gtsrb_cnn', # only CNN_NAME we have so far
-               save: bool = False,
-               initial_weights_dir: str = None):
+               save: bool = False,):
     """Build the CNN, CNN or MLP from parameter arguments."""
 
     # Save parameters to file
@@ -132,8 +131,7 @@ class GtsrbCNN(model.model_base.OurModel):
       assert False, cnn_name
 
     # Init parent
-    super(GtsrbCNN, self).__init__(initial_weights_dir,
-                                   inputs=[image, sparsity], outputs=lay)
+    super(GtsrbCNN, self).__init__(inputs=[image, sparsity], outputs=lay)
 
   def predict(self, data_in): # returns a function. returning a tensor...
     """Wrap model self(). Creating predictor function on that tensor data."""

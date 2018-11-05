@@ -17,18 +17,21 @@ CLASS = {'MNIST': model.model_mnist.MnistCNN,
          'MNIST_PRED': model.model_mnist_pred.MnistPredCNN,
          'GTSRB': model.model_gtsrb.GtsrbCNN,}
 
-def make(dataset: str, save=True, conf_file=None, initial_weights_dir=None
+def make(dataset: str, save=True, conf_file=None,
          ): # -> Keras Model
   """
   Return CNN model based on dataset name, and possibly saved config parameters.
 
-  Usage:
+  # Examples
+  ```
     Create from default parameters, and save them:
       cnn = model.factory.make('MNIST', save=True)
 
     Recreate from saved parameters:
       cnn = model.factory.make('MNIST', conf_file='Foo')
+  ```
 
+  # Config save for documentation
   The config save is more about documenting what model structure was used.
   We do not really use the flexibility beyond this.
   Hence not exposing passing parameters through this factory.
@@ -36,4 +39,4 @@ def make(dataset: str, save=True, conf_file=None, initial_weights_dir=None
   if conf_file:
     return CLASS[dataset].fromconfigfile(conf_file)
 
-  return CLASS[dataset](save=save, initial_weights_dir=initial_weights_dir)
+  return CLASS[dataset](save=save)
