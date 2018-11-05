@@ -24,6 +24,11 @@ import data.dataset_gtsrb
 DEFAULT_DATASET = 'MNIST'
 """Default dataset to use."""
 
+DATASET = {'MNIST': data.dataset_mnist.DatasetMnist,
+           'MNIST_TINY': data.dataset_mnist_tiny.DatasetMnistTiny,
+           'MNIST_PRED': data.dataset_mnist_pred.DatasetMnistPred,
+           'GTSRB': data.dataset_gtsrb.DatasetGtsrb,}
+
 def get_store(store_base: str,
               dataset_name: str = DEFAULT_DATASET,
               save: bool = True, trim: int = None):
@@ -33,21 +38,8 @@ def get_store(store_base: str,
   Usage:
     dataset = data.get_store('MNIST', '../../results/my_experiment_today', trim)
   """
-  if dataset_name == 'MNIST':
-    return data.dataset_mnist.DatasetMnist(store_base, trim=trim, save=save,)
+  return DATASET[dataset_name](store_base, trim=trim, save=save,)
 
-  if dataset_name == 'MNIST_TINY':
-    return data.dataset_mnist_tiny.DatasetMnistTiny(
-      store_base, trim=trim, save=save,)
-
-  if dataset_name == 'GTSRB':
-    return data.dataset_gtsrb.DatasetGtsrb(store_base, trim=trim, save=save,)
-
-  if dataset_name == 'MNIST_PRED':
-    return data.dataset_mnist_pred.DatasetMnistPred(
-      store_base, trim=trim, save=save,)
-
-  raise ValueError('Invalid dataset name', dataset_name)
 
 def restore_store(store_base: str):#TODO merge w/ get_store with new = False arg
   """Restore a dataset from store_base."""
