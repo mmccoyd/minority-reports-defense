@@ -10,7 +10,8 @@ Prediction is fairly cheap, so overwrites any existing work and is stored in
   same store_base as images it is done on.
 
 Input:
-  Predict, by models in ../../results/store_base/, from either:
+  Models in ../../results/store_base/.
+  Images from either:
   a) restored validation set from saved ratio and train/validation indexes, or
   b) directory of attack images.
 
@@ -46,6 +47,7 @@ import data
 import data.util
 from layer.corner import CornerLayer
 from layer.sparse import SparseLayer
+from layer.true import TrueLayer
 import model
 import prediction
 from util.tensor import _d_print
@@ -82,6 +84,7 @@ def run(args) -> None:
         print(data.util.img_to_str(img))
 
       # Find predictions with all pixels
+      sparse_ref.use_mask(True)
       modelstore.load_model(rep, 0, 0, all_pixels=True)
       all_pixel = pred_once(gen_fact).astype(np.float16)
 
@@ -93,11 +96,13 @@ def run(args) -> None:
         (pred_cols, pred_rows, num_images, cnn_logit.num_labels), np.float16)
 
       # Find predicts at each obscure location
+      sparse_ref.use_mask(True)
       modelstore.load_model(rep, 0, 0, all_pixels=False)
       for row in range(0, cnn_logit.image_size - modelstore.obscure + 1,
                        model.ROW_SKIP):
         for col in range(0, cnn_logit.image_size - modelstore.obscure + 1,
                          model.COL_SKIP):
+          corner_ref.update(True, (row, col))
           preds_grid[row, col, :, :] = pred_once(gen_fact)
 
       # Save predictions, after moving image axis first
@@ -141,10 +146,13 @@ def run(args) -> None:
     # Input placeholders
     place_image = Input(shape=dataset.shape, name='image')
 
-    # Create random corners and sparsity mask
+    # Create desired corners and sparsity masks
+    lay_true = TrueLayer()(place_image)
     range_size = dataset.shape[0] - modelstore.obscure + 1
-    lay_corner = CornerLayer(range_size)(place_image)
-    lay_sparse = SparseLayer(dataset.shape, modelstore.obscure)(lay_corner)
+    corner_ref = CornerLayer(sess, range_size)
+    lay_corner = corner_ref(lay_true)
+    sparse_ref = SparseLayer(sess, dataset.shape, modelstore.obscure)
+    lay_sparse = sparse_ref(lay_corner)
     _d_print(lay_sparse, 'lay_sparse')
 
     # Sparse image based on sparsity mask
