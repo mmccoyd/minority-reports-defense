@@ -10,8 +10,7 @@ Input:
   Model(s) in ../results/models/models
 
 Usage:
-  src$ python3 main_attack.py
-
+  src$ python3 main_quantify.py [-target_base results/attack_t]
 """
 
 import argparse
@@ -30,12 +29,21 @@ import numpy as np
 import tensorflow as tf
 from typing import Tuple
 
+try: # import plot_model if not on server
+  import pydot
+  from keras.utils import plot_model
+except ImportError: # otherwise define as no-op
+  def plot_model(*args, **kwargs):
+    pass
+
 from config import TIME_FORMAT
 from config import RESULTS_BASE
 import data
 import model # to drive attack
+from model.make_prog import make_prog_model
 import attack
 import prediction # for softmax of base images to pick most/least likely target
+from util.tensor import _d_print
 
 from data import PARTS
 from data.util import img_to_str, save_png
@@ -273,7 +281,11 @@ def main(args) -> None:
     args.now = datetime.datetime.now().strftime(TIME_FORMAT)
     print(args.now)
 
-    # Get data and generator factory, weights and model training info, CNN
+    # Set session for Keras
+    sess = stack.enter_context(tf.Session())
+    K.set_session(sess)
+
+    # Get dataset generator factory, weights and model training info, CNN
     dataset = data.restore_store(args.model_base)  # For images
     modelstore = model.getmodelstore(args.model_base, dataset.name)# weights
     cnn_logit = modelstore.getblankmodel(save=False) # model
@@ -283,16 +295,22 @@ def main(args) -> None:
 
     attackstore = attack.get_store(args.target_base) # results
 
-    # Set session for Keras
-    sess = stack.enter_context(tf.Session())
-    K.set_session(sess)
-
     # Model: Softmax prediction
     # Image -> cnn_logit -> softmax
-    place_img = Input(shape=cnn_logit.inputshape, name='img')
-    lay_logit = cnn_logit(place_img)
-    model_soft = Model(inputs=place_img,
-                       outputs=Activation('softmax')(lay_logit))
+
+    # Input placeholders
+    place_image = Input(shape=dataset.shape, name='image')
+
+    # Program and CNN models
+    corner_ref, sparse_ref, cnn_logit, model_soft = (
+      make_prog_model(sess, modelstore,
+                      dataset.shape, dataset.num_labels,
+                      modelstore.obscure,
+                      place_image,
+                      save_model=False))
+    CORNER_COORD_DUMMY = (0, 0)
+    corner_ref.update(True, (CORNER_COORD_DUMMY))
+    sparse_ref.use_mask(False)
     model_soft.compile(loss=keras.losses.sparse_categorical_crossentropy,
                        optimizer=OPTIMIZER,
                        metrics=['accuracy', confidence])

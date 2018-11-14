@@ -71,6 +71,7 @@ from keras import backend as K
 from keras.callbacks import TensorBoard
 from keras.layers import Input, Activation, Multiply
 from keras.models import Model
+
 try: # import plot_model if not on server
   import pydot
   from keras.utils import plot_model
@@ -83,9 +84,7 @@ from config import TIME_FORMAT, RESULTS_BASE
 
 import data
 import model
-from layer.corner import CornerLayer
-from layer.sparse import SparseLayer
-from layer.true import TrueLayer
+from model.make_prog import make_prog_model
 from model.util import confidence  # as logging metric in training
 from util.tensor import _d_print
 
@@ -200,34 +199,16 @@ def run(args) -> None:
     dataset = data.get_store('.', args.dataset, trim=args.trim)
     modelstore = model.getmodelstore('.', dataset.name,
                                      args.repeats, args.obscure, args.epochs)
-    cnn_logit = modelstore.getblankmodel()
-    plot_model(cnn_logit, to_file='model_plot_cnn.png', show_shapes=True)
-
-    # Model: Softmax training
-    # corner -> sparsity -> obscured image + sparsity -> cnn_logit -> softmax
 
     # Input placeholder
     place_image = Input(shape=dataset.shape, name='image')
 
-    # Create random corners and sparsity mask
-    range_size = dataset.shape[0] - args.obscure + 1
-    lay_true = TrueLayer()(place_image)
-    lay_corner = CornerLayer(sess, range_size)(lay_true)
-    sparse_ref = SparseLayer(sess, dataset.shape, args.obscure)
-    lay_sparse = sparse_ref(lay_corner)
-    _d_print(lay_sparse, 'lay_sparse')
-
-    # Sparse image based on (possibly) sparse mask
-    sparse_image = Multiply(name='sparse_image')([place_image, lay_sparse])
-    _d_print(sparse_image, 'sparse_image')
-
-    # CNN model
-    lay_logit = cnn_logit([sparse_image, lay_sparse])
-    tf.summary.histogram("lay_logit", lay_logit) # add logit to tensorboard
-
-    # Program model
-    model_soft = Model(inputs=place_image,
-                       outputs=Activation('softmax', name='softmax')(lay_logit))
+    # Program and CNN models
+    _corner_ref, sparse_ref, cnn_logit, model_soft = (
+      make_prog_model(sess, modelstore,
+                      dataset.shape, dataset.num_labels,
+                      args.obscure,
+                      place_image))
     model_soft.compile(loss=keras.losses.sparse_categorical_crossentropy,
                        optimizer=OPTIMIZER, metrics=['accuracy', confidence])
 
@@ -238,7 +219,7 @@ def run(args) -> None:
 
     # Do each experiment
     for rep in range(args.repeats):
-      tensorboard = TensorBoard(log_dir="logs/{}".format(time())) # for callback
+      tensorboard = TensorBoard(log_dir="logs/{}".format(time())) #for callback
       do_one_experiment(rep)
 
     print('Done.')

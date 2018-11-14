@@ -34,12 +34,11 @@ except ImportError: # otherwise define as no-op
     pass
 import numpy as np  # to set seed
 
-from config import TIME_FORMAT, RESULTS_BASE
+from config import TIME_FORMAT, RESULTS_BASE, RESULTS_BASE_GTSRB
+RESULTS_BASE = RESULTS_BASE_GTSRB   # HACK
 import data
-from layer.corner import CornerLayer
-from layer.sparse import SparseLayer
-from layer.true import TrueLayer
 import model
+from model.make_prog import make_prog_model
 import attack.store_target
 import prediction # for softmax of base images to pick most/least likely target
 from util.tensor import _d_print
@@ -116,29 +115,16 @@ def main(args) -> None:
         # Image placeholder
         place_image = Input(shape=dataset.shape, name='image')
 
-        # Create dummy corners and all-ones mask
-        lay_true = TrueLayer()(place_image)
-        # Dummy corner location
+        # Program and CNN models
         dummy = 0
-        corner_ref = CornerLayer(sess, dummy)
+        corner_ref, sparse_ref, cnn_logit, model_soft = (
+          make_prog_model(sess, modelstore,
+                          dataset.shape, dataset.num_labels,
+                          dummy,
+                          place_image,
+                          save_model=False))
         corner_ref.update(True, (dummy, dummy))
-        lay_corner = corner_ref(lay_true)
-        # Use all ones sparse mask
-        sparse_ref = SparseLayer(sess, dataset.shape, dummy)
         sparse_ref.use_mask(False)
-        lay_sparse = sparse_ref(lay_corner)
-
-        # Sparse image based on all ones mask
-        sparse_image = Multiply(name='sparse_image')([place_image, lay_sparse])
-        _d_print(sparse_image, 'sparse_image')
-
-        # CNN model
-        lay_logit = cnn_logit([sparse_image, lay_sparse])
-
-        # Program model
-        model_soft = Model(inputs=place_image,
-                           outputs=Activation('softmax', name='softmax')
-                           (lay_logit))
         model_soft.compile(loss=keras.losses.sparse_categorical_crossentropy,
                            optimizer=OPTIMIZER,
                            metrics=['accuracy'])

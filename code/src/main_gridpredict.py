@@ -47,16 +47,14 @@ import numpy as np
 import tensorflow as tf
 
 from config import TIME_FORMAT, RESULTS_BASE, RESULTS_BASE_GTSRB
-#RESULTS_BASE = RESULTS_BASE_GTSRB   # HACK
+RESULTS_BASE = RESULTS_BASE_GTSRB   # HACK
 import attack
 import data
 import data.util
-from layer.corner import CornerLayer
-from layer.sparse import SparseLayer
-from layer.true import TrueLayer
 #TODO from layer.gridpred import GridPredLayer
 #TODO from model.model_makegrid import make_predgrid_model
 import model
+from model.make_prog import make_prog_model
 import prediction
 from util.tensor import _d_print
 
@@ -140,8 +138,6 @@ def run(args) -> None:
     # Get dataset type, models and model training info, CNN
     dataset = data.restore_store(args.store_base) # initially for shape
     modelstore = model.getmodelstore(args.store_base, dataset.name)
-    cnn_logit = modelstore.getblankmodel(save=False)
-    plot_model(cnn_logit, to_file='model_plot_cnn.png', show_shapes=True)
 
     # Create prediction store, and if needed, get attack store.
     if args.use_attacks:
@@ -160,31 +156,16 @@ def run(args) -> None:
     #_d_print(lay_preds, 'lay_preds')
 
 
-    # Model: Softmax prediction
-    # Image -> Sparse -> cnn_logit -> softmax
-
     # Input placeholders
     place_image = Input(shape=dataset.shape, name='image')
 
-    # Create desired corners and sparsity masks
-    lay_true = TrueLayer()(place_image)
-    range_size = dataset.shape[0] - modelstore.obscure + 1
-    corner_ref = CornerLayer(sess, range_size)
-    lay_corner = corner_ref(lay_true)
-    sparse_ref = SparseLayer(sess, dataset.shape, modelstore.obscure)
-    lay_sparse = sparse_ref(lay_corner)
-    _d_print(lay_sparse, 'lay_sparse')
-
-    # Sparse image based on sparsity mask
-    sparse_image = Multiply(name='sparse_image')([place_image, lay_sparse])
-    _d_print(sparse_image, 'sparse_image')
-
-    # CNN model
-    lay_logit = cnn_logit([sparse_image, lay_sparse])
-
-    # Program model
-    model_soft = Model(inputs=place_image,
-                       outputs=Activation('softmax', name='softmax')(lay_logit))
+    # Program and CNN models
+    corner_ref, sparse_ref, cnn_logit, model_soft = (
+      make_prog_model(sess, modelstore,
+                      dataset.shape, dataset.num_labels,
+                      modelstore.obscure,
+                      place_image,
+                      save_model=False))
 
     # Init tensorflow variables, plot architechure
     #init = tf.variables_initializer(var_list=[obscure_layer.mask])
