@@ -125,7 +125,7 @@ def _load_permutation(store_base: str, rep: int) -> np.ndarray:
     # Read val_start line and name line, or just name line, ignore name line
     key, val = perm_file.readline().split(':')
     if key == _VAL_START_KEY:
-      val_start = val
+      val_start = int(val)
       perm_file.readline() # Ignore the comment line
     else:
       val_start = None

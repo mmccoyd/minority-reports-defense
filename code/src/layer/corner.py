@@ -33,7 +33,7 @@ class CornerLayer(Layer):
 
   # Example
   ```
-    lay_corner = CornerLayer(21)(dummy_input)
+    lay_corner = CornerLayer(sess, 21)(dummy_input)
     lay_sp_masks = SparseLayer((28, 28, 1), 8)(lay_corner)  -> sparse_masks
   ```
   """

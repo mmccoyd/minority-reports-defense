@@ -29,7 +29,7 @@ class OurModel(Model):
 
     Apparently this may not work for recurent layers, but we have none.
       https://github.com/keras-team/keras/issues/609
-"""
+    """
     session = K.get_session()
     for layer in self.layers:
         if hasattr(layer, 'kernel_initializer'):
