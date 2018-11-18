@@ -119,13 +119,13 @@ def main(args) -> None:
     K.set_learning_phase(0)
 
     # Create attack
-    attack = CarliniL0(sess, cnn_logit,
-                       max_iterations=MAX_ITERS,
-                       #abort_early=False,
-                       initial_const=INITIAL_CONST,
-                       largest_const=LARGEST_CONST,
-                       confidence=CONFIDENCE,
-                      )
+    attack_cw = CarliniL0(sess, cnn_logit,
+                          max_iterations=MAX_ITERS,
+                          #abort_early=False,
+                          initial_const=INITIAL_CONST,
+                          largest_const=LARGEST_CONST,
+                          confidence=CONFIDENCE,
+                          )
 
     for image, id, label, conf, target, target_hot in zip(
         images, ids, labels, confidences, targets, targets_hot):
@@ -134,7 +134,7 @@ def main(args) -> None:
 
       print('\n\nNew image: id {}, label {}, confidence {:6.4f} -> '
             'target {} confidence {}'.format(
-          id, label, conf, target, attack.CONFIDENCE), flush=True)
+          id, label, conf, target, attack_cw.CONFIDENCE), flush=True)
 
       # Make valid zones for obscures. Broadcast image and targets to obscures.
       valids = get_all_valids(ROW_RANGE, COL_RANGE, OBSCURE_SIZE)
@@ -150,8 +150,8 @@ def main(args) -> None:
         print('', flush=True)
 
       # Attack
-      stickers, logits = attack.attack_all_over(image_clones,
-                                                target_hot_clones, valids)
+      stickers, logits = attack_cw.attack_all_over(image_clones,
+                                                   target_hot_clones, valids)
 
       # Basic info about result
       if DEBUG > 1:
@@ -293,6 +293,7 @@ def main(args) -> None:
 
     target_store = attack.get_target_store(args.target_base)# targets to use
 
+    # Attack store for results
     attackstore = attack.get_store(args.target_base) # results
 
     # Model: Softmax prediction

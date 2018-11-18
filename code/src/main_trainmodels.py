@@ -20,7 +20,6 @@ Optionally <trim> down the data set before starting.
 By default, symlink results/models/models to the produced models.
 
 Disk use:
-  Each repeat takes about 2GB to save the models for all obscure areas.
 
 Expects to run in ./code/src.
 
@@ -37,7 +36,7 @@ After creation,
                -store_base ../../results/my_foo_experiment_quick
 
   Real:
-  src$ python3 -m main_trainmodels -repeats 3 -epochs 30 \
+  src$ python3 -m main_trainmodels -repeats 3 -epochs 20 \
                -store_base ../../results/my_experiment_foo_bar
 
   Testing: for making full size predict grids (takes ...)
@@ -65,12 +64,12 @@ from typing import Tuple
 
 import tensorflow as tf
 tf.set_random_seed(0)
-
 import keras
 from keras import backend as K
 from keras.callbacks import TensorBoard
 from keras.layers import Input, Activation, Multiply
 from keras.models import Model
+import numpy as np  # to set seed
 
 try: # import plot_model if not on server
   import pydot
@@ -78,7 +77,6 @@ try: # import plot_model if not on server
 except ImportError: # otherwise define as no-op
   def plot_model(*args, **kwargs):
     pass
-import numpy as np  # to set seed
 
 from config import TIME_FORMAT, RESULTS_BASE
 
@@ -151,8 +149,7 @@ def run(args) -> None:
 
   def do_one_experiment(rep: int) -> None:
     """Reset random, randomize dataset, train save all_pixel and sparse models.
-
-    BUG: this is sparsity, not all_pixel"""
+    """
     # Start new model repetition
     with modelstore.create_repetition(rep):
       # Seed random number generator for this repetition

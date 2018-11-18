@@ -70,20 +70,22 @@ import random
 from time import time
 from typing import Tuple
 
+import tensorflow as tf
+tf.set_random_seed(0)
 import keras
 from keras import backend as K
 from keras.callbacks import TensorBoard
 from keras.layers import Input, Activation, Multiply
 from keras.models import Model
 from keras.preprocessing.image import ImageDataGenerator
+import numpy as np
+
 try: # import plot_model if not on server
   import pydot
   from keras.utils import plot_model
 except ImportError: # otherwise define as no-op
   def plot_model(*args, **kwargs):
     pass
-import tensorflow as tf
-import numpy as np
 
 from config import TIME_FORMAT, RESULTS_BASE_GTSRB
 
@@ -173,8 +175,7 @@ def run(args) -> None:
 
   def do_one_experiment(rep: int) -> None:
     """Reset random, randomize dataset, train save all_pixel and sparse model.
-
-    BUG: this is sparsity, not all_pixel"""
+    """
     # Start new model repetition
     with modelstore.create_repetition(rep):
       # Seed random number generator for this repetition

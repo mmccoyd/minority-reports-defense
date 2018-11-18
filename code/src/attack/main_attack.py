@@ -32,6 +32,13 @@ import numpy as np
 import tensorflow as tf
 from typing import Tuple
 
+try: # import plot_model if not on server
+  import pydot
+  from keras.utils import plot_model
+except ImportError: # otherwise define as no-op
+  def plot_model(*args, **kwargs):
+    pass
+
 from config import TIME_FORMAT
 from config import RESULTS_BASE
 import data
@@ -88,20 +95,20 @@ def main(args) -> None:
     return valid
 
   def run_attack(images, labels, ids, targets, targets_hot) -> None:
-    """Iterate over positions trying to find attacks for base images."""
+    """Iterate over positions to find target attacks for base images."""
     print('attack')
 
     # Prep model
     K.set_learning_phase(0)
 
     # Create attack
-    attack = CarliniL0(sess, cnn_logit,
-                       max_iterations=MAX_ITERS,
-                       #abort_early=False,
-                       initial_const=INITIAL_CONST,
-                       largest_const=LARGEST_CONST,
-                       confidence=CONFIDENCE,
-                      )
+    attack_cw = CarliniL0(sess, cnn_logit,
+                          max_iterations=MAX_ITERS,
+                          #abort_early=False,
+                          initial_const=INITIAL_CONST,
+                          largest_const=LARGEST_CONST,
+                          confidence=CONFIDENCE,
+                          )
 
     for row in ROW_RANGE:
       for col in COL_RANGE:
@@ -109,7 +116,7 @@ def main(args) -> None:
         valid = get_valid(row, col, OBSCURE_SIZE)
 
         # Attack
-        stickers, logits = attack.attack(images, targets_hot, valid)
+        stickers, logits = attack_cw.attack(images, targets_hot, valid)
 
         # Basic info about result
         print('Return type ', type(stickers))
@@ -244,6 +251,7 @@ def main(args) -> None:
         dataset = data.restore_store(args.model_base)
         modelstore = model.getmodelstore(args.model_base, dataset.name)
         cnn_logit = modelstore.getblankmodel(save=False)
+
         pred_store = prediction.get_store(args.model_base)
         attackstore = attack.get_store(attack_base)
 
