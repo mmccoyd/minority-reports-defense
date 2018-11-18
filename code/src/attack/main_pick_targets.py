@@ -6,9 +6,12 @@
 """
 Pick and store attack targets for each repetition of (validation) images.
 
-Input:
-  Model(s) in ../../results/store_base/foo
-  Predictions in store_base/preds<n>.npz
+Input:  ../results/storebase
+  model[n]/    for all_pixel and occluded models
+  preds[n].npz for images to predict
+
+Output: ../results/attack_q_<date_time>
+  data_predict_range[n].gz             w/ target choice per validation image
 
 Usage:
   ```
@@ -35,7 +38,7 @@ except ImportError: # otherwise define as no-op
 import numpy as np  # to set seed
 
 from config import TIME_FORMAT, RESULTS_BASE, RESULTS_BASE_GTSRB
-RESULTS_BASE = RESULTS_BASE_GTSRB   # HACK
+#RESULTS_BASE = RESULTS_BASE_GTSRB   # HACK
 import data
 import model
 from model.make_prog import make_prog_model
@@ -48,8 +51,8 @@ DEBUG = 0
 
 # Command line argument defaults
 START_IMAGE = 0
-NUM_IMAGES = 200
-IMG_SIZE = 28
+NUM_IMAGES = 500
+IMG_SIZE = 28   # BUG
 OBSCURE_SIZE = 6
 
 OPTIMIZER = keras.optimizers.Adadelta()  # not really change anymore

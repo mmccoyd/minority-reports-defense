@@ -47,7 +47,7 @@ import numpy as np
 import tensorflow as tf
 
 from config import TIME_FORMAT, RESULTS_BASE, RESULTS_BASE_GTSRB
-RESULTS_BASE = RESULTS_BASE_GTSRB   # HACK
+#RESULTS_BASE = RESULTS_BASE_GTSRB   # HACK
 import attack
 import data
 import data.util
