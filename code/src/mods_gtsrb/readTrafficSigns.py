@@ -15,6 +15,7 @@
 """
 Modified code to iterate over train set to read the images
   and the corresponding class id and track id.
+  and some DEBUG prints
 Original code from
   http://benchmark.ini.rub.de/Dataset/GTSRB_Final_Training_Images.zip
   No license found.
@@ -26,6 +27,7 @@ import imageio
 import numpy as np
 
 NUM_LABELS = 43 # Duplicates constant in data.set_gtsrb. Avoids circular import.
+DEBUG = True
 
 def read_dataset(path_dir):
   """
@@ -49,7 +51,14 @@ def read_dataset(path_dir):
       labels.append(int(row[7])) # 8th column is the label.
       tracks.append(int(row[0][:5]))
     gt_file.close()
-  return np.array(images), np.array(labels), np.array(tracks)
+
+  images, labels, tracks = np.array(images), np.array(labels), np.array(tracks)
+
+  if DEBUG:
+    print('readTrafficSigns sizes images {}, labels {}, tracks {}'.format(
+      images.shape, labels.shape, tracks.shape))
+
+  return images, labels, tracks
 
 def read_processed_dataset(path_dir):
   """
@@ -86,4 +95,11 @@ def read_processed_dataset(path_dir):
         images.append(imageio.imread(path_img))
         labels.append(int(cls[:5])) #class name: first 5 chars of class dirname
         tracks.append(int(img[:5])) #track id: first 5 chars of image filename.
-  return np.array(images), np.array(labels), np.array(tracks)
+
+  images, labels, tracks = np.array(images), np.array(labels), np.array(tracks)
+
+  if DEBUG:
+    print('readTrafficSigns.py: sizes images {}, labels {}, tracks {}'.format(
+      images.shape, labels.shape, tracks.shape))
+
+  return images, labels, tracks

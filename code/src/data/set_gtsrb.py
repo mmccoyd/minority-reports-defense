@@ -68,7 +68,7 @@ IM_SZ = 48  # image width and height
 IM_C = 3  # image channels
 INPUT_SHAPE = (IM_SZ, IM_SZ, IM_C)
 NUM_LABELS = 43
-NUM_TRAIN = 27930  # Based on GTSRB hard coded Train/Valid and Test split ratio
+NUM_TRAIN = 39209  # Number in Train/Valid set
 REC_TYPE = [
   ('id', 'u4'),
   ('trueLab', 'i4'),
@@ -107,7 +107,7 @@ def load_data(train_trim=None):
     ((x_train, y_train, track_train), (x_test, y_test, track_test))
   """
   if DEBUG:
-    print('set_gtsrb train_trim:', train_trim, flush=True)
+    print('set_gtsrb load_data(): train_trim:', train_trim, flush=True)
 
   # Download gtsrb dataset.
   start_time = time.time()
@@ -132,11 +132,17 @@ def load_data(train_trim=None):
 
   # Return after trim train/validate dataset if specified, thus losing classes.
   train_range = slice(None, train_trim)
+
+  x_train = make_float(x_train[train_range])
+  y_train = y_train[train_range]
+  track_train = track_train[train_range]
+
   if DEBUG:
-    print('set_gtsrb trim range:', train_range, flush=True)
-  return ((make_float(x_train[train_range]), y_train[train_range],
-          track_train[train_range]),
-          (None, None, None,))
+    print('set_gtsrb load_data() trim range:', train_range, flush=True)
+    print('set_gtsrb load_data() x_train {}, y_train {}, track_train {}'.format(
+      x_train.shape, y_train.shape, track_train.shape))
+
+  return ((x_train, y_train, track_train), (None, None, None,))
 
 ###
 # Internals
