@@ -37,8 +37,7 @@ except ImportError: # otherwise define as no-op
     pass
 import numpy as np  # to set seed
 
-from config import TIME_FORMAT, RESULTS_BASE, RESULTS_BASE_GTSRB
-#RESULTS_BASE = RESULTS_BASE_GTSRB   # HACK
+from config import TIME_FORMAT, RESULTS_BASE
 import data
 import model
 from model.make_prog import make_prog_model

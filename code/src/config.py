@@ -14,9 +14,11 @@ TIME_FORMAT = "%Y%m%d_%H%M%S"  # YYYYMMDD_HHMMSS
 STICKER_SIZE = 6
 
 RESULTS_BASE = '../../results'
-"""Where result files live. Based on running from code/src/."""
+RESULTS_BASE = '../../results_gtsrb'
+"""Where result files live. Based on running from code/src/.
+Hard code whether ../../results or ../../results/gtsrb.g
+"""
 
-RESULTS_BASE_GTSRB = '../../results_gtsrb'
 """Where gtsrb result files live. Based on running from code/src/."""
 
 

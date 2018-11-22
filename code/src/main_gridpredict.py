@@ -46,8 +46,7 @@ except ImportError: # otherwise define as no-op
 import numpy as np
 import tensorflow as tf
 
-from config import TIME_FORMAT, RESULTS_BASE, RESULTS_BASE_GTSRB
-#RESULTS_BASE = RESULTS_BASE_GTSRB   # HACK
+from config import TIME_FORMAT, RESULTS_BASE
 import attack
 import data
 import data.util

@@ -87,7 +87,7 @@ except ImportError: # otherwise define as no-op
   def plot_model(*args, **kwargs):
     pass
 
-from config import TIME_FORMAT, RESULTS_BASE_GTSRB
+from config import TIME_FORMAT, RESULTS_BASE
 
 import data
 import model
@@ -98,7 +98,7 @@ from util.tensor import _d_print
 
 # Command line argument defaults
 DEFAULT_STORE_BASE = os.path.join(
-  RESULTS_BASE_GTSRB,
+  RESULTS_BASE,
   "model_{0.now}_trim{0.trim}_r{0.repeats}_ep{0.epochs}")
 
 VERBOSE_TRAIN = 2 # 0: none,  2: time, results,  1: 2 + batches progress
@@ -205,7 +205,7 @@ def run(args) -> None:
 
     # Add symlink to results
     if not args.no_symlink:
-      link = os.path.join(RESULTS_BASE_GTSRB, model.DEFAULT_STORE_BASE)
+      link = os.path.join(RESULTS_BASE, model.DEFAULT_STORE_BASE)
       with suppress(FileNotFoundError):
         os.remove(link)
       os.symlink(os.getcwd(), link)
