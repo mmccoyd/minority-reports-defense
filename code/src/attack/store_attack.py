@@ -38,7 +38,7 @@ class AttackStore(object):
     self._attack_meta_file  = None # log of attacks found, within a repetition
 
   @contextmanager
-  def create_repetition(self, rep: int, size: int, conf: int):
+  def create_repetition(self, size: int, conf: int, rep: int):
     """Create storage for next experiment repetition. Redirect stdout there."""
     self.current_rep = rep
     now = datetime.datetime.now().strftime(TIME_FORMAT)
@@ -83,7 +83,7 @@ class AttackStore(object):
 _LOG_FILE = 'log.txt'
 """Log of standard out during repetition of experiment to find attacks."""
 
-_REPS_DIR = 'attacks_rep{rep}_size{size}_conf{conf}_{now}'
+_REPS_DIR = 'attacks_size{size}_conf{conf}_{now}_rep{rep}'
 """Under STORE_BASE_ATTACK: directories for each experiment repetition results.
    So ../results/attacks_<timestamp>_<args>/attacks0/"""
 
@@ -96,15 +96,19 @@ _ORIG_FMT = 'id{id}_true{true}'
 _META_FILE = 'attack_meta'
 """File listing attacks as created, creates an ordering for them."""
 
-_META_FILE_HEADER = (
-  "Attack image metadata:\n"
-  " [base image: id, true label]"
-  " [attack: target, size, row, col, confidence]\n")
+_META_FILE_HEADER = """\
+# Attack image metadata:
+#
+# Fields are:
+# base image: id, true label
+# attack: target, size, row, col, confidence
+#  id or  ta si co ro conf
+"""
 """Descriptive header line for attack meta data file."""
 
 _META_FILE_LINE = (
-  '{id: >5} {orig_l} '
-  '{tar_l} {size: >2} {row: >2} {col: >2} {conf:6.4f}\n')
+  '{id: >5} {orig_l: >2}  '
+  '{tar_l: >2} {size: >2} {row: >2} {col: >2} {conf:6.4f}\n')
 """Detail line for attack meta data file."""
 
 _ATTACK_FMT = ('id{id}_true{true}_target{target}_size{size}_row{row}_col{col}'

@@ -20,7 +20,7 @@ def get_target_store(store_base: str):
 
 def get_store(store_base: str):
   """Factory for attack store."""
-  return store_attack.AttackStore(store_base)
+  return attack.store_attack.AttackStore(store_base)
 
 ###
 # Internal storage details

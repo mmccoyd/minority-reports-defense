@@ -255,7 +255,7 @@ def main(args) -> None:
 
     Base images drawn from validation set.
     """
-    with attackstore.create_repetition(rep, OBSCURE_SIZE, CONFIDENCE):
+    with attackstore.create_repetition(OBSCURE_SIZE, CONFIDENCE, rep):
       print('Repeat', rep)
       # Log attack parameters
       print('Attack: start image {} num images {}, '
@@ -300,8 +300,8 @@ def main(args) -> None:
 
     # Start log file
     log_dir = args.target_base
-    log = stack.enter_context(
-      open(os.path.join(log_dir, 'attacks_quantify_log_main.txt'), 'w'))
+    log_name = 'attacks_size{0.size}_conf{0.conf}_{0.now}_log.txt'.format(args)
+    log = stack.enter_context(open(os.path.join(log_dir, log_name), 'w'))
     stack.enter_context(redirect_stdout(log)) # fix: never exit context
 
     # Set session for Keras
@@ -312,7 +312,8 @@ def main(args) -> None:
     dataset = data.restore_store(args.model_base)  # For images
     modelstore = model.getmodelstore(args.model_base, dataset.name)# weights
 
-    # Load target store (for selected targets) and attack store (for results)
+    # Load target store (for selected targets)
+    # and attack store (for results)
     target_store = attack.get_target_store(args.target_base)# targets to use
     attackstore = attack.get_store(args.target_base) # results
 
@@ -334,10 +335,11 @@ def main(args) -> None:
                  args.target_base, 'model_plot_occluding.png'),
                show_shapes=True)
 
-
+    # All_pixel mask and dummy corner
+    sparse_ref.use_mask(False)
     CORNER_COORD_DUMMY = (0, 0)
     corner_ref.update(True, (CORNER_COORD_DUMMY))
-    sparse_ref.use_mask(False)
+
     softmax_model.compile(loss=keras.losses.sparse_categorical_crossentropy,
                           optimizer=OPTIMIZER,
                           metrics=['accuracy', confidence])
