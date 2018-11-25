@@ -78,8 +78,9 @@ class GtsrbCNN(model.model_base.OurModel):
       con2 = 150
       con3 = 250
       den1 = 200
-      print('CNN {}: con {} con {} con {} dense {}'.format(
-        cnn_name, con1, con2, con3, den1))
+      drop = 0.5
+      print('CNN {}: con {} con {} con {} dense {} drop {}'.format(
+        cnn_name, con1, con2, con3, den1, drop))
 
       if DEBUG: # print first 10 rows of first image in each batch
         image = Lambda(
@@ -123,7 +124,9 @@ class GtsrbCNN(model.model_base.OurModel):
 
       lay = Dense(den1, use_bias=True)(lay)
       lay = Activation('relu')(lay)
+      lay = Dropout(drop)(lay)
 
+      # Dense
       lay = Dense(num_labels, use_bias=True)(lay)
       lay = Activation('relu')(lay)
 

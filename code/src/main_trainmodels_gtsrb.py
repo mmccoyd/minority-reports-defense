@@ -146,13 +146,20 @@ def run(args) -> None:
 
     # Create data augmentation helper
     datagen = ImageDataGenerator(
-      featurewise_center=True,
-      featurewise_std_normalization=True,
-      zoom_range=0.1,
       rotation_range=10,
       width_shift_range=0.1,
       height_shift_range=0.1,
-      horizontal_flip=False)
+      zoom_range=0.1,
+    )
+    print("\nAugmentation of training data:\n"
+          "rotation_range: {0.rotation_range}\n"
+          "width_shift_range: {0.width_shift_range}\n"
+          "height_shift_range: {0.height_shift_range}\n"
+          "brightness_range: {0.brightness_range}\n"
+          "shear_range: {0.shear_range}\n"
+          "zoom_range: {0.zoom_range}\n"
+          "\n".format(datagen),
+          flush=True)
 
     # Get data
     train_records = gen_fact.get_data(from_train=True)
