@@ -24,37 +24,23 @@ from contextlib import ExitStack, redirect_stdout
 import datetime
 import os
 
-import tensorflow as tf
-import keras
-from keras import backend as K
-from keras.layers import Input, Activation, Multiply
-from keras.models import Model
-try: # import plot_model if not on server
-  import pydot
-  from keras.utils import plot_model
-except ImportError: # otherwise define as no-op
-  def plot_model(*args, **kwargs):
-    pass
 import numpy as np  # to set seed
 
 from config import TIME_FORMAT, RESULTS_BASE
 import data
-import model
-from model.make_prog import make_prog_model
 import attack.store_target
+import model # for default store base, and to read for number of reps
 import prediction # for softmax of base images to pick most/least likely target
 from util.tensor import _d_print
-
 
 DEBUG = 0
 
 # Command line argument defaults
 START_IMAGE = 0
 NUM_IMAGES = 500
-IMG_SIZE = 28   # BUG
-OBSCURE_SIZE = 6
 
-OPTIMIZER = keras.optimizers.Adadelta()  # not really change anymore
+IMG_SIZE = 48   # BUG   GTSRB 48,  MNIST 28
+OBSCURE_SIZE = 8      # GTSRB  8,  MNIST  6
 
 DEFAULT_STORE_BASE = os.path.join(RESULTS_BASE, "attack_q_{0.now}")
 ELAPSED_FMT = '{:d}:{:0>2d}'
@@ -68,9 +54,6 @@ def main(args) -> None:
   def one_experiment(rep):
     """Pick targets for one repetition."""
     print('Repeat', rep)
-
-    # Get models
-    modelstore.load_model(rep, all_pixels=True)
 
     # Get validation data for base images and original labels
     gen_fact = dataset.load_gen_factory(rep)
@@ -101,38 +84,10 @@ def main(args) -> None:
 
         # Get dataset generator factory, model store
         dataset = data.restore_store(args.model_base)  # for images
-        modelstore = model.getmodelstore(args.model_base, dataset.name)# weights
-        cnn_logit = modelstore.getblankmodel(save=False) # model
+        modelstore = model.getmodelstore(args.model_base, dataset.name)# # reps
 
         pred_store = prediction.get_store(args.model_base) # for full image pred
         targetstore = attack.store_target.PredTargetStore(attack_base) # results
-
-        # Set session for Keras
-        sess = stack.enter_context(tf.Session())
-        K.set_session(sess)
-
-        # Model: Softmax prediction
-        # Image -> cnn_logit -> softmax
-
-        # Image placeholder
-        place_image = Input(shape=dataset.shape, name='image')
-
-        # Program and CNN models
-        dummy = 0
-        corner_ref, sparse_ref, cnn_logit, model_soft = (
-          make_prog_model(sess, modelstore,
-                          dataset.shape, dataset.num_labels,
-                          dummy,
-                          place_image,
-                          save_model=False))
-        corner_ref.update(True, (dummy, dummy))
-        sparse_ref.use_mask(False)
-        model_soft.compile(loss=keras.losses.sparse_categorical_crossentropy,
-                           optimizer=OPTIMIZER,
-                           metrics=['accuracy'])
-
-        plot_model(model_soft, to_file='model_plot_obscure.png',
-                   show_shapes=True)
 
         # Pick targets for each experiment's data
         for rep in range(modelstore.repeats):
