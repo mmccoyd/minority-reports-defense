@@ -132,12 +132,12 @@ _HEADER = """\
 # best prediction, best confidence,
 # second best prediction, second best confidence,
 # a least prediction, that least confidence, num least predictions
-# id  o  c  b b_conf   s s_conf   al al_conf n_l
+#  id  o  c   b b_conf    s s_conf   al al_conf n_l
 """
 
-_SAVE_FMT = ('{0.id: >5} {0.origLab}  '
+_SAVE_FMT = ('{0.id: >5} {0.origLab: >2}  '
              '{0.isCorrect:d}  '
-             '{0.topPred} {0.topConf:7.5f}  '
-             '{0.nextPred} {0.nextConf:7.5f}  '
-             '{0.aLowPred} {0.aLowConf:7.5f} {0.numLow}\n')
+             '{0.topPred: >2} {0.topConf:7.5f}  '
+             '{0.nextPred: >2} {0.nextConf:7.5f}  '
+             '{0.aLowPred: >2} {0.aLowConf:7.5f} {0.numLow: >2}\n')
 """Format string to create above output."""

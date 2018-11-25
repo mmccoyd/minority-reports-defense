@@ -53,7 +53,7 @@ def main(args) -> None:
 
   def one_experiment(rep):
     """Pick targets for one repetition."""
-    print('Repeat', rep)
+    print('\nRepeat', rep)
 
     # Get validation data for base images and original labels
     gen_fact = dataset.load_gen_factory(rep)
