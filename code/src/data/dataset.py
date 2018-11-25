@@ -108,8 +108,7 @@ def _save_permutation(store_base: str, rep: int, dataset_name: str,
   with open(
       os.path.join(store_base,
                    _PERMUTE_FILE.format(rep=rep)), 'w') as perm_file:
-    perm_file.write("Optional validation start, then dataset name followed by "
-                    "all image indices, train and validation.\n")
+    perm_file.write(_PERM_FILE_HEADER)
     if validation_start:
       perm_file.write(_VAL_START_KEY + ': ' + str(validation_start) + '\n')
     perm_file.write('Dataset: ' + dataset_name + '\n')
@@ -142,5 +141,10 @@ _DATASET_FILE = 'dataset.conf'
 
 _PERMUTE_FILE = 'dataset{rep}'
 """Permutation indexes of data."""
+
+_PERM_FILE_HEADER = """\
+Optional validation start, then dataset name, followed by
+all image indices, train and validation.
+"""
 
 _VAL_START_KEY = 'Validation start'

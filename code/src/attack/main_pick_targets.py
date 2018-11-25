@@ -39,9 +39,6 @@ DEBUG = 0
 START_IMAGE = 0
 NUM_IMAGES = 500
 
-IMG_SIZE = 48   # BUG   GTSRB 48,  MNIST 28
-OBSCURE_SIZE = 8      # GTSRB  8,  MNIST  6
-
 DEFAULT_STORE_BASE = os.path.join(RESULTS_BASE, "attack_q_{0.now}")
 ELAPSED_FMT = '{:d}:{:0>2d}'
 

@@ -102,6 +102,7 @@ _META_FILE_HEADER = """\
 # Fields are:
 # base image: id, true label
 # attack: target, size, row, col, confidence
+#
 #  id or  ta si co ro conf
 """
 """Descriptive header line for attack meta data file."""

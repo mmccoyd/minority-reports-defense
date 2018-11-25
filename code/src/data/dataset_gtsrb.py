@@ -15,6 +15,7 @@ Also, when using stored reps, ratio and val split must roughly agree.
 """
 
 import numpy as np
+import os.path
 
 import data.dataset
 import data.generator_gtsrb
@@ -28,7 +29,6 @@ class DatasetGtsrb(data.dataset.Dataset):
   _shape = data.set_gtsrb.SHAPE
   _num_labels = data.set_gtsrb.NUM_LABELS
   _rec_type = data.set_gtsrb.REC_TYPE
-
 
   def __init__(self, store_base: str,
                trim: int = None,
@@ -52,14 +52,27 @@ class DatasetGtsrb(data.dataset.Dataset):
     gen_fact = data.generator_gtsrb.GenFactory(x_train, y_train,
                                                track_train,
                                                self._rec_type,)
-
     # Randomize and save permutation
     gen_fact.split_and_randomize()
     data.dataset._save_permutation(
       self._store_base, rep, self._name, gen_fact.records, gen_fact.valid_start)
+    self._debug_log_perm_tracks(rep, gen_fact.records, gen_fact.valid_start)
 
     # TODO fix - fails if do trim self._assert_properties(gen_fact)
     return gen_fact
+
+  def _debug_log_perm_tracks(self, rep, records, valid_start):
+    """Log tracks by class before and after validation start."""
+    train, valid = records[:valid_start], records[valid_start:]
+    with open(os.path.join(
+        self._store_base, _LOG_TRACKS.format(rep=rep)), 'w') as log:
+      log.write(_LOG_TRACKS_HEADER)
+      for cls in np.unique(records.trueLab):
+        train_tr = np.unique(train.track[train.trueLab == cls])
+        valid_tr = np.unique(valid.track[valid.trueLab == cls])
+        tra, val = (np.array2string(train_tr, max_line_width=200),
+                    np.array2string(valid_tr, max_line_width=200))
+        log.write('{:2d}  {:100}  {:40}\n'.format(cls, tra, val))
 
   def load_gen_factory(self, rep: int):
     """Create generator based on rep's permutation file."""
@@ -76,3 +89,20 @@ class DatasetGtsrb(data.dataset.Dataset):
 
     # TODO self._assert_properties(gen_fact)
     return gen_fact
+
+
+###
+# Internals
+
+_LOG_TRACKS = 'dataset{rep}_debug_tracks'
+"""Log file with track separation within each class."""
+
+_LOG_TRACKS_HEADER = """\
+# Which tracks are in train or validation for this randomization of data.
+#
+# Just for easy information and sanity check, not reread.
+#
+# Fields are: class, tracks in train, tracks in validation
+#
+#C  Train                                                Validation
+"""

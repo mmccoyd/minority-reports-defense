@@ -104,9 +104,6 @@ class GenFactory(data.generator.GenFactoryBase):
         perm_of_tracks = np.random.permutation(np.unique(track_c))
         num_tracks_train = int(perm_of_tracks.size * self.train_ratio) # floored
         track_train = perm_of_tracks[:num_tracks_train]
-        if DEBUG:
-          print('{:2d} {:40} {:40}'.format(
-            cls, str(track_train), str(perm_of_tracks[num_tracks_train:])))
 
         # For each track number in track_train, mark as in train set
         track_bool_c = np.isin(track_c, track_train)

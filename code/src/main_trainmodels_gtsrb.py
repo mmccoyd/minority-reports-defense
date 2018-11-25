@@ -155,8 +155,6 @@ def run(args) -> None:
           "rotation_range: {0.rotation_range}\n"
           "width_shift_range: {0.width_shift_range}\n"
           "height_shift_range: {0.height_shift_range}\n"
-          "brightness_range: {0.brightness_range}\n"
-          "shear_range: {0.shear_range}\n"
           "zoom_range: {0.zoom_range}\n"
           "\n".format(datagen),
           flush=True)
@@ -203,7 +201,8 @@ def run(args) -> None:
       train_once(gen_fact, 0, 0)
 
   with ExitStack() as stack:
-    # Create save base dir, cd to it, print date-time to console
+
+    # CD to new save base dir, print date-time to console
     args.now = datetime.datetime.now().strftime(TIME_FORMAT)
     print(args.now)
     savedir = args.store_base.format(args)
@@ -230,9 +229,6 @@ def run(args) -> None:
     modelstore = model.getmodelstore('.', dataset.name,
                                      args.repeats, args.obscure, args.epochs)
 
-    # Model: Softmax training
-    # corner -> sparsity -> obscured image + sparsity -> cnn_logit-> softmax
-
     # Input placeholders
     place_image = Input(shape=dataset.shape, name='image')
 
@@ -248,16 +244,11 @@ def run(args) -> None:
     # Init tensorflow variables, plot model architecture
     #init = tf.variables_initializer(var_list=[obscure_layer.var_mask])
     #sess.run(init)
+
+    # Debug: Plot models, as graphic and text
     plot_model(cnn_logit, to_file='model_plot_cnn.png', show_shapes=True)
     plot_model(occluding_model, to_file='model_plot_occlude.png',
                show_shapes=True)
-
-    # # Use code below to see layer info in gtsrb_cnn
-    # after calling model_soft.summary()
-    # model_soft = Model(inputs=gtsrb_cnn.inputs,
-    #                    outputs=Activation('softmax')(gtsrb_cnn.outputs[0]))
-    # model_soft.compile(loss=keras.losses.sparse_categorical_crossentropy,
-    #                    optimizer=OPTIMIZER, metrics=['accuracy', confidence])
     softmax_model.summary()
 
     # Do each experiment

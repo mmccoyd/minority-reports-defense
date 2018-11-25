@@ -8,6 +8,7 @@
 from typing import List
 
 import numpy as np
+import os.path
 
 import data.part # for Part
 
@@ -63,6 +64,16 @@ class GenFactoryBase(object):
 
     return slice(start, end)
 
+  def debug_check_gen(_self, gen, log_dir='.', log_name='debug_gen_out.txt'):
+    """Sort and print first batch of generator; sanity check of labels."""
+    imgs, labels = next(gen)
+    sorts = np.argsort(labels)
+    imgs, labels = imgs[sorts], labels[sorts]
+    with open(os.path.join(log_dir, log_name), 'w') as log:
+      for img, lab in zip(imgs, labels):
+        log.write('True Label {}\n'.format(lab))
+        log.write(data.util.img_to_str(img))
+        log.write('\n')
 
 class GenFactory(GenFactoryBase):
   """
