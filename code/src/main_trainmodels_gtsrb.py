@@ -120,13 +120,13 @@ def run(args) -> None:
       _timestart = time()
       func(gen_fact, row, col, **kwargs)
       # Log accuracies as exit
-      assert model_soft.metrics_names[1] == 'acc'
-      assert model_soft.metrics_names[2] == 'confidence'
-      train_metrics = model_soft.evaluate_generator(
-        gen_fact.gen(from_train=True, as_tuple=False),
+      assert softmax_model.metrics_names[1] == 'acc'
+      assert softmax_model.metrics_names[2] == 'confidence'
+      train_metrics = softmax_model.evaluate_generator(
+        gen_fact.get_gen(gen_fact.slice_train, as_tuple=False),
         gen_fact.train_batches)
-      val_metrics = model_soft.evaluate_generator(
-        gen_fact.gen(from_train=False, as_tuple=False),
+      val_metrics = softmax_model.evaluate_generator(
+        gen_fact.get_gen(gen_fact.slice_valid, as_tuple=False),
         gen_fact.valid_batches)
       print(('({row:2d},{col:2d}): Train acc: {t_a:7.5f} '
              'Validation acc: {v_a:7.5f}  con: {v_c:7.5f} '
@@ -161,11 +161,11 @@ def run(args) -> None:
     datagen.fit(train_records.image)
 
     # Train model
-    model_soft.fit_generator(
+    softmax_model.fit_generator(
       datagen.flow(train_records.image, train_records.trueLab,
                    batch_size=gen_fact.batch_size),
       gen_fact.train_batches,
-      validation_data=gen_fact.gen(from_train=False),
+      validation_data=gen_fact.get_gen(gen_fact.slice_valid),
       validation_steps=gen_fact.valid_batches,
       epochs=modelstore.epochs, verbose=VERBOSE_TRAIN,
       callbacks=[tensorboard] if all_pixels else None)
@@ -222,8 +222,6 @@ def run(args) -> None:
     dataset = data.get_store('.', args.dataset, trim=args.trim)
     modelstore = model.getmodelstore('.', dataset.name,
                                      args.repeats, args.obscure, args.epochs)
-    cnn_logit = modelstore.getblankmodel()
-    plot_model(cnn_logit, to_file='model_plot_cnn.png', show_shapes=True)
 
     # Model: Softmax training
     # corner -> sparsity -> obscured image + sparsity -> cnn_logit-> softmax
@@ -232,18 +230,20 @@ def run(args) -> None:
     place_image = Input(shape=dataset.shape, name='image')
 
     # Program and CNN models
-    _corner_ref, sparse_ref, cnn_logit, model_soft = (
+    _corner_ref, sparse_ref, cnn_logit, occluding_model, softmax_model = (
       make_prog_model(sess, modelstore,
                       dataset.shape, dataset.num_labels,
                       args.obscure,
                       place_image))
-    model_soft.compile(loss=keras.losses.sparse_categorical_crossentropy,
-                       optimizer=OPTIMIZER, metrics=['accuracy', confidence])
+    softmax_model.compile(loss=keras.losses.sparse_categorical_crossentropy,
+                          optimizer=OPTIMIZER, metrics=['accuracy', confidence])
 
     # Init tensorflow variables, plot model architecture
     #init = tf.variables_initializer(var_list=[obscure_layer.var_mask])
     #sess.run(init)
-    plot_model(model_soft, to_file='model_plot_obscure.png', show_shapes=True)
+    plot_model(cnn_logit, to_file='model_plot_cnn.png', show_shapes=True)
+    plot_model(occluding_model, to_file='model_plot_occlude.png',
+               show_shapes=True)
 
     # # Use code below to see layer info in gtsrb_cnn
     # after calling model_soft.summary()
@@ -251,7 +251,7 @@ def run(args) -> None:
     #                    outputs=Activation('softmax')(gtsrb_cnn.outputs[0]))
     # model_soft.compile(loss=keras.losses.sparse_categorical_crossentropy,
     #                    optimizer=OPTIMIZER, metrics=['accuracy', confidence])
-    model_soft.summary()
+    softmax_model.summary()
 
     # Do each experiment
     for rep in range(args.repeats):

@@ -27,9 +27,9 @@ import util.tensor  # for LayerImgToStr, _d_print
 
 _d_print = util.tensor._d_print
 
-DEBUG = False
-
 NORMALIZATION_AXIS = 3   # The Channel axis, for batch normalization
+
+DEBUG = False
 
 class MnistCNN(model.model_base.OurModel):
   """Prediction CNN.

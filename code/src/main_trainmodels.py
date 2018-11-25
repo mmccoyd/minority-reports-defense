@@ -111,12 +111,12 @@ def run(args) -> None:
       _timestart = time()
       func(gen_fact, row, col, **kwargs)
       # Log accuracies as exit
-      assert model_soft.metrics_names[1] == 'acc'
-      assert model_soft.metrics_names[2] == 'confidence'
-      train_metrics = model_soft.evaluate_generator(
+      assert softmax_model.metrics_names[1] == 'acc'
+      assert softmax_model.metrics_names[2] == 'confidence'
+      train_metrics = softmax_model.evaluate_generator(
         gen_fact.get_gen(gen_fact.slice_train, as_tuple=False),
         gen_fact.train_batches)
-      val_metrics = model_soft.evaluate_generator(
+      val_metrics = softmax_model.evaluate_generator(
         gen_fact.get_gen(gen_fact.slice_valid, as_tuple=False),
         gen_fact.valid_batches)
       print(('({row:2d},{col:2d}): Train acc: {t_a:7.5f} '
@@ -136,7 +136,7 @@ def run(args) -> None:
     cnn_logit.reset_weights()
 
     # Train model
-    model_soft.fit_generator(
+    softmax_model.fit_generator(
       gen_fact.get_gen(gen_fact.slice_train),
       gen_fact.train_batches,
       validation_data=gen_fact.get_gen(gen_fact.slice_valid),
@@ -201,18 +201,20 @@ def run(args) -> None:
     place_image = Input(shape=dataset.shape, name='image')
 
     # Program and CNN models
-    _corner_ref, sparse_ref, cnn_logit, model_soft = (
+    _corner_ref, sparse_ref, cnn_logit, occluding_model, softmax_model,  = (
       make_prog_model(sess, modelstore,
                       dataset.shape, dataset.num_labels,
                       args.obscure,
                       place_image))
-    model_soft.compile(loss=keras.losses.sparse_categorical_crossentropy,
-                       optimizer=OPTIMIZER, metrics=['accuracy', confidence])
+    softmax_model.compile(loss=keras.losses.sparse_categorical_crossentropy,
+                          optimizer=OPTIMIZER, metrics=['accuracy', confidence])
 
     # Init tensorflow variables, plot model architecture
     #init = tf.variables_initializer(var_list=[obscure_layer.var_mask])
     #sess.run(init)
-    plot_model(model_soft, to_file='model_plot_obscure.png', show_shapes=True)
+    plot_model(cnn_logit, to_file='model_plot_cnn.png', show_shapes=True)
+    plot_model(occluding_model, to_file='model_plot_occlude.png',
+               show_shapes=True)
 
     # Do each experiment
     for rep in range(args.repeats):

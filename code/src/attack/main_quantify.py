@@ -119,7 +119,7 @@ def main(args) -> None:
     K.set_learning_phase(0)
 
     # Create attack
-    attack_cw = CarliniL0(sess, cnn_logit,
+    attack_cw = CarliniL0(sess, occluding_model,
                           max_iterations=MAX_ITERS,
                           #abort_early=False,
                           initial_const=INITIAL_CONST,
@@ -265,14 +265,16 @@ def main(args) -> None:
 
       # Only use correctly labeled images as bases
       isCorrect = preds_target.isCorrect[:,0]
+
       images = images[isCorrect]
       ids = ids[isCorrect]
       labels = labels[isCorrect]
       confs = preds_target.topConf[:,0][isCorrect]
       targets = preds_target.aLowPred[:,0][isCorrect]
-      targets_hot = np.eye(cnn_logit.num_labels)[targets]
 
+      targets_hot = np.eye(occluding_model.num_labels)[targets]
 
+      # attack
       run_attack(images, ids, labels, confs, targets, targets_hot)
       print('Done\n')
 
@@ -288,33 +290,36 @@ def main(args) -> None:
     # Get dataset generator factory, weights and model training info, CNN
     dataset = data.restore_store(args.model_base)  # For images
     modelstore = model.getmodelstore(args.model_base, dataset.name)# weights
-    cnn_logit = modelstore.getblankmodel(save=False) # model
-    pred_store = prediction.get_store(args.model_base) # for full image pred
 
+    # Load target store (for selected targets) and attack store (for results)
     target_store = attack.get_target_store(args.target_base)# targets to use
-
-    # Attack store for results
     attackstore = attack.get_store(args.target_base) # results
-
-    # Model: Softmax prediction
-    # Image -> cnn_logit -> softmax
 
     # Input placeholders
     place_image = Input(shape=dataset.shape, name='image')
 
     # Program and CNN models
-    corner_ref, sparse_ref, cnn_logit, model_soft = (
+    corner_ref, sparse_ref, cnn_logit, occluding_model, softmax_model = (
       make_prog_model(sess, modelstore,
                       dataset.shape, dataset.num_labels,
                       modelstore.obscure,
                       place_image,
                       save_model=False))
+    plot_model(cnn_logit,
+               to_file=os.path.join(args.target_base, 'model_plot_cnn.png'),
+               show_shapes=True)
+    plot_model(occluding_model,
+               to_file=os.path.join(
+                 args.target_base, 'model_plot_occluding.png'),
+               show_shapes=True)
+
+
     CORNER_COORD_DUMMY = (0, 0)
     corner_ref.update(True, (CORNER_COORD_DUMMY))
     sparse_ref.use_mask(False)
-    model_soft.compile(loss=keras.losses.sparse_categorical_crossentropy,
-                       optimizer=OPTIMIZER,
-                       metrics=['accuracy', confidence])
+    softmax_model.compile(loss=keras.losses.sparse_categorical_crossentropy,
+                          optimizer=OPTIMIZER,
+                          metrics=['accuracy', confidence])
 
     # Attack each experiment's main model
     for rep in [0]: #range(train_cfg['Train'].getint('repeats')):
@@ -326,6 +331,7 @@ def parse_args() -> None:
   parser = argparse.ArgumentParser(
     add_help=True, description=__doc__,
     formatter_class=argparse.RawDescriptionHelpFormatter)
+
 
   parser.add_argument(
     '-model_base',

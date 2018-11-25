@@ -67,7 +67,7 @@ def run(args) -> None:
     # Get validation predictions
     my_gen, batches = (gen_fact.get_gen(gen_fact.slice_valid),
                        gen_fact.valid_batches)
-    preds = model_soft.predict_generator(my_gen, batches)
+    preds = softmax_model.predict_generator(my_gen, batches)
 
     #num_images = gen_fact.valid_batchs * gen_fact.batch_size - unfilled end
     #assert preds.shape == (num_images, 10)
@@ -89,7 +89,7 @@ def run(args) -> None:
         print(data.util.img_to_str(img))
 
       # Find predictions with all pixels
-      sparse_ref.use_mask(True)
+      sparse_ref.use_mask(False)
       modelstore.load_model(rep, 0, 0, all_pixels=True)
       all_pixel = pred_once(gen_fact).astype(np.float16)
 
@@ -159,7 +159,7 @@ def run(args) -> None:
     place_image = Input(shape=dataset.shape, name='image')
 
     # Program and CNN models
-    corner_ref, sparse_ref, cnn_logit, model_soft = (
+    corner_ref, sparse_ref, cnn_logit, occluding_model, softmax_model,  = (
       make_prog_model(sess, modelstore,
                       dataset.shape, dataset.num_labels,
                       modelstore.obscure,
@@ -169,7 +169,9 @@ def run(args) -> None:
     # Init tensorflow variables, plot architechure
     #init = tf.variables_initializer(var_list=[obscure_layer.mask])
     #sess.run(init)
-    plot_model(model_soft, to_file='model_plot_obscure.png', show_shapes=True)
+    plot_model(cnn_logit, to_file='model_plot_cnn.png', show_shapes=True)
+    plot_model(occluding_model, to_file='model_plot_occlude.png',
+               show_shapes=True)
 
     # Do each experiment
     for rep in [0] if args.use_attacks else range(modelstore.repeats):

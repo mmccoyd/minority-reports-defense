@@ -4,10 +4,11 @@
 ## contained in the LICENSE file in the root code directory.
 
 """
-Factory to make model wrapping CNN and feeding images and sparcity matrix.
+Factory make needed models: cnn_logit, occluded_logit, soft_max.
 """
 
 from typing import Tuple
+import types
 
 import tensorflow as tf
 from keras import backend as K
@@ -28,7 +29,6 @@ from model.util import confidence  # as logging metric in training
 from util.tensor import _d_print, debug_build, debug_call, debug_compute
 
 DEBUG = True
-
 
 def predict(self, data_in): # returns a function. returning a tensor...
   """Wrap model self(). Creating predictor function on that tensor data."""
@@ -64,17 +64,32 @@ def make_prog_model(sess,
   lay_logit = cnn_logit([sparse_image, lay_sparse])
   tf.summary.histogram("lay_logit", lay_logit) # add logit to tensorboard
 
-
-  # Program model
-  model_soft = Model(inputs=place_image,
-                     outputs=Activation('softmax', name='softmax')(lay_logit))
+  ###
+  # Occluding model
+  occluding_model = Model(inputs=place_image, outputs=lay_logit)
+  occluding_layer = occluding_model(place_image)
 
   # Add Carlini properties needed
-  #model_soft.image_size = image_shape[0]
-  #model_soft.num_channels = image_shape[-1]
-  #model_soft.num_labels = num_labels
+  occluding_model.image_size = image_shape[0]
+  occluding_model.num_channels = image_shape[-1]
+  occluding_model.num_labels = num_labels
 
   # Add predict for Carlini
-  model_soft.predict = predict
+  occluding_model.predict = types.MethodType(predict, occluding_model)
 
-  return corner_ref, sparse_ref, cnn_logit, model_soft
+  ###
+  # Softmax model
+  softmax_model = Model(
+    inputs=place_image,
+    outputs=Activation('softmax', name='softmax')(occluding_layer))
+
+  if DEBUG: # Print model layer summaries
+    print("\n\nModel CNN")
+    cnn_logit.summary()
+    print("\n\nModel Occluding", flush=True)
+    occluding_model.summary()
+    print("\n\nModel Softmax", flush=True)
+    softmax_model.summary()
+    print('\n\n', flush=True)
+
+  return corner_ref, sparse_ref, cnn_logit, occluding_model, softmax_model
