@@ -193,12 +193,12 @@ def run(args) -> None:
       gen_fact = dataset.new_gen_factory(rep)
 
       # Train and save all-pixel model
-      print('Model with all pixels')
+      print('\nModel with all pixels')
       sparse_ref.use_mask(False)
       train_once(gen_fact, 0, 0, all_pixels=True)
 
       # Train and save sparse model
-      print('Model with random sparse areas')
+      print('\nModel with random sparse areas')
       sparse_ref.use_mask(True)
       train_once(gen_fact, 0, 0)
 

@@ -6,8 +6,9 @@
 """
 Measure success at finding attacks by obscure area and location.
 
-Input:
-  Model(s) in ../results/models/models
+Input: ../results/store_base/
+  models
+
 
 Usage:
   src$ python3 main_quantify.py [-target_base results/attack_t]
@@ -47,7 +48,7 @@ from util.tensor import _d_print
 
 from data import PARTS
 from data.util import img_to_str, save_png
-from layer_report import print_rates
+from layer.classrate import print_rates
 
 from ncrobust.l0_attack import CarliniL0
 
@@ -113,7 +114,19 @@ def main(args) -> None:
   def run_attack(images, ids, labels, confidences,
                  targets, targets_hot) -> None:
     """Iterate over positions trying to find attacks for correct base images"""
-    print('attack')
+
+    def elapsed_logger(msg, start: bool = False):
+      """Print elapsed time with message. Start timer if passed True."""
+      if start:
+        elapsed_logger.start = time.time()
+        return
+      now = time.time()
+      elapsed = now - elapsed_logger.start
+      print('Split: ' + ELAPSED_FMT.format(
+        int(elapsed // 60), int(elapsed % 60)) + ' ' + msg, flush=True)
+      elapsed_logger.start = now
+
+    print('\nattack')
 
     # Prep model
     K.set_learning_phase(0)
@@ -127,10 +140,10 @@ def main(args) -> None:
                           confidence=CONFIDENCE,
                           )
 
+    # For one image at a time, try all possible locations for attack
     for image, id, label, conf, target, target_hot in zip(
         images, ids, labels, confidences, targets, targets_hot):
-
-      start = time.time()
+      elapsed_logger('', start=True)
 
       print('\n\nNew image: id {}, label {}, confidence {:6.4f} -> '
             'target {} confidence {}'.format(
@@ -138,9 +151,12 @@ def main(args) -> None:
 
       # Make valid zones for obscures. Broadcast image and targets to obscures.
       valids = get_all_valids(ROW_RANGE, COL_RANGE, OBSCURE_SIZE)
+      #elapsed_logger('made valids')
       image_clones = np.broadcast_to(image, (len(valids),) + image.shape)
+      #elapsed_logger('cloned image')
       target_hot_clones = np.broadcast_to(target_hot,
                                           (len(valids),) + target_hot.shape)
+      #elapsed_logger('cloned target one hot')
 
       if DEBUG > 1:
         print('  Image shape', image.shape)
@@ -152,6 +168,7 @@ def main(args) -> None:
       # Attack
       stickers, logits = attack_cw.attack_all_over(image_clones,
                                                    target_hot_clones, valids)
+      elapsed_logger('completed attack search')
 
       # Basic info about result
       if DEBUG > 1:
@@ -207,9 +224,7 @@ def main(args) -> None:
             # v.s. np.count_nonzero(diff)
             print("L0 {} L2? {}".format(L0, np.linalg.norm(diff, None)))
 
-      elapsed = time.time() - start
-      print('Elapsed: ' + ELAPSED_FMT.format(
-        int(elapsed // 60), int(elapsed % 60)), flush=True)
+      #elapsed_logger('reported')
 
 
   def _evaluation() -> None:
@@ -282,6 +297,12 @@ def main(args) -> None:
     # Get timestamp, and print
     args.now = datetime.datetime.now().strftime(TIME_FORMAT)
     print(args.now)
+
+    # Start log file
+    log_dir = args.target_base
+    log = stack.enter_context(
+      open(os.path.join(log_dir, 'attacks_quantify_log_main.txt'), 'w'))
+    stack.enter_context(redirect_stdout(log)) # fix: never exit context
 
     # Set session for Keras
     sess = stack.enter_context(tf.Session())

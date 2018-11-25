@@ -42,16 +42,20 @@ def make_prog_model(sess,
                     place_image,
                     save_model: bool =True, # model_store arg
                     ):
+  """Models set for random sparsity."""
 
   # corner -> sparsity -> obscured image + sparsity -> cnn_logit -> softmax
   cnn_logit = model_store.getblankmodel()
   plot_model(cnn_logit, to_file='model_plot_cnn.png', show_shapes=True)
 
-  # Create random corners and sparsity mask
   lay_true = TrueLayer()(place_image)
+
+  # Random corners
   range_size = image_shape[0] - sparse_size + 1
   corner_ref = CornerLayer(sess, range_size)
   lay_corner = corner_ref(lay_true)
+
+  # Sparsity mask
   sparse_ref = SparseLayer(sess, image_shape[:2] + (1,), sparse_size)
   lay_sparse = sparse_ref(lay_corner)
   _d_print(lay_sparse, 'lay_sparse')

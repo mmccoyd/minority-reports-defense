@@ -18,11 +18,11 @@ from util.tensor import _d_print, debug_build, debug_call, debug_compute
 DEBUG = True
 
 class CornerLayer(Layer):
-  """Create fixed or random 2D coordinates, [0..size-1], from dummy input.
+  """Create random (or fixed) 2D coordinates, [0..size-1], from dummy input.
 
   If coord is:
+  * None: stream random coordinate pairs  (the default)
   * Fixed: stream it
-  * None: stream random coordinate pairs
 
   Input tensor is dummy stream, of images, used to trigger corner production.
 
