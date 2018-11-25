@@ -13,10 +13,11 @@ from typing import List
 import numpy as np
 
 import data.set_gtsrb # for MAX_TRAIN_RATIO
+import data.generator # for base class with part.Foo
 
-DEBUG = False
+DEBUG = True
 
-class GenFactory(object):
+class GenFactory(data.generator.GenFactoryBase):
   """
   Create generators that return data for train or validation.
   We use the same size of batch for train and validate, though not necessary.
@@ -81,10 +82,10 @@ class GenFactory(object):
     in_trainset = np.zeros(self.records.track.shape, dtype=bool)
 
     # If perm and valid_start, check agree with ratio
-    if perm:
+    if perm is not None:
       assert valid_start, ('need valid_start if give a permutation')
-      assert abs(valid_start / perm.size - self.train_ration) < .05, (
-        'valid start and ration do not agree')
+      #assert abs(valid_start / perm.size - float(self.train_ration)) < .05, (
+      #  'valid start and ration do not agree')
 
     # If no permutation, create perm and valid_start
     else:
@@ -177,19 +178,19 @@ class GenFactory(object):
     batch = slice(start, end)
     return self.records[batch]
 
-  def gen(self, from_train=True, as_tuple=True, batch_size=None):
+  def get_gen(self, part_slice: slice, as_tuple: bool=True,
+              batch_size=None):
     # -> Iterator[Union[Tuple[np.ndarray, np.ndarray], List[np.ndarray]]]:
-    """Flow batches as (img, lab) or [img, lab]. Lose any end partial batch."""
+    """Flow batches as (img, lab) or [img, lab].
+
+    Lose any end partial batch."""
     step = batch_size or self.batch_size
 
-    if from_train:
-      start, end = self.train_start, self.train_end-step+1
-    else:
-      start, end = self.valid_start, self.valid_end-step+1
-
-    # Loop infinitely, yielding batches of data image and label (no track...)
+    # Loop infinitely, yielding batches of data, +1 so miss if would fall short
+    # image and label (no track...)
+    d_count = 0
     while True:
-      for cur in range(start, end, step):
+      for cur in range(part_slice.start, part_slice.stop - step + 1, step):
         # Yield batch
         batch = slice(cur, cur+step)
         tup = (self.records.image[batch], self.records.trueLab[batch])
