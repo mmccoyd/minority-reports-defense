@@ -86,7 +86,7 @@ def save_png(img: np.ndarray, name: str) -> None:
   .png gets appended to name.
   """
   # Swap intensity meaning and convert to [0, 255]
-  assert img.shape == (28, 28, 1), img.shape
+  #assert img.shape == (28, 28, 1), img.shape
   img = np.squeeze(img)
   img = np.multiply(np.subtract(1, np.add(img, 0.5)), 255)
   img = np.round(img).astype(np.uint8)
@@ -104,7 +104,7 @@ def read_png(name: str) -> np.ndarray:
   """
   # Read file
   img = scipy.misc.imread(name + '.png')
-  assert img.shape == (28, 28), img.shape
+  #assert img.shape == (28, 28), img.shape
   img = 255 - img # swap intensity meaning
 
   return make_float(img)
