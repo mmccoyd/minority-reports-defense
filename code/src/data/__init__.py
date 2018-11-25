@@ -52,7 +52,6 @@ def restore_store(store_base: str):#TODO merge w/ get_store with new = False arg
   # Extract config data
   name = cfg['Data'].get('dataset')
   num_train = cfg['Data'].getint('num train/valid')
-  ratio = cfg['Data'].getfloat('ratio')
 
   # Use factory to return that dataset
   return get_store(store_base, name, save=False, trim=num_train,)
