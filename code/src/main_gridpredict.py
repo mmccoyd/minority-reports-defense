@@ -114,7 +114,7 @@ def run(args) -> None:
 
       # Find predictions with all pixels
       sparse_ref.use_mask(False)
-      modelstore.load_model(rep, 0, 0, all_pixels=True)
+      modelstore.load_model(rep, all_pixels=True)
       all_pixel = pred_once(gen_fact).astype(np.float16)
 
       # Array for predictions
