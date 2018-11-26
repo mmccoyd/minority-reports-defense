@@ -15,7 +15,7 @@ from util.tensor import debug_call
 DEBUG = True
 
 class OurModel(Model):
-  """Provide util to restore weights to a new initial set of values."""
+  """Has util to re-init weights to a new initial set of values, and call_log"""
 
   def __init__(self, inputs=None,  outputs=None): # I/O for parent
     """Pass args to parent."""
