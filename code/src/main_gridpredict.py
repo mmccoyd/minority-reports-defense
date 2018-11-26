@@ -56,7 +56,10 @@ import data
 import model
 from model.make_prog import make_prog_model
 import prediction
+from model.util import confidence  # as logging metric to check model
 from util.tensor import _d_print
+
+OPTIMIZER = keras.optimizers.Adadelta()  # not really change anymore
 
 def run(args) -> None:
   """Load images. Load saved models, make predictions for each."""
@@ -65,6 +68,25 @@ def run(args) -> None:
 
   def pred_once(gen_fact) -> np.ndarray:  #: GenFactoryBase,
     """Load for one obscure area and get predictions for all images."""
+
+    # Sanity check the model and images match
+    if True:
+
+      # Measure accuracy as sanity check
+      assert softmax_model.metrics_names[1] == 'acc'
+      assert softmax_model.metrics_names[2] == 'confidence'
+      train_metrics = softmax_model.evaluate_generator(
+        gen_fact.get_gen(gen_fact.slice_train, as_tuple=False),
+        gen_fact.train_batches)
+      val_metrics = softmax_model.evaluate_generator(
+        gen_fact.get_gen(gen_fact.slice_valid, as_tuple=False),
+        gen_fact.valid_batches)
+      print(("Model's accuracy: Train: {t_a:7.5f}, "
+             "Validation: {v_a:7.5f},  val con: {v_c:7.5f}\n"
+      ).format(t_a=train_metrics[1],
+               v_a=val_metrics[1], v_c=val_metrics[2]),
+            flush=True)
+
     # Get validation predictions
     my_gen, batches = (gen_fact.get_gen(gen_fact.slice_valid),
                        gen_fact.valid_batches)
@@ -167,6 +189,8 @@ def run(args) -> None:
                       modelstore.obscure,
                       place_image,
                       save_model=False))
+    softmax_model.compile(loss=keras.losses.sparse_categorical_crossentropy,
+                          optimizer=OPTIMIZER, metrics=['accuracy', confidence])
 
     # Init tensorflow variables, plot architechure
     #init = tf.variables_initializer(var_list=[obscure_layer.mask])
