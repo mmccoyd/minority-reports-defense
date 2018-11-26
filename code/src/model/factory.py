@@ -22,6 +22,9 @@ def make(dataset: str, save=True, conf_file=None,
   """
   Return CNN model based on dataset name, and possibly saved config parameters.
 
+  Args:
+   save: whether to save the config file
+
   # Examples
   ```
     Create from default parameters, and save them:

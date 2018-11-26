@@ -38,9 +38,9 @@ def make_prog_model(sess,
                     model_store,
                     image_shape: Tuple,
                     num_labels: int,  # Carlini
-                    sparse_size: int, #
+                    occlude_size: int, #
                     place_image,
-                    save_model: bool =True, # model_store arg
+                    save_model: bool = True, # model_store arg
                     ):
   """Models set for random sparsity."""
 
@@ -51,12 +51,12 @@ def make_prog_model(sess,
   lay_true = TrueLayer()(place_image)
 
   # Random corners
-  range_size = image_shape[0] - sparse_size + 1
+  range_size = image_shape[0] - occlude_size + 1
   corner_ref = CornerLayer(sess, range_size)
   lay_corner = corner_ref(lay_true)
 
   # Sparsity mask
-  sparse_ref = SparseLayer(sess, image_shape[:2] + (1,), sparse_size)
+  sparse_ref = SparseLayer(sess, image_shape[:2] + (1,), occlude_size)
   lay_sparse = sparse_ref(lay_corner)
   _d_print(lay_sparse, 'lay_sparse')
 

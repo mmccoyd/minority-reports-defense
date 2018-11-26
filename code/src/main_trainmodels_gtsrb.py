@@ -5,7 +5,7 @@
 ## contained in the LICENSE file in the root code directory.
 
 """
-Train two models: all-pixel and sparse, for GTSRB.
+Train two models: all-pixel and occluded, for GTSRB.
 
 For <repeats> different experiments:
   randomize the training data and save those randomized indexes,
@@ -75,8 +75,7 @@ tf.set_random_seed(0)
 import keras
 from keras import backend as K
 from keras.callbacks import TensorBoard
-from keras.layers import Input, Activation, Multiply
-from keras.models import Model
+from keras.layers import Input
 from keras.preprocessing.image import ImageDataGenerator
 import numpy as np
 
@@ -183,11 +182,12 @@ def run(args) -> None:
     """
     # Start new model repetition
     with modelstore.create_repetition(rep):
+
       # Seed random number generator for this repetition
       random.seed(SEEDS[rep])
       np.random.seed(SEEDS[rep])
 
-      # Get new randomized data generator
+      # Get image source as new randomized data generator
       gen_fact = dataset.new_gen_factory(rep)
 
       # Train and save all-pixel model
@@ -202,9 +202,11 @@ def run(args) -> None:
 
   with ExitStack() as stack:
 
-    # CD to new save base dir, print date-time to console
+    # Save and print time
     args.now = datetime.datetime.now().strftime(TIME_FORMAT)
     print(args.now)
+
+    # CD to new save base dir
     savedir = args.store_base.format(args)
     os.makedirs(savedir)
     os.chdir(savedir)
@@ -224,7 +226,7 @@ def run(args) -> None:
     sess = stack.enter_context(tf.Session())
     K.set_session(sess)
 
-    # Get dataset generator factory, model store, and cnn
+    # Get dataset and model store, as image source and place to store models
     dataset = data.get_store('.', args.dataset, trim=args.trim)
     modelstore = model.getmodelstore('.', dataset.name,
                                      args.repeats, args.obscure, args.epochs)

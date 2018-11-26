@@ -4,9 +4,10 @@
 ## contained in the LICENSE file in the root code directory.
 
 """
-Make grid of softmax predictions based on obscured input and saved models.
+Make all_pixel prediction and grid of occluded predictions.
 
-Prediction is fairly cheap, so overwrites any existing work and is stored in
+Softmax prediction is fairly cheap,
+  so overwrites any existing work and is stored in
   same store_base as images it is done on.
 
 Input:
@@ -16,7 +17,8 @@ Input:
   b) directory of attack images.
 
 Output:
-  Store, to ../../results/{store_base_foo}/, a .npz file with:
+  Store, to ../../results/{store_base_foo}/,
+  a .npz file with:
   - all_pixel<repeat>: np.float16 shape: (images, labels)
   - grid<repeat>: np.float16 shape: (images, predict_cols, predict_rows, labels)
 
@@ -34,31 +36,30 @@ import datetime
 import os
 import os.path
 
+import tensorflow as tf
+import keras
 from keras import backend as K
-from keras.layers import Input, Activation, Multiply
-from keras.models import Model
+from keras.layers import Input
+import numpy as np
+
 try: # import plot_model if not on server
   import pydot
   from keras.utils import plot_model
 except ImportError: # otherwise define as no-op
   def plot_model(*args, **kwargs):
     pass
-import numpy as np
-import tensorflow as tf
 
 from config import TIME_FORMAT, RESULTS_BASE
+
 import attack
 import data
-import data.util
-#TODO from layer.gridpred import GridPredLayer
-#TODO from model.model_makegrid import make_predgrid_model
 import model
 from model.make_prog import make_prog_model
 import prediction
 from util.tensor import _d_print
 
 def run(args) -> None:
-  """Load images. Load saved models, making predictions for each."""
+  """Load images. Load saved models, make predictions for each."""
 
   # pylint: disable=too-many-locals, too-many-statements
 
@@ -76,7 +77,8 @@ def run(args) -> None:
   def do_one_experiment(rep) -> None:
     """Predict for one set of models. Save in dict."""
     with predstore.create_repetition(rep):
-      # Get images from dataset or attack_store
+
+      # Get image source from saved dataset or attack_store
       if attackstore:
         gen_fact = attackstore.load_gen_attacks(rep)
       else:
@@ -120,7 +122,8 @@ def run(args) -> None:
       predstore.save_pred(rep, all_pixel, grid)
 
   with ExitStack() as stack:
-    # Print time, start log
+
+    # Save and print time
     args.now = datetime.datetime.now().strftime(TIME_FORMAT)
     print(args.now)
 
@@ -134,7 +137,7 @@ def run(args) -> None:
     sess = stack.enter_context(tf.Session())
     K.set_session(sess)
 
-    # Get dataset type, models and model training info, CNN
+    # Get dataset and model store, with dataset info and trained models
     dataset = data.restore_store(args.store_base) # initially for shape
     modelstore = model.getmodelstore(args.store_base, dataset.name)
 
@@ -154,12 +157,11 @@ def run(args) -> None:
     #lay_preds = preds_model([place_image, lay_sparse])
     #_d_print(lay_preds, 'lay_preds')
 
-
     # Input placeholders
     place_image = Input(shape=dataset.shape, name='image')
 
     # Program and CNN models
-    corner_ref, sparse_ref, cnn_logit, occluding_model, softmax_model,  = (
+    corner_ref, sparse_ref, cnn_logit, occluding_model, softmax_model  = (
       make_prog_model(sess, modelstore,
                       dataset.shape, dataset.num_labels,
                       modelstore.obscure,
@@ -169,13 +171,18 @@ def run(args) -> None:
     # Init tensorflow variables, plot architechure
     #init = tf.variables_initializer(var_list=[obscure_layer.mask])
     #sess.run(init)
+
+    # Debug: Plot models, as graphic and text
     plot_model(cnn_logit, to_file='model_plot_cnn.png', show_shapes=True)
     plot_model(occluding_model, to_file='model_plot_occlude.png',
                show_shapes=True)
+    softmax_model.summary()
 
     # Do each experiment
     for rep in [0] if args.use_attacks else range(modelstore.repeats):
       do_one_experiment(rep)
+
+    print('Done.')
 
 def parse_args():
   """Parse arguments."""
