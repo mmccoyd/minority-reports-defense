@@ -24,7 +24,7 @@ Stores data as:
   models<repeat>/
     log_train.txt:  accuracy and confidence values
     model_all_pixel:  model trained on full image
-    model_ig_tl_r_c:  models image grid top left row col on obscured images
+    model_occlude:  model trained with with random occlude areas
 """
 
 import configparser
@@ -153,32 +153,21 @@ class ModelStore(object):
       with redirect_stdout(f):
         yield
 
-  def save_model(self, row: int = None, col: int = None,
-                 all_pixels: bool = False) -> None:
-    """Save model based on obscure location, under current repetition.
-
-    Pass row and column, or set all_pixels true.
-    Row, col define region of image model is trained for.
-    It could be just exactly that location, if model trained for one obscure,
-    or a range starting there, if model trained for range of obscures.
-    """
+  def save_model(self, all_pixels: bool = False) -> None:
+    """Save model based on obscure location, under current repetition."""
     if all_pixels:
       save_name = self.all_pixel_fmt.format(rep=self.current_rep)
     else:
-      save_name = self.sparse_fmt.format(rep=self.current_rep,
-                                         row=row, col=col)
+      save_name = self.sparse_fmt.format(rep=self.current_rep)
+
     self.cnn_logit.save_weights(save_name)
 
-  def load_model(self, rep: int,
-                 row: int = None, col: int = None, all_pixels=False) -> None:
-    """Load self.model with weights trained with full or obscure images.
-
-    Pass row and column, or set all_pixels true.
-    """
+  def load_model(self, rep: int, all_pixels=False) -> None:
+    """Load self.model with weights trained with full or obscure images."""
     if all_pixels:
       save_name = self.all_pixel_fmt.format(rep=rep)
     else:
-      save_name = self.sparse_fmt.format(rep=rep, row=row, col=col)
+      save_name = self.sparse_fmt.format(rep=rep)
     self.cnn_logit.load_weights(save_name)
 
 
@@ -213,5 +202,5 @@ _ALL_PIXEL = 'model_all_pixel'
 _OBSCURE = "model_ig_tl_{row}_{col}" # tl = top left row and column  # OLD
 """Under models rep: model trained with one area obscured."""
 
-_SPARSE = "model_sp_tl_{row}_{col}" # tl = top left row and column   # NEW
-"""Under models rep: model trained with random areas sparse, in a range."""
+_SPARSE = "model_occlude"
+"""Under models rep: model trained with random areas sparse."""

@@ -137,8 +137,7 @@ def run(args) -> None:
     return _wrapper
 
   @log_decorator
-  def train_once(gen_fact, row: int, col: int,
-                 all_pixels: bool = False) -> None:
+  def train_once(gen_fact, all_pixels: bool = False) -> None:
     """Train and save for one obscure area."""
     # Reinitialize model to new set of inital weight values
     cnn_logit.reset_weights()
@@ -175,7 +174,7 @@ def run(args) -> None:
       callbacks=[tensorboard] if all_pixels else None)
 
     # Save model
-    modelstore.save_model(row=row, col=col, all_pixels=all_pixels)
+    modelstore.save_model(all_pixels=all_pixels)
 
   def do_one_experiment(rep: int) -> None:
     """Reset random, randomize dataset, train save all_pixel and sparse model.
@@ -193,12 +192,12 @@ def run(args) -> None:
       # Train and save all-pixel model
       print('\nModel with all pixels')
       sparse_ref.use_mask(False)
-      train_once(gen_fact, 0, 0, all_pixels=True)
+      train_once(gen_fact, all_pixels=True)
 
       # Train and save sparse model
       print('\nModel with random sparse areas')
       sparse_ref.use_mask(True)
-      train_once(gen_fact, 0, 0)
+      train_once(gen_fact)
 
   with ExitStack() as stack:
 

@@ -107,9 +107,9 @@ def run(args) -> None:
   def log_decorator(func):
     """Log accuracy and time to train model."""
     @wraps(func)
-    def _wrapper(gen_fact, row: int, col: int, **kwargs) -> None:
+    def _wrapper(gen_fact, **kwargs) -> None:
       _timestart = time()
-      func(gen_fact, row, col, **kwargs)
+      func(gen_fact, **kwargs)
       # Log accuracies as exit
       assert softmax_model.metrics_names[1] == 'acc'
       assert softmax_model.metrics_names[2] == 'confidence'
@@ -119,18 +119,16 @@ def run(args) -> None:
       val_metrics = softmax_model.evaluate_generator(
         gen_fact.get_gen(gen_fact.slice_valid, as_tuple=False),
         gen_fact.valid_batches)
-      print(('({row:2d},{col:2d}): Train acc: {t_a:7.5f} '
+      print(('Train acc: {t_a:7.5f} '
              'Validation acc: {v_a:7.5f}  con: {v_c:7.5f} '
              'Took {time:5.0f} seconds').format(
-               row=row, col=col,
                t_a=train_metrics[1],
                v_a=val_metrics[1], v_c=val_metrics[2], time=time()-_timestart),
             flush=True)
     return _wrapper
 
   @log_decorator
-  def train_once(gen_fact, row: int, col: int,
-                 all_pixels: bool = False) -> None:
+  def train_once(gen_fact, all_pixels: bool = False) -> None:
     """Train and save one model."""
     # Reinitialize model to new set of inital weight values
     cnn_logit.reset_weights()
@@ -145,7 +143,7 @@ def run(args) -> None:
       callbacks=[tensorboard] if all_pixels else None)
 
     # Save model
-    modelstore.save_model(row=row, col=col, all_pixels=all_pixels)
+    modelstore.save_model(all_pixels=all_pixels)
 
   def do_one_experiment(rep: int) -> None:
     """Reset random, randomize dataset, train save all_pixel and sparse models.
@@ -162,12 +160,12 @@ def run(args) -> None:
       # Train and save all-pixel model
       print('Model with all pixels')
       sparse_ref.use_mask(False)
-      train_once(gen_fact, 0, 0, all_pixels=True)
+      train_once(gen_fact, all_pixels=True)
 
       # Train and save obscure model
       print('Model with random obscure area')
       sparse_ref.use_mask(True)
-      train_once(gen_fact, 0, 0)
+      train_once(gen_fact)
 
   with ExitStack() as stack:
     # Create save base dir, cd to it, print date-time to console
