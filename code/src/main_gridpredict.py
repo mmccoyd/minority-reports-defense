@@ -61,6 +61,8 @@ from util.tensor import _d_print
 
 OPTIMIZER = keras.optimizers.Adadelta()  # not really change anymore
 
+DEBUG = True
+
 def run(args) -> None:
   """Load images. Load saved models, make predictions for each."""
 
@@ -117,11 +119,12 @@ def run(args) -> None:
       all_pixel = pred_once(gen_fact).astype(np.float16)
 
       # Array for predictions
-      pred_cols = cnn_logit.image_size - modelstore.obscure + 1
-      pred_rows = cnn_logit.image_size - modelstore.obscure + 1
+      pred_cols = occluding_model.image_size - modelstore.obscure + 1
+      pred_rows = occluding_model.image_size - modelstore.obscure + 1
       num_images = gen_fact.valid_batches * gen_fact.batch_size
       preds_grid = np.zeros(
-        (pred_cols, pred_rows, num_images, cnn_logit.num_labels), np.float16)
+        (pred_cols, pred_rows, num_images, occluding_model.num_labels),
+        np.float16)
 
       # Find predicts at each obscure location
       sparse_ref.use_mask(True)
@@ -139,7 +142,7 @@ def run(args) -> None:
       # Save predictions, after moving image axis first
       grid = np.moveaxis(preds_grid, 2, 0)
       assert grid.shape == (
-        num_images, pred_cols, pred_rows, cnn_logit.num_labels)
+        num_images, pred_cols, pred_rows, occluding_model.num_labels)
       predstore.save_pred(rep, all_pixel, grid)
 
   with ExitStack() as stack:
