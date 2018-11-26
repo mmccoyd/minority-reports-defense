@@ -131,14 +131,11 @@ class ModelStore(object):
     self.epochs = cfg['Train'].getint('epochs')
     self.obscure = cfg['Train'].getint('obscure')
 
-  def getblankmodel(self, save=True): # -> keras.Model:
-    """Return blank CNN, optionally after storing initial weights."""
-    self.cnn_logit = model.factory.make(
-      self.dataset_name,
-      # TODO FIX save=False,  causing main_attack to save conf_file in src/
-      # TODO FIX conf_file=os.path.join(self.store_base, model._CNN_CONF),
-     )
-
+  def getblankmodel(self): # -> keras.Model:
+    """Return blank CNN."""
+    self.cnn_logit = model.factory.make(self.dataset_name)
+    # TODO FIX save=False,  causing main_attack to save conf_file in src/
+    # TODO FIX conf_file=os.path.join(self.store_base, model._CNN_CONF),
     return self.cnn_logit
 
   @contextmanager
