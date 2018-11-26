@@ -24,10 +24,7 @@ import util.tensor  # for LayerImgToStr
 DEBUG = False
 
 class MnistPredCNN(model.model_base.OurModel):
-  """CNN to do prediction on MNIST predictions.
-
-  Properties image_size, num_channels, num_labels are needed for Carlini attack.
-  """
+  """CNN to do prediction on MNIST predictions."""
   # pylint: disable=too-few-public-methods
 
   @classmethod
@@ -43,7 +40,8 @@ class MnistPredCNN(model.model_base.OurModel):
                channels: int = data.set_mnist_pred.SHAPE[2],
                num_labels: int = data.set_mnist_pred.NUM_LABELS,
                cnn_name: str = 'LeNet-pred',
-               save: bool = False,) -> None:
+               save: bool = False, # save a config file
+               ) -> None:
     # pylint: disable=too-many-arguments
     """Build the CNN from parameter arguments."""
 
@@ -53,10 +51,6 @@ class MnistPredCNN(model.model_base.OurModel):
         conf_file.write("{} {} {} {}".format(
           img_size, channels, num_labels, cnn_name))
 
-    # Save properties needed by Carlini attack.
-    self.image_size = img_size
-    self.num_channels = channels
-    self.num_labels = num_labels
     # Helper properties
     self.inputshape = (img_size, img_size, channels)
     self.cnn_name = cnn_name
@@ -100,7 +94,3 @@ class MnistPredCNN(model.model_base.OurModel):
 
     # Init parent
     super().__init__(inputs=inputs, outputs=lay)
-
-  def predict(self, data_in): # returns a function. returning a tensor...
-    """Wrap model self(). Creating predictor function on that tensor data."""
-    return self(data_in)

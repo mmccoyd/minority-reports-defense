@@ -32,10 +32,7 @@ NORMALIZATION_AXIS = 3   # The Channel axis, for batch normalization
 DEBUG = False
 
 class MnistCNN(model.model_base.OurModel):
-  """Prediction CNN.
-
-  Properties image_size, num_channels, num_labels are needed for Carlini attack.
-  """
+  """Prediction CNN."""
   # pylint: disable=too-few-public-methods
 
   @classmethod
@@ -51,7 +48,8 @@ class MnistCNN(model.model_base.OurModel):
                channels: int = data.set_mnist.SHAPE[2],
                num_labels: int = data.set_mnist.NUM_LABELS,
                cnn_name: str = 'LeNet',
-               save: bool = False,) -> None:
+               save: bool = False, # save a config file
+               ):
     # pylint: disable=too-many-arguments
     """Build the CNN from parameter arguments."""
 
@@ -61,10 +59,6 @@ class MnistCNN(model.model_base.OurModel):
         conf_file.write("{} {} {} {}".format(
           img_size, channels, num_labels, cnn_name))
 
-    # Save properties needed by Carlini attack.
-    self.image_size = img_size
-    self.num_channels = channels
-    self.num_labels = num_labels
     # Helper properties
     self.inputshape = (img_size, img_size, channels)
     self.cnn_name = cnn_name
@@ -150,7 +144,3 @@ class MnistCNN(model.model_base.OurModel):
 
     # Init parent
     super().__init__(inputs=[image, sparsity], outputs=lay)
-
-  def predict(self, data_in): # returns a function. returning a tensor...
-    """Wrap model self(). Creating predictor function on that tensor data."""
-    return self(data_in)

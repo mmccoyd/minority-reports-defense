@@ -32,10 +32,7 @@ _d_print = util.tensor._d_print
 DEBUG = False
 
 class GtsrbCNN(model.model_base.OurModel):
-  """GTSRB CNN.
-
-  Properties image_size, num_channels, num_labels are needed for Carlini attack.
-  """
+  """GTSRB CNN."""
   # pylint: disable=too-few-public-methods
 
   @classmethod
@@ -51,7 +48,8 @@ class GtsrbCNN(model.model_base.OurModel):
                channels: int = data.set_gtsrb.SHAPE[2],
                num_labels: int = data.set_gtsrb.NUM_LABELS,
                cnn_name: str = 'gtsrb_cnn', # only CNN_NAME we have so far
-               save: bool = False,):
+               save: bool = False, # save a config file
+               ):
     """Build the CNN, CNN or MLP from parameter arguments."""
 
     # Save parameters to file
@@ -60,10 +58,6 @@ class GtsrbCNN(model.model_base.OurModel):
         conf_file.write("{} {} {} {}".format(
           img_size, channels, num_labels, cnn_name))
 
-    # Save properties needed by Carlini attack.
-    self.image_size = img_size
-    self.num_channels = channels
-    self.num_labels = num_labels
     # Helper properties
     self.inputshape = (img_size, img_size, channels)
     self.cnn_name = cnn_name
@@ -135,7 +129,3 @@ class GtsrbCNN(model.model_base.OurModel):
 
     # Init parent
     super(GtsrbCNN, self).__init__(inputs=[image, sparsity], outputs=lay)
-
-  def predict(self, data_in): # returns a function. returning a tensor...
-    """Wrap model self(). Creating predictor function on that tensor data."""
-    return self(data_in)
