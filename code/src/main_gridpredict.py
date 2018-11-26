@@ -105,12 +105,11 @@ def run(args) -> None:
         gen_fact = attackstore.load_gen_attacks(rep)
       else:
         gen_fact = dataset.load_gen_factory(rep)
-
-      # Log first few images, to check they are not inverted
-      some_imgs, some_labels = next(gen_fact.get_gen(gen_fact.slice_valid))
-      for i, (img, lab) in enumerate(zip(some_imgs, some_labels)):
-        print('Image {}, True Label {}'.format(i, lab))
-        print(data.util.img_to_str(img))
+      if DEBUG:
+        # Log some images, to check they aren't inverted or mislabeled
+        gen_fact.debug_check_gen(gen_fact.get_gen(gen_fact.slice_valid),
+                                 log_dir=log_dir,
+                                 log_name='pred_debug_images.txt')
 
       # Find predictions with all pixels
       sparse_ref.use_mask(False)
