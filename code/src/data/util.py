@@ -26,9 +26,10 @@ def make_float(images: np.ndarray) -> np.ndarray:
 def img_to_str(img1: np.ndarray,
                img2: np.ndarray = None,
                scale: float = 0.5,
-               intensity_map: np.ndarray = np.array(list(" .,:;ox%#@"))
+               intensity_map: np.ndarray = np.array(list(" .,:;ox%#@")),
+               per_channel = False,
               ) -> str:
-  """Convert image of h x w x 1 into string of lines of gray scale chars.
+  """Convert image of h x w x c into string of lines of gray scale chars.
 
   Pixels assumed in [-0.5, 0.5].
   If img2: put in row with delta: "img1 scaled_delta img2".
@@ -38,8 +39,17 @@ def img_to_str(img1: np.ndarray,
   If ten in map, want first centered on 0.5, last on 9.5 (and 10.0000).
   Floor and clipping off the 10.0 does that.
   """
-  # Average channels
-  img1 = np.mean(img1, axis=2, keepdims=True)
+  # Call recursively if per_channel
+  if per_channel:
+    return '\n'.join(
+      [img_to_str(img1[:, :, c], img2[:, :, c], scale, intensity_map)
+       for c in range(img1.shape[2])
+      ])
+  # Average channels otherwise
+  else:
+    img1 = np.mean(img1, axis=2, keepdims=True)
+    if img2 is not None:
+      img2 = np.mean(img2, axis=2, keepdims=True)
 
   # Concatenate images with diff
   if img2 is not None:
