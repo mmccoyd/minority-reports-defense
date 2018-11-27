@@ -120,6 +120,7 @@ def _load_permutation(store_base: str, rep: int) -> np.ndarray:
       os.path.join(store_base,
                    _PERMUTE_FILE.format(rep=rep)), 'r') as perm_file:
     _ = perm_file.readline() # Ignore the comment line
+    _ = perm_file.readline() # Ignore the comment line
 
     # Read val_start line and name line, or just name line, ignore name line
     key, val = perm_file.readline().split(':')
@@ -143,8 +144,8 @@ _PERMUTE_FILE = 'dataset{rep}'
 """Permutation indexes of data."""
 
 _PERM_FILE_HEADER = """\
-Optional validation start, then dataset name, followed by
-all image indices, train and validation.
+# Optional validation start, then dataset name,
+# then all image indices, train and validation.
 """
 
 _VAL_START_KEY = 'Validation start'
