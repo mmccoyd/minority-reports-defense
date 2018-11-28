@@ -80,7 +80,7 @@ def main(args) -> None:
           START_IMAGE, NUM_IMAGES))
 
         # Get dataset generator factory, model store
-        dataset = data.restore_store(args.model_base)  # for images
+        dataset = data.restore_store(args.model_base)  # for image labels
         modelstore = model.getmodelstore(args.model_base, dataset.name)# # reps
 
         pred_store = prediction.get_store(args.model_base) # for full image pred

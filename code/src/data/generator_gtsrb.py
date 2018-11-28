@@ -164,16 +164,9 @@ class GenFactory(data.generator.GenFactoryBase):
             ' extra {extra:>3d}.'.format(
               name=name, elem=elem, bat=bat, extra=extra), flush=True)
 
-  def get_data(self, from_train=True):
+  def get_data(self, part_slice: slice):
     """Return numpy record array of [id, trueLab, track, image]"""
-
-    if from_train:
-      start, end = self.train_start, self.train_end
-    else:
-      start, end = self.valid_start, self.valid_end
-
-    batch = slice(start, end)
-    return self.records[batch]
+    return self.records[part_slice]
 
   def get_gen(self, part_slice: slice, as_tuple: bool=True,
               batch_size=None):

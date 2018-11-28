@@ -157,7 +157,7 @@ def run(args) -> None:
           flush=True)
 
     # Get data
-    train_records = gen_fact.get_data(from_train=True)
+    train_records = gen_fact.get_data(gen_fact.slice_train)
 
     # Prep data augmentor
     datagen.fit(train_records.image)
