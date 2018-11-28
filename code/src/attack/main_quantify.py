@@ -107,7 +107,7 @@ def main(args) -> None:
     i = 0
     for row in row_range:
       for col in col_range:
-        valid[i, row:row+OBSCURE_SIZE, col:col+OBSCURE_SIZE, 0] = 1
+        valid[i, row:row+OBSCURE_SIZE, col:col+OBSCURE_SIZE, :] = 1
         i = i + 1
 
     return valid
