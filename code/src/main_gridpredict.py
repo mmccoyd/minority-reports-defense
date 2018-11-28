@@ -72,7 +72,7 @@ def run(args) -> None:
     """Load for one obscure area and get predictions for all images."""
 
     # Sanity check the model and images match
-    if True:
+    if False:
 
       # Measure accuracy as sanity check
       assert softmax_model.metrics_names[1] == 'acc'
@@ -89,10 +89,24 @@ def run(args) -> None:
                v_a=val_metrics[1], v_c=val_metrics[2]),
             flush=True)
 
+      # Log a few labels
+      gen = gen_fact.get_gen(gen_fact.slice_valid)
+      imgs, labs = next(gen)
+      print('First batch labels: \n',
+            np.array2string(labs[:gen_fact.batch_size],
+                            max_line_width=300), flush=True)
+
     # Get validation predictions
     my_gen, batches = (gen_fact.get_gen(gen_fact.slice_valid),
                        gen_fact.valid_batches)
     preds = softmax_model.predict_generator(my_gen, batches)
+
+    if False:
+      # Log a few prediction argmax
+      print('First prediction argmaxs: \n',
+            np.array2string(preds[:gen_fact.batch_size].argmax(axis=1),
+                            max_line_width=300), flush=True)
+
 
     #num_images = gen_fact.valid_batchs * gen_fact.batch_size - unfilled end
     #assert preds.shape == (num_images, 10)
