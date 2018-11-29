@@ -312,6 +312,8 @@ def main(args) -> None:
     # Get dataset generator factory, weights and model training info, CNN
     dataset = data.restore_store(args.model_base)  # For images
     modelstore = model.getmodelstore(args.model_base, dataset.name)# weights
+    print('Model store: ', os.path.relpath(os.path.realpath(args.model_base),
+                                           RESULTS_BASE)
 
     # Load target store (for selected targets)
     # and attack store (for results)
