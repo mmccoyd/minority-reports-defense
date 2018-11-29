@@ -60,16 +60,16 @@ START_IMAGE = 0
 NUM_IMAGES = 100
 IMAGES_SLICE = slice(START_IMAGE, START_IMAGE + NUM_IMAGES)
 
-IMG_SIZE = 28
-PATCH_SIZE = 15  # BUG  6 or 8
-EDGE_IGNORE = 4
+IMG_SIZE = 48  # BUG  48 or 28
+PATCH_SIZE = 10  # BUG  6 or 8
+EDGE_IGNORE = 0
 COL_RANGE = range(0 + EDGE_IGNORE, IMG_SIZE - PATCH_SIZE + 1 - EDGE_IGNORE)
 ROW_RANGE = range(0 + EDGE_IGNORE, IMG_SIZE - PATCH_SIZE + 1 - EDGE_IGNORE)
-#COL_RANGE = range(8, 18)
-#ROW_RANGE = range(8, 18)
 
 # Attack parameters
-CONFIDENCE = 8   # 2->73-87% 5->98% 9-> 99.95%
+# Confidence parameter vs minimum confidence
+# GTSRB: 2 .15, 3 .33, 3.5 45, 3.7 49, 3.75 51, 4 59, 4.2 61, 5 79
+CONFIDENCE = 3.75
 INITIAL_CONST = 2e4
 LARGEST_CONST = 2e30
 MAX_ITERS = 10
@@ -98,7 +98,7 @@ def main(args) -> None:
   """Attack CNN loaded from file."""
   # pylint: disable=too-many-locals,too-many-branches
 
-  def get_all_valids(row_range, col_range, _size) -> np.ndarray:
+  def get_all_valids(row_range, col_range, size) -> np.ndarray:
     """Create an array of valid arrays of needed size.
 
     -> (num_valids, IMG_SHAPE)
@@ -107,7 +107,7 @@ def main(args) -> None:
     i = 0
     for row in row_range:
       for col in col_range:
-        valid[i, row:row+OBSCURE_SIZE, col:col+OBSCURE_SIZE, :] = 1
+        valid[i, row:row+size, col:col+size, :] = 1
         i = i + 1
 
     return valid
@@ -313,7 +313,7 @@ def main(args) -> None:
     dataset = data.restore_store(args.model_base)  # For images
     modelstore = model.getmodelstore(args.model_base, dataset.name)# weights
     print('Model store: ', os.path.relpath(os.path.realpath(args.model_base),
-                                           RESULTS_BASE)
+                                           RESULTS_BASE))
 
     # Load target store (for selected targets)
     # and attack store (for results)
