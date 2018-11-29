@@ -4,7 +4,7 @@
 ## contained in the LICENSE file in the root code directory.
 
 """
-Measure success at finding attacks by obscure area and location.
+Measure success at finding attacks by patch size and location.
 
 Input: ../results/store_base/
   models
@@ -61,10 +61,10 @@ NUM_IMAGES = 100
 IMAGES_SLICE = slice(START_IMAGE, START_IMAGE + NUM_IMAGES)
 
 IMG_SIZE = 28
-OBSCURE_SIZE = 15  # BUG  6 or 8
+PATCH_SIZE = 15  # BUG  6 or 8
 EDGE_IGNORE = 4
-COL_RANGE = range(0 + EDGE_IGNORE, IMG_SIZE - OBSCURE_SIZE + 1 - EDGE_IGNORE)
-ROW_RANGE = range(0 + EDGE_IGNORE, IMG_SIZE - OBSCURE_SIZE + 1 - EDGE_IGNORE)
+COL_RANGE = range(0 + EDGE_IGNORE, IMG_SIZE - PATCH_SIZE + 1 - EDGE_IGNORE)
+ROW_RANGE = range(0 + EDGE_IGNORE, IMG_SIZE - PATCH_SIZE + 1 - EDGE_IGNORE)
 #COL_RANGE = range(8, 18)
 #ROW_RANGE = range(8, 18)
 
@@ -150,8 +150,8 @@ def main(args) -> None:
             'target {} confidence {}'.format(
           id, label, conf, target, attack_cw.CONFIDENCE), flush=True)
 
-      # Make valid zones for obscures. Broadcast image and targets to obscures.
-      valids = get_all_valids(ROW_RANGE, COL_RANGE, OBSCURE_SIZE)
+      # Make valid zones for patches. Broadcast image and targets to patches.
+      valids = get_all_valids(ROW_RANGE, COL_RANGE, PATCH_SIZE)
       #elapsed_logger('made valids')
       image_clones = np.broadcast_to(image, (len(valids),) + image.shape)
       #elapsed_logger('cloned image')
@@ -214,7 +214,7 @@ def main(args) -> None:
 
           # Save images, attack and original
           attackstore.save_attack(    # fake row, i as column... FIX
-            sticker, id, label, OBSCURE_SIZE, row, col, target, np.max(soft))
+            sticker, id, label, PATCH_SIZE, row, col, target, np.max(soft))
           attackstore.save_orig(image, id, label)
 
           # Print L0, L2
@@ -256,13 +256,13 @@ def main(args) -> None:
 
     Base images drawn from validation set.
     """
-    with attackstore.create_repetition(OBSCURE_SIZE, CONFIDENCE, rep):
+    with attackstore.create_repetition(PATCH_SIZE, CONFIDENCE, rep):
       print('Repeat', rep)
       # Log attack parameters
       print('Attack: start image {} num images {}, '
             'row range {}, col range {}'.format(
               START_IMAGE, NUM_IMAGES, ROW_RANGE, COL_RANGE))
-      print('obscure', OBSCURE_SIZE, flush=True)
+      print('patch', PATCH_SIZE, flush=True)
 
       # Get models and targets
       modelstore.load_model(rep, all_pixels=True)
@@ -374,7 +374,7 @@ def parse_args() -> None:
   )
 
   args = parser.parse_args()
-  args.size = OBSCURE_SIZE
+  args.size = PATCH_SIZE
   args.conf = CONFIDENCE
   main(args)
   print('Done, attack.')
