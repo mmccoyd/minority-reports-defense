@@ -69,9 +69,12 @@ def main(args) -> None:
     args.now = datetime.datetime.now().strftime(TIME_FORMAT)
     print(args.now)
 
-    # Create attack storage directory and start log
+    # Create attack storage directory, start log, add readme
     attack_base = args.attack_base.format(args)
     os.makedirs(attack_base)
+    with open(os.path.join(attack_base, 'README.md'), 'w') as readme:
+      readme.write(_README)
+
     with open(os.path.join(attack_base, _LOG_NAME), 'w') as f_out:
       with redirect_stdout(f_out):
 
@@ -115,6 +118,29 @@ def parse_args() -> None:
   args = parser.parse_args()
   main(args)
   print('Done, attack.')
+
+
+_README = """\
+# Least likely labels and attack result/images on them for all pixel model
+
+Directory contains, for the all pixel model:
+
+- Predictions for range of validation images
+  with a least likely label chosen for each,
+  done for each repetiton of model and dataset.
+  Stored as:
+  * Log file spanning all repetitions, targets_log.txt.
+  * Text file of predictions for each repetition, gzip'd.
+
+- Attack results, for the least likely targets, for different
+  occlude, confidence, date with:
+  - Log file
+  - Rep directories (done) with:
+    * Log, graphing successful positions
+    * Metadata on successfull attack images
+    * Attack images
+    * Sub dir orig/ of base images of successful attacks.
+"""
 
 if __name__ == '__main__':
   parse_args()
