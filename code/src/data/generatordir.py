@@ -14,8 +14,9 @@ from  os.path import join, split, splitext
 import numpy as np
 
 from attack.util_attack import parse_file_name
-from data.set_mnist import SHAPE
-from data.util import read_png
+#from data.set_mnist import SHAPE
+from data.set_gtsrb import SHAPE
+from data.util import read_png_gray, read_png_color
 
 
 class GenFactoryDir(object):
@@ -46,7 +47,7 @@ class GenFactoryDir(object):
       print('Generator Dir', root)
 
       # Read image
-      png = read_png(join(head, root))
+      png = read_png_color(join(head, root))
 
       # From first image, store shape as our shape, create proper shape array
       if i == 0:
