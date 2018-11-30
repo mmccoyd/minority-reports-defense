@@ -9,7 +9,6 @@ Measure success at finding attacks by patch size and location.
 Input: ../results/store_base/
   models
 
-
 Usage:
   src$ python3 main_quantify.py [-target_base results/attack_t]
 """

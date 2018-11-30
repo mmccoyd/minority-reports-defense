@@ -17,12 +17,11 @@ except ImportError:
   MATPLOT = False
   print('No matplotlib')
 
-
+from config import RESULTS_BASE
 
 import metrics
 
 # Inputs
-RESULTS_BASE = '../../results'
 BENIGN = 'store_base'
 ATTACK = 'store_base_attack'
 
@@ -105,6 +104,9 @@ def main(_args):
   attack_store = metrics.get_store(os.path.join(RESULTS_BASE, ATTACK))
   attack, names2 = attack_store.read_metrics(rep)
   assert np.array_equal(names, names2)
+
+  # Create plots dir
+  os.makedirs(os.path.join(RESULTS_BASE, PLOTS), exist_ok=True)
 
   # Plot each metric
   for i, met_name in enumerate(names):

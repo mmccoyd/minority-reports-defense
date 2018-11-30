@@ -27,6 +27,8 @@ import os
 
 import numpy as np
 
+from config import RESULTS_BASE
+
 import data
 import metrics
 import prediction
@@ -92,11 +94,11 @@ def main(args) -> None:
   factory = metrics.create_factory()
 
   # Find metrics: benign and attack
-  do('validation', '../../results/store_base',
-     '../../results/store_base', False)
+  do('validation', os.path.join(RESULTS_BASE, 'store_base'),
+     os.path.join(RESULTS_BASE, 'store_base'), False)
   if args.use_attack:
-    do('attack', '../../results/store_base_attack',
-       '../../results/store_base_attack', True)
+    do('attack', os.path.join(RESULTS_BASE, 'store_base_attack'),
+       os.path.join(RESULTS_BASE, 'store_base_attack'), True)
 
 
 def parse_args():

@@ -29,6 +29,10 @@ Other code uses train ratio .86, so at least one track per class in validation.
 
 Original GTSRB pixel values in [0, 255], cast to [-0.5, 0.5].
 
+We return [-.5, .5]
+ intensity: no, all
+Channels are: 0=R,
+
 Download, crop, resize if needed.
   Download training images and labels to ../data/GTSRB/Final_Training.
   Download test images with no labels to ../data/GTSRB/Final_Test. (not use yet)

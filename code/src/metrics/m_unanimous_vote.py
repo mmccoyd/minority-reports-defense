@@ -13,6 +13,8 @@ import numpy as np
 
 from .base import MetricBase
 
+MINI_GRID = 3
+
 class UnanimousVoteMetric(MetricBase):
   """
   Returns metric defined under unanimous_vote.py
@@ -106,7 +108,8 @@ class UnanimousVoteMetric(MetricBase):
         assert grid.ndim == 2, ('grid should be 2D argmax labels', grid.ndim)
 
       # Score and save metric
-      score_0 = self.rolling_score_single_image(3, grid, 9)
+      score_0 = self.rolling_score_single_image(MINI_GRID, grid,
+                                                MINI_GRID**2)
       metrics[image_num, 0] = score_0
 
     return metrics
