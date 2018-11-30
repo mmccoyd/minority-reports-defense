@@ -78,7 +78,8 @@ class AttackStore(object):
   def load_gen_attacks(self, rep: int):
     """Create generator based on attack images."""
     return data.generatordir.GenFactoryDir(
-      os.path.join(self._store_base, _REPS_DIR.format(rep=rep)))
+      os.path.join(self._store_base, _REPS_DIR.format(
+        size=size, conf=conf, now=now, rep=rep)))
 
 _LOG_FILE = 'log.txt'
 """Log of standard out during repetition of experiment to find attacks."""
