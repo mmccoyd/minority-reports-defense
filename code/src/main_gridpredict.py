@@ -143,10 +143,10 @@ def run(args) -> None:
       # Find predicts at each obscure location
       sparse_ref.use_mask(True)
       modelstore.load_model(rep, all_pixels=False)
-      for row in range(0, cnn_logit.image_size - modelstore.obscure + 1,
+      for row in range(0, occluding_model.image_size - modelstore.obscure + 1,
                        model.ROW_SKIP):
         print('\nrow {}: '.format(row), end='', flush=True)
-        for col in range(0, cnn_logit.image_size - modelstore.obscure + 1,
+        for col in range(0, occluding_model.image_size - modelstore.obscure + 1,
                          model.COL_SKIP):
           corner_ref.update(True, (row, col))
           preds_grid[row, col, :, :] = pred_once(gen_fact)
