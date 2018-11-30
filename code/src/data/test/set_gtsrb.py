@@ -7,6 +7,7 @@
 Test gtsrb.py: downloaded and resized GTSRB dataset; split train/valid and test
 """
 
+import os
 import time
 
 import numpy as np
@@ -14,7 +15,11 @@ import matplotlib.pyplot as plt
 
 from mods_gtsrb.readTrafficSigns import read_dataset, read_processed_dataset
 
+from config import RESULTS_BASE
 import data.set_gtsrb as set_gtsrb
+import data.util
+
+DEBUG_DIR = os.path.join(RESULTS_BASE, 'debug_img')
 
 def test_type_shap():
   """
@@ -115,14 +120,27 @@ def test_train_test_split2():
 def main1():
   """Load the data and print shape and min, max."""
   print('__file__', __file__)
-  print('GTSRB_DIR', PATH_GTSRB_DIR)
-  print('TRAIN_DIR', PATH_GTSRB_TRAIN_DIR)
-  print('TEST_DIR', PATH_GTSRB_TEST_DIR)
+  #print('GTSRB_DIR', PATH_GTSRB_DIR)
+  #print('TRAIN_DIR', PATH_GTSRB_TRAIN_DIR)
+  #print('TEST_DIR', PATH_GTSRB_TEST_DIR)
 
-  x_train, _y_train, _track_train, _x_test, _y_test, _track_test = load_data()
+  (x_train, _y_train, _track_train), (_x_test, _y_test, _track_test) = (
+    set_gtsrb.load_data())
   print('x_train shape', x_train.shape)
   print('pixel intensity range: [{}, {}].'.format(np.amin(x_train),
                                                   np.amax(x_train)))
+
+  # Print an image's channels and save
+  im_id = (0 * 30) + 29
+  img0, lab0, trac0 = x_train[im_id], _y_train[im_id], _track_train[im_id],
+
+  print('Image 0 shape: ', img0.shape, flush=True)
+  print('Image 0 label: {}, track {}'.format(lab0, trac0))
+  print('Image 0\n', data.util.img_to_str(img0, per_channel=True))
+
+  os.makedirs(DEBUG_DIR, exist_ok=True)
+  data.util.save_png_color(img0, os.path.join(DEBUG_DIR, 'img0'))
+
 
 def main2():
   """Run above tests."""
@@ -148,4 +166,4 @@ def main2():
 
 if __name__ == '__main__':
   main1()
-  main2()
+  #main2()
