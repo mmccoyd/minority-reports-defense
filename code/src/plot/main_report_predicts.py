@@ -63,14 +63,14 @@ def main(args):
     print('all_pixel shape: ', all_pixel.shape)
     #print('all_pixel first all_pixels \n', all_pixel[0:10])
 
-  # Get prediction data
-  soft_max = pred_store.get_pred(0, prediction.Part.whole)
-  num_preds, rows, cols, _ = soft_max.shape
+  # Get prediction grid
+  pred_grid = pred_store.get_pred(0, prediction.Part.whole)
+  num_preds, rows, cols, _ = pred_grid.shape
   if DEBUG:
-    print('softmax shape: ', soft_max.shape)
+    print('pred grid shape: ', pred_grid.shape)
 
   # Use metrics API to get a kernel of your choice (grid of values of kernel)
-  kernel = np.ones((soft_max.shape[0], 19, 19), np.float16)  # HACK all 1s
+  kernel = np.ones((pred_grid.shape[0], 19, 19), np.float16)  # HACK all 1s
   if DEBUG:
     print('kernel shape: ', kernel.shape)
 
@@ -90,10 +90,10 @@ def main(args):
 
   # Select just those with high cross
   odds = max_kernel > .2  # HACK .2
-  print('odd predictions shape', soft_max[odds].shape)
+  print('odd predictions shape', pred_grid[odds].shape)
 
   col, row, _target = None, None, None
-  metric_grid = np.zeros(soft_max.shape[1:3], dtype=np.int8) # for one image
+  metric_grid = np.zeros(pred_grid.shape[1:3], dtype=np.int8) # for one image
   for i, (
       img_num, true_lab,
       full_img_soft, full_img_lab, full_img_conf,
@@ -110,7 +110,7 @@ def main(args):
       np.max(all_pixel[odds], 1),
 
       max_kernel[odds],
-      soft_max[odds],
+      pred_grid[odds],
       kernel[odds]
     )):
 
