@@ -43,8 +43,8 @@ def vote_start_end(attack_pos: int, vote_size) -> Tuple[int, int]:
 
 # Plot/Report stuff
 
-PLOTS_VALIDATION = os.path.join(RESULTS_BASE, 'plots/validation')
-PLOTS_ATTACKS = os.path.join(RESULTS_BASE, 'plots/attacks')
+PLOTS_BENIGN = os.path.join(RESULTS_BASE, 'plots/benign')
+PLOTS_ATTACK = os.path.join(RESULTS_BASE, 'plots/attack')
 
 
 ######  GTSRB Dataset Configurations.  #####

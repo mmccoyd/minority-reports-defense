@@ -10,22 +10,17 @@
 * plot some image grids, as a human visualization
 
 Usage:
-
-On validation in ../results/store_base
- python3 -m plot.report_predicts
-
-On attacks in ../results/store_base_attack
- python3 -m plot.report_predicts -attacks
+On images in ../results/store_base[_attack]
+ ```python3 -m plot.report_predicts -attacks```
 """
 
 import argparse
-import os.path
-from os import makedirs
+import os
 
 import numpy as np
 
 from config import RESULTS_BASE, VOTE_SIZE
-from config import PLOTS_VALIDATION, PLOTS_ATTACKS
+from config import PLOTS_BENIGN, PLOTS_ATTACK
 
 import data
 import prediction  # data and hinton
@@ -46,7 +41,7 @@ def main(args):
   # pylint: disable=too-many-locals
 
   # Make output directory
-  makedirs(PLOTS_ATTACKS if args.attacks else PLOTS_VALIDATION, exist_ok=True)
+  os.makedirs(PLOTS_ATTACK if args.attacks else PLOTS_BENIGN, exist_ok=True)
 
   # Get data_records with .id and .trueLab  (and .image)
   data_store = data.restore_store(
@@ -158,7 +153,7 @@ def main(args):
     if False: #i < 100:
       metric_grid[1:1 + rows - 2, 1:1 + cols - 2] = (
         np.clip(np.floor(kern), 0, 5))
-      outdir = PLOTS_VALIDATION if col is None else PLOTS_ATTACKS
+      outdir = PLOTS_BENIGN if col is None else PLOTS_ATTACK
       prediction.hinton.grid_picture(
         grid_soft,
         full_img_soft,
