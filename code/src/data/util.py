@@ -42,7 +42,9 @@ def img_to_str(img1: np.ndarray,
   # Call recursively if per_channel
   if per_channel:
     return '\n'.join(
-      [img_to_str(img1[:, :, c], img2[:, :, c], scale, intensity_map)
+      [img_to_str(img1[:, :, c:c+1],
+                  None if img2 is None else img2[:, :, c:c+1],
+                  scale, intensity_map)
        for c in range(img1.shape[2])
       ])
   # Average channels otherwise
@@ -88,15 +90,47 @@ def print_imgs_in_rows(imgs: np.ndarray,
     print('\n'.join(lines))
 
 
-def save_png(img: np.ndarray, name: str) -> None:
+def save_png_color(img: np.ndarray, name: str) -> None:
+  """Save one image in PNG file format.
+  """
+  assert img.shape == (48, 48, 3), img.shape
+
+  # Shift [-.5, .5] -> [0.0, 1.0] -> [0, 255]
+  img = np.multiply(np.add(img, 0.5), 255)
+  img = np.round(img).astype(np.uint8)
+
+  # Save to file
+  assert img.dtype == np.uint8 # MUST be uint8 else imsave will scale intensity
+  scipy.misc.imsave(name + '.png', img)
+
+def read_png_color(name: str) -> np.ndarray:
+  """Load one image from PNG file format.
+
+  PNG color uses  [0, 255]    as [dark, light], shape (48, 48, 3).
+  Output is float [-0.5, 0.5] as [no, all],     shape (48, 48, 3).
+  .png gets appended to name.
+  """
+  # Read image, assert channels
+  img = scipy.misc.imread(name + '.png')
+  assert img.shape[2] == 3, img.shape
+
+  # Hack flip intensity values
+  #img = 255 - img # swap intensity meaning
+
+  # Make floats
+  img = img.astype(np.float32)
+  img = np.multiply(img, 1.0 / 255.0, out=img)
+  return np.subtract(img, 0.5, out=img) # maybe return local
+
+def save_png_gray(img: np.ndarray, name: str) -> None:
   """Save one image in PNG file format.
 
   Input is float grayscale [-0.5, 0.5] [light, dark], shape (28, 28, 1).
-  Converted to grayscale [0, 255] as [dark, light] then saved.
+  Converted to grayscale   [0,    255] [dark, light] then saved.
   .png gets appended to name.
   """
   # Swap intensity meaning and convert to [0, 255]
-  #assert img.shape == (28, 28, 1), img.shape
+  assert img.shape == (28, 28, 1), img.shape
   img = np.squeeze(img)
   img = np.multiply(np.subtract(1, np.add(img, 0.5)), 255)
   img = np.round(img).astype(np.uint8)
@@ -105,7 +139,7 @@ def save_png(img: np.ndarray, name: str) -> None:
   assert img.dtype == np.uint8 # MUST be uint8 else imsave will scale intensity
   scipy.misc.imsave(name + '.png', img)
 
-def read_png(name: str) -> np.ndarray:
+def read_png_gray(name: str) -> np.ndarray:
   """Load one image from PNG file format.
 
   PNG grayscale uses [0, 255] as [dark, light], shape (28, 28).
@@ -114,7 +148,7 @@ def read_png(name: str) -> np.ndarray:
   """
   # Read file
   img = scipy.misc.imread(name + '.png')
-  #assert img.shape == (28, 28), img.shape
+  assert img.shape == (28, 28), img.shape
   img = 255 - img # swap intensity meaning
 
   return make_float(img)
