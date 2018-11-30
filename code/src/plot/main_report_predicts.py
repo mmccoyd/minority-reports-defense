@@ -24,9 +24,10 @@ from os import makedirs
 
 import numpy as np
 
-import data
 from config import RESULTS_BASE, VOTE_SIZE
 from config import PLOTS_VALIDATION, PLOTS_ATTACKS
+
+import data
 import prediction  # data and hinton
 
 from plot.util import grid2str, cross_ent2str
@@ -37,7 +38,7 @@ DEFAULT_STORE_BASE_ATTACK = 'store_base_attack'
 STORE_BASE = os.path.join(RESULTS_BASE, DEFAULT_STORE_BASE)
 STORE_BASE_ATTACK = os.path.join(RESULTS_BASE, DEFAULT_STORE_BASE_ATTACK)
 
-STICKER_SIZE = 6
+PATCH_SIZE = 10
 DEBUG = True
 
 def main(args):
@@ -62,13 +63,13 @@ def main(args):
     STORE_BASE if not args.attacks else STORE_BASE_ATTACK)
 
   # Get all_pixel prediction, for simplicity of checking...
-  all_pixel = pred_store.get_pred(0, prediction.Part.valid, all_pixel=True)
+  all_pixel = pred_store.get_pred(0, prediction.Part.whole, all_pixel=True)
   if DEBUG:
     print('all_pixel shape: ', all_pixel.shape)
-    print('all_pixel first all_pixels \n', all_pixel[0:10])
+    #print('all_pixel first all_pixels \n', all_pixel[0:10])
 
   # Get prediction data
-  soft_max = pred_store.get_pred(0, prediction.Part.valid)
+  soft_max = pred_store.get_pred(0, prediction.Part.whole)
   num_preds, rows, cols, _ = soft_max.shape
   if DEBUG:
     print('softmax shape: ', soft_max.shape)
@@ -169,7 +170,7 @@ def main(args):
         outdir,
         max_kern,
         metric_grid,
-        col, row, VOTE_SIZE, STICKER_SIZE)
+        col, row, VOTE_SIZE, PATCH_SIZE)
 
 
 def parse_args() -> None:
