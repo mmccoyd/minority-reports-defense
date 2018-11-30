@@ -15,12 +15,13 @@ import numpy as np
 import numpy.ma as ma
 
 import attack
+import store_attack
 import model  # for _REPS_DIR, _ALL_PIXEL
 
 
 def parse_file_name(name: str) -> Tuple[int, int, int, int, int]:
   """From attack image file name return: (id, true, row, col, size, target)"""
-  match = attack._ATTACK_RE.match(name)
+  match = attack.store_attack._ATTACK_RE.match(name)
   if not match:
     raise ValueError("File name not expected pattern", name)
   return match.groups()
