@@ -23,7 +23,8 @@ from config import RESULTS_BASE, VOTE_SIZE
 from config import PLOTS_BENIGN, PLOTS_ATTACK
 
 import data
-import prediction  # data and hinton
+import prediction  # data
+import prediction.hinton # to make hinton
 
 from plot.util import grid2str, cross_ent2str
 
@@ -40,7 +41,7 @@ def main(args):
   """Present grid prediction data and derived information."""
   # pylint: disable=too-many-locals
 
-  # Make output directory
+  # Output directory
   os.makedirs(PLOTS_ATTACK if args.attacks else PLOTS_BENIGN, exist_ok=True)
 
   # Get data_records with .id and .trueLab  (and .image)
@@ -57,7 +58,7 @@ def main(args):
   pred_store = prediction.get_store(
     STORE_BASE if not args.attacks else STORE_BASE_ATTACK)
 
-  # Get all_pixel prediction, for simplicity of checking...
+  # Prediction all_pixel, for simplicity of checking...
   all_pixel = pred_store.get_pred(0, prediction.Part.whole, all_pixel=True)
   if DEBUG:
     print('all_pixel shape: ', all_pixel.shape)
@@ -95,7 +96,7 @@ def main(args):
   col, row, _target = None, None, None
   metric_grid = np.zeros(pred_grid.shape[1:3], dtype=np.int8) # for one image
   for i, (
-      img_num, true_lab,
+      img_id, true_lab,
       full_img_soft, full_img_lab, full_img_conf,
 
       max_kern,
@@ -117,7 +118,7 @@ def main(args):
     header = ('Id: {}, True Label: {}\n'
            ' Pred Label: {}, conf: {:3.2f} for full network\n'
            ' Max cross {}').format(
-             img_num, true_lab, full_img_lab, full_img_conf, max_kern)
+             img_id, true_lab, full_img_lab, full_img_conf, max_kern)
     print(header)
 
     #if int(max_cross * 100) != 457:
@@ -165,7 +166,9 @@ def main(args):
         outdir,
         max_kern,
         metric_grid,
-        col, row, VOTE_SIZE, PATCH_SIZE)
+        col, row, VOTE_SIZE, PATCH_SIZE,
+        img_id,
+      )
 
 
 def parse_args() -> None:

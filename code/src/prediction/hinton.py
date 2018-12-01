@@ -185,7 +185,8 @@ def grid_picture(grid_soft: np.ndarray, # shape (rows, cols, num_labels)
                  max_metric: int,
                  metric_grid: np.ndarray=None,#int in [0, 5],shape(rows, cols)
                  attack_col: int = None, attack_row: int = None,
-                 vote_size: int = None, sticker_size: int = None):
+                 vote_size: int = None, sticker_size: int = None,
+                 img_id: int=0):
   """Save Hinton diagram of predictions.
 
   grid_soft: prediction and confidence at each location.
@@ -278,7 +279,10 @@ def grid_picture(grid_soft: np.ndarray, # shape (rows, cols, num_labels)
   plt.draw()
 
   with PdfPages(
-      os.path.join(outdir, 'max{max:4.2f}.pdf'.format(max=max_metric))) as pdf:
+      os.path.join(outdir,
+                   'max{max:4.2f}_num{img_id:}.pdf'.format(
+                     max=max_metric, img_id=img_id))
+      ) as pdf:
 
     # Save hinton diagram
     pdf.savefig(bbox_inches='tight', pad_inches=0, dpi=900)
