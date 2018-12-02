@@ -108,6 +108,19 @@ OPTIMIZER = keras.optimizers.Adadelta()  # not really change anymore
 
 DEBUG = True
 
+def print_data_augs(name: str, data_aug: ImageDataGenerator) -> None:
+  """Print settings in ImageDataGenerator"""
+  print("\nAugmentation of {} data:\n".format(name))
+  print("featurewise_center: {0.featurewise_center}\n"
+        "featurewise_std_normalization: {0.featurewise_std_normalization}\n"
+        "zca_whitening: {0.zca_whitening}\n"
+        "rotation_range: {0.rotation_range}\n"
+        "width_shift_range: {0.width_shift_range}\n"
+        "height_shift_range: {0.height_shift_range}\n"
+        "zoom_range: {0.zoom_range}\n"
+        "\n".format(data_aug),
+        flush=True)
+
 def run(args) -> None:
   """Train and save models for all ignore area locations."""
   # pylint: disable=too-many-locals, too-many-statements
@@ -141,33 +154,38 @@ def run(args) -> None:
     # Reinitialize model to new set of inital weight values
     cnn_logit.reset_weights()
 
-    # Create data augmentation helper
-    datagen = ImageDataGenerator(
+    # Augment Training data
+    datagen_train = ImageDataGenerator(
+      featurewise_center=True,
+      featurewise_std_normalization=True,
+      #zca_whitening=True,
       rotation_range=10,
       width_shift_range=0.1,
       height_shift_range=0.1,
       zoom_range=0.1,
     )
-    print("\nAugmentation of training data:\n"
-          "rotation_range: {0.rotation_range}\n"
-          "width_shift_range: {0.width_shift_range}\n"
-          "height_shift_range: {0.height_shift_range}\n"
-          "zoom_range: {0.zoom_range}\n"
-          "\n".format(datagen),
-          flush=True)
-
-    # Get data
+    print_data_augs('train', datagen_train)
     train_records = gen_fact.get_data(gen_fact.slice_train)
+    datagen_train.fit(train_records.image)
 
-    # Prep data augmentor
-    datagen.fit(train_records.image)
+    # Augment Validation data
+    datagen_valid = ImageDataGenerator(
+      featurewise_center=True,
+      featurewise_std_normalization=True,
+      #zca_whitening=True,
+    )
+    print_data_augs('validation', datagen_valid)
+    datagen_valid.fit(train_records.image)# use *train* data to fit
+    valid_records = gen_fact.get_data(gen_fact.slice_valid) # but valid to eval
 
     # Train model
     softmax_model.fit_generator(
-      datagen.flow(train_records.image, train_records.trueLab,
-                   batch_size=gen_fact.batch_size),
-      gen_fact.train_batches,
-      validation_data=gen_fact.get_gen(gen_fact.slice_valid),
+      datagen_train.flow(train_records.image, train_records.trueLab,
+                         batch_size=gen_fact.batch_size),
+      steps_per_epoch=gen_fact.train_batches,
+      validation_data=(
+        datagen_valid.flow(valid_records.image, valid_records.trueLab,
+                           batch_size=gen_fact.batch_size)),
       validation_steps=gen_fact.valid_batches,
       epochs=modelstore.epochs, verbose=VERBOSE_TRAIN,
       callbacks=[tensorboard] if all_pixels else None)
