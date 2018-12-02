@@ -23,6 +23,15 @@ def make_float(images: np.ndarray) -> np.ndarray:
   res = np.multiply(res, 1.0 / 255.0, out=res)
   return np.subtract(res, 0.5, out=res) # maybe return local
 
+def img_to_255(img: np.ndarray) -> np.ndarray:
+  """Convert [-0.5, 0.5] image -> [0, 255] image."""
+  print('imag to 255', img.shape)
+  if img.shape[2] == 1:
+    return 0
+  if img.shape[2] == 3:
+    img = np.multiply(np.add(img, 0.5), 255)
+    return np.round(img).astype(np.uint8)
+
 def img_to_str(img1: np.ndarray,
                img2: np.ndarray = None,
                scale: float = 0.5,
