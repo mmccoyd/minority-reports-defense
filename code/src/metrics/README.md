@@ -1,10 +1,10 @@
 # Metrics package
 
 Calculates float metrics on predictions.
+- MetricsFactroy: takes predictions, returns all or added metrics.
+- MetricsStore: retrieves metrics; and stores them for main_metrics.
 
-MetricsFactroy API takes predictions, returns all or added metrics.
-
-MetricsStore API retrieves metrics; and stores them for main_metrics.
+```main_metrics [-use-attack]``` creates metrics store with all metrics. 
 
 
 # Demo
@@ -21,10 +21,10 @@ $ python -m metrics.main_metrics
 # Module roles
 
 * External use
+  * main_metrics: Creates metrics store using all metrics
   * init: access to factory and store
   * metrics_factory: API entry point for forest and other users.
                      feed predictions -> get metrics, does not store them
-  * main_metrics: Creates metrics store using all metrics
   * metrics_store: Access metrics in store
 	
 * Metrics 
