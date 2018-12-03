@@ -27,7 +27,9 @@ Images: 30 per track (but clearly not all of them)
 
 Other code uses train ratio .86, so at least one track per class in validation.
 
-Original GTSRB pixel values in [0, 255], cast to [-0.5, 0.5].
+Original GTSRB pixel values stored as PPM format (Portable Pixmap, P6)
+  which is RGB [0, 255],
+  we change to [-0.5, 0.5].
 
 We return [-.5, .5]
  intensity: no, all

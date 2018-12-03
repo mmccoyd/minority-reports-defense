@@ -26,7 +26,12 @@ import csv
 import imageio
 import numpy as np
 
-NUM_LABELS = 43 # Duplicates constant in data.set_gtsrb. Avoids circular import.
+# Duplicates constant in data.set_gtsrb. Avoids circular import.
+NUM_IMAGES = 39209 # So we can preallocate array. From results and publications
+SIZE = 48
+CHANNELS = 3
+NUM_LABELS = 43
+
 DEBUG = True
 
 def read_dataset(path_dir):
@@ -72,34 +77,41 @@ def read_processed_dataset(path_dir):
      E.g. (np.array([  <20>,  <20>, ...,  <20>, ...,  <30>,  <30>, ...]),
            np.array([ 00000, 00000, ..., 00000, ..., 00001, 00001, ...]),
            np.array([ 00000, 00000, ..., 00001, ..., 00000, 00000, ...]))
+
+  Slow, like 15-30 seconds. Likely from reading 40K separate files from disk.
   """
-  images = [] # images.
-  labels = [] # corresponding labels.
-  tracks = [] # track numbers, represent which video the image was from.
+  images = np.zeros((NUM_IMAGES, SIZE, SIZE, CHANNELS), dtype=np.uint8)
+  labels = np.zeros((NUM_IMAGES,), dtype=np.uint64)
+  tracks = np.zeros((NUM_IMAGES,), dtype=np.uint64)# which video image was from.
 
   # get immediate child subdirectories, as class ids
   class_dirs = next(os.walk(path_dir))[1]
   class_dirs.sort()
 
   # Loop over all 43 class directories.
+  cnt = 0
   for cls in class_dirs:
-    path_cls = os.path.join(path_dir, cls)
+    cls_path = os.path.join(path_dir, cls)
+    cls_int = int(cls[:5]) # class name: first 5 chars of class dirname
 
-    # Loop over all images in a class directory.
-    image_files = os.listdir(path_cls)
-    image_files.sort()
-    for img in image_files:
-      if img.endswith('.ppm'): # skip DOS etc. files.
-        path_img = os.path.join(path_cls, img)
+    # Loop over sorted .ppm image files in class directory.
+    img_names = [name for name in os.listdir(cls_path)
+                     if name.endswith('.ppm')]
+    img_names.sort()
+    for img_name in img_names:
+      img_path = os.path.join(cls_path, img_name)
+      track_id = int(img_name[:5]) #track id: first 5 chars of image filename.
 
-        images.append(imageio.imread(path_img))
-        labels.append(int(cls[:5])) #class name: first 5 chars of class dirname
-        tracks.append(int(img[:5])) #track id: first 5 chars of image filename.
-
-  images, labels, tracks = np.array(images), np.array(labels), np.array(tracks)
+      images[cnt] = imageio.imread(img_path)
+      labels[cnt] = cls_int
+      tracks[cnt] = track_id
+      cnt += 1
 
   if DEBUG:
-    print('readTrafficSigns.py: sizes images {}, labels {}, tracks {}'.format(
+    print('readTrafficSigns.py:')
+    print('  sizes: images {}, labels {}, tracks {}'.format(
       images.shape, labels.shape, tracks.shape))
+    #print('  dtypes: images {}, labels {}, tracks {}'.format(
+    #  images.dtype, labels.dtype, tracks.dtype))
 
   return images, labels, tracks
