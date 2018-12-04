@@ -46,7 +46,7 @@ import prediction # for softmax of base images to pick most/least likely target
 from util.tensor import _d_print
 
 from data import PARTS
-from data.util import img_to_str, save_png
+from data.util import img_to_str
 from layer.classrate import print_rates
 
 from ncrobust.l0_attack import CarliniL0
