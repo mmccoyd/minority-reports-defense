@@ -23,10 +23,10 @@ import numpy.ma as ma
 TARGET_COLS = [ # How stored and returned. Including incorrectly labeled images.
   # The labeled data. Redundant as in data store but a nice check and convenient
   ('id', 'u2'),  # image id
-  ('origLab', 'u1'), # original label
+  ('trueLab', 'u1'), # original label
 
   # Whether it is likely correct. Redundant as can recompute, but nice
-  ('isCorrect', 'b1'), # if origLab agrees with topPred
+  ('isCorrect', 'b1'), # if trueLab agrees with topPred
 
   # Top prediction by all pixel model. Redundant as can recompute, but nice
   ('topPred', 'u1'),  # top prediction all_pixel
@@ -51,11 +51,11 @@ class PredTargetStore(object):
     """Remember store_base for use by getrep()."""
     self._store_base = store_base
 
-  def create_rep(self, ids: np.ndarray, origLab: np.ndarray,
+  def create_rep(self, ids: np.ndarray, trueLab: np.ndarray,
                  pred_soft: np.ndarray, rep: int) -> None:
     """Save to disk random targets for this repetition of the data."""
     assert not os.path.isfile(self._get_rep_path(rep))
-    pred_ends = _most_and_least(ids, origLab, pred_soft)
+    pred_ends = _most_and_least(ids, trueLab, pred_soft)
     self._save(pred_ends, rep)
 
   def get_rep(self, rep: int) -> np.ndarray:
@@ -75,26 +75,26 @@ class PredTargetStore(object):
     return os.path.join(self._store_base, _PRED_RANGE_FILE.format(rep=rep))
 
 def _most_and_least(ids: np.ndarray,
-                    origLab: np.ndarray,
+                    trueLab: np.ndarray,
                     pred_soft: np.ndarray,) -> np.ndarray:
   """Find a random least likely prediction, also whether original is correct.
 
   Return: array of TARGET_COLS as record array.
   """
   # Sanity check inputs
-  assert pred_soft.shape[0] == origLab.size, (pred_soft.shape, origLab.shape)
+  assert pred_soft.shape[0] == trueLab.size, (pred_soft.shape, trueLab.shape)
 
   # Define array
-  ret = np.zeros(origLab.size, dtype=TARGET_COLS).view(np.recarray)
+  ret = np.zeros(trueLab.size, dtype=TARGET_COLS).view(np.recarray)
 
   # Id and true label
   ret.id = ids
-  ret.origLab = origLab
+  ret.trueLab = trueLab
 
   # Find top prediction, and isCorrect
   ret.topPred = np.argmax(pred_soft, axis=1)
   ret.topConf = np.amax(pred_soft, axis=1)
-  ret.isCorrect = np.equal(ret.origLab, ret.topPred)
+  ret.isCorrect = np.equal(ret.trueLab, ret.topPred)
 
   # Find second top prediction, by masking out top prediction
   one_hot_top = np.eye(pred_soft.shape[1])[ret.topPred]
@@ -104,7 +104,7 @@ def _most_and_least(ids: np.ndarray,
 
   # Pick random least likely as target, and find number near lowestConf
   lowestConf = np.amin(pred_soft, axis=1)  # lowest predicted confidence
-  rands = np.random.uniform(size=origLab.size)
+  rands = np.random.uniform(size=trueLab.size)
   for i, (soft, ran, least) in enumerate(zip(pred_soft, rands, lowestConf)):
     least_indexes, = np.nonzero(soft < least + _EPSILON_LEAST)
     ret.numLow[i] = least_indexes.size
@@ -121,7 +121,7 @@ def _most_and_least(ids: np.ndarray,
 _EPSILON_LEAST = 1e-3
 """How much difference in confidence we ignore in picking least predicted."""
 
-_PRED_RANGE_FILE = 'data_predict_range{rep}.gz'
+_PRED_RANGE_FILE = 'targets_predict_range{rep}.gz'
 """File to store repetition in."""
 
 _HEADER = """\
@@ -136,7 +136,7 @@ _HEADER = """\
 #  id  o  c   b b_conf    s s_conf   al al_conf n_l
 """
 
-_SAVE_FMT = ('{0.id: >5} {0.origLab: >2}  '
+_SAVE_FMT = ('{0.id: >5} {0.trueLab: >2}  '
              '{0.isCorrect:d}  '
              '{0.topPred: >2} {0.topConf:7.5f}  '
              '{0.nextPred: >2} {0.nextConf:7.5f}  '
