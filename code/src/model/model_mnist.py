@@ -11,6 +11,8 @@ Two CNNs:
  'LeNet' is LeNet-5 type tensorflow example one.
 """
 
+import os
+
 from keras.layers import Input
 from keras.layers import Dense, Dropout, Activation, Flatten
 from keras.layers import Conv2D, MaxPooling2D
@@ -49,13 +51,15 @@ class MnistCNN(model.model_base.OurModel):
                num_labels: int = data.set_mnist.NUM_LABELS,
                cnn_name: str = 'LeNet',
                save: bool = False, # save a config file
+               store_base: str = None, # to save config file
                ):
     # pylint: disable=too-many-arguments
     """Build the CNN from parameter arguments."""
 
     # Save parameters to file
     if save:
-      with open(model.model_base._CNN_CONF, 'w') as conf_file:
+      with open(os.path.join(store_base, model.model_base._CNN_CONF),
+                'w') as conf_file:
         conf_file.write("{} {} {} {}".format(
           img_size, channels, num_labels, cnn_name))
 

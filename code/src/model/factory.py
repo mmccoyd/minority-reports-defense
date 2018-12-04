@@ -17,7 +17,7 @@ CLASS = {'MNIST': model.model_mnist.MnistCNN,
          'MNIST_PRED': model.model_mnist_pred.MnistPredCNN,
          'GTSRB': model.model_gtsrb.GtsrbCNN,}
 
-def make(dataset: str, save=True, conf_file=None,
+def make(dataset: str, save=True, store_base: str = None, conf_file=None,
          ): # -> Keras Model
   """
   Return CNN model based on dataset name, and possibly saved config parameters.
@@ -42,4 +42,4 @@ def make(dataset: str, save=True, conf_file=None,
   if conf_file:
     return CLASS[dataset].fromconfigfile(conf_file)
 
-  return CLASS[dataset](save=save)
+  return CLASS[dataset](save=save, store_base=store_base)

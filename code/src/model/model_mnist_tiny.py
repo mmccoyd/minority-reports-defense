@@ -9,6 +9,8 @@ Crude CNN to classify 7x7 TinyMNIST as small/fast debug tool.
 Hacked down LeNet-5 based off tensorflow example.
 """
 
+import os
+
 from keras.layers import Input
 from keras.layers import Dense, Dropout, Activation, Flatten
 from keras.layers import MaxPooling2D
@@ -45,13 +47,15 @@ class MnistTinyCNN(model.model_base.OurModel):
                num_labels: int = data.set_mnist_tiny.NUM_LABELS,
                cnn_name: str = 'LeNet-hack',
                save: bool = False, # save a config file
+               store_base: str = None, # to save config file
                ) -> None:
     # pylint: disable=too-many-arguments
     """Build the CNN from parameter arguments."""
 
     # Save parameters to file
     if save:
-      with open(model.model_base._CNN_CONF, 'w') as conf_file:
+      with open(os.path.join(store_base, model.model_base._CNN_CONF),
+                'w') as conf_file:
         conf_file.write("{} {} {} {}".format(
           img_size, channels, num_labels, cnn_name))
 

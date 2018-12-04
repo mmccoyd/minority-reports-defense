@@ -14,6 +14,8 @@ Dan Ciresan, Uele Meier, Jonathan Masci, Jurgen Schmiduber
 Changed tanh to relu.
 """
 
+import os
+
 from keras.layers import Input
 from keras.layers import Dense, Dropout, Activation, Flatten
 from keras.layers import Conv2D, MaxPooling2D
@@ -49,12 +51,14 @@ class GtsrbCNN(model.model_base.OurModel):
                num_labels: int = data.set_gtsrb.NUM_LABELS,
                cnn_name: str = 'gtsrb_cnn', # only CNN_NAME we have so far
                save: bool = False, # save a config file
+               store_base: str = None, # to save config file
                ):
     """Build the CNN, CNN or MLP from parameter arguments."""
 
     # Save parameters to file
     if save:
-      with open(model.model_base._CNN_CONF, 'w') as conf_file:
+      with open(os.path.join(store_base, model.model_base._CNN_CONF),
+                'w') as conf_file:
         conf_file.write("{} {} {} {}".format(
           img_size, channels, num_labels, cnn_name))
 
