@@ -22,8 +22,10 @@ import numpy as np
 from config import RESULTS_BASE, VOTE_SIZE
 from config import PLOTS_BENIGN, PLOTS_ATTACK
 
-import data
-import prediction  # data
+import attack # id, trueLab, target, row/col, image (from Attack store)
+import data # id, trueLab, image (from Data store)
+import metrics # for a metric value and maybe metric grid
+import prediction  # all_pixel and grid predictions
 import prediction.hinton # to make hinton
 
 from plot.util import grid2str, cross_ent2str
@@ -64,7 +66,7 @@ def main(args):
     print('all_pixel shape: ', all_pixel.shape)
     #print('all_pixel first all_pixels \n', all_pixel[0:10])
 
-  # Get prediction grid
+  # Prediction grid
   pred_grid = pred_store.get_pred(0, prediction.Part.whole)
   num_preds, rows, cols, _ = pred_grid.shape
   if DEBUG:
