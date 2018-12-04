@@ -12,9 +12,10 @@ from  os.path import join, split, splitext
 
 import numpy as np
 
-#from data.set_mnist import SHAPE
-from data.set_gtsrb import SHAPE
+import attack.store_attack  # for parse_file_name
 from data.util import read_png_gray, read_png_color
+
+DEBUG = False
 
 class GenFactoryDir(object):
   """Create generators to return existing (attack) images, as 'validation' set.
@@ -41,7 +42,6 @@ class GenFactoryDir(object):
       # Parse file name
       (head, tail) = split(png_path)
       (root, _) = splitext(tail)
-      print('Generator Dir: ', root)
 
       # Read image
       png = read_png_color(join(head, root))
@@ -50,11 +50,11 @@ class GenFactoryDir(object):
       if i == 0:
         self.shape = png.shape
         print('Generator Dir: Image shape:', self.shape, flush=True)
-        self.rec_dtype = [
-          ('id', 'u4'),
-          ('trueLab', 'u1'),
-          ('row', 'i2'), ('col', 'i2'), ('size', 'i2'),
-          ('target', 'i1'),
+        self.rec_dtype = [ # as returned from here (drops conf, adds image)
+          ('id', 'u2'),
+          ('trueLab', 'u1'), # original label
+          ('target', 'u1'), ('size', 'u1'),
+          ('row', 'u1'), ('col', 'u1'),
           ('image', 'f4', self.shape)]
         self.records = np.rec.array(
           np.zeros((len(attack_files),), dtype=self.rec_dtype))
@@ -63,7 +63,13 @@ class GenFactoryDir(object):
       assert png.shape == self.shape, (self.shape, png.shape)
 
       # Store in array tuple of name data plus image itself
-      self.records[i] = parse_file_name(root) + (png,)
+      self.records[i] = attack.store_attack.parse_file_name(root) + (png,)
+
+      if DEBUG and i in range(3):
+        print('Generator Dir: ', root)
+        meta = self.records[i][
+          ['id', 'trueLab', 'target', 'size', 'row', 'col']]
+        print('  Image {}  {}\n    {}'.format(i, meta, meta.dtype))
 
     # Assert shapes
     assert self.records.image.shape[1:] == SHAPE
@@ -98,10 +104,3 @@ class GenFactoryDir(object):
     while True:
       tup = self.records.image, self.records.trueLab
       yield tup if as_tuple else list(tup)
-
-def parse_file_name(name: str) -> Tuple[int, int, int, int, int]:
-  """From attack image file name return: (id, true, row, col, size, target)"""
-  match = attack.store_attack._ATTACK_RE.match(name)
-  if not match:
-    raise ValueError("File name not expected pattern", name)
-  return match.groups()

@@ -3,30 +3,39 @@
 ## This program is licensed under the BSD 2-Clause license,
 ## contained in the LICENSE file in the root code directory.
 
+"""
+Access to GenFactoryDir, by repetition, to get meta and image data.
+"""
+
 import datetime
 import re
 from contextlib import contextmanager, redirect_stdout
 import os.path
+from typing import Tuple
 
 from config import TIME_FORMAT
 
 import data.util
-import data.generatordir
+import attack.generatordir
 
-ATTACK_COLS = [ # How stored and returned.
-  # The base image
+# Sceme for own storage of meta data.
+# Generator API uses its own version!
+ATTACK_COLS = [ # How stored/returned from meta file
+  # Base image
   ('id', 'u2'),  # image id
-  ('origLab', 'u1'), # original label
+  ('trueLab', 'u1'), # original label
 
-  # The target label
+  # Target label
   ('target', 'u1'),
 
-  # The attack image
+  # Attack image meta
   ('size', 'u1'),
   ('row', 'u1'),
   ('col', 'u1'),
   ('conf', 'f2'),
 ]
+
+DEBUG = True
 
 class AttackStore(object):
   """Access point returned to user."""
@@ -36,6 +45,8 @@ class AttackStore(object):
     self._current_rep = None  # repetition we are working on
     self._reps_dir = None  # sub directory for that repetition
     self._attack_meta_file  = None # log of attacks found, within a repetition
+    if DEBUG:
+      print('\nAttack Store: ', os.path.realpath(store_base))
 
   @contextmanager
   def create_repetition(self, size: int, conf: int, rep: int):
@@ -60,19 +71,19 @@ class AttackStore(object):
   def save_attack(self, img, id, orig_l, size, row, col, tar_l, conf) -> None:
     """Save attack image to store, under current repetition."""
     # TODO save with confidence
-    data.util.save_png(img, os.path.join(
+    data.util.save_png_color(img, os.path.join(
       self._reps_dir,
       _ATTACK_FMT.format(
         id=id, true=orig_l, row=row, col=col, size=size, target=tar_l,
         conf=int(conf * 10000))))
     self._attack_meta_file.write(
-      _META_FILE_LINE.format(id=id, orig_l=orig_l,
-                               size=size, row=row, col=col, tar_l=tar_l,
-                               conf=conf))
+      _META_FILE_LINE.format(
+        id=id, orig_l=orig_l, size=size, row=row, col=col, tar_l=tar_l,
+        conf=conf))
 
   def save_orig(self, img, id, orig_l) -> None:
     """Save original image to store, under current repetition."""
-    data.util.save_png(img, os.path.join(
+    data.util.save_png_color(img, os.path.join(
       self._reps_dir, _ORIG_DIR, _ORIG_FMT.format(id=id, true=orig_l)))
 
   def load_gen_attacks(self, rep: int):
@@ -80,6 +91,13 @@ class AttackStore(object):
     return data.generatordir.GenFactoryDir(
       os.path.join(self._store_base, _REPS_DIR.format(
         size=size, conf=conf, now=now, rep=rep)))
+
+def parse_file_name(name: str) -> Tuple[int, int, int, int, int]:
+  """From attack image file name return: (id, true, target, size, row, col)"""
+  match = _ATTACK_RE.match(name)
+  if not match:
+    raise ValueError("File name not expected pattern", name)
+  return match.groups()
 
 _LOG_FILE = 'log.txt'
 """Log of standard out during repetition of experiment to find attacks."""
@@ -104,7 +122,7 @@ _META_FILE_HEADER = """\
 # base image: id, true label
 # attack: target, size, row, col, confidence
 #
-#  id or  ta si co ro conf
+#  id or  ta si ro co conf
 """
 """Descriptive header line for attack meta data file."""
 
@@ -113,8 +131,8 @@ _META_FILE_LINE = (
   '{tar_l: >2} {size: >2} {row: >2} {col: >2} {conf:6.4f}\n')
 """Detail line for attack meta data file."""
 
-_ATTACK_FMT = ('id{id}_true{true}_target{target}_size{size}_row{row}_col{col}'
-               '_conf{conf}')
+_ATTACK_FMT = (
+  'id{id}_true{true}_target{target}_size{size}_row{row}_col{col}_conf{conf}')
 """Under REPS_DIR: Save file format of attack files."""
 
 # pylint: disable=anomalous-backslash-in-string
