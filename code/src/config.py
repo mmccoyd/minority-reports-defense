@@ -11,7 +11,7 @@ from typing import Tuple
 
 TIME_FORMAT = "%Y%m%d_%H%M%S"  # YYYYMMDD_HHMMSS
 
-STICKER_SIZE = 6
+PATCH_SIZE = 10
 
 RESULTS_BASE = '../../results'
 RESULTS_BASE = '../../results_gtsrb'
