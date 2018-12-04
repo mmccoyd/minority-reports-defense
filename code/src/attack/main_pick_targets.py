@@ -11,7 +11,7 @@ Input:  ../results/storebase
   preds[n].npz for images to predict
 
 Output: ../results/attack_q_<date_time>
-  data_predict_range[n].gz             w/ target choice per validation image
+  targets_predict_range[n].gz             w/ target choice per validation image
 
 Usage:
   ```

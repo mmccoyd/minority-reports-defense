@@ -6,6 +6,11 @@
 """
 Pick and store data randomization for models.
 
+Create <dataset>_<date>_trim<t>_r<n>/, with data<foo> entries for data store.
+
+Optionally <trim> down the data set before starting.
+By default, symlink 'store_base' to data store.
+
 # Examples
 ````
   Real:

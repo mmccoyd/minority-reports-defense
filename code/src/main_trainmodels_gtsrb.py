@@ -13,15 +13,9 @@ For <repeats> different experiments:
 
 Create models for:
   images with all pixels visible
-  random <obscure> sided square grayed out
+  random <occlude> sided square grayed out
 
 Log to file instead of console.
-
-Optionally <trim> down the data set before starting.
-By default, symlink results/gtsrb_models/models to the produced models.
-
-Disk use:
-  Each repeat takes about 2GB to save the models for all obscure areas.
 
 Expects to run in ./code/src.
 
@@ -51,12 +45,12 @@ Output:
     models<timestamp>_<parameters>/
       log_train.txt:  with general data
       cnn.config:  shape of data
-      train.config:  trim, obscure, repeat, epochs
+      train.config:  occlude, repeat, epochs
       models<repeat>/
         data_perm:  train/validation ratio and image id permutations
         log_train.txt:  accuracy and confidence values
         model_all_pixels:  model trained on full image
-        model_if_tl_x_y:  models trained on obscured images
+        model_if_tl_x_y:  models trained on occluded images
 
 Train and save a CNN model on GTSRB dataset.
 """
@@ -150,7 +144,7 @@ def run(args) -> None:
 
   @log_decorator
   def train_once(gen_fact, all_pixels: bool = False) -> None:
-    """Train and save for one obscure area."""
+    """Train and save for one occlude area."""
     # Reinitialize model to new set of inital weight values
     cnn_logit.reset_weights()
 
@@ -245,7 +239,7 @@ def run(args) -> None:
     # Get dataset and model store, as image source and place to store models
     dataset = data.get_store('.', args.dataset, trim=args.trim)
     modelstore = model.getmodelstore('.', dataset.name,
-                                     args.repeats, args.obscure, args.epochs)
+                                     args.repeats, args.occlude, args.epochs)
 
     # Input placeholders
     place_image = Input(shape=dataset.shape, name='image')
@@ -254,13 +248,13 @@ def run(args) -> None:
     _corner_ref, sparse_ref, cnn_logit, occluding_model, softmax_model = (
       make_prog_model(sess, modelstore,
                       dataset.shape, dataset.num_labels,
-                      args.obscure,
+                      args.occlude,
                       place_image))
     softmax_model.compile(loss=keras.losses.sparse_categorical_crossentropy,
                           optimizer=OPTIMIZER, metrics=['accuracy', confidence])
 
     # Init tensorflow variables, plot model architecture
-    #init = tf.variables_initializer(var_list=[obscure_layer.var_mask])
+    #init = tf.variables_initializer(var_list=[occlude_layer.var_mask])
     #sess.run(init)
 
     # Debug: Plot models, as graphic and text
@@ -301,8 +295,8 @@ def parse_args():
     "10 works, 20 good, 30-40 max for MNIST. (default: %(default)s)",
   )
   parser.add_argument(
-    '-obscure', type=int, default=model.DEFAULT_OBSCURE_GTSRB,
-    help="Size of obscure window. 6x6 sticker seems fun, so 8 obscure."
+    '-occlude', type=int, default=model.DEFAULT_OBSCURE_GTSRB,
+    help="Size of occlude window. 6x6 sticker seems fun, so 8 occlude."
     " (default: %(default)s)",
   )
   parser.add_argument(
