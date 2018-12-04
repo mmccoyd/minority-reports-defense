@@ -31,7 +31,7 @@ After creation,
   src$ python3 -m main_trainmodels_gtsrb -repeats 3 -epochs 30
 
   Testing: for making predict grids  (4 minutes on laptop)
-  src$ python3 -m main_trainmodels_gtsrb -repeats 2 -epochs 10 -trim 1000
+  src$ python3 -m main_trainmodels_gtsrb -repeats 2 -epochs 10
 ````
 
 Input:
@@ -90,9 +90,9 @@ from util.tensor import _d_print
 
 
 # Command line argument defaults
-DEFAULT_STORE_BASE = os.path.join(
-  RESULTS_BASE,
-  "model_{0.now}_trim{0.trim}_r{0.repeats}_ep{0.epochs}")
+DEFAULT_STORE_BASE = os.path.join(RESULTS_BASE, 'store_base')
+
+MODEL_DIR = "model_r{1}_occlude{0.occlude}_{0.now}_ep{0.epochs}"
 
 VERBOSE_TRAIN = 2 # 0: none,  2: time, results,  1: 2 + batches progress
 VERBOSE_EVAL = 2
@@ -118,6 +118,9 @@ def print_data_augs(name: str, data_aug: ImageDataGenerator) -> None:
 def run(args) -> None:
   """Train and save models for all ignore area locations."""
   # pylint: disable=too-many-locals, too-many-statements
+
+  datagen_train = None
+  datagen_valid = None
 
   def log_decorator(func):
     """Log accuracy and time to train model."""
@@ -198,7 +201,7 @@ def run(args) -> None:
       np.random.seed(SEEDS[rep])
 
       # Get image source as new randomized data generator
-      gen_fact = dataset.new_gen_factory(rep)
+      gen_fact = dataset.load_gen_factory(rep)
 
       # Train and save all-pixel model
       print('\nModel with all pixels')
@@ -216,56 +219,62 @@ def run(args) -> None:
     args.now = datetime.datetime.now().strftime(TIME_FORMAT)
     print(args.now)
 
-    # CD to new save base dir
-    savedir = args.store_base.format(args)
-    os.makedirs(savedir)
-    os.chdir(savedir)
-
-    # Add symlink to results
-    if not args.no_symlink:
-      link = os.path.join(RESULTS_BASE, model.DEFAULT_STORE_BASE)
-      with suppress(FileNotFoundError):
-        os.remove(link)
-      os.symlink(os.getcwd(), link)
-
-    # Start log file
-    log = stack.enter_context(open('model_train_log.txt', 'w'))
-    stack.enter_context(redirect_stdout(log)) # fix: never exit context
-
-    # Set session for Keras
-    sess = stack.enter_context(tf.Session())
-    K.set_session(sess)
-
-    # Get dataset and model store, as image source and place to store models
-    dataset = data.get_store('.', args.dataset, trim=args.trim)
-    modelstore = model.getmodelstore('.', dataset.name,
-                                     args.repeats, args.occlude, args.epochs)
-
-    # Input placeholders
-    place_image = Input(shape=dataset.shape, name='image')
-
-    # Program and CNN models
-    _corner_ref, sparse_ref, cnn_logit, occluding_model, softmax_model = (
-      make_prog_model(sess, modelstore,
-                      dataset.shape, dataset.num_labels,
-                      args.occlude,
-                      place_image))
-    softmax_model.compile(loss=keras.losses.sparse_categorical_crossentropy,
-                          optimizer=OPTIMIZER, metrics=['accuracy', confidence])
-
-    # Init tensorflow variables, plot model architecture
-    #init = tf.variables_initializer(var_list=[occlude_layer.var_mask])
-    #sess.run(init)
-
-    # Debug: Plot models, as graphic and text
-    plot_model(cnn_logit, to_file='model_plot_cnn.png', show_shapes=True)
-    plot_model(occluding_model, to_file='model_plot_occlude.png',
-               show_shapes=True)
-    softmax_model.summary()
-
-    # Do each experiment
     for rep in range(args.repeats):
-      tensorboard = TensorBoard(log_dir="logs/{}".format(time())) # for callback
+
+      # CD to new model dir under store base
+      savedir = os.path.join(args.store_base, MODEL_DIR.format(args, rep))
+      os.makedirs(savedir)
+      #os.chdir(savedir)
+
+      # Add symlink to results
+      #if not args.no_symlink:
+      #  link = os.path.join(RESULTS_BASE, model.DEFAULT_STORE_BASE)
+      #  with suppress(FileNotFoundError):
+      #    os.remove(link)
+      #  os.symlink(os.getcwd(), link)
+
+      # Start log file
+      log = stack.enter_context(open(os.path.join(savedir,
+                                                  'model_train_log.txt'), 'w'))
+      stack.enter_context(redirect_stdout(log)) # fix: never exit context
+
+      # Set session for Keras
+      sess = stack.enter_context(tf.Session())
+      K.set_session(sess)
+
+      # Get dataset, as image source
+      dataset = data.restore_store(args.store_base) # initially for shape
+
+      # Get model store to store models
+      modelstore = model.getmodelstore(savedir, dataset.name,
+                                       rep, args.occlude, args.epochs)
+
+      # Input placeholders
+      place_image = Input(shape=dataset.shape, name='image')
+
+      # Program and CNN models
+      _corner_ref, sparse_ref, cnn_logit, occluding_model, softmax_model = (
+        make_prog_model(sess, modelstore,
+                        dataset.shape, dataset.num_labels,
+                        args.occlude,
+                        place_image))
+      softmax_model.compile(loss=keras.losses.sparse_categorical_crossentropy,
+                            optimizer=OPTIMIZER,
+                            metrics=['accuracy', confidence])
+
+      # Init tensorflow variables, plot model architecture
+      #init = tf.variables_initializer(var_list=[occlude_layer.var_mask])
+      #sess.run(init)
+
+      # Debug: Plot models, as graphic and text
+      plot_model(cnn_logit, to_file='model_plot_cnn.png', show_shapes=True)
+      plot_model(occluding_model, to_file='model_plot_occlude.png',
+                 show_shapes=True)
+      softmax_model.summary()
+
+      # Do experiment
+      tensorboard = TensorBoard(
+        log_dir=os.path.join(savedir,"logs/{}".format(time()))) # for callback
       do_one_experiment(rep)
 
     print('Done.')
@@ -276,13 +285,6 @@ def parse_args():
     add_help=True, description=__doc__,
     formatter_class=argparse.RawDescriptionHelpFormatter)
 
-  # dataset name hardcoded below
-
-  parser.add_argument(
-    '-trim', type=int, default=model.DEFAULT_TRIM_GTSRB,
-    help="When to stop reading data for train/val sets. "
-    "700 fast, 6000 decent,  None full dataset. (default: %(default)s)",
-  )
   parser.add_argument(
     '-repeats', type=int, default=model.DEFAULT_REPEATS,
     help="Number of repetitions of experiments to find median. "
@@ -304,14 +306,13 @@ def parse_args():
     help="Where to save experiment (models and datasets). "
          "(default: %(default)s)",
   )
-  parser.add_argument(
-    '-no-symlink', action='store_true',
-    help="Do not create a symlink from <savebase>/models to the produced"
-    " models dir. (default: %(default)s)",
-  )
+  #parser.add_argument(
+  #  '-no-symlink', action='store_true',
+  #  help="Do not create a symlink from <savebase>/models to the produced"
+  #  " models dir. (default: %(default)s)",
+  #)
 
   args = parser.parse_args()
-  args.dataset = 'GTSRB'
   run(args)
   print('Done trainmodels.')  # should go to console, regardless of logging.
 
