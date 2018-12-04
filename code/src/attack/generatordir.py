@@ -5,7 +5,6 @@
 
 """
 Provide (attack) images from directory as generator.
-
 """
 
 import glob
@@ -13,11 +12,9 @@ from  os.path import join, split, splitext
 
 import numpy as np
 
-from attack.util_attack import parse_file_name
 #from data.set_mnist import SHAPE
 from data.set_gtsrb import SHAPE
 from data.util import read_png_gray, read_png_color
-
 
 class GenFactoryDir(object):
   """Create generators to return existing (attack) images, as 'validation' set.
@@ -44,7 +41,7 @@ class GenFactoryDir(object):
       # Parse file name
       (head, tail) = split(png_path)
       (root, _) = splitext(tail)
-      print('Generator Dir', root)
+      print('Generator Dir: ', root)
 
       # Read image
       png = read_png_color(join(head, root))
@@ -81,7 +78,7 @@ class GenFactoryDir(object):
   # No randomize()
 
   @property
-  def slice_valid(self) -> slice:
+  def slice_whole(self) -> slice:
     """Slice defining validation data."""
     return slice(0, self.batch_size)
 
@@ -101,3 +98,10 @@ class GenFactoryDir(object):
     while True:
       tup = self.records.image, self.records.trueLab
       yield tup if as_tuple else list(tup)
+
+def parse_file_name(name: str) -> Tuple[int, int, int, int, int]:
+  """From attack image file name return: (id, true, row, col, size, target)"""
+  match = attack.store_attack._ATTACK_RE.match(name)
+  if not match:
+    raise ValueError("File name not expected pattern", name)
+  return match.groups()

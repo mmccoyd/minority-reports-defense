@@ -19,13 +19,6 @@ import store_attack
 import model  # for _REPS_DIR, _ALL_PIXEL
 
 
-def parse_file_name(name: str) -> Tuple[int, int, int, int, int]:
-  """From attack image file name return: (id, true, row, col, size, target)"""
-  match = attack.store_attack._ATTACK_RE.match(name)
-  if not match:
-    raise ValueError("File name not expected pattern", name)
-  return match.groups()
-
 def find_possible_targets(
     # inputs
     model_soft,  # soft max network
