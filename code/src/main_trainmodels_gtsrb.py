@@ -267,8 +267,11 @@ def run(args) -> None:
       #sess.run(init)
 
       # Debug: Plot models, as graphic and text
-      plot_model(cnn_logit, to_file='model_plot_cnn.png', show_shapes=True)
-      plot_model(occluding_model, to_file='model_plot_occlude.png',
+      plot_model(cnn_logit,
+                 to_file=os.path.join(savedir, 'model_plot_cnn.png'),
+                 show_shapes=True)
+      plot_model(occluding_model,
+                 to_file=os.path.join(savedir, 'model_plot_occlude.png'),
                  show_shapes=True)
       softmax_model.summary()
 

@@ -39,6 +39,8 @@ def main():
   import keras  # latest 2.2.0
   print('keras:', keras.__version__, flush=True)
 
+  import matplotlib
+  print('matplotlib:', matplotlib.__version__, flush=True)
 
   #assert np.__version__ == '1.15.0', np.__version__
   assert platform.python_version() == CO_PYTHON, (

@@ -87,8 +87,8 @@ class AttackStore(object):
       self._reps_dir, _ORIG_DIR, _ORIG_FMT.format(id=id, true=orig_l)))
 
   def load_gen_attacks(self, rep: int):
-    """Create generator based on attack images."""
-    return data.generatordir.GenFactoryDir(
+    """Create generator for meta data and images."""
+    return attack.generatordir.GenFactoryDir(
       os.path.join(self._store_base, _REPS_DIR.format(
         size=size, conf=conf, now=now, rep=rep)))
 

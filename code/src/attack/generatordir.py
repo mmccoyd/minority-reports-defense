@@ -12,6 +12,8 @@ from  os.path import join, split, splitext
 
 import numpy as np
 
+#from data.set_mnist import SHAPE
+from data.set_gtsrb import SHAPE  # to assert data read makes sense
 import attack.store_attack  # for parse_file_name
 from data.util import read_png_gray, read_png_color
 
