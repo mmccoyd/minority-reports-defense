@@ -55,7 +55,7 @@ class GenFactoryDir(object):
         self.rec_dtype = [ # as returned from here (drops conf, adds image)
           ('id', 'u2'),
           ('trueLab', 'u1'), # original label
-          ('target', 'u1'), ('size', 'u1'),
+          ('target', 'u1'), ('patch', 'u1'),
           ('row', 'u1'), ('col', 'u1'),
           ('image', 'f4', self.shape)]
         self.records = np.rec.array(
@@ -70,7 +70,7 @@ class GenFactoryDir(object):
       if DEBUG and i in range(3):
         print('Generator Dir: ', root)
         meta = self.records[i][
-          ['id', 'trueLab', 'target', 'size', 'row', 'col']]
+          ['id', 'trueLab', 'target', 'patch', 'row', 'col']]
         print('  Image {}  {}\n    {}'.format(i, meta, meta.dtype))
 
     # Assert shapes

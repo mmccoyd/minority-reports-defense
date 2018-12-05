@@ -280,7 +280,7 @@ def _show_image(axi, img, col, row) -> None:
 def grid_picture(data, # data record
                  # with: id, trueLab, image
                  #       [track]
-                 #       [target, row, col, size]
+                 #       [target, size, row, col]
 
                  all_softmax: np.ndarray, # all_pixel: shape (num_labels,)
                  # for top argmax's and confidences
@@ -311,8 +311,8 @@ def grid_picture(data, # data record
 
   # pylint: disable=too-many-arguments, too-many-locals
   # Get labels
-  rows, cols, num_labels = grid_soft.shape
-  labels_grid = grid_soft.argmax(axis=2)
+  rows, cols, num_labels = grid_softmax.shape
+  labels_grid = grid_softmax.argmax(axis=2)
   assert labels_grid.ndim == 2
 
   # Get labels frequency list
@@ -325,7 +325,7 @@ def grid_picture(data, # data record
     lab_to_place[lab] = i
 
   # Get confidence
-  conf_grid = np.amax(grid_soft, axis=2)
+  conf_grid = np.amax(grid_softmax, axis=2)
   assert conf_grid.ndim == 2
 
   assert labels_grid.shape == conf_grid.shape
@@ -357,9 +357,9 @@ def grid_picture(data, # data record
   _make_confidence_grid(axi, conf_grid, labels_grid, lab_to_place, metric_grid)
 
   # Mark where sticker obscured or visible, if attack,
-  if attack_col is not None:
-    _mark_attack_in_grid(axi, attack_row, attack_col,
-                         rows, vote_size, patch_size)
+  if hasattr(data, 'target'):
+    _mark_attack_in_grid(axi, data.row, data.col,
+                         rows, vote_size, data.patch)
 
   row_free = rows - 0.5
   _debug_dot(axi, -0.5, row_free, 'r')
@@ -373,7 +373,7 @@ def grid_picture(data, # data record
   _debug_dot(axi, -0.5, row_free, 'b')
 
   # Full image prediction
-  row_free = _show_soft_max(axi, row_free, all_pixel_soft,
+  row_free = _show_soft_max(axi, row_free, all_softmax,
                             lab_to_place, 'Full pred.:')
   _debug_dot(axi, -0.5, row_free, 'r')
 
@@ -381,7 +381,7 @@ def grid_picture(data, # data record
   _show_bottom_background(axi, cols, row_free)
 
   # True label
-  row_free = _show_true_label(axi, row_free, true_lab, lab_to_place)
+  row_free = _show_true_label(axi, row_free, data.trueLab, lab_to_place)
   _debug_dot(axi, -0.5, row_free, 'g')
 
   # Attack position
