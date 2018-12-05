@@ -37,6 +37,9 @@ STORE_BASE = os.path.join(RESULTS_BASE, DEFAULT_STORE_BASE)
 STORE_BASE_ATTACK = os.path.join(RESULTS_BASE, DEFAULT_STORE_BASE_ATTACK)
 
 PATCH_SIZE = 10
+REP = 0
+HACK_TRIM = 100
+
 DEBUG = True
 
 def main(args):
@@ -46,130 +49,158 @@ def main(args):
   # Output directory
   os.makedirs(PLOTS_ATTACK if args.attacks else PLOTS_BENIGN, exist_ok=True)
 
-  # Get data_records with .id and .trueLab  (and .image)
-  data_store = data.restore_store(
-    STORE_BASE if not args.attacks else STORE_BASE_ATTACK)
-  gen_fact = data_store.load_gen_factory(0)
-  data_records = gen_fact.get_data(gen_fact.slice_valid)
-  if DEBUG:
-    print('report_predicts data_records shape ', data_records.shape)
-    print('report_predicts first data \n',
-          data_records.id[-0:10], '\n', data_records.trueLab[0:10])
-
-  # Get store with all_pixel and grid predictions
+  ### Predictions
+  # Prediction store, with all_pixel and grid predictions
   pred_store = prediction.get_store(
-    STORE_BASE if not args.attacks else STORE_BASE_ATTACK)
+    STORE_BASE_ATTACK if args.attacks else STORE_BASE)
+  if DEBUG:
+    print('Pred store: ', os.path.realpath(pred_store._store_base))
 
   # Prediction all_pixel, for simplicity of checking...
-  all_pixel = pred_store.get_pred(0, prediction.Part.whole, all_pixel=True)
+  all_pixel_softmax = pred_store.get_pred(REP, prediction.Part.whole,
+                                          all_pixel=True)
+  all_pixel_softmax = all_pixel_softmax[:HACK_TRIM]
   if DEBUG:
-    print('all_pixel shape: ', all_pixel.shape)
-    #print('all_pixel first all_pixels \n', all_pixel[0:10])
+    print('all_pixel shape: ', all_pixel_softmax.shape)
+    #print('all_pixel first all_pixels \n', all_pixel_softmax[0:10])
 
   # Prediction grid
-  pred_grid = pred_store.get_pred(0, prediction.Part.whole)
-  num_preds, rows, cols, _ = pred_grid.shape
+  grid_softmax= pred_store.get_pred(REP, prediction.Part.whole)
+  grid_softmax = grid_softmax[:HACK_TRIM]
+  num_preds, rows, cols, _ = grid_softmax.shape
   if DEBUG:
-    print('pred grid shape: ', pred_grid.shape)
+    print('pred grid shape: ', grid_softmax.shape)
+
+  ### Data
+  # Data store: .id, .trueLab, .image (orig)
+  if not args.attacks:
+    data_store = data.restore_store(STORE_BASE)
+    gen_fact = data_store.load_gen_factory(REP)
+    data_records = gen_fact.get_data(gen_fact.slice_valid)
+
+  ### Attack
+  # Attack store: .id, .trueLab, .target, .row/.col, .image
+  else:
+    attack_store = attack.get_store(STORE_BASE_ATTACK)
+    gen_fact = attack_store.load_gen_attacks(REP)
+    data_records = gen_fact.get_data(gen_fact.slice_whole)
+
+  # Trim
+  data_records = data_records[:grid_softmax.shape[0]] # trim to pred size
+  data_records = data_records[:HACK_TRIM]
+  if DEBUG:
+    print('\nreport_predicts data_records shape ', data_records.shape)
+    print('report_predicts first few images:\n',
+          '  id: {}\n'
+          '  lab: {}\n\n'.format(data_records.id[:10],
+                               data_records.trueLab[:10]))
+
+  ### Metric filtering
+  metric_store = metrics.get_store(
+    STORE_BASE_ATTACK if args.attacks else STORE_BASE)
+  met_vals, met_names = metric_store.read_metrics(REP)
+  met_vals = met_vals[:HACK_TRIM]
+
 
   # Use metrics API to get a kernel of your choice (grid of values of kernel)
-  kernel = np.ones((pred_grid.shape[0], 19, 19), np.float16)  # HACK all 1s
+  #kernel = np.ones((grid_softmax.shape[0], 19, 19), np.float16)  # HACK all 1s
+  kernel = np.ones((grid_softmax.shape[0], 35, 35), np.float16)  # HACK all 1s
   if DEBUG:
     print('kernel shape: ', kernel.shape)
-
   # Check same number of images
   assert kernel.shape[0] == num_preds, (
     'pred:', num_preds, 'kernel:', kernel.shape)
 
-  # Access attack data, if attacks
-  attacks = None
-  #if 'attack0' in soft_data.files:
-  #  attacks = soft_data['attack0'].view(np.recarray)
-  #  assert attacks.dtype.names[:2] == ('row', 'col'), attacks.dtype.names
-
   # Find max kernel value for each prediction grid
-  max_kernel = np.amax(kernel, axis=(1, 2))
-  assert max_kernel.shape == (num_preds,), (kernel.shape[0], (num_preds,))
+  our_metric = np.arange(grid_softmax.shape[0]) #np.amax(kernel, axis=(1, 2))
+  assert our_metric.shape == (num_preds,), (kernel.shape[0], (num_preds,))
 
-  # Select just those with high cross
-  odds = max_kernel > .2  # HACK .2
-  print('odd predictions shape', pred_grid[odds].shape)
+  # Select just those with high metric
+  odds = our_metric > .2  # HACK .2
+  print('odd predictions:\n'
+        '  shape {}\n'.format(grid_softmax[odds].shape,))
 
-  col, row, _target = None, None, None
-  metric_grid = np.zeros(pred_grid.shape[1:3], dtype=np.int8) # for one image
+  #metric_grid = np.zeros(grid_softmax.shape[1:3], dtype=np.int8) #for one image
   for i, (
-      img_id, true_lab,
-      full_img_soft, full_img_lab, full_img_conf,
+      data_record,
 
-      max_kern,
-      grid_soft,
+      all_softmax,
+      grid_softmax,
+
+      m_vals,
       kern
   ) in enumerate(
     zip(
-      data_records.id[odds], data_records.trueLab[odds],
+      data_records[odds],
 
-      all_pixel[odds],
-      np.argmax(all_pixel[odds], 1),
-      np.max(all_pixel[odds], 1),
+      all_pixel_softmax[odds],
+      grid_softmax[odds],
 
-      max_kernel[odds],
-      pred_grid[odds],
+      met_vals[odds],
       kernel[odds]
     )):
 
-    header = ('Id: {}, True Label: {}\n'
-           ' Pred Label: {}, conf: {:3.2f} for full network\n'
-           ' Max cross {}').format(
-             img_id, true_lab, full_img_lab, full_img_conf, max_kern)
+    # Header
+    header = '\nTrue Label: {0.trueLab}, Id: {0.id}\n'.format(data_record)
+    #header += '  Track: {0.track}\n'.format(data_record)
+    if args.attacks:
+      header += ('  Target {0.target}, row {0.row}, col {0.col}'
+                 ', size {0.size}\n'.format(data_record))
+    header += ('  Pred Label: {}, conf: {:3.2f} for all_pixel\n'.format(
+               all_softmax.argmax(), all_softmax.max()))
+    #          '  Metric {}').format(
+    header += '\n'
     print(header)
 
-    #if int(max_cross * 100) != 457:
-    #  continue
-
-    # Get attack data, if attack
-    if attacks is not None:
-      row, col, _size, _target = attacks[odds][i]
-
-
-    # Print predictions
-    print('Predictions')
-    labels = grid_soft.argmax(axis=2)
-    labels = np.array([[str(l) for l in r] for r in labels])
-    pred_str = grid2str(np.amax(grid_soft, axis=2), labels, row, col, VOTE_SIZE)
+    # Prediction grid
+    print('Predictions grid')
+    labels = grid_softmax.argmax(axis=2)
+    labels = np.array([['{: >2}'.format(l) for l in r] for r in labels])
+    if args.attacks:
+      row, col = data_record.row, data_record.col
+    else:
+      row, col = None, None
+    pred_str = grid2str(np.amax(grid_softmax, axis=2),
+                        labels, row, col, VOTE_SIZE)
     print(pred_str)
 
-    # Print cross entropy
-    print('Kernel')
-    labels = np.array([[' '] * cols for _ in range(rows)])
-    kern_str = grid2str(kern, labels, row, col, VOTE_SIZE)
-    print(kern_str)
+    # Metric
+    kern_det = ''
+    #arg_max_kern = np.unravel_index(np.argmax(kern), kern.shape)
+    ##print(arg_max_kern)
+    #kern_det = cross_ent2str(grid_soft, arg_max_kern, VOTE_SIZE,
+    #                         full_img_soft)
+    ##print(kern_det)
 
-
-    arg_max_kern = np.unravel_index(np.argmax(kern), kern.shape)
-    print(arg_max_kern)
-    kern_det = cross_ent2str(grid_soft, arg_max_kern, VOTE_SIZE,
-                             full_img_soft)
-    print(kern_det)
+    # Metric grid
+    kern_str = ''
+    #print('Kernel')
+    #labels = np.array([[' '] * cols for _ in range(rows)])
+    #kern_str = grid2str(kern, labels, row, col, VOTE_SIZE)
+    #print(kern_str)
 
 
     # Show some pictures
-    if False: #i < 100:
-      metric_grid[1:1 + rows - 2, 1:1 + cols - 2] = (
-        np.clip(np.floor(kern), 0, 5))
-      outdir = PLOTS_BENIGN if col is None else PLOTS_ATTACK
+    if True: #i < 100:
+      #metric_grid[1:1 + rows - 2, 1:1 + cols - 2] = (
+      #  np.clip(np.floor(kern), 0, 5))
+      outdir = PLOTS_ATTACK if args.attacks else PLOTS_BENIGN
       prediction.hinton.grid_picture(
-        grid_soft,
-        full_img_soft,
-        true_lab,
+        data_record,
+
+        all_softmax,
+        grid_softmax,
+
         (header +
          '\nPrediction grid\n' + pred_str +
          'Metric grid\n' + kern_str + '\n' +
          'Cross entropy details \n' + kern_det),
         outdir,
-        max_kern,
-        metric_grid,
-        col, row, VOTE_SIZE, PATCH_SIZE,
-        img_id,
+        data_record.image,
+
+        m_vals,
+
+        vote_size=VOTE_SIZE,
       )
 
 
