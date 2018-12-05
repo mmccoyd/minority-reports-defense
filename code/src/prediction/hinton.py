@@ -61,7 +61,6 @@ import os.path
 
 import matplotlib as mpl
 from matplotlib.backends.backend_pdf import PdfPages
-#import matplotlib.cm as cmx
 from matplotlib.offsetbox import OffsetImage, AnnotationBbox
 import matplotlib.patches as patches
 import matplotlib.pyplot as plt
@@ -83,6 +82,7 @@ TRUE_BACKGROUND = '0.42'  # shade darker
 MARG = 0.2  # Extra gray margin around data/labels
 INDENT = 0.2  # Indent for prediction labels row
 
+DEBUG = True
 
 def _get_color(place):
   """Color based on place of label in frequency list."""
@@ -92,6 +92,11 @@ def _mark_attack_in_grid(axi, attack_row: int, attack_col: int, grid_size: int,
                          vote_size: int, patch_size: int) -> None:
   """Mark where attack sticker is fully obscured or fully visible."""
   # pylint: disable=too-many-arguments, too-many-locals
+  if DEBUG:
+    print('hinton: mark attack: row {row}, col {col}\n '
+          ' size: grid {grid}, vote {vote}, patch {patch}'.format(
+            row=attack_row, col=attack_col,
+            grid=grid_size, vote=vote_size, patch=patch_size))
 
   last_rowcol = grid_size - 1
   mpl.rcParams['hatch.linewidth'] = 0.6
@@ -152,18 +157,46 @@ def _debug_dot(axi, col, row, color) -> None:
   print('row: ', row)
 
 def _debug_boxes(axi):
-  """Print some tiny boxes so we understand coordinates."""
+  """Print some tiny boxes to mark coordinates."""
+  def c2ll(col, row, size):
+    """Center to lower left position."""
+    return [col - size / 2, row + size / 2]
   col, row = -0.5, -0.5
-  size = .1
+  size = .05
   gtsrb = 48
   occlude = 12
   grid_size = gtsrb - occlude + 1
-  axi.add_patch(plt.Rectangle([col, row], size, size, color='r'))
-  axi.add_patch(plt.Rectangle([0, 0], size, size, color='b'))
-  axi.add_patch(plt.Rectangle([0, 3], size, size, color='b'))
-  axi.add_patch(plt.Rectangle([grid_size - 0.5, grid_size - 0.5],
-                              size, size, color='g'))
 
+  # Diagonal and edges
+  axi.add_patch(plt.Rectangle(c2ll(col, row, size), size, size, color='r'))
+  for i in range(-6, grid_size - 1 + 6 + 1):
+    axi.add_patch(plt.Rectangle(c2ll(i, i, size), size, size, color='r'))
+    axi.add_patch(plt.Rectangle(c2ll(-6, i, size), size, size, color='g'))
+    axi.add_patch(plt.Rectangle(c2ll(i, -6, size), size, size, color='b'))
+
+  axi.add_patch(plt.Rectangle(c2ll(0, 3, size), size, size, color='b'))
+  axi.add_patch(plt.Rectangle(c2ll(grid_size - 0.5, grid_size - 0.5, size),
+                              size, size, color='g'))
+  axi.add_patch(plt.Rectangle(
+    c2ll(grid_size - 1 + 6, grid_size - 1 + 6, size),
+    size, size, color='g'))
+
+
+  size = .25
+  axi.add_patch(plt.Rectangle(c2ll(1.00, 1.00, size), size, size, color='b'))
+  axi.add_patch(plt.Rectangle(c2ll(1.20, 1.20, size), size, size, color='b'))
+  axi.add_patch(plt.Rectangle(c2ll(1.25, 1.25, size), size, size, color='b'))
+  axi.add_patch(plt.Rectangle(c2ll(1.30, 1.30, size), size, size, color='b'))
+  axi.add_patch(plt.Rectangle(c2ll(1.50, 1.50, size), size, size, color='b'))
+  axi.add_patch(plt.Rectangle(c2ll(1.75, 1.75, size), size, size, color='b'))
+  axi.add_patch(plt.Rectangle(c2ll(2.00, 2.00, size), size, size, color='b'))
+
+  axi.add_patch(plt.Rectangle(c2ll(1.25, 1.25, size), size, size, color='b',
+                              edgecolor='None'))
+  axi.add_patch(plt.Rectangle(c2ll(-3, 3.6, size), size, size, color='b',
+                              edgecolor='red'))
+  axi.add_patch(plt.Rectangle(c2ll(-3, 3.9, size), size, size, color='b',
+                              edgecolor='red', capstyle='butt'))
 
 def _make_confidence_grid(axi,
                           conf_grid: np.ndarray,
@@ -179,7 +212,9 @@ def _make_confidence_grid(axi,
     size = np.sqrt(con)
     rect = plt.Rectangle([col - size / 2, row - size / 2],
                          size, size, color=color,
-                         linewidth=0.001,)# using 0 creates gaps between squares
+                         linewidth=0.001,# using 0 creates gaps between squares
+                         zorder=2,
+                         alpha=.5)
     axi.add_patch(rect)
     if False: #metric_grid is not None:
       met = metric_grid[row, col]
@@ -269,13 +304,68 @@ def _show_bottom_background(axi, col, row) -> None:
                               color=TRUE_BACKGROUND,
                               linewidth=0.001))
 
-def _show_image(axi, img, col, row) -> None:
+def _show_image(axi, img, left, top) -> None:
   """Show image to right of prediction grid."""
-  ZOOM = 3
-  offset_im = OffsetImage(np.repeat(np.repeat(img, ZOOM, axis=0),
-                                    ZOOM, axis=1))
-  ab = AnnotationBbox(offset_im, (col, row)) # coord is from middle of figure
-  axi.add_artist(ab)
+  # using imshow gives very imprecise positioning. So we add each pixel.
+  img = img + 0.5
+  for (row, col) in np.ndindex(img.shape[:2]):
+    axi.add_patch(plt.Rectangle([left + col, top + row], 1, 1,
+                                color=img[row, col],
+                                linewidth=0.001,
+                                zorder=-1))
+
+def _show_image_under_grid(axi, img, occlude) -> None:
+  """Plot image using separate rectangles for each pixel."""
+  half = occlude / 2
+  img = img + 0.5
+  for (row, col) in np.ndindex(img.shape[:2]):
+    axi.add_patch(plt.Rectangle([col - half, row - half], 1, 1,
+                                color=img[row, col],
+                                linewidth=0.001,
+                                zorder=-1))
+
+def _show_image_under_grid_old(axi, img, cols, rows) -> None:
+  """Show image under grid."""
+  # https://matplotlib.org/tutorials/intermediate/imshow_extent.html
+  # imshow extent is for the edges of the data point's squares
+
+  #ZOOM = 20
+  #img = np.repeat(np.repeat(img, ZOOM, axis=0), ZOOM, axis=1)
+
+  col_adj = -0.025  # hack to account for an apparent border putting off coords
+  row_adj = -0.0
+
+  # we talk about the center of 1x1 pixels
+  # gtsrb grid is 0 to 36
+  size = 48
+  occ = 12
+  first, last = 0, cols - 1   # 0, 36
+  half = occ / 2
+  # (0, 0) prediction has image_size / 2 pixels to its left/top
+
+  plt.imshow(img, alpha=1,
+             extent=(first - half + col_adj, last + half,
+                     last + half, first - half + row_adj),
+             zorder=-1, interpolation = 'nearest',)
+
+def _remove_axis_lines(axi):
+  """Turn off axis ticks and lines."""
+  axi.xaxis.set_major_locator(plt.NullLocator())
+  axi.yaxis.set_major_locator(plt.NullLocator())
+  for side in ['top', 'right', 'bottom', 'left']:
+    axi.spines[side].set_visible(False)
+
+def _show_occlude_key(axi, row) -> None:
+  """Show key for occluded hashmarks."""
+  row += 0
+  axi.text(14, row, 'Attack fully visible, occluded', color='white',
+           va='center', fontsize=7)
+  axi.add_patch(plt.Rectangle([14 + 9.5, row - 0.7], 5, 1.2,
+                              color='r', fill=False, hatch='\\\\\\\\',
+                              linewidth=0))
+  axi.add_patch(plt.Rectangle([14 + 9.5 + 6, row - 0.7], 6, 1.2,
+                              color='g', fill=False, hatch='////',
+                              linewidth=0, zorder=99))
 
 def grid_picture(data, # data record
                  # with: id, trueLab, image
@@ -289,27 +379,22 @@ def grid_picture(data, # data record
 
                  report_str: str, # used to create second page of pdf
                  outdir: str,
+                 img: np.ndarray,
 
-                 metric: int,  # for sorting/label
+                 metric_vals: int,  # for sorting/label
 
                  vote_size: int = None,  # for attack spot
 
-                 #metric_grid: np.ndarray=None,#int in [0, 5],shape(rows, cols)
+                 metric_grid: np.ndarray=None,#int in [0, 5],shape(rows, cols)
+                 occlude: int = 12,
                  ):
   """Save Hinton diagram of predictions.
 
   grid_soft: prediction and confidence at each location.
   metric: quantized metric to display at each or most locations, 0 = no display
   """
-
-  def remove_axis_lines(axi):
-    """Turn off axis ticks and lines."""
-    axi.xaxis.set_major_locator(plt.NullLocator())
-    axi.yaxis.set_major_locator(plt.NullLocator())
-    for side in ['top', 'right', 'bottom', 'left']:
-      axi.spines[side].set_visible(False)
-
   # pylint: disable=too-many-arguments, too-many-locals
+
   # Get labels
   rows, cols, num_labels = grid_softmax.shape
   labels_grid = grid_softmax.argmax(axis=2)
@@ -342,12 +427,14 @@ def grid_picture(data, # data record
   axi.set_aspect('equal', 'box') # axis equal size units
   axi.margins(x=0.0, y=0.0)
 
-  # Top background, to keep border there
-  axi.add_patch(plt.Rectangle([-0.5 + -MARG, -1.5 + -MARG],
-                              cols + 0.4, 1, color='gray',
-                              linewidth=0.001))
+  #_debug_boxes(axi)
 
-  remove_axis_lines(axi)
+  # Top background, to keep border there
+  #axi.add_patch(plt.Rectangle([-0.5 + -MARG, -1.5 + -MARG],
+  #                            cols + 0.4, 1, color='gray',
+  #                            linewidth=0.001))
+
+  _remove_axis_lines(axi)
 
   # Legend for confidence grid
   axi.text(-0.5, -0.7, r'Prediction and confidence:', color='white',
@@ -375,6 +462,10 @@ def grid_picture(data, # data record
   # Full image prediction
   row_free = _show_soft_max(axi, row_free, all_softmax,
                             lab_to_place, 'Full pred.:')
+  if hasattr(data, 'target'):
+    axi.text(10, row_free, 'target: ' + str(data.target),
+             color='white', va='center', fontsize=7)
+
   _debug_dot(axi, -0.5, row_free, 'r')
 
   # Bottom background
@@ -385,37 +476,40 @@ def grid_picture(data, # data record
   _debug_dot(axi, -0.5, row_free, 'g')
 
   # Attack position
-  if attack_col is not None:
-    row_free += 2
-    axi.text(7, row_free, 'Attack visible, occluded', color='white',
-             va='center')
-    axi.add_patch(plt.Rectangle([11, row_free - 0.5], 3, 1,
-                              color='r', fill=False, hatch='\\\\',
-                              linewidth=0))
-    axi.add_patch(plt.Rectangle([14, row_free - 0.5], 4, 1,
-                              color='g', fill=False, hatch='////',
-                              linewidth=0))
+  if hasattr(data, 'target'):
+    _show_occlude_key(axi, row_free)
 
-  # _debug_boxes(axi)
-
-  # Image
-  _show_image(axi, img_0_255, cols + 17, rows/2)
+  # Image(first - half, last + half, last + half, first - half),
+  _show_image(axi, img, cols + 8, -6)
+  _show_image_under_grid(axi, img, occlude)
 
   # Plot size
   #axi.autoscale_view()
   #print('auto view lims', axi.viewLim)
-  axi.set_xlim(left=-0.5 + -MARG, right=cols * 2)
-  axi.set_ylim(top=-2.5, bottom=row_free + 1)
+  axi.set_xlim(left=-0.5 - 6 + -MARG, right=cols * 2)
+  axi.set_ylim(top=-2.5 - 6, bottom=row_free + 1)
   print('auto view lims', axi.viewLim)
 
   plt.draw()
 
+  # Save svg and add to html
+  save_fmt = 'unan{unan:4.2f}_2nd{second:6.4f}_num{img_id:}.{fmt}'
+
+  svg_name = save_fmt.format(
+    unan=metric_vals[3], second=metric_vals[1], img_id=data.id, fmt='png')
+  plt.savefig(os.path.join(outdir, svg_name),
+              bbox_inches='tight', pad_inches=0, dpi=900)
+  with open(os.path.join(outdir, 'include.html'), 'a') as out:
+    out.write(
+      '<p>{}'.format(svg_name) +
+      '<img src="{}" width="700">'.format(svg_name) +
+      '</p>\n')
+
   # PDF
   with PdfPages(
-      os.path.join(outdir,
-                   'max{max:4.2f}_num{img_id:}.pdf'.format(
-                     max=max_metric, img_id=img_id))
-      ) as pdf:
+      os.path.join(outdir, save_fmt.format(
+        unan=metric_vals[3], second=metric_vals[1], img_id=data.id, fmt='pdf')
+      )) as pdf:
 
     # Save hinton diagram
     pdf.savefig(bbox_inches='tight', pad_inches=0, dpi=900)
@@ -423,7 +517,7 @@ def grid_picture(data, # data record
 
     # Create log page, write log, save
     axi = plt.gca()
-    remove_axis_lines(axi)
+    _remove_axis_lines(axi)
     plt.text(0, 1, report_str)
     pdf.savefig(bbox_inches='tight', pad_inches=0, dpi=900)
     plt.clf()
