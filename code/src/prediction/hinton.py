@@ -97,7 +97,7 @@ def _debug_get_lab_freq(debug):
     @wraps(func)
     def wrapped_func(*args, **kwargs):
       if debug:
-        print('\nHinton argmax_grid:\n' +
+        print('\nGrid argmax:\n' +
               np.array2string(args[0], max_line_width=300, threshold=5000))
       ret = func(*args, **kwargs)
       if debug:
@@ -240,23 +240,16 @@ def _show_key(axi, row, lab_freqs) -> int: # use: grid_picture
   return row
 
 def _show_soft_max(axi, row, soft_max, lab_to_grid_place, msg) -> int:
-  """Show full image label(s) with conf in diagram footer."""
-  # TODO: show second highest
-  print('show_soft_max(): softmax\n  n:        {}\n  softmax: {}'.format(
-    np.array2string(np.arange(soft_max.size), separator='   ',
-                    max_line_width=250),
-    np.array2string(soft_max, precision=2, max_line_width=250,
-                    suppress_small=True, floatmode='fixed')),
-    flush=True)
+  """Show all_pixel label(s) with conf in diagram footer."""
   row += 2.4 # row is used as baseline
   axi.text(-0.5, row, msg, color='white', va='center', fontsize=7)
-  return row
   col_free = 11
+
   soft_max = soft_max.copy()
   for i in range(4):
     # Label and confidence
     lab, con = np.argmax(soft_max), np.max(soft_max)
-    print(lab, con, flush=True)
+    print(i, lab, con, flush=True)
     if con < .1: break
     # Colors
     lab_place = lab_to_grid_place[lab]
@@ -360,10 +353,20 @@ def grid_picture(data, # data record
   """
   # pylint: disable=too-many-arguments, too-many-locals
 
-  # Get size of grid, argmax labels
+  # Show all pixel soft max
+  print('All pixel soft_max():\n  n:        {}\n  softmax: {}'.format(
+    np.array2string(np.arange(all_softmax.size), separator='   ',
+                    max_line_width=250),
+    np.array2string(all_softmax, precision=2, max_line_width=250,
+                    suppress_small=True, floatmode='fixed')),
+        flush=True)
+
+  # Get grid shape, argmax and confidence grids
   rows, cols, num_labels = grid_softmax.shape
   argmax_grid = grid_softmax.argmax(axis=2)
+  conf_grid = np.amax(grid_softmax, axis=2)
   assert argmax_grid.ndim == 2
+  assert argmax_grid.shape == conf_grid.shape
 
   # Get labels frequency list
   lab_freqs = _get_lab_freq(argmax_grid)
@@ -375,26 +378,19 @@ def grid_picture(data, # data record
     lab_to_grid_place[lab] = i
   _debug_print_lab_to_grid_place_mapping(lab_to_grid_place)
 
-  # Get confidence
-  conf_grid = np.amax(grid_softmax, axis=2)
-  assert conf_grid.ndim == 2
-
-  assert argmax_grid.shape == conf_grid.shape
-
   # Use Latex, in final version
   # mpl.verbose.level = 'debug-annoying'
   # plt.rc('text', usetex=True)
   # plt.rc('font', family='serif')
 
+  # Axes setup
   axi = plt.gca()
   _setup_plot_axes(axi)
   _remove_axes_lines(axi)
-
   #_debug_boxes(axi)
 
-  # Legend for confidence grid
-  axi.text(-0.5, -0.7, r'Prediction and confidence:', color='white',
-           fontsize=7)
+  # Title for confidence grid
+  axi.text(-0.5, -0.7, r'Prediction and confidence:', color='white', fontsize=7)
 
   # Confidence grid
   _make_confidence_grid(axi, conf_grid, argmax_grid, lab_to_grid_place,
@@ -402,13 +398,12 @@ def grid_picture(data, # data record
 
   # Mark where sticker obscured or visible, if attack,
   if hasattr(data, 'target'):
-    _mark_attack_in_grid(axi, data.row, data.col,
-                         rows, vote_size, data.patch)
+    _mark_attack_in_grid(axi, data.row, data.col, rows, vote_size, data.patch)
 
   row_free = rows - 0.5
   _debug_dot(axi, -0.5, row_free, 'r')
 
-  # Footer Header
+  # Footer Title
   row_free = _show_foot_header(axi, row_free)
   _debug_dot(axi, -0.5, row_free, 'g')
 

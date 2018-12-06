@@ -145,7 +145,7 @@ def main(args):
     #header += '  Track: {0.track}\n'.format(data_record)
     if args.attacks:
       header += ('  Target {0.target}, row {0.row}, col {0.col}'
-                 ', size {0.size}\n'.format(data_record))
+                 ', patch {0.patch}\n'.format(data_record))
     header += ('  Pred Label: {}, conf: {:3.2f} for all_pixel\n'.format(
                all_softmax.argmax(), all_softmax.max()))
     #          '  Metric {}').format(
