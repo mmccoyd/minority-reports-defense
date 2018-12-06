@@ -328,11 +328,18 @@ def _show_image(axi, img, offset_col, offset_row) -> None:
   """Show image on axes with image top left pixel centered at offset_col/row."""
   # using imshow gives very imprecise positioning. So we add each pixel.
   img = img + 0.5
-  def add_pixel(coord):
-    return axi.add_patch(plt.Rectangle(
-      (coord[0] + offset_col, coord[1] + offset_row), 1, 1,
-      color=img[row, col], linewidth=0.001, zorder=-1))
-  map(add_pixel, np.ndindex(img.shape[:2]))
+
+  #def add_pixel(coord):  map not work... why?
+  #  return axi.add_patch(plt.Rectangle(
+  #    (coord[0] + offset_col, coord[1] + offset_row), 1, 1,
+  #    color=img[row, col], linewidth=0.001, zorder=-1))
+  #return map(add_pixel, np.ndindex(img.shape[:2]))
+
+  for (row, col) in np.ndindex(img.shape[:2]):
+    axi.add_patch(plt.Rectangle([offset_col + col, offset_row + row], 1, 1,
+                                color=img[row, col],
+                                linewidth=0.001,
+                                zorder=-1))
 
 def _draw_hinton(axi, data,
                  rows, cols,
