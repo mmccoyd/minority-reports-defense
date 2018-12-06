@@ -17,6 +17,9 @@ A handy abuse of Hinton diagrams.
 
 Wants to plot things from their centers.
  We want our predict squares to be 1 x 1. so their centers wind up at (.5, .5)
+ https://matplotlib.org/tutorials/intermediate/imshow_extent.html
+
+Rectangle plots based on lower left
 
 coordinates:
     -1
@@ -57,6 +60,8 @@ prediction.hinton.grid_picture(grid_soft, # np.ndarray (rows, columns, labels)
 ```
 """
 
+from functools import wraps
+import math
 import os.path
 
 import matplotlib as mpl
@@ -84,9 +89,43 @@ INDENT = 0.2  # Indent for prediction labels row
 
 DEBUG = True
 
-def _get_color(place):
+###
+# Decorators
+def _debug_get_lab_freq(debug):
+  """Decorator logs I/O. `@debug_build(DEBUG)`"""
+  def decorator(func):
+    @wraps(func)
+    def wrapped_func(*args, **kwargs):
+      if debug:
+        print('\nHinton argmax_grid:\n' +
+              np.array2string(args[0], max_line_width=300, threshold=5000))
+      ret = func(*args, **kwargs)
+      if debug:
+        assert math.isclose(1, ret.freq.sum(), rel_tol=0.0001), ret[:, 1].sum()
+        print('labs and freqs:\n', np.array2string(ret, max_line_width=300))
+      return ret
+    return wrapped_func
+  return decorator
+
+###
+# Functions
+def _color(place):
   """Color based on place of label in frequency list."""
   return HINTON_COLORS[min(place, len(HINTON_COLORS) - 1)]
+
+def _setup_plot_axes(axi):
+  """Invert y, face gray"""
+  axi.invert_yaxis()
+  axi.patch.set_facecolor('gray')
+  axi.set_aspect('equal', 'box') # axis equal size units
+  axi.margins(x=0.0, y=0.0)
+
+def _remove_axes_lines(axi):
+  """Turn off axis ticks and lines."""
+  axi.xaxis.set_major_locator(plt.NullLocator())
+  axi.yaxis.set_major_locator(plt.NullLocator())
+  for side in ['top', 'right', 'bottom', 'left']:
+    axi.spines[side].set_visible(False)
 
 def _mark_attack_in_grid(axi, attack_row: int, attack_col: int, grid_size: int,
                          vote_size: int, patch_size: int) -> None:
@@ -134,81 +173,36 @@ def _mark_attack_in_grid(axi, attack_row: int, attack_col: int, grid_size: int,
     color='r', fill=False, hatch='\\\\\\',
     linewidth=0))
 
-def _get_lab_freq(labels_grid):
-  """Get frequency of each label's use."""
-  counts = np.bincount(labels_grid.flat)
-  non_zero = counts[counts > 0].size
-  total = counts.sum()
-  lab_freqs = np.rec.array(
-    np.zeros((non_zero,), dtype=[('lab', 'int8'), ('freq', 'float16')]))
-  for i in range(non_zero):
-    top = counts.argmax()
-    lab_freqs[i] = top, counts[top]/total
-    counts[top] = 0
-  print('labs by frequency', lab_freqs)
-  print('labs', lab_freqs.lab)
+
+@_debug_get_lab_freq(DEBUG)
+def _get_lab_freq(argmax_grid) -> np.rec.array:
+  """Get sorted record array of used labels with frequency: .lab, .freq"""
+  # Get counts for each label, and number > 0
+  count_by_lab = np.bincount(argmax_grid.flat)
+  num_non_zero = count_by_lab[count_by_lab > 0].size
+  # Get total
+  total = argmax_grid.shape[0] * argmax_grid.shape[1]
+  assert total == count_by_lab.sum()
+  # Repeatedly find most common, record its freq, erase its count
+  lab_freqs = np.rec.array(np.zeros(
+    (num_non_zero,), dtype=[('lab', 'int8'), ('freq', 'float16')]))
+  for i in range(num_non_zero):
+    top = count_by_lab.argmax()
+    lab_freqs[i] = top, count_by_lab[top]/total
+    count_by_lab[top] = 0
   return lab_freqs
-
-def _debug_dot(axi, col, row, color) -> None:
-  """Show a dot for debug."""
-  return
-  axi.add_patch(plt.Rectangle([col, row], 0.1, 0.1, color=color,
-                              linewidth=0.001,))# using 0 creates gaps
-  print('row: ', row)
-
-def _debug_boxes(axi):
-  """Print some tiny boxes to mark coordinates."""
-  def c2ll(col, row, size):
-    """Center to lower left position."""
-    return [col - size / 2, row + size / 2]
-  col, row = -0.5, -0.5
-  size = .05
-  gtsrb = 48
-  occlude = 12
-  grid_size = gtsrb - occlude + 1
-
-  # Diagonal and edges
-  axi.add_patch(plt.Rectangle(c2ll(col, row, size), size, size, color='r'))
-  for i in range(-6, grid_size - 1 + 6 + 1):
-    axi.add_patch(plt.Rectangle(c2ll(i, i, size), size, size, color='r'))
-    axi.add_patch(plt.Rectangle(c2ll(-6, i, size), size, size, color='g'))
-    axi.add_patch(plt.Rectangle(c2ll(i, -6, size), size, size, color='b'))
-
-  axi.add_patch(plt.Rectangle(c2ll(0, 3, size), size, size, color='b'))
-  axi.add_patch(plt.Rectangle(c2ll(grid_size - 0.5, grid_size - 0.5, size),
-                              size, size, color='g'))
-  axi.add_patch(plt.Rectangle(
-    c2ll(grid_size - 1 + 6, grid_size - 1 + 6, size),
-    size, size, color='g'))
-
-
-  size = .25
-  axi.add_patch(plt.Rectangle(c2ll(1.00, 1.00, size), size, size, color='b'))
-  axi.add_patch(plt.Rectangle(c2ll(1.20, 1.20, size), size, size, color='b'))
-  axi.add_patch(plt.Rectangle(c2ll(1.25, 1.25, size), size, size, color='b'))
-  axi.add_patch(plt.Rectangle(c2ll(1.30, 1.30, size), size, size, color='b'))
-  axi.add_patch(plt.Rectangle(c2ll(1.50, 1.50, size), size, size, color='b'))
-  axi.add_patch(plt.Rectangle(c2ll(1.75, 1.75, size), size, size, color='b'))
-  axi.add_patch(plt.Rectangle(c2ll(2.00, 2.00, size), size, size, color='b'))
-
-  axi.add_patch(plt.Rectangle(c2ll(1.25, 1.25, size), size, size, color='b',
-                              edgecolor='None'))
-  axi.add_patch(plt.Rectangle(c2ll(-3, 3.6, size), size, size, color='b',
-                              edgecolor='red'))
-  axi.add_patch(plt.Rectangle(c2ll(-3, 3.9, size), size, size, color='b',
-                              edgecolor='red', capstyle='butt'))
 
 def _make_confidence_grid(axi,
                           conf_grid: np.ndarray,
-                          labels_grid: np.ndarray,
+                          argmax_grid: np.ndarray,
                           lab_to_place: np.ndarray, # lookup array lab->place
                           metric_grid: np.ndarray) -> None: # use: grid_picture
   """Plot array of confidences."""
   for (row, col) in np.ndindex(conf_grid.shape):
-    lab, con = labels_grid[row, col], conf_grid[row, col]
+    lab, con = argmax_grid[row, col], conf_grid[row, col]
     lab_place = lab_to_place[lab]
     #print('lab {}, con {}, place {}'.format(lab, con, lab_place))
-    color = _get_color(lab_place)
+    color = _color(lab_place)
     size = np.sqrt(con)
     rect = plt.Rectangle([col - size / 2, row - size / 2],
                          size, size, color=color,
@@ -235,7 +229,7 @@ def _show_key(axi, row, lab_freqs) -> int: # use: grid_picture
   row += .5  # row is used as baseline
   spacing = 7.5
   for place, (lab, freq) in enumerate(lab_freqs[:5]):
-    color, dig_color = _get_color(place), DIGIT_COLORS[place]
+    color, dig_color = _color(place), DIGIT_COLORS[place]
     loc = [INDENT + place * spacing - 0.5, row]
     axi.text(loc[0], loc[1], '{}'.format(lab),
              color=dig_color, va='top', fontsize=7,
@@ -265,7 +259,7 @@ def _show_soft_max(axi, row, soft_max, lab_to_place, msg) -> int:
     # Colors
     lab_place = lab_to_place[lab]
     print('lab_place', lab_place, flush=True)
-    color, dig_color = _get_color(lab_place), DIGIT_COLORS[lab_place]
+    color, dig_color = _color(lab_place), DIGIT_COLORS[lab_place]
     # Location
     x = col_free + 0.5 + i
     size = np.sqrt(con)
@@ -283,7 +277,7 @@ def _show_true_label(axi, row, lab, lab_to_place) -> int:
   row += 1.6 # row is used as baseline
   # Colors
   lab_place = lab_to_place[lab]
-  color, dig_color = _get_color(lab_place), DIGIT_COLORS[lab_place]
+  color, dig_color = _color(lab_place), DIGIT_COLORS[lab_place]
   # Location
   x = 11.5
   size = 1
@@ -323,37 +317,6 @@ def _show_image_under_grid(axi, img, occlude) -> None:
                                 color=img[row, col],
                                 linewidth=0.001,
                                 zorder=-1))
-
-def _show_image_under_grid_old(axi, img, cols, rows) -> None:
-  """Show image under grid."""
-  # https://matplotlib.org/tutorials/intermediate/imshow_extent.html
-  # imshow extent is for the edges of the data point's squares
-
-  #ZOOM = 20
-  #img = np.repeat(np.repeat(img, ZOOM, axis=0), ZOOM, axis=1)
-
-  col_adj = -0.025  # hack to account for an apparent border putting off coords
-  row_adj = -0.0
-
-  # we talk about the center of 1x1 pixels
-  # gtsrb grid is 0 to 36
-  size = 48
-  occ = 12
-  first, last = 0, cols - 1   # 0, 36
-  half = occ / 2
-  # (0, 0) prediction has image_size / 2 pixels to its left/top
-
-  plt.imshow(img, alpha=1,
-             extent=(first - half + col_adj, last + half,
-                     last + half, first - half + row_adj),
-             zorder=-1, interpolation = 'nearest',)
-
-def _remove_axis_lines(axi):
-  """Turn off axis ticks and lines."""
-  axi.xaxis.set_major_locator(plt.NullLocator())
-  axi.yaxis.set_major_locator(plt.NullLocator())
-  for side in ['top', 'right', 'bottom', 'left']:
-    axi.spines[side].set_visible(False)
 
 def _show_occlude_key(axi, row) -> None:
   """Show key for occluded hashmarks."""
@@ -395,13 +358,13 @@ def grid_picture(data, # data record
   """
   # pylint: disable=too-many-arguments, too-many-locals
 
-  # Get labels
+  # Get size of grid, argmax labels
   rows, cols, num_labels = grid_softmax.shape
-  labels_grid = grid_softmax.argmax(axis=2)
-  assert labels_grid.ndim == 2
+  argmax_grid = grid_softmax.argmax(axis=2)
+  assert argmax_grid.ndim == 2
 
   # Get labels frequency list
-  lab_freqs = _get_lab_freq(labels_grid)
+  lab_freqs = _get_lab_freq(argmax_grid)
 
   # Create lookup from label to place in frequency, for plotting points
   lab_to_place = np.zeros(num_labels, dtype=np.int8)
@@ -413,7 +376,7 @@ def grid_picture(data, # data record
   conf_grid = np.amax(grid_softmax, axis=2)
   assert conf_grid.ndim == 2
 
-  assert labels_grid.shape == conf_grid.shape
+  assert argmax_grid.shape == conf_grid.shape
 
   # Use Latex, in final version
   # mpl.verbose.level = 'debug-annoying'
@@ -421,27 +384,17 @@ def grid_picture(data, # data record
   # plt.rc('font', family='serif')
 
   axi = plt.gca()
-
-  axi.invert_yaxis()
-  axi.patch.set_facecolor('gray')
-  axi.set_aspect('equal', 'box') # axis equal size units
-  axi.margins(x=0.0, y=0.0)
+  _setup_plot_axes(axi)
+  _remove_axes_lines(axi)
 
   #_debug_boxes(axi)
-
-  # Top background, to keep border there
-  #axi.add_patch(plt.Rectangle([-0.5 + -MARG, -1.5 + -MARG],
-  #                            cols + 0.4, 1, color='gray',
-  #                            linewidth=0.001))
-
-  _remove_axis_lines(axi)
 
   # Legend for confidence grid
   axi.text(-0.5, -0.7, r'Prediction and confidence:', color='white',
            fontsize=7)
 
   # Confidence grid
-  _make_confidence_grid(axi, conf_grid, labels_grid, lab_to_place, metric_grid)
+  _make_confidence_grid(axi, conf_grid, argmax_grid, lab_to_place, metric_grid)
 
   # Mark where sticker obscured or visible, if attack,
   if hasattr(data, 'target'):
@@ -517,7 +470,59 @@ def grid_picture(data, # data record
 
     # Create log page, write log, save
     axi = plt.gca()
-    _remove_axis_lines(axi)
+    _remove_axes_lines(axi)
     plt.text(0, 1, report_str)
     pdf.savefig(bbox_inches='tight', pad_inches=0, dpi=900)
     plt.clf()
+
+
+###
+# Debug helpers
+def _debug_dot(axi, col, row, color) -> None:
+  """Show a dot for debug."""
+  return
+  axi.add_patch(plt.Rectangle([col, row], 0.1, 0.1, color=color,
+                              linewidth=0.001,))# using 0 creates gaps
+  print('row: ', row)
+
+def _debug_boxes(axi):
+  """Print some tiny boxes to mark coordinates."""
+  def c2ll(col, row, size):
+    """Center to lower left position."""
+    return [col - size / 2, row + size / 2]
+  col, row = -0.5, -0.5
+  size = .05
+  gtsrb = 48
+  occlude = 12
+  grid_size = gtsrb - occlude + 1
+
+  # Diagonal and edges
+  axi.add_patch(plt.Rectangle(c2ll(col, row, size), size, size, color='r'))
+  for i in range(-6, grid_size - 1 + 6 + 1):
+    axi.add_patch(plt.Rectangle(c2ll(i, i, size), size, size, color='r'))
+    axi.add_patch(plt.Rectangle(c2ll(-6, i, size), size, size, color='g'))
+    axi.add_patch(plt.Rectangle(c2ll(i, -6, size), size, size, color='b'))
+
+  axi.add_patch(plt.Rectangle(c2ll(0, 3, size), size, size, color='b'))
+  axi.add_patch(plt.Rectangle(c2ll(grid_size - 0.5, grid_size - 0.5, size),
+                              size, size, color='g'))
+  axi.add_patch(plt.Rectangle(
+    c2ll(grid_size - 1 + 6, grid_size - 1 + 6, size),
+    size, size, color='g'))
+
+
+  size = .25
+  axi.add_patch(plt.Rectangle(c2ll(1.00, 1.00, size), size, size, color='b'))
+  axi.add_patch(plt.Rectangle(c2ll(1.20, 1.20, size), size, size, color='b'))
+  axi.add_patch(plt.Rectangle(c2ll(1.25, 1.25, size), size, size, color='b'))
+  axi.add_patch(plt.Rectangle(c2ll(1.30, 1.30, size), size, size, color='b'))
+  axi.add_patch(plt.Rectangle(c2ll(1.50, 1.50, size), size, size, color='b'))
+  axi.add_patch(plt.Rectangle(c2ll(1.75, 1.75, size), size, size, color='b'))
+  axi.add_patch(plt.Rectangle(c2ll(2.00, 2.00, size), size, size, color='b'))
+
+  axi.add_patch(plt.Rectangle(c2ll(1.25, 1.25, size), size, size, color='b',
+                              edgecolor='None'))
+  axi.add_patch(plt.Rectangle(c2ll(-3, 3.6, size), size, size, color='b',
+                              edgecolor='red'))
+  axi.add_patch(plt.Rectangle(c2ll(-3, 3.9, size), size, size, color='b',
+                              edgecolor='red', capstyle='butt'))
