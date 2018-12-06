@@ -349,8 +349,8 @@ def _draw_hinton(axi, data,
                  metric_grid,
                  vote_size):
   """Draw hinton and extra components on axes"""
-  _setup_plot_axes(axi)
-  _remove_axes_lines(axi)
+
+
   #_debug_boxes(axi)
 
   # Title for predictions and confidences grid
@@ -450,8 +450,27 @@ def grid_picture(data, # data record
   # plt.rc('font', family='serif')
 
   # Axes setup
+  # Three sub parts of plot
   axi = plt.gca()
+  #ax1 = plt.subplot(131)
+  #ax2 = plt.subplot(132)
+  #ax3 = plt.subplot(133)
 
+  # Setup axes
+  #for axi in [ax1, ax2, ax3]:
+  _setup_plot_axes(axi)
+  _remove_axes_lines(axi)
+
+  if False:  # Hinton by itself
+    row_free = _draw_hinton(ax1, data,
+                            rows, cols,
+                            all_softmax,
+                            argmax_grid, conf_grid,
+                            lab_freqs, lab2grid_color,
+                            metric_grid,
+                            vote_size)
+
+  # Hinton over image
   row_free = _draw_hinton(axi, data,
                           rows, cols,
                           all_softmax,
@@ -459,22 +478,27 @@ def grid_picture(data, # data record
                           lab_freqs, lab2grid_color,
                           metric_grid,
                           vote_size)
+  _show_image(axi, img, - occlude / 2, -6)
 
-  # Image(first - half, last + half, last + half, first - half),
-  _show_image(axi, img, - occlude / 2 , -6)
-  _show_image(axi, img, cols + 8, -6)
+  # Image by itself (right edge is at (cols - 0.5 +
+  _show_image(axi, img, (cols - 1 + occlude / 2) + 2, -6)
 
-  # Plot size
+  # Set Hinton plot size
+  #axi.set_xlim(left=-0.5 -MARG, right=cols + 0.5 + MARG)
+  #axi.set_ylim(top=-2.5, bottom=row_free + 1)
+
+  #for axi in [ax2, ax3]:
   #axi.autoscale_view()
-  #print('auto view lims', axi.viewLim)
-  axi.set_xlim(left=-0.5 - 6 + -MARG, right=cols * 2)
+  print('auto view lims', axi.viewLim)
+  axi.set_xlim(left=-0.5 - 6 + -MARG,
+               right=(cols - 1 + occlude / 2) + 2 + (cols + occlude))
   axi.set_ylim(top=-2.5 - 6, bottom=row_free + 1)
   print('auto view lims', axi.viewLim)
 
   plt.draw()
 
 
-  # Save svg and add to html
+  # Save image and add to html
   save_fmt = 'unan{unan:4.2f}_2nd{second:6.4f}_num{img_id:}.{fmt}'
 
   svg_name = save_fmt.format(
