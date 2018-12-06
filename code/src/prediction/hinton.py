@@ -192,15 +192,15 @@ def _get_lab_freq(argmax_grid) -> np.rec.array:
     count_by_lab[top] = 0
   return lab_freqs
 
-def _make_confidence_grid(axi,
-                          conf_grid: np.ndarray,
+def _make_prediction_grid(axi,
                           argmax_grid: np.ndarray,
-                          lab_to_grid_place: np.ndarray,#lookup array lab->place
+                          conf_grid: np.ndarray,
+                          lab2grid_color: np.ndarray,#lookup array lab->place
                           metric_grid: np.ndarray) -> None: # use: grid_picture
   """Plot array of confidences."""
   for (row, col) in np.ndindex(conf_grid.shape):
     lab, con = argmax_grid[row, col], conf_grid[row, col]
-    lab_place = lab_to_grid_place[lab]
+    lab_place = lab2grid_color[lab]
     #print('lab {}, con {}, place {}'.format(lab, con, lab_place))
     color = _color(lab_place)
     size = np.sqrt(con)
@@ -239,7 +239,7 @@ def _show_key(axi, row, lab_freqs) -> int: # use: grid_picture
              fontsize=7, )
   return row
 
-def _show_soft_max(axi, row, soft_max, lab_to_grid_place, msg) -> int:
+def _show_soft_max(axi, row, soft_max, lab2grid_color, msg) -> int:
   """Show all_pixel label(s) with conf in diagram footer."""
   row += 2.4 # row is used as baseline
   axi.text(-0.5, row, msg, color='white', va='center', fontsize=7)
@@ -252,7 +252,7 @@ def _show_soft_max(axi, row, soft_max, lab_to_grid_place, msg) -> int:
     print(i, lab, con, flush=True)
     if con < .1: break
     # Colors
-    lab_place = lab_to_grid_place[lab]
+    lab_place = lab2grid_color[lab]
     print('lab_place', lab_place, flush=True)
     color, dig_color = _color(lab_place), DIGIT_COLORS[lab_place]
     # Location
@@ -267,22 +267,53 @@ def _show_soft_max(axi, row, soft_max, lab_to_grid_place, msg) -> int:
     soft_max[lab] = 0
   return row
 
-def _show_true_label(axi, row, lab, lab_to_grid_place) -> int:
-  """Show true label in diagram footer."""
+def _show_truth_line(axi, row, data, lab2grid_color) -> int:
+  """Show true, target, visibility key."""
   row += 1.6 # row is used as baseline
-  # Colors
-  lab_place = lab_to_grid_place[lab]
-  color, dig_color = _color(lab_place), DIGIT_COLORS[lab_place]
-  # Location
-  x = 11.5
   size = 1
-  # Put box and true label
-  axi.text(-0.5, row, 'True label:', color='white', va='center', fontsize=7)
-  axi.add_patch(plt.Rectangle([x - size / 2, row - size / 2],
+
+  x_free = -0.5
+
+  # True
+  lab_place = lab2grid_color[data.trueLab]
+  color, dig_color = _color(lab_place), DIGIT_COLORS[lab_place]
+  # Label and box
+  axi.text(x_free, row, 'True:', color='white', va='center', fontsize=7)
+  x_free += 5.5
+
+  axi.add_patch(plt.Rectangle([x_free - size / 2, row - size / 2],
                               size, size, color=color,
                               linewidth=0.001))
-  axi.text(x, row, '{}'.format(lab), color=dig_color, va='center', ha='center',
-           fontsize=7)
+  axi.text(x_free, row, '{}'.format(data.trueLab),
+           color=dig_color, va='center', ha='center', fontsize=7)
+  x_free += 2
+
+  if hasattr(data, 'target'):
+    # Target
+    lab_place = lab2grid_color[data.target]
+    color, dig_color = _color(lab_place), DIGIT_COLORS[lab_place]
+    axi.text(x_free, row, 'Target:', color='white', va='center', fontsize=7)
+    x_free += 6.5
+
+    axi.add_patch(plt.Rectangle([x_free - size / 2, row - size / 2],
+                              size, size, color=color,
+                              linewidth=0.001))
+    axi.text(x_free, row, '{}'.format(data.target),
+           color=dig_color, va='center', ha='center', fontsize=7)
+    x_free += 3
+
+    # Visibility key
+    axi.text(x_free, row, 'Occluded, Visible', color='white',
+             va='center', fontsize=7)
+    axi.add_patch(plt.Rectangle([x_free, row - 0.7], 7.5, 1.2,
+                                color='g', fill=False, hatch='////',
+                                linewidth=0, zorder=99))
+    x_free += 8.5
+    axi.add_patch(plt.Rectangle([x_free, row - 0.7], 5, 1.2,
+                                color='r', fill=False, hatch='\\\\\\\\',
+                                linewidth=0))
+    x_free += 6
+
   return row
 
 def _show_bottom_background(axi, col, row) -> None:
@@ -293,37 +324,65 @@ def _show_bottom_background(axi, col, row) -> None:
                               color=TRUE_BACKGROUND,
                               linewidth=0.001))
 
-def _show_image(axi, img, left, top) -> None:
-  """Show image to right of prediction grid."""
+def _show_image(axi, img, offset_col, offset_row) -> None:
+  """Show image on axes with image top left pixel centered at offset_col/row."""
   # using imshow gives very imprecise positioning. So we add each pixel.
   img = img + 0.5
-  for (row, col) in np.ndindex(img.shape[:2]):
-    axi.add_patch(plt.Rectangle([left + col, top + row], 1, 1,
-                                color=img[row, col],
-                                linewidth=0.001,
-                                zorder=-1))
+  def add_pixel(coord):
+    return axi.add_patch(plt.Rectangle(
+      (coord[0] + offset_col, coord[1] + offset_row), 1, 1,
+      color=img[row, col], linewidth=0.001, zorder=-1))
+  map(add_pixel, np.ndindex(img.shape[:2]))
 
-def _show_image_under_grid(axi, img, occlude) -> None:
-  """Plot image using separate rectangles for each pixel."""
-  half = occlude / 2
-  img = img + 0.5
-  for (row, col) in np.ndindex(img.shape[:2]):
-    axi.add_patch(plt.Rectangle([col - half, row - half], 1, 1,
-                                color=img[row, col],
-                                linewidth=0.001,
-                                zorder=-1))
+def _draw_hinton(axi, data,
+                 rows, cols,
+                 all_softmax,
+                 argmax_grid, conf_grid,
+                 lab_freqs, lab2grid_color,
+                 metric_grid,
+                 vote_size):
+  """Draw hinton and extra components on axes"""
+  _setup_plot_axes(axi)
+  _remove_axes_lines(axi)
+  #_debug_boxes(axi)
 
-def _show_occlude_key(axi, row) -> None:
-  """Show key for occluded hashmarks."""
-  row += 0
-  axi.text(14, row, 'Attack fully visible, occluded', color='white',
-           va='center', fontsize=7)
-  axi.add_patch(plt.Rectangle([14 + 9.5, row - 0.7], 5, 1.2,
-                              color='r', fill=False, hatch='\\\\\\\\',
-                              linewidth=0))
-  axi.add_patch(plt.Rectangle([14 + 9.5 + 6, row - 0.7], 6, 1.2,
-                              color='g', fill=False, hatch='////',
-                              linewidth=0, zorder=99))
+  # Title for predictions and confidences grid
+  axi.text(-0.5, -0.7, r'Occluded predictions and confidences:',
+           color='white', fontsize=7)
+
+  # Prediction and confidence grid
+  _make_prediction_grid(axi, argmax_grid, conf_grid, lab2grid_color,
+                        metric_grid)
+
+  # Mark where sticker obscured or visible, if attack,
+  if hasattr(data, 'target'):
+    _mark_attack_in_grid(axi, data.row, data.col, rows, vote_size, data.patch)
+
+  row_free = rows - 0.5
+  _debug_dot(axi, -0.5, row_free, 'r')
+
+  # Footer Title
+  row_free = _show_foot_header(axi, row_free)
+  _debug_dot(axi, -0.5, row_free, 'g')
+
+  # Label frequency and colors
+  row_free = _show_key(axi, row_free, lab_freqs)
+  _debug_dot(axi, -0.5, row_free, 'b')
+  row_free += .2
+
+  # All_pixel prediction
+  row_free = _show_soft_max(axi, row_free, all_softmax,
+                            lab2grid_color, 'All pixel:')
+
+  # Occlude trained prediction
+  axi.text(15, row_free, r'Occlude trained:', color='white', fontsize=7)
+  _debug_dot(axi, -0.5, row_free, 'r')
+
+  # True label
+  row_free = _show_truth_line(axi, row_free, data, lab2grid_color)
+  _debug_dot(axi, -0.5, row_free, 'g')
+
+  return row_free
 
 def grid_picture(data, # data record
                  # with: id, trueLab, image
@@ -353,7 +412,7 @@ def grid_picture(data, # data record
   """
   # pylint: disable=too-many-arguments, too-many-locals
 
-  # Show all pixel soft max
+  # Log all pixel soft max
   print('All pixel soft_max():\n  n:        {}\n  softmax: {}'.format(
     np.array2string(np.arange(all_softmax.size), separator='   ',
                     max_line_width=250),
@@ -371,12 +430,12 @@ def grid_picture(data, # data record
   # Get labels frequency list
   lab_freqs = _get_lab_freq(argmax_grid)
 
-  # Create mapping from label to place in grid frequency, for plot colors
-  lab_to_grid_place = np.zeros(num_labels, dtype=np.int8)
-  lab_to_grid_place[:] = lab_freqs.size# default: one place past last used label
-  for i, lab in enumerate(lab_freqs.lab):
-    lab_to_grid_place[lab] = i
-  _debug_print_lab_to_grid_place_mapping(lab_to_grid_place)
+  # Create mapping from label to place colors, for plot
+  max_color_idx = len(HINTON_COLORS) - 1
+  lab2grid_color = np.full(num_labels, max_color_idx, dtype=np.int8)
+  lab2grid_color[lab_freqs.lab] = np.minimum(np.arange(lab_freqs.size),
+                                             max_color_idx)
+  _debug_print_lab2grid_color_mapping(lab2grid_color)
 
   # Use Latex, in final version
   # mpl.verbose.level = 'debug-annoying'
@@ -385,55 +444,18 @@ def grid_picture(data, # data record
 
   # Axes setup
   axi = plt.gca()
-  _setup_plot_axes(axi)
-  _remove_axes_lines(axi)
-  #_debug_boxes(axi)
 
-  # Title for confidence grid
-  axi.text(-0.5, -0.7, r'Prediction and confidence:', color='white', fontsize=7)
-
-  # Confidence grid
-  _make_confidence_grid(axi, conf_grid, argmax_grid, lab_to_grid_place,
-                        metric_grid)
-
-  # Mark where sticker obscured or visible, if attack,
-  if hasattr(data, 'target'):
-    _mark_attack_in_grid(axi, data.row, data.col, rows, vote_size, data.patch)
-
-  row_free = rows - 0.5
-  _debug_dot(axi, -0.5, row_free, 'r')
-
-  # Footer Title
-  row_free = _show_foot_header(axi, row_free)
-  _debug_dot(axi, -0.5, row_free, 'g')
-
-  # Frequency and colors
-  row_free = _show_key(axi, row_free, lab_freqs)
-  _debug_dot(axi, -0.5, row_free, 'b')
-
-  # Full image prediction
-  row_free = _show_soft_max(axi, row_free, all_softmax,
-                            lab_to_grid_place, 'Full pred.:')
-  if hasattr(data, 'target'):
-    axi.text(10, row_free, 'target: ' + str(data.target),
-             color='white', va='center', fontsize=7)
-
-  _debug_dot(axi, -0.5, row_free, 'r')
-
-  # Bottom background
-  _show_bottom_background(axi, cols, row_free)
-
-  # True label
-  row_free = _show_true_label(axi, row_free, data.trueLab, lab_to_grid_place)
-  _debug_dot(axi, -0.5, row_free, 'g')
-
-  # Attack position
-  if hasattr(data, 'target'):
-    _show_occlude_key(axi, row_free)
+  row_free = _draw_hinton(axi, data,
+                          rows, cols,
+                          all_softmax,
+                          argmax_grid, conf_grid,
+                          lab_freqs, lab2grid_color,
+                          metric_grid,
+                          vote_size)
 
   # Image(first - half, last + half, last + half, first - half),
+  _show_image(axi, img, - occlude / 2 , -6)
   _show_image(axi, img, cols + 8, -6)
-  _show_image_under_grid(axi, img, occlude)
 
   # Plot size
   #axi.autoscale_view()
@@ -443,6 +465,7 @@ def grid_picture(data, # data record
   print('auto view lims', axi.viewLim)
 
   plt.draw()
+
 
   # Save svg and add to html
   save_fmt = 'unan{unan:4.2f}_2nd{second:6.4f}_num{img_id:}.{fmt}'
@@ -478,14 +501,14 @@ def grid_picture(data, # data record
 ###
 # Debug helpers
 
-def _debug_print_lab_to_grid_place_mapping(lab_to_grid_place) -> None:
-  """Print used labs with freqs, row of 1..n, and lab_to_grid_place."""
+def _debug_print_lab2grid_color_mapping(lab2grid_color) -> None:
+  """Print used labs with freqs, row of 1..n, and lab2grid_color."""
   print('Label to grid freqency mapping:\n'
         '  labs:       {}\n'
         '  grid_place: {}'.format(
-    np.array2string(np.arange(lab_to_grid_place.size), separator='   ',
+    np.array2string(np.arange(lab2grid_color.size), separator='   ',
                     max_line_width=250),
-    np.array2string(lab_to_grid_place, separator='    ', max_line_width=250)),
+    np.array2string(lab2grid_color, separator='    ', max_line_width=250)),
     flush=True)
 
 def _debug_dot(axi, col, row, color) -> None:
