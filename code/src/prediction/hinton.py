@@ -242,10 +242,11 @@ def _show_key(axi, row, lab_freqs) -> int: # use: grid_picture
 def _show_soft_max(axi, row, soft_max, lab_to_grid_place, msg) -> int:
   """Show full image label(s) with conf in diagram footer."""
   # TODO: show second highest
-  print('show_soft_max(): softmax and lab_to_grid_place\n{}\n{}'.format(
+  print('show_soft_max(): softmax\n  n:        {}\n  softmax: {}'.format(
+    np.array2string(np.arange(soft_max.size), separator='   ',
+                    max_line_width=250),
     np.array2string(soft_max, precision=2, max_line_width=250,
-                    suppress_small=True, floatmode='fixed'),
-    np.array2string(lab_to_grid_place, separator='    ', max_line_width=250)),
+                    suppress_small=True, floatmode='fixed')),
     flush=True)
   row += 2.4 # row is used as baseline
   axi.text(-0.5, row, msg, color='white', va='center', fontsize=7)
@@ -367,11 +368,12 @@ def grid_picture(data, # data record
   # Get labels frequency list
   lab_freqs = _get_lab_freq(argmax_grid)
 
-  # Create lookup from label to place in frequency, for plotting points
+  # Create mapping from label to place in grid frequency, for plot colors
   lab_to_grid_place = np.zeros(num_labels, dtype=np.int8)
   lab_to_grid_place[:] = lab_freqs.size# default: one place past last used label
   for i, lab in enumerate(lab_freqs.lab):
     lab_to_grid_place[lab] = i
+  _debug_print_lab_to_grid_place_mapping(lab_to_grid_place)
 
   # Get confidence
   conf_grid = np.amax(grid_softmax, axis=2)
@@ -480,6 +482,17 @@ def grid_picture(data, # data record
 
 ###
 # Debug helpers
+
+def _debug_print_lab_to_grid_place_mapping(lab_to_grid_place) -> None:
+  """Print used labs with freqs, row of 1..n, and lab_to_grid_place."""
+  print('Label to grid freqency mapping:\n'
+        '  labs:       {}\n'
+        '  grid_place: {}'.format(
+    np.array2string(np.arange(lab_to_grid_place.size), separator='   ',
+                    max_line_width=250),
+    np.array2string(lab_to_grid_place, separator='    ', max_line_width=250)),
+    flush=True)
+
 def _debug_dot(axi, col, row, color) -> None:
   """Show a dot for debug."""
   return
