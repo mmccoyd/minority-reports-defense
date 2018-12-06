@@ -195,12 +195,12 @@ def _get_lab_freq(argmax_grid) -> np.rec.array:
 def _make_confidence_grid(axi,
                           conf_grid: np.ndarray,
                           argmax_grid: np.ndarray,
-                          lab_to_place: np.ndarray, # lookup array lab->place
+                          lab_to_grid_place: np.ndarray,#lookup array lab->place
                           metric_grid: np.ndarray) -> None: # use: grid_picture
   """Plot array of confidences."""
   for (row, col) in np.ndindex(conf_grid.shape):
     lab, con = argmax_grid[row, col], conf_grid[row, col]
-    lab_place = lab_to_place[lab]
+    lab_place = lab_to_grid_place[lab]
     #print('lab {}, con {}, place {}'.format(lab, con, lab_place))
     color = _color(lab_place)
     size = np.sqrt(con)
@@ -239,16 +239,17 @@ def _show_key(axi, row, lab_freqs) -> int: # use: grid_picture
              fontsize=7, )
   return row
 
-def _show_soft_max(axi, row, soft_max, lab_to_place, msg) -> int:
+def _show_soft_max(axi, row, soft_max, lab_to_grid_place, msg) -> int:
   """Show full image label(s) with conf in diagram footer."""
   # TODO: show second highest
-  print('show_soft_max(): softmax and lab_to_place\n{}\n{}'.format(
+  print('show_soft_max(): softmax and lab_to_grid_place\n{}\n{}'.format(
     np.array2string(soft_max, precision=2, max_line_width=250,
                     suppress_small=True, floatmode='fixed'),
-    np.array2string(lab_to_place, separator='    ', max_line_width=250)),
+    np.array2string(lab_to_grid_place, separator='    ', max_line_width=250)),
     flush=True)
   row += 2.4 # row is used as baseline
   axi.text(-0.5, row, msg, color='white', va='center', fontsize=7)
+  return row
   col_free = 11
   soft_max = soft_max.copy()
   for i in range(4):
@@ -257,7 +258,7 @@ def _show_soft_max(axi, row, soft_max, lab_to_place, msg) -> int:
     print(lab, con, flush=True)
     if con < .1: break
     # Colors
-    lab_place = lab_to_place[lab]
+    lab_place = lab_to_grid_place[lab]
     print('lab_place', lab_place, flush=True)
     color, dig_color = _color(lab_place), DIGIT_COLORS[lab_place]
     # Location
@@ -272,11 +273,11 @@ def _show_soft_max(axi, row, soft_max, lab_to_place, msg) -> int:
     soft_max[lab] = 0
   return row
 
-def _show_true_label(axi, row, lab, lab_to_place) -> int:
+def _show_true_label(axi, row, lab, lab_to_grid_place) -> int:
   """Show true label in diagram footer."""
   row += 1.6 # row is used as baseline
   # Colors
-  lab_place = lab_to_place[lab]
+  lab_place = lab_to_grid_place[lab]
   color, dig_color = _color(lab_place), DIGIT_COLORS[lab_place]
   # Location
   x = 11.5
@@ -367,10 +368,10 @@ def grid_picture(data, # data record
   lab_freqs = _get_lab_freq(argmax_grid)
 
   # Create lookup from label to place in frequency, for plotting points
-  lab_to_place = np.zeros(num_labels, dtype=np.int8)
-  lab_to_place[:] = lab_freqs.size  # default to one place past last used label
+  lab_to_grid_place = np.zeros(num_labels, dtype=np.int8)
+  lab_to_grid_place[:] = lab_freqs.size# default: one place past last used label
   for i, lab in enumerate(lab_freqs.lab):
-    lab_to_place[lab] = i
+    lab_to_grid_place[lab] = i
 
   # Get confidence
   conf_grid = np.amax(grid_softmax, axis=2)
@@ -394,7 +395,8 @@ def grid_picture(data, # data record
            fontsize=7)
 
   # Confidence grid
-  _make_confidence_grid(axi, conf_grid, argmax_grid, lab_to_place, metric_grid)
+  _make_confidence_grid(axi, conf_grid, argmax_grid, lab_to_grid_place,
+                        metric_grid)
 
   # Mark where sticker obscured or visible, if attack,
   if hasattr(data, 'target'):
@@ -414,7 +416,7 @@ def grid_picture(data, # data record
 
   # Full image prediction
   row_free = _show_soft_max(axi, row_free, all_softmax,
-                            lab_to_place, 'Full pred.:')
+                            lab_to_grid_place, 'Full pred.:')
   if hasattr(data, 'target'):
     axi.text(10, row_free, 'target: ' + str(data.target),
              color='white', va='center', fontsize=7)
@@ -425,7 +427,7 @@ def grid_picture(data, # data record
   _show_bottom_background(axi, cols, row_free)
 
   # True label
-  row_free = _show_true_label(axi, row_free, data.trueLab, lab_to_place)
+  row_free = _show_true_label(axi, row_free, data.trueLab, lab_to_grid_place)
   _debug_dot(axi, -0.5, row_free, 'g')
 
   # Attack position
