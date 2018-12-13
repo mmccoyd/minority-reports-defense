@@ -5,11 +5,11 @@
 ## contained in the LICENSE file in the root code directory.
 
 """
-Train two models: all-pixel and occluded, for GTSRB.
+Train two GTSRB models, all-pixel and occluded, from existing data split.
 
 For <repeats> different experiments:
-  randomize the training data and save those randomized indexes,
-  train and save models with <epochs> epochs.
+  read randomized data in store_base
+  train and save models under storebase.
 
 Create models for:
   images with all pixels visible
@@ -92,7 +92,7 @@ from util.tensor import _d_print
 # Command line argument defaults
 DEFAULT_STORE_BASE = os.path.join(RESULTS_BASE, 'store_base')
 
-MODEL_DIR = "model_r{1}_occlude{0.occlude}_{0.now}_ep{0.epochs}"
+MODEL_DIR = "model_r{rep}_occlude{args.occlude}_{args.now}_ep{args.epochs}"
 
 VERBOSE_TRAIN = 2 # 0: none,  2: time, results,  1: 2 + batches progress
 VERBOSE_EVAL = 2
@@ -153,8 +153,8 @@ def run(args) -> None:
 
     # Augment Training data
     datagen_train = ImageDataGenerator(
-      featurewise_center=True,
-      featurewise_std_normalization=True,
+      featurewise_center=False,
+      featurewise_std_normalization=False,
       #zca_whitening=True,
       rotation_range=10,
       width_shift_range=0.1,
@@ -166,26 +166,28 @@ def run(args) -> None:
     datagen_train.fit(train_records.image)
 
     # Augment Validation data
-    datagen_valid = ImageDataGenerator(
-      featurewise_center=True,
-      featurewise_std_normalization=True,
-      #zca_whitening=True,
-    )
-    print_data_augs('validation', datagen_valid)
-    datagen_valid.fit(train_records.image)# use *train* data to fit
-    valid_records = gen_fact.get_data(gen_fact.slice_valid) # but valid to eval
+    #datagen_valid = ImageDataGenerator(
+    #  featurewise_center=True,
+    #  featurewise_std_normalization=True,
+    #  #zca_whitening=True,
+    #)
+    #print_data_augs('validation', datagen_valid)
+    #datagen_valid.fit(train_records.image)# use *train* data to fit
+    #valid_records = gen_fact.get_data(gen_fact.slice_valid) # but valid to eval
+      #validation_data=(
+      #  datagen_valid.flow(valid_records.image, valid_records.trueLab,
+      #                     batch_size=gen_fact.batch_size)),
 
     # Train model
     softmax_model.fit_generator(
       datagen_train.flow(train_records.image, train_records.trueLab,
                          batch_size=gen_fact.batch_size),
       steps_per_epoch=gen_fact.train_batches,
-      validation_data=(
-        datagen_valid.flow(valid_records.image, valid_records.trueLab,
-                           batch_size=gen_fact.batch_size)),
+      validation_data=gen_fact.get_gen(gen_fact.slice_valid),
       validation_steps=gen_fact.valid_batches,
       epochs=modelstore.epochs, verbose=VERBOSE_TRAIN,
-      callbacks=[tensorboard] if all_pixels else None)
+      #callbacks=[tensorboard] if all_pixels else None,
+    )
 
     # Save model
     modelstore.save_model(all_pixels=all_pixels)
@@ -219,10 +221,15 @@ def run(args) -> None:
     args.now = datetime.datetime.now().strftime(TIME_FORMAT)
     print(args.now)
 
+    # Get dataset, as image source
+    dataset = data.restore_store(args.store_base) # initially for shape
+
+
     for rep in range(args.repeats):
 
       # CD to new model dir under store base
-      savedir = os.path.join(args.store_base, MODEL_DIR.format(args, rep))
+      savedir = os.path.join(args.store_base, MODEL_DIR.format(args=args,
+                                                               rep=rep))
       os.makedirs(savedir)
       #os.chdir(savedir)
 
@@ -241,9 +248,6 @@ def run(args) -> None:
       # Set session for Keras
       sess = stack.enter_context(tf.Session())
       K.set_session(sess)
-
-      # Get dataset, as image source
-      dataset = data.restore_store(args.store_base) # initially for shape
 
       # Get model store to store models
       modelstore = model.getmodelstore(savedir, dataset.name,
