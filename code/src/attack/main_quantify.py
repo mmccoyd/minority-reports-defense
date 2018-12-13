@@ -42,6 +42,7 @@ import data
 import model # to drive attack
 from model.make_prog import make_prog_model
 import attack
+from attack.store_attack import _LOG_IMAGE_FMT
 import prediction # for softmax of base images to pick most/least likely target
 from util.tensor import _d_print
 
@@ -55,9 +56,8 @@ np.set_printoptions(precision=2, suppress=True, linewidth=300,)
 
 # Command line argument defaults
 
-START_IMAGE = 0
-NUM_IMAGES = 100
-IMAGES_SLICE = slice(START_IMAGE, START_IMAGE + NUM_IMAGES)
+DEFAULT_START_IMG = 0 # counting correct and incorrect labeled images. 0 based
+DEFAULT_NUM_IMGS = 20   # counting correct and incorrect labeled images.
 
 IMG_SIZE = 48  # BUG  48 or 28
 PATCH_SIZE = 10  # BUG  6 or 8
@@ -145,9 +145,10 @@ def main(args) -> None:
         images, ids, labels, confidences, targets, targets_hot):
       elapsed_logger('', start=True)
 
-      print('\n\nNew image: id {}, label {}, confidence {:6.4f} -> '
-            'target {} confidence {}'.format(
-          id, label, conf, target, attack_cw.CONFIDENCE), flush=True)
+      print('\n\n' +
+            _LOG_IMAGE_FMT.format(
+              id=id, lab=label, conf_o=conf, tgt=target,
+              conf_t=attack_cw.CONFIDENCE), flush=True)
 
       # Make valid zones for patches. Broadcast image and targets to patches.
       valids = get_all_valids(ROW_RANGE, COL_RANGE, PATCH_SIZE)
@@ -255,12 +256,13 @@ def main(args) -> None:
 
     Base images drawn from validation set.
     """
-    with attackstore.create_repetition(PATCH_SIZE, CONFIDENCE, rep):
+    with attackstore.create_repetition(PATCH_SIZE, CONFIDENCE, rep,
+                                       args.start):
       print('Repeat', rep)
       # Log attack parameters
       print('Attack: start image {} num images {}, '
             'row range {}, col range {}'.format(
-              START_IMAGE, NUM_IMAGES, ROW_RANGE, COL_RANGE))
+              args.start, args.num, ROW_RANGE, COL_RANGE))
       print('patch', PATCH_SIZE, flush=True)
 
       # Get models and targets
@@ -271,12 +273,14 @@ def main(args) -> None:
       # Get validation data for base images and original labels
       gen_fact = dataset.load_gen_factory(rep)
       base_images = gen_fact.get_data(gen_fact.slice_valid)
-      images = base_images.image[IMAGES_SLICE]
-      labels = base_images.trueLab[IMAGES_SLICE]
-      ids = base_images.id[IMAGES_SLICE]
+
+      images_slice = slice(args.start, args.start + args.num)
+      images = base_images.image[images_slice]
+      labels = base_images.trueLab[images_slice]
+      ids = base_images.id[images_slice]
 
       # Load miss labels, confidence, and targets
-      preds_target = target_store.get_rep(rep)[IMAGES_SLICE]
+      preds_target = target_store.get_rep(rep)[images_slice]
 
       # Only use correctly labeled images as bases
       isCorrect = preds_target.isCorrect[:,0]
@@ -371,6 +375,17 @@ def parse_args() -> None:
          "Use: targets to use, result attack images. "
          "(default: %(default)s)",
   )
+  parser.add_argument(
+    '-start', type=int, default=DEFAULT_START_IMG,
+    help="Image to start from, counting correct and incorrect labeled. "
+    "(default: %(default)s)",
+  )
+  parser.add_argument(
+    '-num', type=int, default=DEFAULT_NUM_IMGS,
+    help="Num images to try, counting correct and incorrect labeled. "
+    "(default: %(default)s)",
+  )
+
 
   args = parser.parse_args()
   args.size = PATCH_SIZE

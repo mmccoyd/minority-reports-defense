@@ -49,14 +49,15 @@ class AttackStore(object):
       print('\nAttack Store: ', os.path.realpath(store_base))
 
   @contextmanager
-  def create_repetition(self, size: int, conf: int, rep: int):
+  def create_repetition(self, size: int, conf: int, rep: int, start_img: int):
     """Create storage for next experiment repetition. Redirect stdout there."""
     self.current_rep = rep
     now = datetime.datetime.now().strftime(TIME_FORMAT)
 
     self._reps_dir = os.path.join(
       self._store_base, _REPS_DIR.format(rep=rep, size=size,
-                                         conf=conf, now=now))
+                                         conf=conf, start_img=start_img,
+                                         now=now))
     os.makedirs(self._reps_dir, exist_ok=True)
     os.makedirs(os.path.join(self._reps_dir, _ORIG_DIR), exist_ok=True)
     with open(os.path.join(
@@ -64,7 +65,7 @@ class AttackStore(object):
               'w', buffering = 1) as self._attack_meta_file:
       self._attack_meta_file.write(_META_FILE_HEADER)
 
-      with open(os.path.join(self._reps_dir, 'attack_log.txt'), 'w') as f:
+      with open(os.path.join(self._reps_dir, _ATTACK_LOG), 'w') as f:
         with redirect_stdout(f):
           yield
 
@@ -88,6 +89,9 @@ class AttackStore(object):
 
   def load_gen_attacks(self, rep: int):
     """Create generator for meta data and images."""
+    size=10
+    conf='3.75'
+    now='20181129_072812'
     return attack.generatordir.GenFactoryDir(
       os.path.join(self._store_base, _REPS_DIR.format(
         size=size, conf=conf, now=now, rep=rep)))
@@ -102,9 +106,23 @@ def parse_file_name(name: str) -> Tuple[int, int, int, int, int]:
 _LOG_FILE = 'log.txt'
 """Log of standard out during repetition of experiment to find attacks."""
 
-_REPS_DIR = 'attacks_size{size}_conf{conf}_{now}_rep{rep}'
+_REPS_DIR = (
+  'attacks_size{size}_conf{conf}_rep{rep}_start{start_img:03d}_{now}')
 """Under STORE_BASE_ATTACK: directories for each experiment repetition results.
    So ../results/attacks_<timestamp>_<args>/attacks0/"""
+
+_REPS_DIR_RE = re.compile(
+  'attacks_size(\d+)_conf((\d*[.])?\d+)_rep(\d+)_start(\d+)_(\d+)_(\d+)')
+
+_ATTACK_LOG = 'attack_log.txt'
+"""File where log attempts and grid of success positions."""
+
+_LOG_IMAGE_FMT = (
+  'New image: id {id}, label {lab}, confidence {conf_o:6.4f} -> '
+  'target {tgt} confidence {conf_t}')
+
+_LOG_IMAGE_RE = re.compile('New image: id (\d+)')
+"""Point in attack log of trying each image."""
 
 _ORIG_DIR = 'orig'
 """Under REPS_DIR: Default folder to save original images of attacks."""
@@ -138,4 +156,4 @@ _ATTACK_FMT = (
 # pylint: disable=anomalous-backslash-in-string
 _ATTACK_RE = re.compile(
   "^id(\d+)_true(\d+)_target(\d+)_size(\d+)_row(\d+)_col(\d+).*$")
-"""Under REPS_DIR: RE to get attack data from file name."""
+"""Under REPS_DIR: RE to get attack data from image file name."""
