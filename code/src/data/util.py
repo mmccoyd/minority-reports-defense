@@ -123,9 +123,6 @@ def read_png_color(name: str) -> np.ndarray:
   img = scipy.misc.imread(name + '.png')
   assert img.shape[2] == 3, img.shape
 
-  # Hack flip intensity values
-  #img = 255 - img # swap intensity meaning
-
   # Make floats
   img = img.astype(np.float32)
   img = np.multiply(img, 1.0 / 255.0, out=img)
