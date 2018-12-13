@@ -1,0 +1,23 @@
+GTSRB Labels
+
+0  20  black on white, inside red circle, white border
+1  30  
+2  50
+3  60
+4  70
+5  80
+6  80 end of    black tint stripe across, black border
+7  100
+8  120
+9  no pass,       red and black cars uneven, on white red circle white border
+10 no pass truck  red truck
+11 through 
+12 priority       yellow diamond on white, black edge
+13 yield cross    triangle white in red
+14 stop           white on red, white edge
+15 no vehicles    white in red circle
+16 no truck         w/ black truck in center
+17 not enter      white hor. bar on red
+18 
+    
+  
