@@ -49,8 +49,10 @@ class PredStore(object):
   def save_pred(self, rep: int, all_pixel, grid):
     """Save all pixel and grid prediction arrays."""
     res_dict = {}
-    res_dict[_ALL_PIXEL] = all_pixel
-    res_dict[_GRID] = grid
+    if all_pixel is not None:
+      res_dict[_ALL_PIXEL] = all_pixel
+    if grid is not None:
+      res_dict[_GRID] = grid
     np.savez_compressed(os.path.join(self._store_base, _FILE.format(rep)),
                         **res_dict)
 
