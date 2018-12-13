@@ -12,7 +12,7 @@ imageio  # for reading GTSRB and plots
 #tables  # pip3 install tables   got numexpr-2.6.4 tables-3.4.2
 #pandas  # pip3 install pandas ->pandas-0.21.0 python-dateutil-2.6.1 pytz-2017.3
 
-#pillow  # used by data.gtsrb load_data as newer PIL , gave us pillow-5.2.0
+pillow  # used by data.gtsrb load_data as newer PIL , gave us pillow-5.2.0
 #matplotlib  # used by mods_gtsrb, gave us matplotlib-2.2.3
 #graphviz  # for pydot
 #pydot  # for keras.utils.plot_model
