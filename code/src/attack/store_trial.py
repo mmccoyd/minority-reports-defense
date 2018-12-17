@@ -30,6 +30,55 @@ LOG_FILE = 'attack_log.txt'  # Gives image ids tried
 META_FILE = 'attack_meta'  # Gives success positions
 ATTACK_BASE = os.path.join(RESULTS_BASE, 'attack_t')  # attack run dirs parent
 
+# If we have matplotlib, define a plot function
+try: # import plot_model if not on server
+  import matplotlib.pyplot as plt
+  from matplotlib import scale as mscale
+  from matplotlib import transforms as mtransforms
+
+  class ClassScale(mscale.ScaleBase):
+    """Spreads out classes by their frequency in the data.
+
+    Data ranges from 0 to NUM_CLASSES
+    https://matplotlib.org/gallery/scales/custom_scale.html
+    """
+    name = 'classscale'
+
+    def __init__(self, axis, *, mapping=None, **dwargs):
+      mscale.ScaleBase.__init__(self)
+
+    class Trasform(mtransforms.Transform):
+      input_dims = 1
+      output_dims = 1
+      is_separable = True
+      has_inverse = True
+
+      def __init__(self, thresh):
+        mtransforms.Transform.__init__(self)
+        self.thresh = thresh
+
+  def plot(total):
+    """Plot attack success by base class, expand base scale by class freq."""
+    axi = plt.gca()
+    max_bases = total.bases.max()
+    col = 0
+    for cls, bases, attacks, positions, rate in total.itertuples():
+      width = bases/max_bases
+      axi.add_patch(plt.Rectangle([col, rate], width, 1))
+      col += width
+    axi.set_xlabel("Base class expanded by frequency")
+    axi.set_ylabel("Attack success percent")
+    axi.set_xticklabels([])
+    axi.set_xticks([])
+
+    plt.autoscale()
+    fig = axi.get_figure()
+    fig.savefig(os.path.join(ATTACK_BASE, 'bar.png'))
+
+except ImportError: # otherwise define as no-op
+  def plot(*args, **kwargs):
+    pass
+
 
 def get_attack_stats(attack_base: str, rep: int, max_bases: int=MAX_BASES,
                      log: bool=False):
@@ -78,7 +127,7 @@ def get_attack_stats(attack_base: str, rep: int, max_bases: int=MAX_BASES,
            .rename(columns={'size': 'bases',
                             '<lambda>': 'attacks',
                             'sum': 'positions'}))
-    print('\nAgg:\n{}\n{}'.format(agg.T, agg.dtypes))
+    #print('\nAgg:\n{}\n{}'.format(agg.T, agg.dtypes))
 
     # Update total
     total = total.add(agg, fill_value=0).astype('int')
@@ -103,14 +152,15 @@ def get_attack_stats(attack_base: str, rep: int, max_bases: int=MAX_BASES,
   return total
 
 
+
 def main(_args):
   """Run for several reps and print summary by class stats."""
   total = pd.DataFrame(columns=['bases', 'attacks', 'positions'])
-  for rep in range(1):
+  for rep in range(3):
     rep_tot = get_attack_stats(ATTACK_BASE, rep, MAX_BASES, log=True)
 
     # Print rep stats
-    print('\nTotal: \n{}\n{}'.format(rep_tot.T, rep_tot.dtypes))
+    print('\nTotal: \n{}'.format(rep_tot.T))
     sums = rep_tot.sum()
     print(
       'Rep {} first {} bases:\n '
@@ -123,10 +173,19 @@ def main(_args):
     # Add to by class sums
     total = total.add(rep_tot, fill_value=0).astype('int')
 
+
   # Print by class rates
   total = total.assign(
     rate = lambda x: (x['attacks'] / x['bases'] * 100).astype('int'))
-  print(total.T, '\n', total.dtypes)
+  print('Total\n{}'.format(total.T))#, '\n', total.dtypes)
+
+
+  plot(total)
+
+  # axi = total[['rate', 'bases']].plot()#secondary_y=('bases'))
+  # fig = axi.get_figure()
+  # fig.savefig(os.path.join(ATTACK_BASE, 'fig.png'))
+
 
 if __name__ == '__main__':
   main(0)
