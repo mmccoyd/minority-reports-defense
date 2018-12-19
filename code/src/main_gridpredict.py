@@ -157,7 +157,10 @@ def run(args) -> None:
       grid = np.moveaxis(preds_grid, 2, 0)
       assert grid.shape == (
         num_images, pred_cols, pred_rows, occluding_model.num_labels)
-      predstore.save_pred(rep, all_pixel, grid)
+      predstore.save_pred(
+        rep,
+        gen_fact.get_names(gen_fact.slice_valid)[:num_images],
+        all_pixel, grid)
 
   with ExitStack() as stack:
 
@@ -166,7 +169,7 @@ def run(args) -> None:
     print(args.now)
 
     # Start log file
-    log_dir = args.store_base_attack if args.use_attacks else args.store_base
+    log_dir = args.store_base_attack if args.use_attacks else args.model_base
     log = stack.enter_context(
       open(os.path.join(log_dir, 'pred_log_main.txt'), 'w'))
     stack.enter_context(redirect_stdout(log)) # fix: never exit context
@@ -177,7 +180,7 @@ def run(args) -> None:
 
     # Get dataset and model store, with dataset info and trained models
     dataset = data.restore_store(args.store_base) # initially for shape
-    modelstore = model.getmodelstore(args.store_base, dataset.name)
+    modelstore = model.getmodelstore(args.model_base, dataset.name)
 
     # Create prediction store, and if needed, get attack store.
     if args.use_attacks:
@@ -185,7 +188,7 @@ def run(args) -> None:
       predstore = prediction.get_store(args.store_base_attack)
     else:
       attackstore = None
-      predstore = prediction.get_store(args.store_base)
+      predstore = prediction.get_store(args.model_base)
 
     # TODO
     # Fake 1
@@ -248,6 +251,8 @@ def parse_args():
   )
 
   args = parser.parse_args()
+  args.model_base = os.path.join(args.store_base, 'model_base')
+
   run(args)
   print('Done gridpredict.') # should go to console, regardless of logging.
 
