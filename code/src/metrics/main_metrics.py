@@ -41,9 +41,10 @@ def get_data_from_store(data_store, preds_store, rep, is_attack=False):
   """
   # Get predictions, all-pixel and grid
   pred_store = prediction.get_store(preds_store)
-  all_pixel_preds = pred_store.get_pred(rep, prediction.Part.whole,
-                                       all_pixel=True)
-  grid_preds = pred_store.get_pred(rep, prediction.Part.whole, all_pixel=False)
+  all_pixel_preds, names = pred_store.get_pred(rep, prediction.Part.whole,
+                                                all_pixel=True)
+  grid_preds, _ = pred_store.get_pred(rep, prediction.Part.whole,
+                                      all_pixel=False)
 
   n = all_pixel_preds.shape[0]
 
