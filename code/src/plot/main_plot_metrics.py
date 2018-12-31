@@ -65,6 +65,7 @@ def plot(benign_metric, attack_metric, met_name):
     ret += ' '.join([' {:5.1f}'.format(x * 100) for x in frq[nam]]) + '\n'
 
   if MATPLOT:
+    plt.rcParams.update({'font.size': 18})
 
     # Plot metric
     width = 0.3 * (edges[1] - edges[0])

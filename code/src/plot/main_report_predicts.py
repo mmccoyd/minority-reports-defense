@@ -4,6 +4,8 @@
 ## contained in the LICENSE file in the root code directory.
 
 """
+Create hinton diagram of several image predictions.
+
 * Load data and predictions, for true and predicted labels
 * calculate some metric, as a numeric summary
 * print a few prediction grid and metric arrays, as a check
@@ -38,7 +40,7 @@ STORE_BASE_ATTACK = os.path.join(RESULTS_BASE, DEFAULT_STORE_BASE_ATTACK)
 
 PATCH_SIZE = 10
 REP = 0
-HACK_TRIM = 100
+HACK_TRIM = 2000
 
 DEBUG = True
 
@@ -57,15 +59,15 @@ def main(args):
     print('Pred store: ', os.path.realpath(pred_store._store_base))
 
   # Prediction all_pixel, for simplicity of checking...
-  all_pixel_softmax = pred_store.get_pred(REP, prediction.Part.whole,
-                                          all_pixel=True)
+  all_pixel_softmax, _names = pred_store.get_pred(REP, prediction.Part.whole,
+                                                  all_pixel=True)
   all_pixel_softmax = all_pixel_softmax[:HACK_TRIM]
   if DEBUG:
     print('all_pixel shape: ', all_pixel_softmax.shape)
     #print('all_pixel first all_pixels \n', all_pixel_softmax[0:10])
 
   # Prediction grid
-  grid_softmax= pred_store.get_pred(REP, prediction.Part.whole)
+  grid_softmax, _names= pred_store.get_pred(REP, prediction.Part.whole)
   grid_softmax = grid_softmax[:HACK_TRIM]
   num_preds, rows, cols, _ = grid_softmax.shape
   if DEBUG:
@@ -83,7 +85,9 @@ def main(args):
   else:
     attack_store = attack.get_store(STORE_BASE_ATTACK)
     gen_fact = attack_store.load_gen_attacks(REP)
-    data_records = gen_fact.get_data(gen_fact.slice_whole)
+    data_records = gen_fact.get_data(gen_fact.slice_whole)#->structured rec arra
+    if DEBUG:
+      print('data_rec', data_records.dtype)
 
   # Trim
   data_records = data_records[:grid_softmax.shape[0]] # trim to pred size
@@ -92,14 +96,16 @@ def main(args):
     print('\nreport_predicts data_records shape ', data_records.shape)
     print('report_predicts first few images:\n',
           '  id: {}\n'
-          '  lab: {}\n\n'.format(data_records.id[:10],
-                               data_records.trueLab[:10]))
+          '  trueLab: {}\n\n'.format(data_records.id[:10],
+                                     data_records.trueLab[:10]))
 
   ### Metric filtering
   metric_store = metrics.get_store(
     STORE_BASE_ATTACK if args.attacks else STORE_BASE)
   met_vals, met_names = metric_store.read_metrics(REP)
   met_vals = met_vals[:HACK_TRIM]
+  if DEBUG:
+    print('met_vals\n', met_vals[:10])
 
 
   # Use metrics API to get a kernel of your choice (grid of values of kernel)
@@ -112,13 +118,18 @@ def main(args):
     'pred:', num_preds, 'kernel:', kernel.shape)
 
   # Find max kernel value for each prediction grid
-  our_metric = np.arange(grid_softmax.shape[0]) #np.amax(kernel, axis=(1, 2))
+  our_metric = met_vals[:, 3]
+      #np.arange(grid_softmax.shape[0]) #np.amax(kernel, axis=(1, 2))
+  if DEBUG:
+    print('out_metric\n', our_metric[:20])
   assert our_metric.shape == (num_preds,), (kernel.shape[0], (num_preds,))
 
   # Select just those with high metric
-  odds = our_metric > .2  # HACK .2
+  odds = our_metric == 10  # HACK .2
   print('odd predictions:\n'
         '  shape {}\n'.format(grid_softmax[odds].shape,))
+  print('odds\n', odds[:20],
+        '\nnum odds:', np.count_nonzero(odds))
 
   #metric_grid = np.zeros(grid_softmax.shape[1:3], dtype=np.int8) #for one image
   for i, (
@@ -139,6 +150,8 @@ def main(args):
       met_vals[odds],
       kernel[odds]
     )):
+    #if DEBUG:
+    #  print(data_record.shape)
 
     # Header
     header = '\nTrue Label: {0.trueLab}, Id: {0.id}\n'.format(data_record)
