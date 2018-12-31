@@ -86,6 +86,7 @@ TRUE_BACKGROUND = '0.42'  # shade darker
 # Layout
 MARG = 0.2  # Extra gray margin around data/labels
 INDENT = 0.2  # Indent for prediction labels row
+FON_SZ = 10
 
 DEBUG = True
 
@@ -221,7 +222,7 @@ def _show_foot_header(axi, row) -> int:
   """Show header for footer."""
   row += 1.5  # used as baseline
   axi.text(-0.5, row, 'Prediction labels and frequencies:', color='white',
-           fontsize=7)
+           fontsize=FON_SZ)
   return row
 
 def _show_key(axi, row, lab_freqs) -> int: # use: grid_picture
@@ -232,18 +233,18 @@ def _show_key(axi, row, lab_freqs) -> int: # use: grid_picture
     color, dig_color = _color(place), DIGIT_COLORS[place]
     loc = [INDENT + place * spacing - 0.5, row]
     axi.text(loc[0], loc[1], '{}'.format(lab),
-             color=dig_color, va='top', fontsize=7,
+             color=dig_color, va='top', fontsize=FON_SZ,
              bbox=dict(facecolor=color, edgecolor=color, pad=0))
     axi.text(loc[0] + 2.6, loc[1], # label might have been 2 digits
              '{:.2f}'.format(freq).lstrip('0'), color='white', va='top',
-             fontsize=7, )
+             fontsize=FON_SZ, )
   return row
 
-def _show_soft_max(axi, row, soft_max, lab2grid_color, msg) -> int:
+def _show_soft_max(axi, col, row, soft_max, lab2grid_color, msg) -> int:
   """Show all_pixel label(s) with conf in diagram footer."""
   row += 2.4 # row is used as baseline
-  axi.text(-0.5, row, msg, color='white', va='center', fontsize=7)
-  col_free = 11
+  axi.text(col, row, msg, color='white', va='center', fontsize=FON_SZ)
+  col_free = col + 11.5
 
   soft_max = soft_max.copy()
   for i in range(4):
@@ -263,7 +264,7 @@ def _show_soft_max(axi, row, soft_max, lab2grid_color, msg) -> int:
                                 size, size, color=color,
                                 linewidth=0.001,))#0 leaves gaps between squares
     axi.text(x, row, '{}'.format(lab), color=dig_color,
-             va='center', ha='center', fontsize=7)
+             va='center', ha='center', fontsize=FON_SZ)
     soft_max[lab] = 0
   return row
 
@@ -278,33 +279,33 @@ def _show_truth_line(axi, row, data, lab2grid_color) -> int:
   lab_place = lab2grid_color[data.trueLab]
   color, dig_color = _color(lab_place), DIGIT_COLORS[lab_place]
   # Label and box
-  axi.text(x_free, row, 'True:', color='white', va='center', fontsize=7)
+  axi.text(x_free, row, 'True:', color='white', va='center', fontsize=FON_SZ)
   x_free += 5.5
 
   axi.add_patch(plt.Rectangle([x_free - size / 2, row - size / 2],
                               size, size, color=color,
                               linewidth=0.001))
   axi.text(x_free, row, '{}'.format(data.trueLab),
-           color=dig_color, va='center', ha='center', fontsize=7)
+           color=dig_color, va='center', ha='center', fontsize=FON_SZ)
   x_free += 2
 
   if hasattr(data, 'target'):
     # Target
     lab_place = lab2grid_color[data.target]
     color, dig_color = _color(lab_place), DIGIT_COLORS[lab_place]
-    axi.text(x_free, row, 'Target:', color='white', va='center', fontsize=7)
+    axi.text(x_free, row, 'Target:', color='white', va='center', fontsize=FON_SZ)
     x_free += 6.5
 
     axi.add_patch(plt.Rectangle([x_free - size / 2, row - size / 2],
                               size, size, color=color,
                               linewidth=0.001))
     axi.text(x_free, row, '{}'.format(data.target),
-           color=dig_color, va='center', ha='center', fontsize=7)
+           color=dig_color, va='center', ha='center', fontsize=FON_SZ)
     x_free += 3
 
     # Visibility key
     axi.text(x_free, row, 'Occluded, Visible', color='white',
-             va='center', fontsize=7)
+             va='center', fontsize=FON_SZ)
     axi.add_patch(plt.Rectangle([x_free, row - 0.7], 7.5, 1.2,
                                 color='g', fill=False, hatch='////',
                                 linewidth=0, zorder=99))
@@ -355,7 +356,7 @@ def _draw_hinton(axi, data,
 
   # Title for predictions and confidences grid
   axi.text(-0.5, -0.7, r'Occluded predictions and confidences:',
-           color='white', fontsize=7)
+           color='white', fontsize=FON_SZ)
 
   # Prediction and confidence grid
   _make_prediction_grid(axi, argmax_grid, conf_grid, lab2grid_color,
@@ -377,13 +378,16 @@ def _draw_hinton(axi, data,
   _debug_dot(axi, -0.5, row_free, 'b')
   row_free += .2
 
-  # All_pixel prediction
-  row_free = _show_soft_max(axi, row_free, all_softmax,
-                            lab2grid_color, 'All pixel:')
-
   # Occlude trained prediction
-  axi.text(15, row_free, r'Occlude trained:', color='white', fontsize=7)
-  _debug_dot(axi, -0.5, row_free, 'r')
+  if False:
+    axi.text(15, row_free, r'Occlude trained:', color='white', fontsize=FON_SZ)
+    _debug_dot(axi, -0.5, row_free, 'r')
+    _ = _show_soft_max(axi, 20, row_free, all_softmax,
+                       lab2grid_color, 'All pixel:')
+
+  # All_pixel prediction
+  row_free = _show_soft_max(axi, -0.5, row_free, all_softmax,
+                            lab2grid_color, 'All pixel:')
 
   # True label
   row_free = _show_truth_line(axi, row_free, data, lab2grid_color)
@@ -461,16 +465,7 @@ def grid_picture(data, # data record
   _setup_plot_axes(axi)
   _remove_axes_lines(axi)
 
-  if False:  # Hinton by itself
-    row_free = _draw_hinton(ax1, data,
-                            rows, cols,
-                            all_softmax,
-                            argmax_grid, conf_grid,
-                            lab_freqs, lab2grid_color,
-                            metric_grid,
-                            vote_size)
-
-  # Hinton over image
+  # Hinton
   row_free = _draw_hinton(axi, data,
                           rows, cols,
                           all_softmax,
@@ -478,25 +473,29 @@ def grid_picture(data, # data record
                           lab_freqs, lab2grid_color,
                           metric_grid,
                           vote_size)
-  _show_image(axi, img, - occlude / 2, -6)
+  # Image under hinton
+  #_show_image(axi, img, - occlude / 2, -6)
 
   # Image by itself (right edge is at (cols - 0.5 +
-  _show_image(axi, img, (cols - 1 + occlude / 2) + 2, -6)
+  #_show_image(axi, img, (cols - 1 + occlude / 2) + 2, -6)
 
-  # Set Hinton plot size
-  #axi.set_xlim(left=-0.5 -MARG, right=cols + 0.5 + MARG)
-  #axi.set_ylim(top=-2.5, bottom=row_free + 1)
-
-  #for axi in [ax2, ax3]:
-  #axi.autoscale_view()
   print('auto view lims', axi.viewLim)
-  axi.set_xlim(left=-0.5 - 6 + -MARG,
-               right=(cols - 1 + occlude / 2) + 2 + (cols + occlude))
-  axi.set_ylim(top=-2.5 - 6, bottom=row_free + 1)
+
+  # Set Hinton by itself plot size
+  if True:
+    axi.set_xlim(left=-0.5 -MARG, right=cols - 1 + 0.5 + MARG)
+    axi.set_ylim(top=-2.5, bottom=row_free + 1)
+
+  # Set Hinton and images
+  if False:
+    #axi.autoscale_view()
+    axi.set_xlim(left=-0.5 - 6 + -MARG,
+                 right=(cols - 1 + occlude / 2) + 2 + (cols + occlude))
+    axi.set_ylim(top=-2.5 - 6, bottom=row_free + 1)
+
   print('auto view lims', axi.viewLim)
 
   plt.draw()
-
 
   # Save image and add to html
   save_fmt = 'unan{unan:4.2f}_2nd{second:6.4f}_num{img_id:}.{fmt}'
@@ -512,21 +511,23 @@ def grid_picture(data, # data record
       '</p>\n')
 
   # PDF
-  with PdfPages(
-      os.path.join(outdir, save_fmt.format(
-        unan=metric_vals[3], second=metric_vals[1], img_id=data.id, fmt='pdf')
-      )) as pdf:
+  if False:
+    with PdfPages(
+        os.path.join(outdir, save_fmt.format(
+          unan=metric_vals[3], second=metric_vals[1], img_id=data.id, fmt='pdf')
+        )) as pdf:
 
-    # Save hinton diagram
-    pdf.savefig(bbox_inches='tight', pad_inches=0, dpi=900)
-    plt.clf()
+      # Save hinton diagram
+      pdf.savefig(bbox_inches='tight', pad_inches=0, dpi=900)
+      plt.clf()
 
-    # Create log page, write log, save
-    axi = plt.gca()
-    _remove_axes_lines(axi)
-    plt.text(0, 1, report_str)
-    pdf.savefig(bbox_inches='tight', pad_inches=0, dpi=900)
-    plt.clf()
+      # Create log page, write log, save
+      axi = plt.gca()
+      _remove_axes_lines(axi)
+      plt.text(0, 1, report_str)
+      pdf.savefig(bbox_inches='tight', pad_inches=0, dpi=900)
+
+  plt.clf()
 
 
 ###
