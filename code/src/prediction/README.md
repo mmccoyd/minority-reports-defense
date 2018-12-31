@@ -2,7 +2,7 @@
 
 Store or retrieve predictions, benign or attack, based on store_base. Make png.
 
-Prediction is obscured grid softmaxes and all_pixel softmax.
+Prediction is obscured grid softmaxes, all_pixel softmax, and image name.
 
 PredStore() stores and retrieves predictions as np.ndarrays, by repetition.
 

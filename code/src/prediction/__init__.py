@@ -46,9 +46,11 @@ class PredStore(object):
       with redirect_stdout(f):
         yield
 
-  def save_pred(self, rep: int, all_pixel, grid):
-    """Save all pixel and grid prediction arrays."""
+  def save_pred(self, rep: int, names=None, all_pixel=None, grid=None):
+    """Save all pixel, grid prediction, and name arrays."""
     res_dict = {}
+    if names is not None:
+      res_dict[_NAME] = names
     if all_pixel is not None:
       res_dict[_ALL_PIXEL] = all_pixel
     if grid is not None:
@@ -63,6 +65,7 @@ class PredStore(object):
     # Find its length
     self._whole_start = 0
     self._whole_end = self._data[_ALL_PIXEL].shape[0]
+    print('name shape', self._data[_NAME].shape)
 
   def _get_part_slice(self, rep: int, part: int) -> slice:
     """Return part begin, end slice for WHOLE/HALF1/HALF2."""
@@ -85,20 +88,19 @@ class PredStore(object):
 
   def get_pred(self, rep: int, part_enum: int,
                all_pixel: bool = False) -> np.ndarray:
-    """Return predictions array."""
+    """Return predictions array and names"""
     # Load rep if not on it
     if self._rep != rep:
       self._load_rep(rep)
 
     # Find which array and slice
-    if all_pixel:
-      name = _ALL_PIXEL.format(rep)
-    else:
-      name = _GRID.format(rep)
+    pred = _ALL_PIXEL if all_pixel else _GRID
     part_slice = self._get_part_slice(rep, part_enum)
 
     # Return data
-    return self._data[name][part_slice, :].astype(np.float32)
+    return (self._data[pred][part_slice, :].astype(np.float32),
+            self._data[_NAME][part_slice],
+            )
 
 
 ###
@@ -107,3 +109,4 @@ class PredStore(object):
 _FILE = 'preds{}.npz'
 _ALL_PIXEL = 'all_pixel'
 _GRID = 'grid'
+_NAME = 'name'
