@@ -18,7 +18,6 @@ import numpy as np
 from typing import Dict, Tuple, Set
 
 from metrics.util_metrics import build_datasets, dataset_to_random_forest_inputs, build_features, compile_datasets
-from metrics import metrics
 from .foreststore import ForestStore
 
 from sklearn.ensemble import RandomForestClassifier, RandomForestRegressor
