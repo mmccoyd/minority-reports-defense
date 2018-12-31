@@ -79,6 +79,7 @@ REC_TYPE = [
   ('id', 'u4'),
   ('trueLab', 'i4'),
   ('track', 'i4'),
+  ('name', np.unicode_, 11), #c33_t22_f11 for class, track, frame
   ('image', 'f4', SHAPE),
 ]
 
