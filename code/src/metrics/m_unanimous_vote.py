@@ -15,6 +15,8 @@ from .base import MetricBase
 
 MINI_GRID = 3
 
+DEBUG = True
+
 class UnanimousVoteMetric(MetricBase):
   """
   Returns metric defined under unanimous_vote.py
@@ -99,9 +101,14 @@ class UnanimousVoteMetric(MetricBase):
 
   def get_metrics(self):
     metrics = np.empty((self.num_images, 1), dtype=np.float16)
+    if DEBUG:
+      print('unan vote')
 
     # For each image
     for image_num in range(self.num_images):
+      if DEBUG:
+        print('.', end='')
+
       # Get 2D grid of argmax labels
       grid = np.argmax(self.grid_predictions[image_num], 2)
       if image_num == 0:
@@ -112,4 +119,6 @@ class UnanimousVoteMetric(MetricBase):
                                                 MINI_GRID**2)
       metrics[image_num, 0] = score_0
 
+    if DEBUG:
+      print()
     return metrics

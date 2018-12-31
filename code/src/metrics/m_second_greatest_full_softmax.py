@@ -11,6 +11,8 @@ import numpy as np
 
 from .base import MetricBase
 
+DEBUG = True
+
 # TODO: Generalize to K greatest softmaxes
 class SecondGreatestSoftMaxMetric(MetricBase):
   """
@@ -25,6 +27,10 @@ class SecondGreatestSoftMaxMetric(MetricBase):
     return ["second_greatest_full_softmax"]
 
   def get_metrics(self):
+    if DEBUG:
+      print('second greatest')
+
+
     # For each row (full softmaxes of each image), finds second greatest value
     metrics = np.apply_along_axis(_get_second_greatest, 1,
                                   self.full_predictions)

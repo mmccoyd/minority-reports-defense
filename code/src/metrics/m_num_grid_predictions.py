@@ -11,6 +11,8 @@ import numpy as np
 
 from .base import MetricBase
 
+DEBUG = True
+
 class NumGridPredictionsMetric(MetricBase):
   """
   Returns the number of highest confidence predictions in the prediction grid.
@@ -24,6 +26,9 @@ class NumGridPredictionsMetric(MetricBase):
     return ["num_distinct_grid_predictions"]
 
   def get_metrics(self):
+    if DEBUG:
+      print('numdistinct')
+
     grid_class_predictions = np.apply_along_axis(
       np.argmax, 3, self.grid_predictions) # shape (images, row, col)
 

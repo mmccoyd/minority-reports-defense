@@ -123,10 +123,16 @@ class SearchAttackMetric(MetricBase):
     return ["search_attack_size3"]
 
   def get_metrics(self):
+    if DEBUG:
+      print('Search')
+
     metrics = np.empty((self.num_images, 1), dtype=np.float16)
 
     # For each image
     for image_num in range(self.num_images):
+      if DEBUG:
+        print('.', end='', flush=True)
+
       # Get 2D grid of argmax labels
       grid = np.argmax(self.grid_predictions[image_num], 2)
 
@@ -134,4 +140,6 @@ class SearchAttackMetric(MetricBase):
       score_0 = self.rolling_score_single_image(3, grid, 0)
       metrics[image_num, 0] = score_0
 
+    if DEBUG:
+      print()
     return metrics
