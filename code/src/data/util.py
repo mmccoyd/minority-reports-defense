@@ -100,7 +100,7 @@ def print_imgs_in_rows(imgs: np.ndarray,
 
 
 def save_png_color(img: np.ndarray, name: str) -> None:
-  """Save one image in PNG file format.
+  """Save one [-.5, .5] image in PNG file format.
   """
   assert img.shape == (48, 48, 3), img.shape
 

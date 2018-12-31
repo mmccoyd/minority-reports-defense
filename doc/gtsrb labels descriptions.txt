@@ -18,6 +18,24 @@ GTSRB Labels
 15 no vehicles    white in red circle
 16 no truck         w/ black truck in center
 17 not enter      white hor. bar on red
-18 
-    
+18 danger point
+19 danger curve left
+20 danger curve right
+21 double curves
+22 uneven surfaces
+23 slippery road
+24 road narrows right
+25 roadworks
+26 traffic signs
+
+
+
+34 turn left
+
+36 straight or right
+
+38 keep right
+39 keep left
+
+
   
