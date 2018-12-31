@@ -61,14 +61,14 @@ from util.tensor import _d_print
 
 OPTIMIZER = keras.optimizers.Adadelta()  # not really change anymore
 
-DEBUG = True
+DEBUG = False
 
 def run(args) -> None:
   """Load images. Load saved models, make predictions for each."""
 
   # pylint: disable=too-many-locals, too-many-statements
 
-  def pred_once(gen_fact) -> np.ndarray:  #: GenFactoryBase,
+  def pred_once(gen_fact, slice_eval) -> np.ndarray:  #: GenFactoryBase,
     """Load for one obscure area and get predictions for all images."""
 
     # Sanity check the model and images match
@@ -81,7 +81,7 @@ def run(args) -> None:
         gen_fact.get_gen(gen_fact.slice_train, as_tuple=False),
         gen_fact.train_batches)
       val_metrics = softmax_model.evaluate_generator(
-        gen_fact.get_gen(gen_fact.slice_valid, as_tuple=False),
+        gen_fact.get_gen(slice_eval, as_tuple=False),
         gen_fact.valid_batches)
       print(("Model's accuracy: Train: {t_a:7.5f}, "
              "Validation: {v_a:7.5f},  val con: {v_c:7.5f}\n"
@@ -90,14 +90,14 @@ def run(args) -> None:
             flush=True)
 
       # Log a few labels
-      gen = gen_fact.get_gen(gen_fact.slice_valid)
+      gen = gen_fact.get_gen(slice_eval)
       imgs, labs = next(gen)
       print('First batch labels: \n',
             np.array2string(labs[:gen_fact.batch_size],
                             max_line_width=300), flush=True)
 
     # Get validation predictions
-    my_gen, batches = (gen_fact.get_gen(gen_fact.slice_valid),
+    my_gen, batches = (gen_fact.get_gen(slice_eval),
                        gen_fact.valid_batches)
     preds = softmax_model.predict_generator(my_gen, batches)
 
@@ -119,18 +119,20 @@ def run(args) -> None:
       # Get image source from saved dataset or attack_store
       if attackstore:
         gen_fact = attackstore.load_gen_attacks(rep)
+        slice_eval = gen_fact.slice_whole
       else:
         gen_fact = dataset.load_gen_factory(rep)
+        slice_eval = gen_fact.slice_valid
       if DEBUG:
         # Log some images, to check they aren't inverted or mislabeled
-        gen_fact.debug_check_gen(gen_fact.get_gen(gen_fact.slice_valid),
+        gen_fact.debug_check_gen(gen_fact.get_gen(slice_eval),
                                  log_dir=log_dir,
                                  log_name='pred_debug_images.txt')
 
       # Find predictions with all pixels
       sparse_ref.use_mask(False)
       modelstore.load_model(rep, all_pixels=True)
-      all_pixel = pred_once(gen_fact).astype(np.float16)
+      all_pixel = pred_once(gen_fact, slice_eval).astype(np.float16)
 
       # Array for predictions
       pred_cols = occluding_model.image_size - modelstore.obscure + 1
@@ -149,7 +151,7 @@ def run(args) -> None:
         for col in range(0, occluding_model.image_size - modelstore.obscure + 1,
                          model.COL_SKIP):
           corner_ref.update(True, (row, col))
-          preds_grid[row, col, :, :] = pred_once(gen_fact)
+          preds_grid[row, col, :, :] = pred_once(gen_fact, slice_eval)
           print('.', end='', flush=True)
       print('')
 
@@ -159,8 +161,8 @@ def run(args) -> None:
         num_images, pred_cols, pred_rows, occluding_model.num_labels)
       predstore.save_pred(
         rep,
-        gen_fact.get_names(gen_fact.slice_valid)[:num_images],
-        all_pixel, grid)
+        names=gen_fact.get_names(slice_eval)[:num_images],
+        all_pixel=all_pixel, grid=grid)
 
   with ExitStack() as stack:
 
