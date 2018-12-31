@@ -17,6 +17,19 @@ import data.generator # for base class with part.Foo
 
 DEBUG = True
 
+def make_names(labels, tracks):
+  """Make images names from insequence lists of class and track."""
+  names = np.empty(labels.size, dtype='<U11') # 'c99t99f99' class, track, frame
+  name_fmt = 'c{:0>2d}_t{:0>2d}_f{:0>2d}'
+
+  last_track = -1
+  frame = -1
+  for i, (label, track) in enumerate(zip(labels, tracks)):
+    frame = frame + 1 if last_track == track else 0
+    names[i] = name_fmt.format(label, track, frame)
+    last_track = track
+  return names
+
 class GenFactory(data.generator.GenFactoryBase):
   """
   Create generators that return data for train or validation.
@@ -63,7 +76,9 @@ class GenFactory(data.generator.GenFactoryBase):
     # Record array for data: ids, labels, tracks, images.
     self.rec_dtype = rec_dtype
     self.records = np.rec.fromarrays(
-      [np.arange(labels.size), labels, tracks, images,],
+      [np.arange(labels.size), labels, tracks,
+       make_names(labels, tracks),
+       images,],
       dtype=self.rec_dtype)
 
   def split_and_randomize(self, perm: np.ndarray = None,
@@ -164,8 +179,12 @@ class GenFactory(data.generator.GenFactoryBase):
             ' extra {extra:>3d}.'.format(
               name=name, elem=elem, bat=bat, extra=extra), flush=True)
 
+  def get_names(self, part_slice: slice):
+    """Return numpy record array of [name]"""
+    return self.records.name[part_slice]
+
   def get_data(self, part_slice: slice):
-    """Return numpy record array of [id, trueLab, track, image]"""
+    """Return numpy record array of [id, name, trueLab, track, image]"""
     return self.records[part_slice]
 
   def get_gen(self, part_slice: slice, as_tuple: bool=True,
