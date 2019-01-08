@@ -7,16 +7,20 @@
 Access to GenFactoryDir, by repetition, to get meta and image data.
 """
 
+from collections import namedtuple
 import datetime
 import re
 from contextlib import contextmanager, redirect_stdout
 import os.path
 from typing import Tuple
 
+import pandas as pd
+
 from config import TIME_FORMAT
 
 import data.util
 import attack.generatordir
+import attack.config as cnf
 
 # Sceme for own storage of meta data.
 # Generator API uses its own version!
@@ -87,6 +91,25 @@ class AttackStore(object):
     data.util.save_png_color(img, os.path.join(
       self._reps_dir, _ORIG_DIR, _ORIG_FMT.format(id=id, true=orig_l)))
 
+  def get_meta(self, rep: int) -> pd.DataFrame:
+    """Return attack metadata, indexed on base image id; _META_FIELDS"""
+    # Subdir matches for rep
+    sub_dirs = sorted([entry.name for entry in os.scandir(self._store_base)
+                       if entry.is_dir()])
+    rep_dirs = (dir_match.group(0)
+                for dir_match in map(cnf._REPS_DIR_RE.search, sub_dirs)
+                if dir_match and int(dir_match.group(4)) == rep)
+    # Metafile paths
+    meta_paths = [os.path.join(self._store_base, rep_dir, _META_FILE)
+                  for rep_dir in rep_dirs]
+
+    # DataFrame for each subdir
+    metas = [
+      pd.read_table(
+        path, names=_META_FIELDS, sep='\s+', header=None, comment='#',)
+      for path in meta_paths]
+    return pd.concat(metas).set_index('id')
+
   def load_gen_attacks(self, rep: int):
     """Create generator for meta data and images."""
     size=10
@@ -106,14 +129,6 @@ def parse_file_name(name: str) -> Tuple[int, int, int, int, int]:
 _LOG_FILE = 'log.txt'
 """Log of standard out during repetition of experiment to find attacks."""
 
-_REPS_DIR = (
-  'attacks_size{size}_conf{conf}_rep{rep}_start{start_img:03d}_{now}')
-"""Under STORE_BASE_ATTACK: directories for each experiment repetition results.
-   So ../results/attacks_<timestamp>_<args>/attacks0/"""
-
-_REPS_DIR_RE = re.compile(
-  'attacks_size(\d+)_conf((\d*[.])?\d+)_rep(\d+)_start(\d+)_(\d+)_(\d+)')
-
 _ATTACK_LOG = 'attack_log.txt'
 """File where log attempts and grid of success positions."""
 
@@ -121,7 +136,7 @@ _LOG_IMAGE_FMT = (
   'New image: id {id}, label {lab}, confidence {conf_o:6.4f} -> '
   'target {tgt} confidence {conf_t}')
 
-_LOG_IMAGE_RE = re.compile('New image: id (\d+)')
+_LOG_IMAGE_RE = re.compile('New image: id (\d+).+label (\d+).+ target (\d+)')
 """Point in attack log of trying each image."""
 
 _ORIG_DIR = 'orig'
@@ -129,6 +144,9 @@ _ORIG_DIR = 'orig'
 
 _ORIG_FMT = 'id{id}_true{true}'
 """Under ORIG_DIR: Format for saving original images."""
+
+_META_FIELDS = ['id', 'trueLab', 'target', 'size', 'row', 'col', 'confidence']
+"""Column names of meta DataFrame."""
 
 _META_FILE = 'attack_meta'
 """File listing attacks as created, creates an ordering for them."""

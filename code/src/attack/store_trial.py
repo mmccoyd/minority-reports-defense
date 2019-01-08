@@ -4,9 +4,9 @@
 ## contained in the LICENSE file in the root code directory.
 
 """
-Get bases, attacks, positions by class for rep and max valid bases from logs.
+For probes, get base, attacks, positions by class for rep and max valid bases.
 
-Reads attack log and meta data files from main_quantify.
+Reads probe metadata file, from main_quantify, and uses attack store api.
 Which uses a dir for each separate batch/range of attack bases.
 
 Returns pandas.DataFrame with fields:
@@ -18,17 +18,75 @@ Returns pandas.DataFrame with fields:
 
 import os
 import re
+from typing import List
+
 import numpy as np
 import pandas as pd
 
 from config import RESULTS_BASE
-from attack.store_attack import ATTACK_COLS, _REPS_DIR_RE, _LOG_IMAGE_RE
+import attack.config as cnf
+from attack.store_attack import _LOG_IMAGE_RE  # to parse old logfile
+import attack.store_attack
 
-MAX_BASES = 100
+LOG_FILE = 'attack_log.txt'  # to parse old logfile
 
-LOG_FILE = 'attack_log.txt'  # Gives image ids tried
-META_FILE = 'attack_meta'  # Gives success positions
+
+DEBUG = False
+MAX_BASES = 5000
+
 ATTACK_BASE = os.path.join(RESULTS_BASE, 'attack_t')  # attack run dirs parent
+
+_META_FILE = 'probe_meta.txt'
+
+class ProbeStore(object):
+  """Access to probing attempts."""
+
+  def __init__(self, store_base: str):
+    self._store_base = store_base # top level directory where we store our data
+    if DEBUG:
+      print('\nProbe Store: ', os.path.realpath(store_base))
+
+  def _file_paths(self, rep: int, file_name) -> List:
+    """Return paths to filenames in each of reps subdirs."""
+    sub_dirs = sorted([entry.name for entry in os.scandir(self._store_base)
+                       if entry.is_dir()])
+    rep_dirs = (dir_match.group(0)
+                for dir_match in map(cnf._REPS_DIR_RE.search, sub_dirs)
+                if dir_match and int(dir_match.group(4)) == rep)
+    paths = [os.path.join(self._store_base, rep_dir, file_name)
+             for rep_dir in rep_dirs]
+    return paths
+
+  def get_meta(self, rep: int) -> pd.DataFrame:
+    """Return probe metadata, indexed on base image id.
+
+    Fields are: Index: id, Columns:
+    """
+    # DataFrame for each subdir's metafile
+    metas = [pd.read_table(path, sep='\s+', comment='#',)
+             for path in self._file_paths(rep, _META_FILE)]
+    return pd.concat(metas).set_index('id')
+
+  def log_to_meta(self, rep: int) -> None:
+    """Create (new style) meta files from (existing) log files."""
+    log_paths = self._file_paths(rep, LOG_FILE)
+    for path in log_paths:
+      # With trial lines from log file
+      with open(path) as log_file:
+        trial_lines = (trial for trial in map(_LOG_IMAGE_RE.search, log_file)
+                       if trial)
+        ids, trueLab, target = zip(*[
+          (int(trial.group(1)), int(trial.group(2)), int(trial.group(3)))
+          for trial in trial_lines])
+
+      # Save DataFrame
+      probe = pd.DataFrame({'id': ids, 'trueLab': trueLab, 'target': target})
+      head, _ = os.path.split(path)
+      with open(os.path.join(head, _META_FILE), 'w') as out_f:
+        probe.to_string(out_f, index=False)
+      #probe2 = pd.read_table(os.path.join(head, _META_FILE), sep='\s+',)
+      #print(probe2)
+
 
 # If we have matplotlib, define a plot function
 try: # import plot_model if not on server
@@ -80,78 +138,60 @@ except ImportError: # otherwise define as no-op
     pass
 
 
+
 def get_attack_stats(attack_base: str, rep: int, max_bases: int=MAX_BASES,
-                     log: bool=False):
-  """Return bases, attacks, positions by class for rep to max base images."""
-  # Subdir matches, filtered to this repetition
-  dir_names = sorted([entry.name for entry in os.scandir(attack_base)
-                      if entry.is_dir()])
-  dir_matches = [dir_match for dir_match in map(_REPS_DIR_RE.search, dir_names)
-                 if int(dir_match.group(4)) == rep]
+                     log: bool=False) -> pd.DataFrame:
+  """Return bases, attacks, positions by class for rep upto max_bases for rep.
 
-  # Collect by class stats from sub dirs
-  total = pd.DataFrame(columns=['bases', 'attacks', 'positions'], dtype='int')
-  for dir_match in dir_matches:
-    # Meta data for repetition batch
-    size, conf, dir_rep, start, name = (
-      int(dir_match.group(1)), float(dir_match.group(2)),
-      int(dir_match.group(4)), int(dir_match.group(5)),
-      dir_match.group(0))
+  Returns: DataFrame: Index: trueLab, Columns: bases, attacks, positions.
+  """
+  # Probe metadata
+  probe_store = ProbeStore(attack_base)
+  probe_store.log_to_meta(rep)
+  p_meta = probe_store.get_meta(rep)
+  if DEBUG:
+    print(p_meta, p_meta.dtypes)
 
-    # Trial ids and trueLabels, from log file lines
-    with open(os.path.join(ATTACK_BASE, name, LOG_FILE)) as log_file:
-      trial_lines = (trial for trial in map(_LOG_IMAGE_RE.search, log_file)
-                     if trial)
-      ids, trueLabs = zip(*[(int(trial.group(1)), int(trial.group(2)))
-                            for trial in trial_lines])
-    trials = pd.DataFrame({'trueLab' : trueLabs}, index=ids)
-    #print('trials\n', trials, '\n', trials.dtypes, flush=True)
+  # Attack metadata
+  attack_store = attack.store_attack.AttackStore(attack_base)
+  a_meta = attack_store.get_meta(rep)
+  if DEBUG:
+    print(a_meta, a_meta.dtypes)
 
-    # Attack number of positons, from meta data and position counts
-    att_fields = np.loadtxt(os.path.join(ATTACK_BASE, name, META_FILE),
-                             dtype=ATTACK_COLS, ndmin=2, skiprows=2)
-    att_bases  = pd.DataFrame({'id' : att_fields['id'][:, 0]})
-    attacks = att_bases.id.value_counts().to_frame(name='att_pos')
-    trials['positions'] = attacks.reindex(trials.index, fill_value=0)
+  # Counts
+  attacks = a_meta.index.value_counts().to_frame(name='att_pos')
+  p_meta['positions'] = attacks.reindex(p_meta.index, fill_value=0)
 
-    # Limit to our max_bases
-    trials = trials.iloc[:max_bases]
-    max_bases -= trials.shape[0]
+  # Limit to our max_bases
+  p_meta = p_meta.iloc[:max_bases]
 
-    #print('trials with attacks\n', trials, '\n',trials.dtypes, flush=True)
-    #print('attack\n', attacks, '\n',attacks.dtypes, flush=True)
+  #print('probes with attacks\n', p_meta, '\n',p_meta.dtypes, flush=True)
+  #print('attack\n', a_meta, '\n',a_meta.dtypes, flush=True)
 
-    # Per class stats
-    gb = trials.groupby('trueLab')
-    agg = (gb.positions.agg(['size', lambda x: x.nonzero()[0].size, 'sum'])
-           .rename(columns={'size': 'bases',
-                            '<lambda>': 'attacks',
-                            'sum': 'positions'}))
-    #print('\nAgg:\n{}\n{}'.format(agg.T, agg.dtypes))
+  # Per class stats
+  gb = p_meta.groupby('trueLab')
+  agg = (gb.positions.agg(['size', lambda x: x.nonzero()[0].size, 'sum'])
+         .rename(columns={'size': 'bases',
+                          '<lambda>': 'attacks',
+                          'sum': 'positions'}))
+  if DEBUG:
+    print('\nAgg:\n{}\n{}'.format(agg.T, agg.dtypes))
 
-    # Update total
-    total = total.add(agg, fill_value=0).astype('int')
+  if log: # print stats for this rep
+    bases = agg.bases.sum()
+    succ = agg.attacks.sum()
+    imgs = int(agg.positions.sum())
+    print(
+      #'size: {:2d}, conf: {:4.2f}, rep: {:1d} start: {:3d}  bases: {:2d} ->'
+      ' attacks: {:2d}, pos: {:5d}'
+      ' rate: {:4.2f}, avg of succ: {:4.0f}, '
+      ''.format(
+        #size, conf, rep, start, bases,
+        succ, imgs,
+        succ / bases if bases else 0, imgs / succ if succ else 0,
+      ), flush=True)
 
-    if log: # print stats of this dir log
-      bases = agg.bases.sum()
-      succ = agg.attacks.sum()
-      imgs = int(agg.positions.sum())
-      print(
-        'size: {:2d}, conf: {:4.2f}, rep: {:1d} start: {:3d}  bases: {:2d} ->'
-        ' attacks: {:2d}, pos: {:5d}'
-        ' rate: {:4.2f}, avg of succ: {:4.0f}, '
-        ''.format(
-          size, conf, rep, start, bases,
-          succ, imgs,
-          succ / bases if bases else 0, imgs / succ if succ else 0,
-        ), flush=True)
-
-    if max_bases <= 0:
-      break
-
-  return total
-
-
+  return agg
 
 def main(_args):
   """Run for several reps and print summary by class stats."""
@@ -178,7 +218,6 @@ def main(_args):
   total = total.assign(
     rate = lambda x: (x['attacks'] / x['bases'] * 100).astype('int'))
   print('Total\n{}'.format(total.T))#, '\n', total.dtypes)
-
 
   plot(total)
 
