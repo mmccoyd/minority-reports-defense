@@ -90,7 +90,7 @@ def get_attack_stats(attack_base: str, rep: int, max_bases: int=MAX_BASES,
   Returns: DataFrame: Index: trueLab, Columns: bases, attacks, positions.
   """
   # Probe metadata
-  probe_store = attack.store_trial.ProbeStore(attack_base)
+  probe_store = attack.store_probe.ProbeStore(attack_base)
   probe_store.log_to_meta(rep)
   p_meta = probe_store.get_meta(rep)
   if DEBUG:

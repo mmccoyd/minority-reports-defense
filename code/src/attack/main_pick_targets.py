@@ -27,10 +27,11 @@ import os
 import numpy as np  # to set seed
 
 from config import TIME_FORMAT, RESULTS_BASE
-import data
+import attack.config as att_cnf
 import attack.store_target
-import model # for default store base, and to read for number of reps
-import prediction # for softmax of base images to pick most/least likely target
+import data
+import model  # for default store base, and to read for number of reps
+import prediction  # for softmax of base images to pick most/least likely target
 from util.tensor import _d_print
 
 DEBUG = 0
@@ -59,9 +60,10 @@ def main(args) -> None:
     ids = base_images.id[START_IMAGE:START_IMAGE + NUM_IMAGES]
 
     # Find and save predictions, miss labels, a random low prediction as target
-    pred_soft = pred_store.get_pred( # Get full image softmax
+    pred_soft, _ids = pred_store.get_pred( # Get full image softmax
       rep, prediction.Part.whole,
-      all_pixel=True)[START_IMAGE:START_IMAGE + NUM_IMAGES]
+      all_pixel=True)
+    pred_soft = pred_soft[START_IMAGE:START_IMAGE + NUM_IMAGES]
     targetstore.create_rep(ids, labels, pred_soft, rep)
 
   with ExitStack() as stack:
@@ -73,8 +75,9 @@ def main(args) -> None:
     attack_base = args.attack_base.format(args)
     os.makedirs(attack_base)
     with open(os.path.join(attack_base, 'README.md'), 'w') as readme:
-      readme.write(_README)
+      readme.write(att_cnf._README)
 
+    # With our log file
     with open(os.path.join(attack_base, _LOG_NAME), 'w') as f_out:
       with redirect_stdout(f_out):
 
@@ -82,12 +85,13 @@ def main(args) -> None:
         print('Attack: start image {} num images {}, '.format(
           START_IMAGE, NUM_IMAGES))
 
-        # Get dataset generator factory, model store
+        # Inputs: data generator factory, model store, pred_store
         dataset = data.restore_store(args.model_base)  # for image labels
-        modelstore = model.getmodelstore(args.model_base, dataset.name)# # reps
-
+        modelstore = model.getmodelstore(args.model_base, dataset.name) # reps
         pred_store = prediction.get_store(args.model_base) # for full image pred
-        targetstore = attack.store_target.PredTargetStore(attack_base) # results
+
+        # Output
+        targetstore = attack.store_target.PredTargetStore(attack_base)
 
         # Pick targets for each experiment's data
         for rep in range(modelstore.repeats):
@@ -117,30 +121,8 @@ def parse_args() -> None:
 
   args = parser.parse_args()
   main(args)
-  print('Done, attack.')
+  print('Done, pick targets.')
 
-
-_README = """\
-# Least likely labels and attack result/images on them for all pixel model
-
-Directory contains, for the all pixel model:
-
-- Predictions for range of validation images
-  with a least likely label chosen for each,
-  done for each repetiton of model and dataset.
-  Stored as:
-  * Log file spanning all repetitions, targets_log.txt.
-  * Text file of predictions for each repetition, gzip'd.
-
-- Attack results, for the least likely targets, for different
-  occlude, confidence, date with:
-  - Log file
-  - Rep directories (done) with:
-    * Log, graphing successful positions
-    * Metadata on successfull attack images
-    * Attack images
-    * Sub dir orig/ of base images of successful attacks.
-"""
 
 if __name__ == '__main__':
   parse_args()

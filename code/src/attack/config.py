@@ -5,6 +5,7 @@
 
 """Internal config constants."""
 
+from collections import namedtuple
 import re
 
 _REPS_DIR = (
@@ -14,3 +15,34 @@ _REPS_DIR = (
 
 _REPS_DIR_RE = re.compile(
   'attacks_size(\d+)_conf((\d*[.])?\d+)_rep(\d+)_start(\d+)_(\d+)_(\d+)')
+
+def parse_dir(dir_match):
+  """Return (size, conf, dir_rep, start, name) as named tuple."""
+  return Dir(int(dir_match.group(1)), float(dir_match.group(2)),
+             int(dir_match.group(4)), int(dir_match.group(5)),
+             dir_match.group(0))
+
+Dir = namedtuple('Dir', ['size', 'conf', 'dir_rep', 'start', 'name'],
+                 rename=True)
+
+_README = """\
+# Least likely labels and attack result/images on them for all pixel model
+
+Directory contains, for the all pixel model:
+
+- Predictions for range of validation images
+  with a least likely label chosen for each,
+  done for each repetiton of model and dataset.
+  Stored as:
+  * Log file spanning all repetitions, targets_log.txt.
+  * Text file of predictions for each repetition, gzip'd.
+
+- Attack results, for the least likely targets, for different
+  occlude, confidence, date with:
+  - Log file
+  - Rep directories (done) with:
+    * Log, graphing successful positions
+    * Metadata on successfull attack images
+    * Attack images
+    * Sub dir orig/ of base images of successful attacks.
+"""

@@ -54,13 +54,13 @@ class ProbeStore(object):
     """Create (new style) meta files from (existing) log files."""
     log_paths = self._file_paths(rep, LOG_FILE)
     for path in log_paths:
-      # With trial lines from log file
+      # With probe lines from log file
       with open(path) as log_file:
-        trial_lines = (trial for trial in map(_LOG_IMAGE_RE.search, log_file)
-                       if trial)
+        probe_lines = (probe for probe in map(_LOG_IMAGE_RE.search, log_file)
+                       if probe)
         ids, trueLab, target = zip(*[
-          (int(trial.group(1)), int(trial.group(2)), int(trial.group(3)))
-          for trial in trial_lines])
+          (int(probe.group(1)), int(probe.group(2)), int(probe.group(3)))
+          for probe in probe_lines])
 
       # Save DataFrame
       probe = pd.DataFrame({'id': ids, 'trueLab': trueLab, 'target': target})
