@@ -283,13 +283,13 @@ def main(args) -> None:
       preds_target = target_store.get_rep(rep)[images_slice]
 
       # Only use correctly labeled images as bases
-      isCorrect = preds_target.isCorrect[:,0]
+      isCorrect = preds_target.isCorrect
 
       images = images[isCorrect]
       ids = ids[isCorrect]
       labels = labels[isCorrect]
-      confs = preds_target.topConf[:,0][isCorrect]
-      targets = preds_target.aLowPred[:,0][isCorrect]
+      confs = preds_target.topConf[isCorrect]
+      targets = preds_target.aLowPred[isCorrect]
 
       targets_hot = np.eye(occluding_model.num_labels)[targets]
 
