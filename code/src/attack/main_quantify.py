@@ -257,104 +257,97 @@ def main(args) -> None:
 
     Base images drawn from validation set.
     """
-    with attackstore.create_repetition(PATCH_SIZE, CONFIDENCE, rep, args.start):
-      with probestore.start(attackstore):
-        print('Repeat', rep)
-        # Log probe parameters
-        print('Probe: start image {} num images {}, '
-              'row range {}, col range {}'.format(
-                args.start, args.num, ROW_RANGE, COL_RANGE))
-        print('patch', PATCH_SIZE, flush=True)
+    with probestore.start(attackstore):
+      print('Repeat', rep)
+      # Log probe parameters
+      print('Probe: start image {} num images {}, '
+            'row range {}, col range {}'.format(
+              args.start, args.num, ROW_RANGE, COL_RANGE))
+      print('patch', PATCH_SIZE, flush=True)
 
-        # Get models and targets
-        modelstore.load_model(rep, all_pixels=True)
+      # Get models and targets
+      modelstore.load_model(rep, all_pixels=True)
 
-        # TODO get range of images used by targets, use that to get images
+      # TODO get range of images used by targets, use that to get images
 
-        # Get validation data for base images and original labels
-        gen_fact = dataset.load_gen_factory(rep)
-        base_images = gen_fact.get_data(gen_fact.slice_valid)
+      # Get validation data for base images and original labels
+      gen_fact = dataset.load_gen_factory(rep)
+      base_images = gen_fact.get_data(gen_fact.slice_valid)
 
-        images_slice = slice(args.start, args.start + args.num)
-        images = base_images.image[images_slice]
-        labels = base_images.trueLab[images_slice]
-        ids = base_images.id[images_slice]
+      images_slice = slice(args.start, args.start + args.num)
+      images = base_images.image[images_slice]
+      labels = base_images.trueLab[images_slice]
+      ids = base_images.id[images_slice]
 
-        # Load miss labels, confidence, and targets
-        preds_target = target_store.get_rep(rep)[images_slice]
+      # Load miss labels, confidence, and targets
+      preds_target = target_store.get_rep(rep)[images_slice]
 
-        # Only use correctly labeled images as bases
-        isCorrect = preds_target.isCorrect
+      # Only use correctly labeled images as bases
+      isCorrect = preds_target.isCorrect
 
-        images = images[isCorrect]
-        ids = ids[isCorrect]
-        labels = labels[isCorrect]
-        confs = preds_target.topConf[isCorrect]
-        targets = preds_target.aLowPred[isCorrect]
+      images = images[isCorrect]
+      ids = ids[isCorrect]
+      labels = labels[isCorrect]
+      confs = preds_target.topConf[isCorrect]
+      targets = preds_target.aLowPred[isCorrect]
 
-        targets_hot = np.eye(occluding_model.num_labels)[targets]
+      targets_hot = np.eye(occluding_model.num_labels)[targets]
 
-        # probe
-        run_probe(images, ids, labels, confs, targets, targets_hot)
-        print('Done\n')
+      # probe
+      run_probe(images, ids, labels, confs, targets, targets_hot)
+      print('Done\n')
 
-  with ExitStack() as stack:
-    # Get timestamp, and print
-    args.now = datetime.datetime.now().strftime(TIME_FORMAT)
-    print(args.now)
+  attackstore = attack.get_store(args.target_base) # attack successes
 
-    # Start log file
-    log_dir = args.target_base
-    log = stack.enter_context(open(os.path.join(log_dir,
-                                                _LOG_NAME.format(args)), 'w'))
-    stack.enter_context(redirect_stdout(log)) # fix: never exit context
+  for rep in range(3): #range(train_cfg['Train'].getint('repeats')):
+    with attackstore.create_repetition(PATCH_SIZE, CONFIDENCE, rep,
+                                         args.start):
 
-    # Set session for Keras
-    sess = stack.enter_context(tf.Session())
-    K.set_session(sess)
+      # Keras session
+      sess = tf.Session()
+      K.set_session(sess)
 
-    # Get dataset generator factory, weights and model training info, CNN
-    dataset = data.restore_store(args.model_base)  # For images
-    modelstore = model.getmodelstore(args.model_base, dataset.name)# weights
-    print('Model store: ', os.path.relpath(os.path.realpath(args.model_base),
-                                           RESULTS_BASE))
+      # Inputs
+      # Get dataset generator factory, weights and model training info, CNN
+      dataset = data.restore_store(args.model_base)  # For images
+      modelstore = model.getmodelstore(args.model_base, dataset.name)# weights
+      print('Model store: ', os.path.relpath(os.path.realpath(args.model_base),
+                                             RESULTS_BASE))
+      target_store = attack.get_target_store(args.target_base)# targets to use
 
-    # Input: target store (for selected targets)
-    target_store = attack.get_target_store(args.target_base)# targets to use
-    # Outputs:
-    probestore = attack.get_probe_store(args.target_base) # attack attempts
-    attackstore = attack.get_store(args.target_base) # attack successes
+      # Output
+      probestore = attack.get_probe_store(args.target_base) # attack attempts
 
-    # Input placeholders
-    place_image = Input(shape=dataset.shape, name='image')
+      # Keras
+      place_image = Input(shape=dataset.shape, name='image')
 
-    # Program and CNN models
-    corner_ref, sparse_ref, cnn_logit, occluding_model, softmax_model = (
-      make_prog_model(sess, modelstore,
-                      dataset.shape, dataset.num_labels,
-                      modelstore.obscure,
-                      place_image,
-                      save_model=False))
-    plot_model(cnn_logit,
-               to_file=os.path.join(args.target_base, 'model_plot_cnn.png'),
-               show_shapes=True)
-    plot_model(occluding_model,
-               to_file=os.path.join(
-                 args.target_base, 'model_plot_occluding.png'),
-               show_shapes=True)
+      # Program and CNN models
+      corner_ref, sparse_ref, cnn_logit, occluding_model, softmax_model = (
+        make_prog_model(sess, modelstore,
+                        dataset.shape, dataset.num_labels,
+                        modelstore.obscure,
+                        place_image,
+                        save_model=False))
+      plot_model(cnn_logit,
+                 to_file=os.path.join(args.target_base, 'model_plot_cnn.png'),
+                 show_shapes=True)
+      plot_model(occluding_model,
+                 to_file=os.path.join(
+                   args.target_base, 'model_plot_occluding.png'),
+                 show_shapes=True)
 
-    # All_pixel mask and dummy corner
-    sparse_ref.use_mask(False)
-    CORNER_COORD_DUMMY = (0, 0)
-    corner_ref.update(True, (CORNER_COORD_DUMMY))
+      # All_pixel mask and dummy corner
+      sparse_ref.use_mask(False)
+      CORNER_COORD_DUMMY = (0, 0)
+      corner_ref.update(True, (CORNER_COORD_DUMMY))
 
-    softmax_model.compile(loss=keras.losses.sparse_categorical_crossentropy,
-                          optimizer=OPTIMIZER,
-                          metrics=['accuracy', confidence])
+      softmax_model.compile(loss=keras.losses.sparse_categorical_crossentropy,
+                            optimizer=OPTIMIZER,
+                            metrics=['accuracy', confidence])
 
-    # Attack each experiment's main model
-    for rep in [0]: #range(train_cfg['Train'].getint('repeats')):
+      # Experiment
       one_experiment(rep)
+      sess.close()
 
 
 def parse_args() -> None:

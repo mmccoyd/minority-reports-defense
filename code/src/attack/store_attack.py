@@ -58,12 +58,15 @@ class AttackStore(object):
     self.current_rep = rep
     now = datetime.datetime.now().strftime(TIME_FORMAT)
 
+    # Create rep dir
     self._reps_dir = os.path.join(
       self._store_base, att_cnf._REPS_DIR.format(rep=rep, size=size,
                                                  conf=conf, start_img=start_img,
                                                  now=now))
     os.makedirs(os.path.join(self._reps_dir, _ATTACK_DIR), exist_ok=True)
     os.makedirs(os.path.join(self._reps_dir, _ORIG_DIR), exist_ok=True)
+
+    # Redirect stdout to log
     with open(os.path.join(
         self._reps_dir, _META_FILE),
               'w', buffering = 1) as self._attack_meta_file:
