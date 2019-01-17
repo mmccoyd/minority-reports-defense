@@ -8,10 +8,10 @@ Access to GenFactoryDir, by repetition, to get meta and image data.
 """
 
 from collections import namedtuple
-import datetime
-import re
 from contextlib import contextmanager, redirect_stdout
+import datetime
 import os.path
+import re
 from typing import Tuple
 
 import pandas as pd
@@ -20,7 +20,7 @@ from config import TIME_FORMAT
 
 import data.util
 import attack.generatordir
-import attack.config as cnf
+import attack.config as att_cnf
 
 # Sceme for own storage of meta data.
 # Generator API uses its own version!
@@ -59,17 +59,17 @@ class AttackStore(object):
     now = datetime.datetime.now().strftime(TIME_FORMAT)
 
     self._reps_dir = os.path.join(
-      self._store_base, _REPS_DIR.format(rep=rep, size=size,
-                                         conf=conf, start_img=start_img,
-                                         now=now))
-    os.makedirs(self._reps_dir, exist_ok=True)
+      self._store_base, att_cnf._REPS_DIR.format(rep=rep, size=size,
+                                                 conf=conf, start_img=start_img,
+                                                 now=now))
+    os.makedirs(os.path.join(self._reps_dir, _ATTACK_DIR), exist_ok=True)
     os.makedirs(os.path.join(self._reps_dir, _ORIG_DIR), exist_ok=True)
     with open(os.path.join(
         self._reps_dir, _META_FILE),
               'w', buffering = 1) as self._attack_meta_file:
       self._attack_meta_file.write(_META_FILE_HEADER)
 
-      with open(os.path.join(self._reps_dir, _ATTACK_LOG), 'w') as f:
+      with open(os.path.join(self._reps_dir, _PROBE_LOG), 'w') as f:
         with redirect_stdout(f):
           yield
 
@@ -78,6 +78,7 @@ class AttackStore(object):
     # TODO save with confidence
     data.util.save_png_color(img, os.path.join(
       self._reps_dir,
+      _ATTACK_DIR,
       _ATTACK_FMT.format(
         id=id, true=orig_l, row=row, col=col, size=size, target=tar_l,
         conf=int(conf * 10000))))
@@ -97,7 +98,7 @@ class AttackStore(object):
     sub_dirs = sorted([entry.name for entry in os.scandir(self._store_base)
                        if entry.is_dir()])
     rep_dirs = (dir_match.group(0)
-                for dir_match in map(cnf._REPS_DIR_RE.search, sub_dirs)
+                for dir_match in map(att_cnf._REPS_DIR_RE.search, sub_dirs)
                 if dir_match and int(dir_match.group(4)) == rep)
     # Metafile paths
     meta_paths = [os.path.join(self._store_base, rep_dir, _META_FILE)
@@ -126,10 +127,11 @@ def parse_file_name(name: str) -> Tuple[int, int, int, int, int]:
     raise ValueError("File name not expected pattern", name)
   return match.groups()
 
+
 _LOG_FILE = 'log.txt'
 """Log of standard out during repetition of experiment to find attacks."""
 
-_ATTACK_LOG = 'attack_log.txt'
+_PROBE_LOG = 'probe_log.txt'
 """File where log attempts and grid of success positions."""
 
 _LOG_IMAGE_FMT = (
@@ -141,6 +143,9 @@ _LOG_IMAGE_RE = re.compile('New image: id (\d+).+label (\d+).+ target (\d+)')
 
 _ORIG_DIR = 'orig'
 """Under REPS_DIR: Default folder to save original images of attacks."""
+
+_ATTACK_DIR = 'attack'
+"""Under REPS_DIR: Default folder to save attack images."""
 
 _ORIG_FMT = 'id{id}_true{true}'
 """Under ORIG_DIR: Format for saving original images."""

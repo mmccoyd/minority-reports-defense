@@ -21,6 +21,8 @@ import numpy as np
 import numpy.ma as ma
 import pandas as pd
 
+DEBUG = True
+
 COLS = [ # How stored and returned. Including incorrectly labeled images.
   # id and aLowPred are only crucial cols. Rest we could regenerate.
   # The labeled data.
@@ -48,6 +50,8 @@ class PredTargetStore(object):
   def __init__(self, store_base: str) -> np.ndarray:
     """Remember store_base for use by getrep()."""
     self._store_base = store_base
+    if DEBUG:
+      print('\nTarget Store: ', os.path.realpath(store_base))
 
   def create_rep(self, ids: np.ndarray, trueLab: np.ndarray,
                  pred_soft: np.ndarray, rep: int) -> None:

@@ -66,17 +66,18 @@ COL_RANGE = range(0 + EDGE_IGNORE, IMG_SIZE - PATCH_SIZE + 1 - EDGE_IGNORE)
 ROW_RANGE = range(0 + EDGE_IGNORE, IMG_SIZE - PATCH_SIZE + 1 - EDGE_IGNORE)
 
 # Attack parameters
+MAX_ITERS = 10
+INITIAL_CONST = 2e4
+LARGEST_CONST = 2e30
 # Confidence parameter vs minimum confidence
 # GTSRB: 2 .15, 3 .33, 3.5 45, 3.7 49, 3.75 51, 4 59, 4.2 61, 5 79
 CONFIDENCE = 3.75
-INITIAL_CONST = 2e4
-LARGEST_CONST = 2e30
-MAX_ITERS = 10
 
 OPTIMIZER = keras.optimizers.Adadelta()  # not really change anymore
 
 DEFAULT_TARGET_BASE = os.path.join(RESULTS_BASE, "attack_t")
 ELAPSED_FMT = '{:d}:{:0>2d}'
+_LOG_NAME = 'probes_size{0.size}_conf{0.conf}_{0.now}_log.txt'
 
 DEBUG = 0
 
@@ -111,7 +112,7 @@ def main(args) -> None:
 
     return valid
 
-  def run_attack(images, ids, labels, confidences,
+  def run_probe(images, ids, labels, confidences,
                  targets, targets_hot) -> None:
     """Iterate over positions trying to find attacks for correct base images"""
 
@@ -126,12 +127,12 @@ def main(args) -> None:
         int(elapsed // 60), int(elapsed % 60)) + ' ' + msg, flush=True)
       elapsed_logger.start = now
 
-    print('\nattack')
+    print('\nprobe')
 
     # Prep model
     K.set_learning_phase(0)
 
-    # Create attack
+    # Create probe
     attack_cw = CarliniL0(sess, occluding_model,
                           max_iterations=MAX_ITERS,
                           #abort_early=False,
@@ -226,7 +227,7 @@ def main(args) -> None:
             print("L0 {} L2? {}".format(L0, np.linalg.norm(diff, None)))
 
       #elapsed_logger('reported')
-
+      probestore.add((id, label, target))
 
   def _evaluation() -> None:
     # Create empty results list {part: {metric: [trial_1, trial_2, ...]}}
@@ -256,46 +257,46 @@ def main(args) -> None:
 
     Base images drawn from validation set.
     """
-    with attackstore.create_repetition(PATCH_SIZE, CONFIDENCE, rep,
-                                       args.start):
-      print('Repeat', rep)
-      # Log attack parameters
-      print('Attack: start image {} num images {}, '
-            'row range {}, col range {}'.format(
-              args.start, args.num, ROW_RANGE, COL_RANGE))
-      print('patch', PATCH_SIZE, flush=True)
+    with attackstore.create_repetition(PATCH_SIZE, CONFIDENCE, rep, args.start):
+      with probestore.start(attackstore):
+        print('Repeat', rep)
+        # Log probe parameters
+        print('Probe: start image {} num images {}, '
+              'row range {}, col range {}'.format(
+                args.start, args.num, ROW_RANGE, COL_RANGE))
+        print('patch', PATCH_SIZE, flush=True)
 
-      # Get models and targets
-      modelstore.load_model(rep, all_pixels=True)
+        # Get models and targets
+        modelstore.load_model(rep, all_pixels=True)
 
-      # TODO get range of images used by targets, use that to get images
+        # TODO get range of images used by targets, use that to get images
 
-      # Get validation data for base images and original labels
-      gen_fact = dataset.load_gen_factory(rep)
-      base_images = gen_fact.get_data(gen_fact.slice_valid)
+        # Get validation data for base images and original labels
+        gen_fact = dataset.load_gen_factory(rep)
+        base_images = gen_fact.get_data(gen_fact.slice_valid)
 
-      images_slice = slice(args.start, args.start + args.num)
-      images = base_images.image[images_slice]
-      labels = base_images.trueLab[images_slice]
-      ids = base_images.id[images_slice]
+        images_slice = slice(args.start, args.start + args.num)
+        images = base_images.image[images_slice]
+        labels = base_images.trueLab[images_slice]
+        ids = base_images.id[images_slice]
 
-      # Load miss labels, confidence, and targets
-      preds_target = target_store.get_rep(rep)[images_slice]
+        # Load miss labels, confidence, and targets
+        preds_target = target_store.get_rep(rep)[images_slice]
 
-      # Only use correctly labeled images as bases
-      isCorrect = preds_target.isCorrect
+        # Only use correctly labeled images as bases
+        isCorrect = preds_target.isCorrect
 
-      images = images[isCorrect]
-      ids = ids[isCorrect]
-      labels = labels[isCorrect]
-      confs = preds_target.topConf[isCorrect]
-      targets = preds_target.aLowPred[isCorrect]
+        images = images[isCorrect]
+        ids = ids[isCorrect]
+        labels = labels[isCorrect]
+        confs = preds_target.topConf[isCorrect]
+        targets = preds_target.aLowPred[isCorrect]
 
-      targets_hot = np.eye(occluding_model.num_labels)[targets]
+        targets_hot = np.eye(occluding_model.num_labels)[targets]
 
-      # attack
-      run_attack(images, ids, labels, confs, targets, targets_hot)
-      print('Done\n')
+        # probe
+        run_probe(images, ids, labels, confs, targets, targets_hot)
+        print('Done\n')
 
   with ExitStack() as stack:
     # Get timestamp, and print
@@ -304,8 +305,8 @@ def main(args) -> None:
 
     # Start log file
     log_dir = args.target_base
-    log_name = 'attacks_size{0.size}_conf{0.conf}_{0.now}_log.txt'.format(args)
-    log = stack.enter_context(open(os.path.join(log_dir, log_name), 'w'))
+    log = stack.enter_context(open(os.path.join(log_dir,
+                                                _LOG_NAME.format(args)), 'w'))
     stack.enter_context(redirect_stdout(log)) # fix: never exit context
 
     # Set session for Keras
@@ -318,10 +319,11 @@ def main(args) -> None:
     print('Model store: ', os.path.relpath(os.path.realpath(args.model_base),
                                            RESULTS_BASE))
 
-    # Load target store (for selected targets)
-    # and attack store (for results)
+    # Input: target store (for selected targets)
     target_store = attack.get_target_store(args.target_base)# targets to use
-    attackstore = attack.get_store(args.target_base) # results
+    # Outputs:
+    probestore = attack.get_probe_store(args.target_base) # attack attempts
+    attackstore = attack.get_store(args.target_base) # attack successes
 
     # Input placeholders
     place_image = Input(shape=dataset.shape, name='image')
@@ -391,7 +393,7 @@ def parse_args() -> None:
   args.size = PATCH_SIZE
   args.conf = CONFIDENCE
   main(args)
-  print('Done, attack.')
+  print('Done, probe.')
 
 if __name__ == '__main__':
   parse_args()

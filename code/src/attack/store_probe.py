@@ -7,16 +7,24 @@
 Return probe DataFrame for some rep. Index id. Fields: trueLab, target.
 """
 
+from contextlib import contextmanager
 import os
 import re
-from typing import List
+from typing import List, Tuple
 
 import pandas as pd
 
 import attack.config as cnf
 
+# To convert old logs
 from attack.store_attack import _LOG_IMAGE_RE  # to parse old logfile
 LOG_FILE = 'attack_log.txt'  # to parse old logfile
+
+COLS = [ # How stored and returned, for all probes that were completed
+  'id',  # base image id, returned as index
+  'trueLab', # original label
+  'target' # the attack label attempted
+]
 
 DEBUG = False
 
@@ -25,6 +33,7 @@ class ProbeStore(object):
 
   def __init__(self, store_base: str):
     self._store_base = store_base # top level directory where we store our data
+    self._p_file = None
     if DEBUG:
       print('\nProbe Store: ', os.path.realpath(store_base))
 
@@ -39,8 +48,22 @@ class ProbeStore(object):
              for rep_dir in rep_dirs]
     return paths
 
+  @contextmanager
+  def start(self, attack_store):
+    """Prep to store metadata for several probes in attack_stores rep store."""
+    with open(os.path.join(attack_store._reps_dir, _META_FILE),
+              'w', buffering = 1) as self._p_file:
+      self._p_file.write(_META_FILE_HEADER)
+      self._p_file.write('   '.join(COLS) + '\n')
+      yield
+
+  def add(self, id_true_target: Tuple) -> None:
+    """Add data to active probe meta store."""
+    self._p_file.write(_LINE_FMT.format(
+      id=id_true_target[0], lab=id_true_target[1], tgt=id_true_target[2]))
+
   def get_meta(self, rep: int) -> pd.DataFrame:
-    """Return probe metadata, indexed on base image id.
+    """Return probe metadata, indexed on base image id. Combined across batches.
 
     Index: id
     Columns: trueLab, target
@@ -75,3 +98,16 @@ class ProbeStore(object):
 
 _META_FILE = 'probe_meta.txt'
 """Metadata file, within repetition batch subdirectory of attack base."""
+
+_META_FILE_HEADER = """\
+# Metadata about probes to find attacks.
+#
+# Fields are:
+# - id: base image id,
+# - trueLab:  original image label
+# - target: target label attempted
+#
+"""
+
+_LINE_FMT = "{id:6d}    {lab:2d}     {tgt:2d}\n"
+"""Format for metadata line."""
