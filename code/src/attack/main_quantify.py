@@ -328,12 +328,13 @@ def main(args) -> None:
                         modelstore.obscure,
                         place_image,
                         save_model=False))
+      # Keras network plots
       plot_model(cnn_logit,
-                 to_file=os.path.join(args.target_base, 'model_plot_cnn.png'),
+                 to_file=os.path.join(probestore._rb_dir, 'model_plot_cnn.png'),
                  show_shapes=True)
       plot_model(occluding_model,
                  to_file=os.path.join(
-                   args.target_base, 'model_plot_occluding.png'),
+                   probestore._rb_dir, 'model_plot_occluding.png'),
                  show_shapes=True)
 
       # All_pixel mask and dummy corner
