@@ -8,8 +8,7 @@ Access to GenFactoryDir, by repetition, to get meta and image data.
 """
 
 from collections import namedtuple
-from contextlib import contextmanager, redirect_stdout
-import datetime
+from contextlib import contextmanager
 import os.path
 import re
 from typing import Tuple
@@ -39,53 +38,45 @@ ATTACK_COLS = [ # How stored/returned from meta file
   ('conf', 'f2'),
 ]
 
-DEBUG = True
+
+COLS = [
+  'id', 'trueLab',
+  'target',
+  'size', 'row', 'col', 'conf']
+
+DEBUG = False
 
 class AttackStore(object):
   """Access point returned to user."""
 
   def __init__(self, store_base: str):
     self._store_base = store_base # top level directory where we store our data
-    self._current_rep = None  # repetition we are working on
-    self._reps_dir = None  # sub directory for that repetition
-    self._attack_meta_file  = None # log of attacks found, within a repetition
+    self._rb_dir = None  # sub directory for that repetition
+    self._meta_file  = None # log of attacks found, within a repetition
     if DEBUG:
       print('\nAttack Store: ', os.path.realpath(store_base))
 
   @contextmanager
-  def create_repetition(self, size: int, conf: int, rep: int, start_img: int):
-    """Create storage for next experiment repetition. Redirect stdout there."""
-    self.current_rep = rep
-    now = datetime.datetime.now().strftime(TIME_FORMAT)
-
-    # Create rep dir
-    self._reps_dir = os.path.join(
-      self._store_base, att_cnf._REPS_DIR.format(rep=rep, size=size,
-                                                 conf=conf, start_img=start_img,
-                                                 now=now))
-    os.makedirs(os.path.join(self._reps_dir, _ATTACK_DIR), exist_ok=True)
-    os.makedirs(os.path.join(self._reps_dir, _ORIG_DIR), exist_ok=True)
-
-    # Redirect stdout to log
-    with open(os.path.join(
-        self._reps_dir, _META_FILE),
-              'w', buffering = 1) as self._attack_meta_file:
-      self._attack_meta_file.write(_META_FILE_HEADER)
-
-      with open(os.path.join(self._reps_dir, _PROBE_LOG), 'w') as f:
-        with redirect_stdout(f):
-          yield
+  def start(self, probe_store):
+    """Start store metadata file for attacks, in probe_stores rep store."""
+    self._rb_dir = probe_store._rb_dir  # save dir
+    # start meta file
+    with open(os.path.join(self._rb_dir, _META_FILE),
+              'w', buffering = 1) as self._meta_file:
+      self._meta_file.write(_META_FILE_HEADER)
+      self._meta_file.write('   '.join(COLS) + '\n')
+      yield
 
   def save_attack(self, img, id, orig_l, size, row, col, tar_l, conf) -> None:
     """Save attack image to store, under current repetition."""
     # TODO save with confidence
     data.util.save_png_color(img, os.path.join(
-      self._reps_dir,
-      _ATTACK_DIR,
+      self._rb_dir,
+      att_cnf._ATTACK_DIR,
       _ATTACK_FMT.format(
         id=id, true=orig_l, row=row, col=col, size=size, target=tar_l,
         conf=int(conf * 10000))))
-    self._attack_meta_file.write(
+    self._meta_file.write(
       _META_FILE_LINE.format(
         id=id, orig_l=orig_l, size=size, row=row, col=col, tar_l=tar_l,
         conf=conf))
@@ -93,7 +84,7 @@ class AttackStore(object):
   def save_orig(self, img, id, orig_l) -> None:
     """Save original image to store, under current repetition."""
     data.util.save_png_color(img, os.path.join(
-      self._reps_dir, _ORIG_DIR, _ORIG_FMT.format(id=id, true=orig_l)))
+      self._rb_dir, att_cnf._ORIG_DIR, _ORIG_FMT.format(id=id, true=orig_l)))
 
   def get_meta(self, rep: int) -> pd.DataFrame:
     """Return attack metadata, indexed on base image id; _META_FIELDS"""
@@ -131,25 +122,6 @@ def parse_file_name(name: str) -> Tuple[int, int, int, int, int]:
   return match.groups()
 
 
-_LOG_FILE = 'log.txt'
-"""Log of standard out during repetition of experiment to find attacks."""
-
-_PROBE_LOG = 'probe_log.txt'
-"""File where log attempts and grid of success positions."""
-
-_LOG_IMAGE_FMT = (
-  'New image: id {id}, label {lab}, confidence {conf_o:6.4f} -> '
-  'target {tgt} confidence {conf_t}')
-
-_LOG_IMAGE_RE = re.compile('New image: id (\d+).+label (\d+).+ target (\d+)')
-"""Point in attack log of trying each image."""
-
-_ORIG_DIR = 'orig'
-"""Under REPS_DIR: Default folder to save original images of attacks."""
-
-_ATTACK_DIR = 'attack'
-"""Under REPS_DIR: Default folder to save attack images."""
-
 _ORIG_FMT = 'id{id}_true{true}'
 """Under ORIG_DIR: Format for saving original images."""
 
@@ -163,16 +135,17 @@ _META_FILE_HEADER = """\
 # Attack image metadata:
 #
 # Fields are:
-# base image: id, true label
-# attack: target, size, row, col, confidence
+#   base image:
+#     id, trueLab
+#   attack:
+#     target, size, row, col, conf
 #
-#  id or  ta si ro co conf
 """
 """Descriptive header line for attack meta data file."""
 
 _META_FILE_LINE = (
-  '{id: >5} {orig_l: >2}  '
-  '{tar_l: >2} {size: >2} {row: >2} {col: >2} {conf:6.4f}\n')
+  '{id: >5}     {orig_l: >2}      '
+  '{tar_l: >2}    {size: >2}  {row: >2}   {col: >2}  {conf:6.4f}\n')
 """Detail line for attack meta data file."""
 
 _ATTACK_FMT = (

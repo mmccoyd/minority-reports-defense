@@ -42,7 +42,7 @@ import data
 import model # to drive attack
 from model.make_prog import make_prog_model
 import attack
-from attack.store_attack import _LOG_IMAGE_FMT
+from attack.store_probe import _LOG_IMAGE_FMT
 import prediction # for softmax of base images to pick most/least likely target
 from util.tensor import _d_print
 
@@ -257,7 +257,7 @@ def main(args) -> None:
 
     Base images drawn from validation set.
     """
-    with probestore.start(attackstore):
+    with attackstore.start(probestore):
       print('Repeat', rep)
       # Log probe parameters
       print('Probe: start image {} num images {}, '
@@ -297,11 +297,11 @@ def main(args) -> None:
       run_probe(images, ids, labels, confs, targets, targets_hot)
       print('Done\n')
 
-  attackstore = attack.get_store(args.target_base) # attack successes
+
+  probestore = attack.get_probe_store(args.target_base) # attack attempts
 
   for rep in range(3): #range(train_cfg['Train'].getint('repeats')):
-    with attackstore.create_repetition(PATCH_SIZE, CONFIDENCE, rep,
-                                         args.start):
+    with probestore.create_rep_batch(PATCH_SIZE, CONFIDENCE, rep, args.start):
 
       # Keras session
       sess = tf.Session()
@@ -316,7 +316,7 @@ def main(args) -> None:
       target_store = attack.get_target_store(args.target_base)# targets to use
 
       # Output
-      probestore = attack.get_probe_store(args.target_base) # attack attempts
+      attackstore = attack.get_store(args.target_base) # attack successes
 
       # Keras
       place_image = Input(shape=dataset.shape, name='image')

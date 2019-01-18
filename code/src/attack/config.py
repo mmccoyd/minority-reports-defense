@@ -9,12 +9,22 @@ from collections import namedtuple
 import re
 
 _REPS_DIR = (
-  'attacks_size{size}_conf{conf}_rep{rep}_start{start_img:03d}_{now}')
+  'probes_size{size}_conf{conf}_rep{rep}_start{start_img:03d}_{now}')
 """Under STORE_BASE_ATTACK: directories for each experiment repetition results.
    So ../results/attacks_<timestamp>_<args>/attacks0/"""
 
 _REPS_DIR_RE = re.compile(
-  'attacks_size(\d+)_conf((\d*[.])?\d+)_rep(\d+)_start(\d+)_(\d+)_(\d+)')
+  'probes_size(\d+)_conf((\d*[.])?\d+)_rep(\d+)_start(\d+)_(\d+)_(\d+)')
+
+_ORIG_DIR = 'orig'
+"""Under REPS_DIR: Default folder to save original images of attacks."""
+
+_ATTACK_DIR = 'attack'
+"""Under REPS_DIR: Default folder to save attack images."""
+
+
+
+
 
 def parse_dir(dir_match):
   """Return (size, conf, dir_rep, start, name) as named tuple."""

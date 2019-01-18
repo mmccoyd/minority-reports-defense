@@ -16,9 +16,14 @@ Predictions go in the same directory but use the prediction package API.
 
 # Data
 - Targets for attacks: files targets_predict_range<r>,
-    - main_pick_targets creates
+    - made by: main_pick_targets, store_target
+		- read by: store_target
 - Probes of all positions: probe meta sub dirs attacks_size<>_conf<>_rep<r>
+    - made by: main_quantify, store_probe
+		- read by: store_probe
 - Attacks: in probe sub dirs
+    - made by: main_quantify, store_attack
+		- read by: store_attack
 - Picked: attack name and dir in picked_attacks<r>
 - Predictions on picked:  files preds<r>
 - Metrics on predictions: files metrics<r>
@@ -34,6 +39,26 @@ Code to access probe and attack metadata and attack images
   walks this subdirectory tree.
 
 We return meta data in pandas DataFrames, usually indexed by base image id.
+
+
+# How storaged
+
+- results_foo/
+  - attack_q_date/
+     - targets<r>
+		 - targets_log.txt
+
+	   - probes_sizeS_confC_rep<r>_start<s>_date
+			 - orig/
+         - idI_trueT.png
+
+	     - probe_log.txt
+			 - probe_meta.txt
+
+			 - attack_meta
+			 - attack/
+			   - id_true_target_size_row_col_conf.png
+
 
 
 Usage:
