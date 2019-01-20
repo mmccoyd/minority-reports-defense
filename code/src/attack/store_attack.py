@@ -128,7 +128,7 @@ _ORIG_FMT = 'id{id}_true{true}'
 _META_FIELDS = ['id', 'trueLab', 'target', 'size', 'row', 'col', 'confidence']
 """Column names of meta DataFrame."""
 
-_META_FILE = 'attack_meta'
+_META_FILE = 'attack_meta.txt'
 """File listing attacks as created, creates an ordering for them."""
 
 _META_FILE_HEADER = """\

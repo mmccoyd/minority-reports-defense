@@ -25,9 +25,18 @@ Predictions go in the same directory but use the prediction package API.
     - made by: main_quantify, store_attack
 		- read by: store_attack
 - Picked: attack name and dir in picked_attacks<r>
+
 - Predictions on picked:  files preds<r>
 - Metrics on predictions: files metrics<r>
 
+
+# Creation Sequence
+- main_pick_targets  -> targets
+- main_quantify  -> probes, attacks
+  - main_quantify_report -> stats on probe succes
+- pick_rand_attack -> 1 attack from each success
+
+- 
 
 # Internal Details
 

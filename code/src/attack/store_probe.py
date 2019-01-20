@@ -113,7 +113,7 @@ class ProbeStore(object):
 ####
 # Internal details
 
-_PROBE_LOG = 'probe_log.txt'
+_PROBE_LOG = 'probe.log'
 """File where log attempts and grid of success positions."""
 
 _META_FILE = 'probe_meta.txt'

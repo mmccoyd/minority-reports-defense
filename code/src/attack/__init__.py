@@ -4,7 +4,7 @@
 ## contained in the LICENSE file in the root code directory.
 
 """
-Access to target and attack stores.
+Access to target, probe, attack stores.
 """
 
 import attack.store_target

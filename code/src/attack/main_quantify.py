@@ -77,7 +77,6 @@ OPTIMIZER = keras.optimizers.Adadelta()  # not really change anymore
 
 DEFAULT_TARGET_BASE = os.path.join(RESULTS_BASE, "attack_t")
 ELAPSED_FMT = '{:d}:{:0>2d}'
-_LOG_NAME = 'probes_size{0.size}_conf{0.conf}_{0.now}_log.txt'
 
 DEBUG = 0
 
@@ -381,7 +380,6 @@ def parse_args() -> None:
     help="Num images to try, counting correct and incorrect labeled. "
     "(default: %(default)s)",
   )
-
 
   args = parser.parse_args()
   args.size = PATCH_SIZE
