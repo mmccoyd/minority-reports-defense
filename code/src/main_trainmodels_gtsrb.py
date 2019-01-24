@@ -22,16 +22,12 @@ Expects to run in ./code/src.
 After creation,
  manually symlinked saved models you like from: ./results/gtsrb_models/models.
 
-# Examples
+Config read from config.cfg:
+  epochs, occlude, ...
+
+# Usage
 ````
-  Debug:
   src$ python3 -m main_trainmodels_gtsrb
-
-  Real:
-  src$ python3 -m main_trainmodels_gtsrb -repeats 3 -epochs 30
-
-  Testing: for making predict grids  (4 minutes on laptop)
-  src$ python3 -m main_trainmodels_gtsrb -repeats 2 -epochs 10
 ````
 
 Input:
@@ -55,7 +51,6 @@ Output:
 Train and save a CNN model on GTSRB dataset.
 """
 
-import argparse
 from contextlib import ExitStack, redirect_stdout, suppress
 import datetime
 from functools import wraps
@@ -80,7 +75,7 @@ except ImportError: # otherwise define as no-op
   def plot_model(*args, **kwargs):
     pass
 
-from config import TIME_FORMAT, RESULTS_BASE
+from config import cfg
 
 import data
 import model
@@ -89,14 +84,8 @@ from model.util import confidence  # as logging metric in training
 from util.tensor import _d_print
 
 
-# Command line argument defaults
-DEFAULT_STORE_BASE = os.path.join(RESULTS_BASE, 'store_base')
-
-MODEL_DIR = "model_r{rep}_occlude{args.occlude}_{args.now}_ep{args.epochs}"
-
 VERBOSE_TRAIN = 2 # 0: none,  2: time, results,  1: 2 + batches progress
 VERBOSE_EVAL = 2
-SEEDS = [0, 1, 2]
 
 OPTIMIZER = keras.optimizers.Adadelta()  # not really change anymore
 
@@ -115,7 +104,7 @@ def print_data_augs(name: str, data_aug: ImageDataGenerator) -> None:
         "\n".format(data_aug),
         flush=True)
 
-def run(args) -> None:
+def run(cfg) -> None:
   """Train and save models for all ignore area locations."""
   # pylint: disable=too-many-locals, too-many-statements
 
@@ -199,8 +188,8 @@ def run(args) -> None:
     with modelstore.create_repetition(rep):
 
       # Seed random number generator for this repetition
-      random.seed(SEEDS[rep])
-      np.random.seed(SEEDS[rep])
+      random.seed(cfg.seeds[rep])
+      np.random.seed(cfg.seeds[rep])
 
       # Get image source as new randomized data generator
       gen_fact = dataset.load_gen_factory(rep)
@@ -218,27 +207,19 @@ def run(args) -> None:
   with ExitStack() as stack:
 
     # Save and print time
-    args.now = datetime.datetime.now().strftime(TIME_FORMAT)
-    print(args.now)
+    now = datetime.datetime.now().strftime(cfg.time_format)
+    print(now, flush=True)
 
     # Get dataset, as image source
-    dataset = data.restore_store(args.store_base) # initially for shape
+    dataset = data.restore_store(
+      os.path.join(cfg.results_base, cfg.store_base)) # initally for shape
 
+    for rep in range(cfg.reps):
 
-    for rep in range(args.repeats):
-
-      # CD to new model dir under store base
-      savedir = os.path.join(args.store_base, MODEL_DIR.format(args=args,
-                                                               rep=rep))
+      # Create new model dir under store base
+      savedir = os.path.join(cfg.results_base, cfg.store_base,
+                             cfg.model_dir.format(cfg=cfg, rep=rep, now=now))
       os.makedirs(savedir)
-      #os.chdir(savedir)
-
-      # Add symlink to results
-      #if not args.no_symlink:
-      #  link = os.path.join(RESULTS_BASE, model.DEFAULT_STORE_BASE)
-      #  with suppress(FileNotFoundError):
-      #    os.remove(link)
-      #  os.symlink(os.getcwd(), link)
 
       # Start log file
       log = stack.enter_context(open(os.path.join(savedir,
@@ -251,16 +232,16 @@ def run(args) -> None:
 
       # Get model store to store models
       modelstore = model.getmodelstore(savedir, dataset.name,
-                                       rep, args.occlude, args.epochs)
+                                       rep, cfg.occlude, cfg.epochs)
 
-      # Input placeholders
+      # Input placeholder
       place_image = Input(shape=dataset.shape, name='image')
 
       # Program and CNN models
       _corner_ref, sparse_ref, cnn_logit, occluding_model, softmax_model = (
         make_prog_model(sess, modelstore,
                         dataset.shape, dataset.num_labels,
-                        args.occlude,
+                        cfg.occlude,
                         place_image))
       softmax_model.compile(loss=keras.losses.sparse_categorical_crossentropy,
                             optimizer=OPTIMIZER,
@@ -283,45 +264,11 @@ def run(args) -> None:
       tensorboard = TensorBoard(
         log_dir=os.path.join(savedir,"logs/{}".format(time()))) # for callback
       do_one_experiment(rep)
+      sess.close()
 
     print('Done.')
 
-def parse_args():
-  """Parse arguments."""
-  parser = argparse.ArgumentParser(
-    add_help=True, description=__doc__,
-    formatter_class=argparse.RawDescriptionHelpFormatter)
-
-  parser.add_argument(
-    '-repeats', type=int, default=model.DEFAULT_REPEATS,
-    help="Number of repetitions of experiments to find median. "
-    "3 at minimum for good science, 5 is good, 10 is sufficient"
-    " (default: %(default)s)",
-  )
-  parser.add_argument(
-    '-epochs', type=int, default=model.DEFAULT_EPOCHS,
-    help="Number of training steps. "
-    "10 works, 20 good, 30-40 max for MNIST. (default: %(default)s)",
-  )
-  parser.add_argument(
-    '-occlude', type=int, default=model.DEFAULT_OBSCURE_GTSRB,
-    help="Size of occlude window. 6x6 sticker seems fun, so 8 occlude."
-    " (default: %(default)s)",
-  )
-  parser.add_argument(
-    '-store_base', default=DEFAULT_STORE_BASE,
-    help="Where to save experiment (models and datasets). "
-         "(default: %(default)s)",
-  )
-  #parser.add_argument(
-  #  '-no-symlink', action='store_true',
-  #  help="Do not create a symlink from <savebase>/models to the produced"
-  #  " models dir. (default: %(default)s)",
-  #)
-
-  args = parser.parse_args()
-  run(args)
-  print('Done trainmodels.')  # should go to console, regardless of logging.
 
 if __name__ == '__main__':
-  parse_args()
+  run(cfg)
+  print('Done train models.')
