@@ -6,21 +6,22 @@
 """
 Common configuration defaults, particularly for passing between modules.
 """
+from collections import namedtuple
 import os.path
 from typing import Tuple
 
-TIME_FORMAT = "%Y%m%d_%H%M%S"  # YYYYMMDD_HHMMSS
+import yaml
+
+CFG_FILE = 'config.cfg'
+
+# Read and provide config file settings
+with open(CFG_FILE) as ymlfile:
+  cfg = yaml.load(ymlfile)
+cfg = namedtuple('Cfg', cfg.keys())(*cfg.values())
+
+
 
 PATCH_SIZE = 10
-
-RESULTS_BASE = '../../results'
-RESULTS_BASE = '../../results_gtsrb'
-"""Where result files live. Based on running from code/src/.
-Hard code whether ../../results or ../../results/gtsrb.g
-"""
-
-"""Where gtsrb result files live. Based on running from code/src/."""
-
 
 # Cross stuff
 
@@ -42,16 +43,14 @@ def vote_start_end(attack_pos: int, vote_size) -> Tuple[int, int]:
 
 
 # Plot/Report stuff
-
-PLOTS_BENIGN = os.path.join(RESULTS_BASE, 'plots/benign')
-PLOTS_ATTACK = os.path.join(RESULTS_BASE, 'plots/attack')
+#PLOTS_BENIGN = os.path.join(RESULTS_BASE, 'plots/benign')
+#PLOTS_ATTACK = os.path.join(RESULTS_BASE, 'plots/attack')
 
 
 ######  GTSRB Dataset Configurations.  #####
-
 # Path to train and test sets.
-PATH_DATA_DIR = os.path.abspath(os.path.join(__file__, '/../../../data'))
-print('config PATH_DATA_DIR', PATH_DATA_DIR, flush=True)
+#PATH_DATA_DIR = os.path.abspath(os.path.join(__file__, '/../../../data'))
+#print('config PATH_DATA_DIR', PATH_DATA_DIR, flush=True)
 
 #####  GTSRB Model Parameters.  #####
 # Top Models Base and Dir

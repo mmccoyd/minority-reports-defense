@@ -60,7 +60,7 @@ from PIL import Image
 
 from mods_gtsrb.readTrafficSigns import read_processed_dataset
 
-from config import PATH_DATA_DIR
+from config import cfg
 from data.util import make_float
 
 DEBUG = True
@@ -169,14 +169,14 @@ def _download_dataset_if_not_exist():
   # Check if gtsrb_training dir exists. If not, download.
   if not os.path.isdir(PATH_GTSRB_TRAIN_DIR):
     print('GTSRB training set does not exist at {}\n downloading to {}'.format(
-      PATH_GTSRB_TRAIN_DIR, PATH_DATA_DIR), flush=True)
-    _download_file(URL_TRAIN, PATH_DATA_DIR)
+      PATH_GTSRB_TRAIN_DIR, cfg.data_dir_path), flush=True)
+    _download_file(URL_TRAIN, cfg.data_dir_path)
   # Check if gtsrb_testing dir exists. If not, download.
   if not os.path.isdir(PATH_GTSRB_TEST_DIR):
     print('GTSRB testing set does not exist at {}\n downloading to {}'.format(
-      PATH_GTSRB_TEST_DIR, PATH_DATA_DIR), flush=True)
-    _download_file(URL_TEST, PATH_DATA_DIR)
-    _download_file(URL_TEST_ANNOT, PATH_DATA_DIR)
+      PATH_GTSRB_TEST_DIR, cfg.data_dir_path), flush=True)
+    _download_file(URL_TEST, cfg.data_dir_path)
+    _download_file(URL_TEST_ANNOT, cfg.data_dir_path)
 
   print('Download complete.', flush=True)
 

@@ -92,7 +92,7 @@ class Dataset(object):
     """Save basic configuration details {name, num_train, train_ratio}."""
     cfg = configparser.ConfigParser()
     print(
-      'dataset.py: dataset_name: {}, # train/val: {}, train ration: {}'.format(
+      'dataset.py: dataset_name: {}, # train/val: {}, train ratio: {}'.format(
         self._name, self._num_train, self._train_ratio), flush=True)
     cfg['Data'] = {'dataset': self._name,
                    'num train/valid': self._num_train,

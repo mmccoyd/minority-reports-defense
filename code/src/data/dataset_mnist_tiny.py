@@ -46,8 +46,7 @@ class DatasetMnistTiny(data.dataset.Dataset):
     _x_test = self._down_sample_images(_x_test)
 
     # Create
-    gen_fact = data.generator.GenFactory(x_train, y_train, self._rec_type,
-                                         train_ratio=self._train_ratio)
+    gen_fact = data.generator.GenFactory(x_train, y_train, self._rec_type)
 
     # Randomize and save permutation
     gen_fact.randomize()
