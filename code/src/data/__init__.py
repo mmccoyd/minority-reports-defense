@@ -16,6 +16,7 @@ from enum import Enum, unique
 import os.path
 
 import data.dataset
+import data.dataset_fashion
 import data.dataset_mnist
 import data.dataset_mnist_tiny
 import data.dataset_mnist_pred
@@ -27,6 +28,7 @@ DEFAULT_DATASET = 'MNIST'
 DATASET = {'MNIST': data.dataset_mnist.DatasetMnist,
            'MNIST_TINY': data.dataset_mnist_tiny.DatasetMnistTiny,
            'MNIST_PRED': data.dataset_mnist_pred.DatasetMnistPred,
+           'FASHION': data.dataset_fashion.DatasetFashion,
            'GTSRB': data.dataset_gtsrb.DatasetGtsrb,}
 
 def get_store(store_base: str,

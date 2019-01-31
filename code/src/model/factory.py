@@ -7,6 +7,7 @@
 Create model from dataset name; a dispatch function, isolates imports.
 """
 
+import model.model_fashion
 import model.model_mnist
 import model.model_mnist_tiny
 import model.model_mnist_pred
@@ -15,6 +16,7 @@ import model.model_gtsrb
 CLASS = {'MNIST': model.model_mnist.MnistCNN,
          'MNIST_TINY': model.model_mnist_tiny.MnistTinyCNN,
          'MNIST_PRED': model.model_mnist_pred.MnistPredCNN,
+         'FASHION': model.model_fashion.FashionCNN,
          'GTSRB': model.model_gtsrb.GtsrbCNN,}
 
 def make(dataset: str, save=True, store_base: str = None, conf_file=None,
