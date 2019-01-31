@@ -5,17 +5,22 @@
 ## contained in the LICENSE file in the root code directory.
 
 """
-Train two GTSRB models, all-pixel and occluded, from existing data split.
+Train two models: all-pixel and sparse.
 
 For <repeats> different experiments:
-  read randomized data in store_base
-  train and save models under storebase.
+  randomize the training data and save those randomized indexes,
+  train and save models with <epochs> epochs.
 
 Create models for:
   images with all pixels visible
   random <occlude> sided square grayed out
 
 Log to file instead of console.
+
+Optionally <trim> down the data set before starting.
+By default, symlink results/models/models to the produced models.
+
+Disk use:
 
 Expects to run in ./code/src.
 
@@ -36,7 +41,7 @@ Input:
 
 Output:
   Trained models and parameters leading to them.
-  ../results_gtsrb/gtsrb_models/
+  ../results/...
     models: symlink to next item
     models<timestamp>_<parameters>/
       log_train.txt:  with general data
@@ -66,7 +71,7 @@ from keras import backend as K
 from keras.callbacks import TensorBoard
 from keras.layers import Input
 from keras.preprocessing.image import ImageDataGenerator
-import numpy as np
+import numpy as np  # to set seed
 
 try: # import plot_model if not on server
   import pydot
@@ -99,6 +104,7 @@ def print_data_augs(name: str, data_aug: ImageDataGenerator) -> None:
         "width_shift_range: {0.width_shift_range}\n"
         "height_shift_range: {0.height_shift_range}\n"
         "zoom_range: {0.zoom_range}\n"
+        "horizontal_flip: {0.horizontal_flip}\n"
         "\n".format(data_aug),
         flush=True)
 
@@ -112,7 +118,7 @@ def run(cfg) -> None:
   def log_decorator(func):
     """Log accuracy and time to train model."""
     @wraps(func)
-    def _wrapper(gen_fact,  **kwargs) -> None:
+    def _wrapper(gen_fact, **kwargs) -> None:
       _timestart = time()
       func(gen_fact, **kwargs)
       # Log accuracies as exit
@@ -134,7 +140,7 @@ def run(cfg) -> None:
 
   @log_decorator
   def train_once(gen_fact, all_pixels: bool = False) -> None:
-    """Train and save for one occlude area."""
+    """Train and save one model."""
     # Reinitialize model to new set of inital weight values
     cnn_logit.reset_weights()
 
@@ -147,6 +153,7 @@ def run(cfg) -> None:
       width_shift_range=0.1,
       height_shift_range=0.1,
       zoom_range=0.1,
+      horizontal_flip=False,
     )
     print_data_augs('train', datagen_train)
     train_records = gen_fact.get_data(gen_fact.slice_train)
@@ -181,14 +188,14 @@ def run(cfg) -> None:
     modelstore.save_model(all_pixels=all_pixels)
 
   def do_one_experiment(rep: int) -> None:
-    """Reset random, randomize dataset, train save all_pixel and sparse model.
+    """Reset random, randomize dataset, train save all_pixel and sparse models.
     """
     # Start new model repetition
     with modelstore.create_repetition(rep):
 
       # Seed random number generator for this repetition
-      random.seed(cfg.seeds[rep])
-      np.random.seed(cfg.seeds[rep])
+      random.seed(cfg.data_seeds[rep])
+      np.random.seed(cfg.data_seeds[rep])
 
       # Get image source as new randomized data generator
       gen_fact = dataset.load_gen_factory(rep)
@@ -198,8 +205,8 @@ def run(cfg) -> None:
       sparse_ref.use_mask(False)
       train_once(gen_fact, all_pixels=True)
 
-      # Train and save sparse model
-      print('\nModel with random sparse areas')
+      # Train and save occlude model
+      print('\nModel with random occlude area')
       sparse_ref.use_mask(True)
       train_once(gen_fact)
 
@@ -272,7 +279,7 @@ def run(cfg) -> None:
 
       # Do one experiment
       tensorboard = TensorBoard(
-        log_dir=os.path.join(savedir,"logs/{}".format(time()))) # for callback
+        log_dir=os.path.join(savedir, "logs/{}".format(time()))) #for callback
       do_one_experiment(rep)
 
       sess.close()

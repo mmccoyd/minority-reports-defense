@@ -24,31 +24,23 @@ Disk use:
 Expects to run in ./code/src.
 
 After creation,
- manually symlinked saved models you like from: ./results/<store_base>
+ manually symlinked saved models you like from.
 
-# Examples
+Config read from config.cfg:
+  epochs, occlude, ...
+
+# Usage
 ```
-  Debug: takes 3 min on laptop
-  src$ python3 -m main_trainmodels -trim 1000 -epochs 10 -repeat 2
-
-  Debug: Create small models to debug later phases
-  src$ python3 -m main_trainmodels -dataset MNIST_TINY -epochs 20 -obscure 3 \
-               -store_base ../../results/my_foo_experiment_quick
-
-  Real:
-  src$ python3 -m main_trainmodels -repeats 3 -epochs 20 \
-               -store_base ../../results/my_experiment_foo_bar
-
-  Testing: for making full size predict grids (takes ...)
-  src$ python3 -m main_trainmodels -trim 700 -repeats 2 -epochs 50
+  src$ python3 -m main_trainmodels
 ```
 
 Input:
-  Labeled images data
-  ../../data/datasets/mnist.npz
+  Labeled images data in a store accessed through data api.
+  ../../data/foo
 
 Output:
   Trained models and parameters leading to them.
+  ../results/...
     models: symlink to next item
     models<timestamp>_<parameters>/
 """
@@ -66,8 +58,7 @@ tf.set_random_seed(0)
 import keras
 from keras import backend as K
 from keras.callbacks import TensorBoard
-from keras.layers import Input, Activation, Multiply
-from keras.models import Model
+from keras.layers import Input
 from keras.preprocessing.image import ImageDataGenerator
 import numpy as np  # to set seed
 
@@ -162,10 +153,11 @@ def run(cfg) -> None:
       datagen_train.flow(train_records.image, train_records.trueLab,
                          batch_size=gen_fact.batch_size),
       steps_per_epoch=gen_fact.train_batches,
+
       validation_data=gen_fact.get_gen(gen_fact.slice_valid),
       validation_steps=gen_fact.valid_batches,
       epochs=modelstore.epochs, verbose=VERBOSE_TRAIN,
-      callbacks=[tensorboard] if all_pixels else None
+      callbacks=[tensorboard] if all_pixels else None,
     )
 
     # Save model
@@ -181,7 +173,7 @@ def run(cfg) -> None:
       random.seed(cfg.data_seeds[rep])
       np.random.seed(cfg.data_seeds[rep])
 
-      # Get new randomized data generator
+      # Get image source as new randomized data generator
       gen_fact = dataset.load_gen_factory(rep)
 
       # Train and save all-pixel model
@@ -236,7 +228,7 @@ def run(cfg) -> None:
       place_image = Input(shape=dataset.shape, name='image')
 
       # Program and CNN models
-      _corner_ref, sparse_ref, cnn_logit, occluding_model, softmax_model,  = (
+      _corner_ref, sparse_ref, cnn_logit, occluding_model, softmax_model = (
         make_prog_model(sess, modelstore,
                         dataset.shape, dataset.num_labels,
                         cfg.occlude,
@@ -247,9 +239,10 @@ def run(cfg) -> None:
                             metrics=['accuracy', confidence])
 
       # Init tensorflow variables, plot model architecture
-      #init = tf.variables_initializer(var_list=[obscure_layer.var_mask])
+      #init = tf.variables_initializer(var_list=[occlude_layer.var_mask])
       #sess.run(init)
 
+      # Debug: Plot models, as graphic and text
       plot_model(cnn_logit,
                  to_file=os.path.join(
                    savedir, 'model{rep}_plot_cnn.png'.format(rep=rep)),
@@ -268,6 +261,7 @@ def run(cfg) -> None:
       sess.close()
 
     print('Done.')
+
 
 if __name__ == '__main__':
   # Run with loaded cfg
