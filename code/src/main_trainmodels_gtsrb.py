@@ -87,8 +87,6 @@ from util.tensor import _d_print
 VERBOSE_TRAIN = 2 # 0: none,  2: time, results,  1: 2 + batches progress
 VERBOSE_EVAL = 2
 
-OPTIMIZER = keras.optimizers.Adadelta()  # not really change anymore
-
 DEBUG = True
 
 def print_data_augs(name: str, data_aug: ImageDataGenerator) -> None:
@@ -172,10 +170,11 @@ def run(cfg) -> None:
       datagen_train.flow(train_records.image, train_records.trueLab,
                          batch_size=gen_fact.batch_size),
       steps_per_epoch=gen_fact.train_batches,
+
       validation_data=gen_fact.get_gen(gen_fact.slice_valid),
       validation_steps=gen_fact.valid_batches,
       epochs=modelstore.epochs, verbose=VERBOSE_TRAIN,
-      #callbacks=[tensorboard] if all_pixels else None,
+      callbacks=[tensorboard] if all_pixels else None,
     )
 
     # Save model
@@ -208,31 +207,39 @@ def run(cfg) -> None:
 
     # Save and print time
     now = datetime.datetime.now().strftime(cfg.time_format)
-    print(now, flush=True)
+    print('\n{}'.format(now), flush=True)
+
+    # Create new model dir under store base
+    model_subdir = cfg.model_dir.format(cfg=cfg, now=now)
+    savedir = os.path.join(cfg.results_base, cfg.store_base, model_subdir)
+
+    os.makedirs(savedir)
+
+    # Add symlink to model_store
+    if cfg.model_symlink_create:
+      link = os.path.join(cfg.results_base, cfg.model_base, )
+      with suppress(FileNotFoundError):
+        os.remove(link)
+      os.symlink(model_subdir, link)
+
+    # Start log file
+    log = stack.enter_context(open(os.path.join(savedir,
+                                                'model_train_log.txt'), 'w'))
+    stack.enter_context(redirect_stdout(log)) # fix: never exit context
 
     # Get dataset, as image source
     dataset = data.restore_store(
       os.path.join(cfg.results_base, cfg.store_base)) # initally for shape
 
+    # Get model store to store models
+    modelstore = model.getmodelstore(savedir, dataset.name,
+                                     cfg.reps, cfg.occlude, cfg.epochs)
+
     for rep in range(cfg.reps):
-
-      # Create new model dir under store base
-      savedir = os.path.join(cfg.results_base, cfg.store_base,
-                             cfg.model_dir.format(cfg=cfg, rep=rep, now=now))
-      os.makedirs(savedir)
-
-      # Start log file
-      log = stack.enter_context(open(os.path.join(savedir,
-                                                  'model_train_log.txt'), 'w'))
-      stack.enter_context(redirect_stdout(log)) # fix: never exit context
 
       # Set session for Keras
       sess = stack.enter_context(tf.Session())
       K.set_session(sess)
-
-      # Get model store to store models
-      modelstore = model.getmodelstore(savedir, dataset.name,
-                                       rep, cfg.occlude, cfg.epochs)
 
       # Input placeholder
       place_image = Input(shape=dataset.shape, name='image')
@@ -243,8 +250,9 @@ def run(cfg) -> None:
                         dataset.shape, dataset.num_labels,
                         cfg.occlude,
                         place_image))
+      optimizer = keras.optimizers.Adadelta()  # not really change anymore
       softmax_model.compile(loss=keras.losses.sparse_categorical_crossentropy,
-                            optimizer=OPTIMIZER,
+                            optimizer=optimizer,
                             metrics=['accuracy', confidence])
 
       # Init tensorflow variables, plot model architecture
@@ -253,22 +261,26 @@ def run(cfg) -> None:
 
       # Debug: Plot models, as graphic and text
       plot_model(cnn_logit,
-                 to_file=os.path.join(savedir, 'model_plot_cnn.png'),
+                 to_file=os.path.join(
+                   savedir, 'model{rep}_plot_cnn.png'.format(rep=rep)),
                  show_shapes=True)
       plot_model(occluding_model,
-                 to_file=os.path.join(savedir, 'model_plot_occlude.png'),
+                 to_file=os.path.join(
+                   savedir, 'model{rep}_plot_occlude.png'.format(rep=rep)),
                  show_shapes=True)
       softmax_model.summary()
 
-      # Do experiment
+      # Do one experiment
       tensorboard = TensorBoard(
         log_dir=os.path.join(savedir,"logs/{}".format(time()))) # for callback
       do_one_experiment(rep)
+
       sess.close()
 
     print('Done.')
 
 
 if __name__ == '__main__':
+  # Run with loaded cfg
   run(cfg)
   print('Done train models.')
