@@ -27,9 +27,9 @@
 # OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 # SOFTWARE.
 
-# Above licence copied from https://github.com/keras-team/keras/blob/master/LICENSE
+# Above licence copy of https://github.com/keras-team/keras/blob/master/LICENSE
 
-# mjm only change from earlier seems to be adding file_hash and small name changes
+# mjm only change from earlier seems adding file_hash and small name changes
 # mjm: add cache_dir to data call
 
 # Copying from Keras docs

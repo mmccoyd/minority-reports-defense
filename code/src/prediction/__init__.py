@@ -14,6 +14,7 @@ Access which part of the predictions by an enum {whole|half1|half2}.
 """
 
 from contextlib import contextmanager, redirect_stdout
+from typing import Tuple
 import os.path
 
 import numpy as np  # for typing
@@ -87,8 +88,8 @@ class PredStore(object):
     return slice(start, end)
 
   def get_pred(self, rep: int, part_enum: int,
-               all_pixel: bool = False) -> np.ndarray:
-    """Return predictions array and names"""
+               all_pixel: bool = False) -> Tuple[np.ndarray, np.ndarray]:
+    """Return tuple (prediction array, names)"""
     # Load rep if not on it
     if self._rep != rep:
       self._load_rep(rep)

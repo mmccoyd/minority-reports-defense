@@ -59,7 +59,7 @@ class DatasetMnist(data.dataset.Dataset):
   def load_gen_factory(self, rep: int):
     """Create generator based on rep's permutation file."""
     # Get permutation
-    perm, _ = data.dataset._load_permutation(self._store_base, rep)
+    perm, _val_start = data.dataset._load_permutation(self._store_base, rep)
 
     # Create with dataset and permutation
     (x_train, y_train), (_x_test, _y_test) = (

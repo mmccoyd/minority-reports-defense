@@ -49,7 +49,7 @@ except ImportError: # otherwise define as no-op
   def plot_model(*args, **kwargs):
     pass
 
-from config import TIME_FORMAT, RESULTS_BASE
+from config import cfg
 
 import attack
 import data
@@ -167,11 +167,13 @@ def run(args) -> None:
   with ExitStack() as stack:
 
     # Save and print time
-    args.now = datetime.datetime.now().strftime(TIME_FORMAT)
-    print(args.now)
+    now = datetime.datetime.now().strftime(cfg.time_format)
+    print('\n{}'.format(now), flush=True)
 
     # Start log file
-    log_dir = args.store_base_attack if args.use_attacks else args.model_base
+    log_dir = os.path.join(
+      cfg.results_base,
+      cfg.store_base_attack if args.use_attacks else cfg.model_base)
     log = stack.enter_context(
       open(os.path.join(log_dir, 'pred_log_main.txt'), 'w'))
     stack.enter_context(redirect_stdout(log)) # fix: never exit context
@@ -181,16 +183,20 @@ def run(args) -> None:
     K.set_session(sess)
 
     # Get dataset and model store, with dataset info and trained models
-    dataset = data.restore_store(args.store_base) # initially for shape
-    modelstore = model.getmodelstore(args.model_base, dataset.name)
+    dataset = data.restore_store(os.path.join(cfg.results_base, cfg.store_base))
+    modelstore = model.getmodelstore(
+      os.path.join(cfg.results_base, cfg.model_base), dataset.name)
 
     # Create prediction store, and if needed, get attack store.
     if args.use_attacks:
-      attackstore = attack.get_store(args.store_base_attack)
-      predstore = prediction.get_store(args.store_base_attack)
+      attackstore = attack.get_store(
+        os.path.join(cfg.results_base, cfg.store_base_attack))
+      predstore = prediction.get_store(
+        os.path.join(cfg.results_base, cfg.store_base_attack))
     else:
       attackstore = None
-      predstore = prediction.get_store(args.model_base)
+      predstore = prediction.get_store(
+        os.path.join(cfg.results_base, cfg.model_base))
 
     # TODO
     # Fake 1
@@ -232,28 +238,12 @@ def run(args) -> None:
 def parse_args():
   """Parse arguments."""
   parser = argparse.ArgumentParser(add_help=True, description=__doc__)
-
-  parser.add_argument(
-    '-store_base',
-    default=os.path.join(RESULTS_BASE, model.DEFAULT_STORE_BASE),
-    help="Base directory with: [data|cnn].config, models<n> dirs with models."
-         " (default: %(default)s)",
-  )
-  parser.add_argument(
-    '-store_base_attack',
-    default=os.path.join(RESULTS_BASE, attack.DEFAULT_STORE_BASE_ATTACK),
-    help="Base directory with attack images, and to store their predictions."
-         " None means to use validation images."
-         " (default: %(default)s)",
-  )
   parser.add_argument(
     '-use-attacks', action='store_true',
     help="Use attack images in -store_base_attack."
          " (default: %(default)s)",
   )
-
   args = parser.parse_args()
-  args.model_base = os.path.join(args.store_base, 'model_base')
 
   run(args)
   print('Done gridpredict.') # should go to console, regardless of logging.

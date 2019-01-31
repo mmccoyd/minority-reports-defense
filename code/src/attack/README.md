@@ -30,9 +30,13 @@ Predictions go in the same directory but use the prediction package API.
 - Metrics on predictions: files metrics<r>
 
 
-# Creation Sequence
-- main_pick_targets  -> targets
-- main_quantify  -> probes, attacks
+# Sequence of Creation
+- main_pick_targets
+   * in: prediction softmax
+   * out: targets
+- main_probe
+   * in: targets, model
+   * out: probes, attacks
   - main_quantify_report -> stats on probe succes
 - pick_rand_attack -> 1 attack from each success
 

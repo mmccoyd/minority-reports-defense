@@ -1,16 +1,16 @@
-## Copyright (C) 2017, 2018 Michael McCoyd <mmccoyd@cs.berkeley.edu>.
+## Copyright (C) 2017, 2018, 2019 Michael McCoyd <mmccoyd@cs.berkeley.edu>.
 ##
 ## This program is licensed under the BSD 2-Clause license,
 ## contained in the LICENSE file in the root code directory.
 
 """
-Measure success at finding attacks by patch size and location.
+Probe to find images and positions where attack can be made for given patch size
 
 Input: ../results/store_base/
   models
 
 Usage:
-  src$ python3 main_quantify.py [-target_base results/attack_t]
+  src$ python3 main_probe.py [-target_base results/attack_t]
 """
 
 import argparse

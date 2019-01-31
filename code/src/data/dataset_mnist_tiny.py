@@ -59,7 +59,7 @@ class DatasetMnistTiny(data.dataset.Dataset):
   def load_gen_factory(self, rep: int):
     """Create generator based on rep's permutation file."""
     # Get permutation
-    perm = data.dataset._load_permutation(self._store_base, rep)
+    perm, _val_start = data.dataset._load_permutation(self._store_base, rep)
 
     # Get data
     (x_train, y_train), (_x_test, _y_test) = data.set_mnist.load_data(
@@ -70,8 +70,7 @@ class DatasetMnistTiny(data.dataset.Dataset):
     _x_test = self._down_sample_images(_x_test)
 
     # Create generator
-    gen_fact = data.generator.GenFactory(x_train, y_train, self._rec_type,
-                                         train_ratio=self._train_ratio)
+    gen_fact = data.generator.GenFactory(x_train, y_train, self._rec_type,)
     gen_fact.randomize(np.array(perm))
 
     self._assert_properties(gen_fact)

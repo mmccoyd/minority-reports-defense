@@ -15,8 +15,6 @@ from typing import Tuple
 
 import pandas as pd
 
-from config import TIME_FORMAT
-
 import data.util
 import attack.generatordir
 import attack.config as att_cnf

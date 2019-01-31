@@ -17,7 +17,7 @@ from typing import List, Tuple
 
 import pandas as pd
 
-from config import TIME_FORMAT
+from config import cfg
 
 import attack.config as att_cnf
 
@@ -54,7 +54,7 @@ class ProbeStore(object):
   @contextmanager
   def create_rep_batch(self, size: int, conf: int, rep: int, start_img: int):
     """Make next repetition batch store. Redirect stdout there. Metafile."""
-    now = datetime.datetime.now().strftime(TIME_FORMAT)
+    now = datetime.datetime.now().strftime(cfg.time_format)
 
     # Create rep batch dirs
     self._rb_dir = os.path.join(

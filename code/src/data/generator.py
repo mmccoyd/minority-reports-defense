@@ -75,6 +75,16 @@ class GenFactoryBase(object):
         log.write(data.util.img_to_str(img))
         log.write('\n')
 
+def make_names(labels, ids):
+  """Make images names from list of labels and global id."""
+  names = np.empty(labels.size, dtype='<U11') # 'c9_i69999' class, id
+  name_fmt = 'c{:0>1d}_i{:0>5d}'
+
+  for i, (label, id_num) in enumerate(zip(labels, ids)):
+    names[i] = name_fmt.format(label, id_num)
+  return names
+
+
 class GenFactory(GenFactoryBase):
   """
   Generator factory for train/validation data, each with: id, label, image.
@@ -141,8 +151,9 @@ class GenFactory(GenFactoryBase):
     # Record array for data: ids, labels, tracks, images.  (from start id)
     end_id = start_id + labels.size
     self.rec_dtype = rec_dtype
+    ids = np.arange(start_id, end_id)
     self.records = np.rec.fromarrays(
-      [np.arange(start_id, end_id), labels, images,],
+      [ids, labels, make_names(labels, ids), images],
       dtype=self.rec_dtype)
 
     # Calculate number of batches
@@ -192,6 +203,10 @@ class GenFactory(GenFactoryBase):
     argsort_indx = self.records.argsort(order='id') # where each id is
     perm_on_existing = argsort_indx[perm]  # where to get each id of perm
     self.records = self.records[perm_on_existing]
+
+  def get_names(self, part_slice: slice):
+    """Return numpy record array of [name]"""
+    return self.records.name[part_slice]
 
   def get_data(self, part_slice: slice):
     """Return numpy record array of [id, label, image]"""

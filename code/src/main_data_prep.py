@@ -40,8 +40,8 @@ def run(cfg) -> None:
     os.makedirs(savedir)
 
     # Add symlink to data_store
-    if cfg.data_symlink:
-      link = os.path.join(cfg.results_base, cfg.data_symlink)
+    if cfg.data_symlink_create:
+      link = os.path.join(cfg.results_base, cfg.store_base)
       with suppress(FileNotFoundError):
         os.remove(link)
       os.symlink(os.path.relpath(savedir, cfg.results_base), link)

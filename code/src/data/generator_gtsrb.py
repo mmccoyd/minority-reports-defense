@@ -73,11 +73,10 @@ class GenFactory(data.generator.GenFactoryBase):
     # Save other meta info.
     self.batch_size = batch_size
 
-    # Record array for data: ids, labels, tracks, images.
+    # Record array for data: ids, labels, tracks, names, images.
     self.rec_dtype = rec_dtype
     self.records = np.rec.fromarrays(
-      [np.arange(labels.size), labels, tracks,
-       make_names(labels, tracks),
+      [np.arange(labels.size), labels, tracks, make_names(labels, tracks),
        images,],
       dtype=self.rec_dtype)
 

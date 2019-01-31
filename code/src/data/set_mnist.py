@@ -27,6 +27,7 @@ NUM_TEST = 10000
 REC_TYPE = [  # Use list as using dictionary triggers some bug, overwrites id
   ('id', 'u4'), # 'S5'),  # strings '    0' .. '59999', and '60000' .. '69999')
   ('trueLab', 'u1'),  # 0 .. 9 labels, could do string, but hots are sequential
+  ('name', np.unicode_, 9), #c3_i69999 for class, id
   ('image', 'f4', SHAPE),  # [-0.5, 0.5] floats
 ]
 
