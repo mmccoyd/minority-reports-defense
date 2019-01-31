@@ -47,13 +47,16 @@ class PredStore(object):
       with redirect_stdout(f):
         yield
 
-  def save_pred(self, rep: int, names=None, all_pixel=None, grid=None):
+  def save_pred(self, rep: int, names=None,
+                all_pixel=None, occlude_trained=None, grid=None):
     """Save all pixel, grid prediction, and name arrays."""
     res_dict = {}
     if names is not None:
       res_dict[_NAME] = names
     if all_pixel is not None:
       res_dict[_ALL_PIXEL] = all_pixel
+    if occlude_trained is not None:
+      res_dict[_OCCLUDE_TRAINED] = occlude_trained
     if grid is not None:
       res_dict[_GRID] = grid
     np.savez_compressed(os.path.join(self._store_base, _FILE.format(rep)),
@@ -109,5 +112,6 @@ class PredStore(object):
 
 _FILE = 'preds{}.npz'
 _ALL_PIXEL = 'all_pixel'
+_OCCLUDE_TRAINED = 'occlude_trained'
 _GRID = 'grid'
 _NAME = 'name'

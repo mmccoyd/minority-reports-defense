@@ -134,6 +134,11 @@ def run(args) -> None:
       modelstore.load_model(rep, all_pixels=True)
       all_pixel = pred_once(gen_fact, slice_eval).astype(np.float16)
 
+      # Find predictions with occlude trained
+      sparse_ref.use_mask(False)
+      modelstore.load_model(rep, all_pixels=False)
+      occlude_trained = pred_once(gen_fact, slice_eval).astype(np.float16)
+
       # Array for predictions
       pred_cols = occluding_model.image_size - modelstore.obscure + 1
       pred_rows = occluding_model.image_size - modelstore.obscure + 1
@@ -162,7 +167,9 @@ def run(args) -> None:
       predstore.save_pred(
         rep,
         names=gen_fact.get_names(slice_eval)[:num_images],
-        all_pixel=all_pixel, grid=grid)
+        all_pixel=all_pixel,
+        occlude_trained=occlude_trained,
+        grid=grid)
 
   with ExitStack() as stack:
 
