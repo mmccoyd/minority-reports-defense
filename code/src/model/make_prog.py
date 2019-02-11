@@ -10,9 +10,10 @@ Factory make needed models: cnn_logit, occluded_logit, soft_max.
 from typing import Tuple
 import types
 
+import numpy as np
 import tensorflow as tf
 from keras import backend as K
-from keras.layers import Input, Activation, Multiply
+from keras.layers import Input, Activation, Multiply, Lambda
 from keras.models import Model
 
 try: # import plot_model if not on server
@@ -23,8 +24,9 @@ except ImportError: # otherwise define as no-op
     pass
 
 from layer.corner import CornerLayer
-from layer.sparse import SparseLayer
-from layer.true import TrueLayer
+#from layer.sparse import SparseLayer
+from layer.sparse_v2 import SparseLayerV2
+from layer.ones import OnesLayer
 from model.util import confidence  # as logging metric in training
 from util.tensor import _d_print, debug_build, debug_call, debug_compute
 
@@ -41,51 +43,57 @@ def make_prog_model(sess,
                     occlude_size: int, #
                     place_image,
                     save_model: bool = True, # model_store arg
+                    prune_off: bool = True, # stop use of sparse
                     ):
   """Models set for random sparsity."""
+  if True:
+  #with tf.device('/gpu:0'):
+    # corner -> sparsity -> obscured image + sparsity -> cnn_logit -> softmax
 
-  # corner -> sparsity -> obscured image + sparsity -> cnn_logit -> softmax
-  cnn_logit = model_store.getblankmodel()
-  plot_model(cnn_logit, to_file='model_plot_cnn.png', show_shapes=True)
+    # CNN model
+    cnn_logit = model_store.getblankmodel()
+    plot_model(cnn_logit, to_file='model_plot_cnn.png', show_shapes=True)
 
-  lay_true = TrueLayer()(place_image)
+    # Random corners
+    range_size = image_shape[0] - occlude_size + 1
+    corner_ref = CornerLayer(sess, range_size)
+    lay_corner = corner_ref(place_image)
 
-  # Random corners
-  range_size = image_shape[0] - occlude_size + 1
-  corner_ref = CornerLayer(sess, range_size)
-  lay_corner = corner_ref(lay_true)
+    # Sparsity mask
+    sparse_ref = SparseLayerV2(image_shape[:2] + (1,), occlude_size)
+    lay_sparse = sparse_ref(lay_corner)
+    _d_print(lay_sparse, 'lay_sparse')
 
-  # Sparsity mask
-  sparse_ref = SparseLayer(sess, image_shape[:2] + (1,), occlude_size)
-  lay_sparse = sparse_ref(lay_corner)
-  _d_print(lay_sparse, 'lay_sparse')
+    # Sparse image based on (possibly) sparse mask
+    sparse_image = Multiply(name='sparse_image')([place_image, lay_sparse])
+    _d_print(sparse_image, 'sparse_image')
 
-  # Sparse image based on (possibly) sparse mask
-  sparse_image = Multiply(name='sparse_image')([place_image, lay_sparse])
-  _d_print(sparse_image, 'sparse_image')
+    if prune_off:
+      ones_tensor = OnesLayer(image_shape[:2] + (1,))(place_image)
+      lay_logit = cnn_logit([place_image, ones_tensor])
+    else:
+      lay_logit = cnn_logit([sparse_image, lay_sparse])
 
-  # CNN model
-  lay_logit = cnn_logit([sparse_image, lay_sparse])
-  tf.summary.histogram("lay_logit", lay_logit) # add logit to tensorboard
+    tf.summary.histogram("lay_logit", lay_logit) # add logit to tensorboard
 
-  ###
-  # Occluding model
-  occluding_model = Model(inputs=place_image, outputs=lay_logit)
-  occluding_layer = occluding_model(place_image)
+    ###
+    # Occluding model (this whole thing)
+    occluding_model = Model(inputs=place_image, outputs=lay_logit)
+    occluding_layer = occluding_model(place_image)
 
-  # Add Carlini properties needed
-  occluding_model.image_size = image_shape[0]
-  occluding_model.num_channels = image_shape[-1]
-  occluding_model.num_labels = num_labels
+    # Add Carlini properties needed
+    occluding_model.image_size = image_shape[0]
+    occluding_model.num_channels = image_shape[-1]
+    occluding_model.num_labels = num_labels
 
-  # Add predict for Carlini
-  occluding_model.predict = types.MethodType(predict, occluding_model)
+    # Add predict for Carlini
+    occluding_model.predict = types.MethodType(predict, occluding_model)
 
-  ###
-  # Softmax model
-  softmax_model = Model(
-    inputs=place_image,
-    outputs=Activation('softmax', name='softmax')(occluding_layer))
+    ###
+    # Softmax model
+    softmax_model = Model(
+      inputs=place_image,
+      outputs=Activation('softmax', name='softmax')(occluding_layer))
 
   if DEBUG: # Print model layer summaries
     print("\n\nModel CNN")
