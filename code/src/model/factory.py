@@ -13,11 +13,15 @@ import model.model_mnist_tiny
 import model.model_mnist_pred
 import model.model_gtsrb
 
-CLASS = {'MNIST': model.model_mnist.MnistCNN,
-         'MNIST_TINY': model.model_mnist_tiny.MnistTinyCNN,
-         'MNIST_PRED': model.model_mnist_pred.MnistPredCNN,
-         'FASHION': model.model_fashion.FashionCNN,
-         'GTSRB': model.model_gtsrb.GtsrbCNN,}
+CLASS = {
+    'MNIST_TINY': model.model_mnist_tiny.MnistTinyCNN,
+    # FASION_TINY: ,
+    'MNIST': model.model_mnist.MnistCNN,
+    'FASHION': model.model_fashion.Deotte,
+    'GTSRB': model.model_gtsrb.GtsrbCNN,
+    # CIFAR10: ,
+    'MNIST_PRED': model.model_mnist_pred.MnistPredCNN,
+}
 
 def make(dataset: str, save=True, store_base: str = None, conf_file=None,
          ): # -> Keras Model

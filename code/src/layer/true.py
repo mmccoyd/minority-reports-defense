@@ -26,6 +26,7 @@ class TrueLayer(Layer):
     super(TrueLayer, self).__init__(**kwargs)
     if DEBUG:
       print('TrueLayer __init__()')
+    self.true = tf.constant(True)
 
   @debug_build(DEBUG)
   def build(self, _dummy_input_shape):
@@ -34,13 +35,9 @@ class TrueLayer(Layer):
 
   @debug_call(DEBUG)
   def call(self, dummy_inputs):
-    def fun(_dummy):
-      """Return a true for each dummy input."""
-      _d_print(_dummy, 'TrueLayer call fun inputs')
-      return True
-
     # Sparse map for each input true
-    return tf.map_fn(fun, dummy_inputs, dtype=tf.bool, name='true')
+    return tf.map_fn(lambda _: self.true,
+                     dummy_inputs, dtype=tf.bool, name='true')
 
   @debug_compute(DEBUG)
   def compute_output_shape(self, _dummy_input_shape):

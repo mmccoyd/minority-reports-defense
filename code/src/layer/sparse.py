@@ -3,7 +3,7 @@
 ## This program is licenced under the BSD 2-Clause licence,
 ## contained in the LICENCE file in the root code directory.
 
-"""Layer returns sparsity grids based on input corner locations."""
+"""Layer returns a sparsity grid based on input corner location."""
 
 from typing import Tuple
 

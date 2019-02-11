@@ -19,7 +19,7 @@ Provides API so client does not need to know internals. See model/README.md.
 
 Stores data as:
   cnn.conf:  shape of data
-  train.conf:  trim, obscure, repeat, epochs
+  train.conf:  trim, occlude, repeat, epochs
   log_train.txt:  with general data after training finishes
   models<repeat>/
     log_train.txt:  accuracy and confidence values
@@ -42,10 +42,10 @@ DEFAULT_STORE_BASE = 'store_base'
 DEFAULT_TRIM = None
 DEFAULT_REPEATS = 1
 DEFAULT_EPOCHS = 1
-DEFAULT_OBSCURE = 8
+DEFAULT_OCCLUDE = 8
 
 DEFAULT_TRIM_GTSRB = None
-DEFAULT_OBSCURE_GTSRB = 12
+DEFAULT_OCCLUDE_GTSRB = 12
 
 # How many pixels are skipped per iteration
 ROW_SKIP = 1
@@ -54,10 +54,10 @@ COL_SKIP = 1
 def getmodelstore(store_base: str,  # Where to store or was stored
                   dataset_name: str = None, # if new
                   repeats: int = None,  # if new
-                  obscure: int = None,  # if new
+                  occlude: int = None,  # if new
                   epochs: int = None,):  # if new
   """Factory for model store."""
-  return ModelStore(store_base, dataset_name=dataset_name, obscure=obscure,
+  return ModelStore(store_base, dataset_name=dataset_name, occlude=occlude,
                     epochs=epochs, repeats=repeats)
 
 class ModelStore(object):
@@ -80,7 +80,7 @@ class ModelStore(object):
                store_base: str,  # Where to store or was stored
                dataset_name: str = None,  # From data_store, if new or reopen
                repeats: int = None,  # if new
-               obscure: int = None,  # if new
+               occlude: int = None,  # if new
                epochs: int = None,  # if new
               ):
     """
@@ -102,10 +102,10 @@ class ModelStore(object):
     # Optionally how many, if this is a new store
     self.repeats = repeats
     self.epochs = epochs
-    self.obscure = obscure
+    self.occlude = occlude
 
     if repeats is not None:
-      self.saveparams(repeats, epochs, obscure)
+      self.saveparams(repeats, epochs, occlude)
     else:
       self.loadparams()
     # State
@@ -114,12 +114,12 @@ class ModelStore(object):
     self.models_reps_dir = None
 
 
-  def saveparams(self, repeats, epochs, obscure) -> None:
+  def saveparams(self, repeats, epochs, occlude) -> None:
     """Save parameters of experiment."""
     cfg = configparser.ConfigParser()
     cfg['Train'] = {'repeats': str(repeats),
                     'epochs': str(epochs),
-                    'obscure': str(obscure),}
+                    'occlude': str(occlude),}
     with open(os.path.join(self.store_base, model._CONF), 'w') as configfile:
       cfg.write(configfile)
 
@@ -129,7 +129,7 @@ class ModelStore(object):
       cfg.read_file(configfile)
     self.repeats = cfg['Train'].getint('repeats')
     self.epochs = cfg['Train'].getint('epochs')
-    self.obscure = cfg['Train'].getint('obscure')
+    self.occlude = cfg['Train'].getint('occlude')
 
   def getblankmodel(self): # -> keras.Model:
     """Return blank CNN."""
@@ -152,7 +152,7 @@ class ModelStore(object):
         yield
 
   def save_model(self, all_pixels: bool = False) -> None:
-    """Save model based on obscure location, under current repetition."""
+    """Save model based on occlude location, under current repetition."""
     if all_pixels:
       save_name = self.all_pixel_fmt.format(rep=self.current_rep)
     else:
@@ -161,7 +161,7 @@ class ModelStore(object):
     self.cnn_logit.save_weights(save_name)
 
   def load_model(self, rep: int, all_pixels=False) -> None:
-    """Load self.model with weights trained with full or obscure images."""
+    """Load self.model with weights trained with full or occlude images."""
     if all_pixels:
       save_name = self.all_pixel_fmt.format(rep=rep)
     else:
@@ -197,8 +197,8 @@ _REPS_DIR = 'models{rep}'
 _ALL_PIXEL = 'model_all_pixel'
 """Under models rep: model trained on all pixels"""
 
-_OBSCURE = "model_ig_tl_{row}_{col}" # tl = top left row and column  # OLD
-"""Under models rep: model trained with one area obscured."""
+# _OCCLUDE = "model_ig_tl_{row}_{col}" # tl = top left row and column  # OLD
+# """Under models rep: model trained with one area occluded."""
 
 _SPARSE = "model_occlude"
 """Under models rep: model trained with random areas sparse."""

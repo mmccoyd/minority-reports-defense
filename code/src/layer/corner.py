@@ -47,8 +47,8 @@ class CornerLayer(Layer):
       print('CornerLayer __init__() size:', size)
 
     # Save args
-    self.sess = sess  # to update variable
     self.size = size
+    #self.sess = sess  # to update variable
 
     # Variable for fixed sparsity
     self.var_fixed = tf.contrib.eager.Variable(False) # bool
