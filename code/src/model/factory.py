@@ -16,9 +16,9 @@ import model.model_gtsrb
 CLASS = {
     'MNIST_TINY': model.model_mnist_tiny.MnistTinyCNN,
     # FASION_TINY: ,
-    'MNIST': model.model_mnist.MnistCNN,
-    'FASHION': model.model_fashion.Deotte,
-    'GTSRB': model.model_gtsrb.GtsrbCNN,
+    'MNIST': model.model_mnist.DeotteConvPoolSparse1,
+    'FASHION': model.model_fashion.DeotteSparse,
+    'GTSRB': model.model_gtsrb.GtsrbSparse,
     # CIFAR10: ,
     'MNIST_PRED': model.model_mnist_pred.MnistPredCNN,
 }

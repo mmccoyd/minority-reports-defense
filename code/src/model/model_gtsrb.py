@@ -1,4 +1,4 @@
-## Copyright (C) 2017, 2018 Michael McCoyd <mmccoyd@cs.berkeley.edu>,
+## Copyright (C) 2017, 2018, 2019 Michael McCoyd <mmccoyd@cs.berkeley.edu>,
 ##                     Xinyu Liu <xinyuliu@berkeley.edu>.
 ##
 ## This program is licensed under the BSD 2-Clause license,
@@ -12,6 +12,10 @@ A Committee of Neural Networks for Traffic Sign Classification., 2011
 Dan Ciresan, Uele Meier, Jonathan Masci, Jurgen Schmiduber
 
 Changed tanh to relu.
+
+Subclasses:
+* GTSRB
+* GtsrbSparse
 """
 
 import os
@@ -21,23 +25,23 @@ from keras.layers import Dense, Dropout, Activation, Flatten
 from keras.layers import Conv2D, MaxPooling2D
 from keras.layers import Lambda
 from keras.layers import BatchNormalization
+from keras.models import Model
 
 import tensorflow as tf
 
 from mods_keras.convolutional import SparseInvConv2D
 
-import data.set_gtsrb  # for SHAPE, NUM_LABELS
 import model.model_base  # for OurModel
 import util.tensor  # for LayerImgToStr, _d_print
 
 _d_print = util.tensor._d_print
 
-NORMALIZATION_AXIS = 3   # The Channel axis, for batch normalization
-NORMALIZATION_AXIS_DENSE = 1   # The Channel axis, for batch normalization
-
 DEBUG = False
 
-class GtsrbCNN(model.model_base.OurModel):
+INPUT_SHAPE = (48, 48, 3) #data.set_gtsrb.SHAPE
+NUM_LABELS = 43 # data.set_gtsrb.NUM_LABELS,
+
+class GtsrbBase(model.model_base.OurModel):
   """GTSRB CNN."""
   # pylint: disable=too-few-public-methods
 
@@ -50,146 +54,157 @@ class GtsrbCNN(model.model_base.OurModel):
     return cls(int(img_size), int(channels), int(num_labels), cnn_name)
 
   def __init__(self,
-               img_size: int = data.set_gtsrb.SHAPE[0],
-               channels: int = data.set_gtsrb.SHAPE[2],
-               num_labels: int = data.set_gtsrb.NUM_LABELS,
-               cnn_name: str = 'gtsrb_cnn_sparse',
                save: bool = False, # save a config file
                store_base: str = None, # to save config file
                ):
-    """Build the CNN, CNN or MLP from parameter arguments."""
+    """Builds model."""
+    print('{}.{}'.format(type(self).__module__, type(self).__name__))
 
     # Save parameters to file
     if save:
       with open(os.path.join(store_base, model.model_base._CNN_CONF),
                 'w') as conf_file:
-        conf_file.write("{} {} {} {}".format(
-          img_size, channels, num_labels, cnn_name))
+        conf_file.write("{} {} {}".format(
+          INPUT_SHAPE, NUM_LABELS, type(self).__name__))
 
     # Helper properties
-    self.inputshape = (img_size, img_size, channels)
-    self.cnn_name = cnn_name
+    self.inputshape = INPUT_SHAPE
 
     # Inputs
-    image = Input(shape=(img_size, img_size, channels), name='image',)
-    sparsity = Input(shape=(img_size, img_size, 1), name='sparsity',)
+    place_image = Input(shape=INPUT_SHAPE, name='image',)
+    place_sparsity = Input(shape=INPUT_SHAPE[:2] + (1,), name='sparsity',)
 
     if DEBUG: # print first 10 rows of first image in each batch
-      image = Lambda(
+      place_image = Lambda(
         lambda p: tf.Print(
           p[0], [p[1]], 'CNN image rows ', first_n=300,
-          summarize=10))([image, util.tensor.LayerImgToStr()(image)])
+          summarize=10))([place_image, util.tensor.LayerImgToStr()(
+            place_image)])
 
-    # Build the CNN
-    if cnn_name == 'gtsrb_cnn':
-      con1 = 100
-      con2 = 150
-      con3 = 250
-      den1 = 200
-      drop = 0.5
-      print('CNN {}: con {} con {} con {} dense {} drop {}'.format(
-        cnn_name, con1, con2, con3, den1, drop))
+    lay_logit = self._create(place_image, place_sparsity)
 
-      # Conv 1 + pooling
-      si_lay = SparseInvConv2D(con1, (3, 3), use_bias=True)([image, sparsity])
-      _d_print(si_lay, 'GTSRB first conv output')
-      f_lay = Activation('relu')(si_lay[0])
+    inner_model = Model(inputs=[place_image, place_sparsity], outputs=lay_logit)
+    print('\n\n inner_model')
+    inner_model.summary()
+    inner_layer = inner_model([place_image, place_sparsity])
 
-      f_lay = MaxPooling2D(pool_size=(2, 2))(f_lay)
-      s_lay = MaxPooling2D(pool_size=(2, 2))(si_lay[1])
-      _d_print(f_lay, 'GTSRB feature maxpool output')
-      _d_print(s_lay, 'GTSRB sparsity maxpool output')
+    soft_max = Activation('softmax', name='softmax')(inner_layer)
+
+    super().__init__(inputs=[place_image, place_sparsity], outputs=soft_max)
 
 
-      # Conv 2 + pooling
-      si_lay_2 = SparseInvConv2D(con2, (4, 4), use_bias=True)([f_lay, s_lay])
-      _d_print(si_lay_2, 'GTSRB second conv output')
-      f_lay = Activation('relu')(si_lay_2[0])
+class GTSRB(GtsrbBase):
+  """."""
+  def _create(self, f_ten: tf.Tensor, s_ten: tf.Tensor) -> tf.Tensor:
+    """Build layer chain."""
+    con1 = 100
+    con2 = 150
+    con3 = 250
+    den1 = 200
+    drop = 0.5
+    print('CNN {}: con {} con {} con {} dense {} drop {}'.format(
+      type(self).__name__, con1, con2, con3, den1, drop))
 
-      f_lay = MaxPooling2D(pool_size=(2, 2))(f_lay)
-      s_lay = MaxPooling2D(pool_size=(2, 2))(si_lay_2[1]) # not use
-      _d_print(f_lay, 'GTSRB feature maxpool output')
-      _d_print(s_lay, 'GTSRB sparsity maxpool output')
+    # Conv 1 + pooling
+    si_lay = SparseInvConv2D(con1, (3, 3), use_bias=True)([f_ten, s_ten])
+    _d_print(si_lay, 'GTSRB first conv output')
+    f_lay = Activation('relu')(si_lay[0])
 
-
-      # Conv 3 + pooling
-      f_lay = Conv2D(con3, (3, 3), use_bias=True)(f_lay)
-      _d_print(f_lay, 'GTSRB third conv output')
-      f_lay = Activation('relu')(f_lay)
-
-      f_lay = MaxPooling2D(pool_size=(2, 2))(f_lay)
-      _d_print(f_lay, 'GTSRB third maxpool output')
-
-
-      # Flatten
-      lay = Flatten()(f_lay)
-
-      lay = Dense(den1, use_bias=True)(lay)
-      lay = Activation('relu')(lay)
-      lay = Dropout(drop)(lay)
-
-      # Dense
-      lay = Dense(num_labels, use_bias=True)(lay)
-      lay = Activation('relu')(lay)
-
-    elif cnn_name == 'gtsrb_cnn_sparse':
-      con1 = 120 #100
-      con2 = 180 #150
-      con3 = 280 #250
-      den1 = 250 #200
-      print('CNN {}: con {} con {} con {} dense {}'.format(
-        cnn_name, con1, con2, con3, den1))
+    f_lay = MaxPooling2D(pool_size=(2, 2))(f_lay)
+    s_lay = MaxPooling2D(pool_size=(2, 2))(si_lay[1])
+    _d_print(f_lay, 'GTSRB feature maxpool output')
+    _d_print(s_lay, 'GTSRB sparsity maxpool output')
 
 
-      # Conv 1 + pooling
-      si_lay_1 = SparseInvConv2D(con1, (3, 3),
-                                 use_bias=False)([image, sparsity])
-      _d_print(si_lay_1, 'GTSRB conv1 output')
-      f_lay = BatchNormalization(axis=NORMALIZATION_AXIS)(si_lay_1[0])
-      f_lay = Activation('relu')(f_lay)
+    # Conv 2 + pooling
+    si_lay_2 = SparseInvConv2D(con2, (4, 4), use_bias=True)([f_lay, s_lay])
+    _d_print(si_lay_2, 'GTSRB second conv output')
+    f_lay = Activation('relu')(si_lay_2[0])
 
-      f_lay = MaxPooling2D(pool_size=(2, 2))(f_lay)
-      s_lay = MaxPooling2D(pool_size=(2, 2))(si_lay_1[1])
-      _d_print(f_lay, 'GTSRB maxpool1 feature output')
-      _d_print(s_lay, 'GTSRB maxpool1 sparsity output')
+    f_lay = MaxPooling2D(pool_size=(2, 2))(f_lay)
+    s_lay = MaxPooling2D(pool_size=(2, 2))(si_lay_2[1]) # not use
+    _d_print(f_lay, 'GTSRB feature maxpool output')
+    _d_print(s_lay, 'GTSRB sparsity maxpool output')
 
 
-      # Conv 2 + pooling
-      si_lay_2 = SparseInvConv2D(con2, (4, 4), use_bias=False)([f_lay, s_lay])
-      _d_print(si_lay_2, 'GTSRB conv2 output')
-      f_lay = BatchNormalization(axis=NORMALIZATION_AXIS)(si_lay_2[0])
-      f_lay = Activation('relu')(f_lay)
+    # Conv 3 + pooling
+    f_lay = Conv2D(con3, (3, 3), use_bias=True)(f_lay)
+    _d_print(f_lay, 'GTSRB third conv output')
+    f_lay = Activation('relu')(f_lay)
 
-      f_lay = MaxPooling2D(pool_size=(2, 2))(f_lay)
-      s_lay = MaxPooling2D(pool_size=(2, 2))(si_lay_2[1])
-      _d_print(f_lay, 'GTSRB maxpool2 feature output')
-      _d_print(s_lay, 'GTSRB maxpool2 sparsity output')
+    f_lay = MaxPooling2D(pool_size=(2, 2))(f_lay)
+    _d_print(f_lay, 'GTSRB third maxpool output')
 
 
-      # Conv 3 + pooling
-      si_lay_3 = SparseInvConv2D(con3, (3, 3), use_bias=False)([f_lay, s_lay])
-      _d_print(si_lay_3, 'GTSRB conv3 output')
-      f_lay = BatchNormalization(axis=NORMALIZATION_AXIS)(si_lay_3[0])
-      f_lay = Activation('relu')(f_lay)
+    # Flatten
+    lay = Flatten()(f_lay)
 
-      f_lay = MaxPooling2D(pool_size=(2, 2))(f_lay)
-      s_lay = MaxPooling2D(pool_size=(2, 2))(si_lay_3[1]) # Not use
-      _d_print(f_lay, 'GTSRB maxpool3 feature output')
+    lay = Dense(den1, use_bias=True)(lay)
+    lay = Activation('relu')(lay)
+    lay = Dropout(drop)(lay)
+
+    # Dense
+    lay = Dense(NUM_LABELS, use_bias=True)(lay)
+    lay = Activation('relu')(lay)
+
+    return lay
 
 
-      # Flatten
-      f_lay = Flatten()(f_lay)
+class GtsrbSparse(GtsrbBase):
+  """."""
+  def _create(self, f_ten: tf.Tensor, s_ten: tf.Tensor) -> tf.Tensor:
+    """Build layer chain."""
+    con1 = 120 #100
+    con2 = 180 #150
+    con3 = 280 #250
+    den1 = 250 #200
+    print('CNN {}: con {} con {} con {} dense {}'.format(
+      type(self).__name__, con1, con2, con3, den1))
 
-      lay = Dense(den1, use_bias=False)(f_lay)
-      lay = BatchNormalization(axis=NORMALIZATION_AXIS_DENSE)(lay)
-      lay = Activation('relu')(lay)
+    # Conv 1 + pooling
+    si_lay_1 = SparseInvConv2D(con1, (3, 3), use_bias=False)([f_ten, s_ten])
+    _d_print(si_lay_1, 'GTSRB conv1 output')
+    f_lay = BatchNormalization()(si_lay_1[0])
+    f_lay = Activation('relu')(f_lay)
 
-      # Dense
-      lay = Dense(num_labels, use_bias=True)(lay)
-      lay = Activation('relu')(lay)
+    f_lay = MaxPooling2D(pool_size=(2, 2))(f_lay)
+    s_lay = MaxPooling2D(pool_size=(2, 2))(si_lay_1[1])
+    _d_print(f_lay, 'GTSRB maxpool1 feature output')
+    _d_print(s_lay, 'GTSRB maxpool1 sparsity output')
 
-    else:
-      assert False, cnn_name
 
-    # Init parent
-    super(GtsrbCNN, self).__init__(inputs=[image, sparsity], outputs=lay)
+    # Conv 2 + pooling
+    si_lay_2 = SparseInvConv2D(con2, (4, 4), use_bias=False)([f_lay, s_lay])
+    _d_print(si_lay_2, 'GTSRB conv2 output')
+    f_lay = BatchNormalization()(si_lay_2[0])
+    f_lay = Activation('relu')(f_lay)
+
+    f_lay = MaxPooling2D(pool_size=(2, 2))(f_lay)
+    s_lay = MaxPooling2D(pool_size=(2, 2))(si_lay_2[1])
+    _d_print(f_lay, 'GTSRB maxpool2 feature output')
+    _d_print(s_lay, 'GTSRB maxpool2 sparsity output')
+
+
+    # Conv 3 + pooling
+    si_lay_3 = SparseInvConv2D(con3, (3, 3), use_bias=False)([f_lay, s_lay])
+    _d_print(si_lay_3, 'GTSRB conv3 output')
+    f_lay = BatchNormalization()(si_lay_3[0])
+    f_lay = Activation('relu')(f_lay)
+
+    f_lay = MaxPooling2D(pool_size=(2, 2))(f_lay)
+    s_lay = MaxPooling2D(pool_size=(2, 2))(si_lay_3[1]) # Not use
+    _d_print(f_lay, 'GTSRB maxpool3 feature output')
+
+
+    # Flatten
+    f_lay = Flatten()(f_lay)
+
+    lay = Dense(den1, use_bias=False)(f_lay)
+    lay = BatchNormalization()(lay)
+    lay = Activation('relu')(lay)
+
+    # Dense
+    lay = Dense(NUM_LABELS, use_bias=True)(lay)
+    lay = Activation('relu')(lay)
+
+    return lay
