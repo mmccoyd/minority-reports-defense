@@ -1,4 +1,4 @@
-## Copyright (C) 2017, 2018 Michael McCoyd <mmccoyd@cs.berkeley.edu>.
+## Copyright (C) 2017, 2018, 2109 Michael McCoyd <mmccoyd@cs.berkeley.edu>.
 ##
 ## This program is licensed under the BSD 2-Clause license,
 ## contained in the LICENSE file in the root code directory.
@@ -45,6 +45,7 @@ Output:
     models<timestamp>_<parameters>/
 """
 
+from collections import defaultdict
 from contextlib import ExitStack, redirect_stdout, suppress
 import datetime
 from functools import wraps
@@ -61,12 +62,13 @@ from keras.callbacks import TensorBoard
 from keras.layers import Input
 from keras.preprocessing.image import ImageDataGenerator
 import numpy as np  # to set seed
+import pandas as pd
 
 try: # import plot_model if not on server
   import pydot
   from keras.utils import plot_model
 except ImportError: # otherwise define as no-op
-  def plot_model(*args, **kwargs):
+  def plot_model(*_args, **_kwargs):
     pass
 
 from config import cfg
@@ -82,6 +84,43 @@ VERBOSE_TRAIN = 2 # 0: none,  2: time, results,  1: 2 + batches progress
 VERBOSE_EVAL = 2
 
 DEBUG = True
+
+
+class Stats(dict):
+  """Report how stat changes between epochs and repetitions."""
+
+  def __init__(self):
+    self.models = ['all', 'occlude']
+    for model in self.models:
+      self[model] = {}
+
+  def add(self, model: str, acc_list: list) -> None:
+    """Add stat_list to dict model, under new repetiton key.
+
+    Builds: self[<model>] = {<rep>: [s0, s1, s2, ...]}
+    """
+    model_dict = self[model]
+    rep = len(model_dict)
+    model_dict[rep] = acc_list
+
+    series = pd.Series(acc_list)
+    roll = series.rolling(3)
+    print(pd.DataFrame({'acc': acc_list,
+                        'mean': roll.mean(), 'std': roll.std()}))
+
+  def report(self):
+    for model in sorted(self.models):
+      print(model)
+      reps = len(self[model])
+      frame = pd.DataFrame(self[model])
+      frame = frame.assign(mean=frame.mean(axis=1),
+                           median=frame.median(axis=1),
+                           std=frame.std(axis=1))
+      for rep in range(reps):
+        frame['{}_r_mean'.format(rep)] = frame[rep].rolling(3).mean()
+        frame['{}_r_std'.format(rep)] = frame[rep].rolling(3).std()
+      print(frame)
+
 
 def print_data_augs(name: str, data_aug: ImageDataGenerator) -> None:
   """Print settings in ImageDataGenerator"""
@@ -149,7 +188,7 @@ def run(cfg) -> None:
     datagen_train.fit(train_records.image)
 
     # Train model
-    softmax_model.fit_generator(
+    history = softmax_model.fit_generator(
       datagen_train.flow(train_records.image, train_records.trueLab,
                          batch_size=gen_fact.batch_size),
       steps_per_epoch=gen_fact.train_batches,
@@ -159,9 +198,12 @@ def run(cfg) -> None:
       epochs=modelstore.epochs, verbose=VERBOSE_TRAIN,
       callbacks=[tensorboard] if all_pixels else None,
     )
+    print('\n{}'.format(pd.DataFrame(history.history)[sorted(history.history)]))
 
-    # Save model
+    # Save model and accuracy
     modelstore.save_model(all_pixels=all_pixels)
+    stats.add('all' if all_pixels else 'occlude',
+              history.history['val_acc'])
 
   def do_one_experiment(rep: int) -> None:
     """Reset random, randomize dataset, train save all_pixel and sparse models.
@@ -177,14 +219,16 @@ def run(cfg) -> None:
       gen_fact = dataset.load_gen_factory(rep)
 
       # Train and save all-pixel model
-      print('\nModel with all pixels')
-      sparse_ref.use_mask(False)
+      print('\nModel trained with all pixels')
+      sparse_ref.set_size(0)
       train_once(gen_fact, all_pixels=True)
 
+
       # Train and save occlude model
-      print('\nModel with random occlude area')
-      sparse_ref.use_mask(True)
+      print('\nModel trained with random occlude areas')
+      sparse_ref.set_size(cfg.occlude)
       train_once(gen_fact)
+
 
   with ExitStack() as stack:
 
@@ -218,10 +262,15 @@ def run(cfg) -> None:
     modelstore = model.getmodelstore(savedir, dataset.name,
                                      cfg.reps, cfg.occlude, cfg.epochs)
 
+    # Accuracy stats reporting
+    stats = Stats()
+
     for rep in range(cfg.reps):
 
       # Set session for Keras
-      sess = stack.enter_context(tf.Session())
+      sess = stack.enter_context(tf.Session(
+        #config=tf.ConfigProto(log_device_placement=True)
+      ))
       K.set_session(sess)
 
       # Input placeholder
@@ -260,6 +309,7 @@ def run(cfg) -> None:
 
       sess.close()
 
+    stats.report()
     print('Done.')
 
 
