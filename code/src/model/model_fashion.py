@@ -12,6 +12,8 @@ Subclasses:
 * Deotte: standard advanced features
 * DeotteSparse: sparsity invarient CNs
 * GTSRBLike: quick clone of GTSRB solution
+
+Deotte from www.kaggle.com/cdeotte/how-to-choose-cnn-architecture-mnist
 """
 
 import os
@@ -25,9 +27,14 @@ from keras.models import Model
 
 import tensorflow as tf
 
-from mods_keras.convolutional import SparseInvConv2D
+try: # import plot_model if not on server
+  import pydot
+  from keras.utils import plot_model
+except ImportError: # otherwise define as no-op
+  def plot_model(*args, **kwargs):
+    pass
 
-#from layer.sparse_conv import SpaConv2D
+from layer.spa_conv_v4 import SpaConv2D
 import model.model_base  # for OurModel
 import util.tensor  # for LayerImgToStr, _d_print
 
@@ -70,8 +77,8 @@ class FashionBase(model.model_base.OurModel):
     self.inputshape = INPUT_SHAPE
 
     # Inputs
-    place_image = Input(shape=INPUT_SHAPE, name='image',)
-    place_sparsity = Input(shape=INPUT_SHAPE, name='sparsity',)
+    place_image = Input(shape=INPUT_SHAPE, name='Image',)
+    place_sparsity = Input(shape=INPUT_SHAPE, name='Sparsity',)
 
     if DEBUG: # print first 10 rows of first image in each batch
       place_image = Lambda(
@@ -84,8 +91,9 @@ class FashionBase(model.model_base.OurModel):
 
     inner_model = Model(inputs=[place_image, place_sparsity], outputs=lay_logit)
     print('\n\n inner_model')
-    inner_model.summary()
+    inner_model.summary(line_length=120, positions=[.33, .66, .75, 1.])
     inner_layer = inner_model([place_image, place_sparsity])
+    plot_model(inner_model, to_file='model_inner.png', show_shapes=True)
 
     soft_max = Activation('softmax', name='softmax')(inner_layer)
 
@@ -96,7 +104,6 @@ class Deotte(FashionBase):
   """Two double-convs, conv-pooling, batch norm, drop out. No sparsity."""
   def _create(self, f_ten: tf.Tensor, s_ten: tf.Tensor) -> tf.Tensor:
     """Build layer chain."""
-    #copy of https://www.kaggle.com/cdeotte/how-to-choose-cnn-architecture-mnist
     cn1 = 32, (3, 3)
     pl1 = 32, (5, 5)
     cn2 = 64, (3, 3)
@@ -146,8 +153,6 @@ class DeotteSparse(FashionBase):
 
   def _create(self, f_ten: tf.Tensor, s_ten: tf.Tensor) -> tf.Tensor:
     """Build layer chain."""
-    #https://www.kaggle.com/cdeotte/how-to-choose-cnn-architecture-mnist
-    # For MNIST fashion  - copy of one for MNIST
 
     cn1 = 32, (3, 3)
     pl1 = 32, (5, 5)
@@ -161,44 +166,41 @@ class DeotteSparse(FashionBase):
 
     # Conv 1.1 and 1.2
     for sub in [1, 2]:
-      f_ten, s_ten = SparseInvConv2D(cn1[0], cn1[1])([f_ten, s_ten])
-      #f_ten, s_ten = SpaConv2D(cn1[0], cn1[1],
-      #                         name='C1-{sub}'.format(sub=sub))(
-      #                           [f_ten, s_ten])
-      _d_print(f_ten, 'FASHION first conv out {sub}'.format(sub=sub))
-      _d_print(s_ten, 'FASHION first conv out {sub}'.format(sub=sub))
-      f_ten = Activation('relu', name='relu-1-{sub}'.format(sub=sub))(f_ten)
-      f_ten = BatchNormalization()(f_ten)
+      lay = SpaConv2D(cn1[0], cn1[1], name='FS-Conv1.{}'.format(sub))
+      f_ten, s_ten = lay([f_ten, s_ten])
+      _d_print([f_ten, s_ten], 'FASHION out conv1.{}'.format(sub))
+      f_ten = Activation('relu', name='F-Relu-1.{}'.format(sub))(f_ten)
+      f_ten = BatchNormalization(name='F-Batnorm-1.{}'.format(sub))(f_ten)
 
     # Pool 1
-    f_ten, _s_ten = SparseInvConv2D(pl1[0], pl1[1], padding='same', strides=2)(
-      [f_ten, s_ten])
-    #f_ten, _s_ten = SpaConv2D(pl1[0], pl1[1], padding='same', strides=2)(
-    #  [f_ten, s_ten])
-    _d_print(f_ten, 'FASHION first poll conv out')
-    _d_print(_s_ten, 'FASHION first poll conv out IGNORED')
-    f_ten = Activation('relu', name='relu-1-p')(f_ten)
-    f_ten = BatchNormalization()(f_ten)
-    f_ten = Dropout(drop)(f_ten)
-    s_ten = MaxPooling2D(pool_size=(2, 2))(s_ten)
+    lay = SpaConv2D(pl1[0], pl1[1], name='F-Pool1-Conv',
+                    padding='same', strides=2)
+    f_ten, _s_ten = lay([f_ten, s_ten])
+    _d_print([f_ten, _s_ten], 'FASHION first poll conv out')
+    f_ten = Activation('relu', name='F-Pool1-Relu')(f_ten)
+    f_ten = BatchNormalization(name='F-Pool1-Batnorm')(f_ten)
+
+    f_ten = Dropout(drop, name='F-Drop1')(f_ten)
+    s_ten = MaxPooling2D(pool_size=(2, 2), name='S-Pool1')(s_ten)
     _d_print(s_ten, 'FASHION first pool conv out REAL')
 
     # Conv 2.1 and 2.2
     for sub in [1, 2]:
-      f_ten, s_ten = SparseInvConv2D(cn2[0], cn2[1])([f_ten, s_ten])
-      _d_print(f_ten, 'FASHION second conv out {sub}'.format(sub=sub))
-      _d_print(s_ten, 'FASION second conv out {sub}'.format(sub=sub))
-      f_ten = Activation('relu', name='relu-2-{sub}'.format(sub=sub))(f_ten)
-      f_ten = BatchNormalization()(f_ten)
+      lay = SpaConv2D(cn2[0], cn2[1], name='FS-Conv2.{}'.format(sub))
+      f_ten, s_ten = lay([f_ten, s_ten])
+      _d_print([f_ten, s_ten], 'FASHION out conv2.{}'.format(sub))
+      f_ten = Activation('relu', name='F-Relu-2.{}'.format(sub))(f_ten)
+      f_ten = BatchNormalization(name='F-Batnorm-2.{}'.format(sub))(f_ten)
 
     # Pool 2
-    f_ten, _ = SparseInvConv2D(pl2[0], pl2[1], padding='same', strides=2)(
-      [f_ten, s_ten])
-    _d_print(f_ten, 'FASHION second poll conv out')
-    _d_print(_, 'FASHION second poll conv out IGNORED')
-    f_ten = Activation('relu', name='relu-2-p')(f_ten)
-    f_ten = BatchNormalization()(f_ten)
-    f_ten = Dropout(drop)(f_ten)
+    lay = SpaConv2D(pl2[0], pl2[1], name='F-Pool2-Conv',
+                    padding='same', strides=2)
+    f_ten, _s_ten = lay([f_ten, s_ten])
+    _d_print([f_ten, _s_ten], 'FASHION second poll conv out')
+    f_ten = Activation('relu', name='F-Pool2-Relu')(f_ten)
+    f_ten = BatchNormalization(name='F-Pool2-Batnorm')(f_ten)
+
+    f_ten = Dropout(drop, name='F-Drop2')(f_ten)
     #s_ten = MaxPooling2D(pool_size=(2, 2))(s_ten)
 
     # Flatten
