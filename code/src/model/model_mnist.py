@@ -12,7 +12,7 @@ Subclasses:
 * Ciresan: multi column deep
 * Deotte:
 * DeotteConvPool
-* DeotteConvPoolSparse1
+* DeotteConvPoolSparse
 
 """
 
@@ -29,6 +29,7 @@ import tensorflow as tf
 
 from mods_keras.convolutional import SparseInvConv2D
 
+from layer.spa_conv_v4 import SpaConv2D
 import model.model_base  # for OurModel
 import util.tensor  # for LayerImgToStr, _d_print
 
@@ -109,35 +110,34 @@ class LeNet(MnistBase):
           summarize=10))([image, util.tensor.LayerImgToStr()(f_ten)])
 
     # Conv 1 + pooling
-    si_lay_1 = SparseInvConv2D(con1, (5, 5), use_bias=True)([f_ten, s_ten])
-    _d_print(si_lay_1, 'MNIST first conv output')
-    f_lay = BatchNormalization()(si_lay_1[0])
-    f_lay = Activation('relu')(f_lay)
+    f_ten, s_ten = SparseInvConv2D(con1, (5, 5), use_bias=True)([f_ten, s_ten])
+    _d_print([f_ten, s_ten], 'MNIST first conv output')
+    f_ten = BatchNormalization()(f_ten)
+    f_ten = Activation('relu')(f_ten)
 
-    f_lay = MaxPooling2D(pool_size=(2, 2))(f_lay)
-    s_lay = MaxPooling2D(pool_size=(2, 2))(si_lay_1[1])
-    _d_print(f_lay, 'MNIST feature maxpool output')
-    _d_print(s_lay, 'MNIST sparsity maxpool output')
+    f_ten = MaxPooling2D(pool_size=(2, 2))(f_ten)
+    s_ten = MaxPooling2D(pool_size=(2, 2))(s_ten)
+    _d_print([f_ten, s_ten], 'MNIST maxpool output')
 
     # Conv 2 + pooling
-    si_lay_2 = SparseInvConv2D(con2, (5, 5), use_bias=True)([f_lay, s_lay])
-    _d_print(si_lay_2, 'MNIST second conv output')
-    f_lay = BatchNormalization()(si_lay_2[0])
-    f_lay = Activation('relu')(f_lay)
+    f_ten, s_ten = SparseInvConv2D(con2, (5, 5), use_bias=True)([f_ten, s_ten])
+    _d_print([f_ten, s_ten], 'MNIST second conv output')
+    f_ten = BatchNormalization()(f_ten)
+    f_ten = Activation('relu')(f_ten)
 
-    f_lay = MaxPooling2D(pool_size=(2, 2))(f_lay)
-    s_lay = MaxPooling2D(pool_size=(2, 2))(si_lay_2[1]) # not use
+    f_ten = MaxPooling2D(pool_size=(2, 2))(f_ten)
+    s_ten = MaxPooling2D(pool_size=(2, 2))(s_ten) # not use
 
     # Flatten
-    lay = Flatten()(f_lay)
+    f_ten = Flatten()(f_ten)
 
-    lay = Dense(den1, use_bias=True)(lay)
-    lay = Activation('relu')(lay)
+    f_ten = Dense(den1, use_bias=True)(f_ten)
+    f_ten = Activation('relu')(f_ten)
 
-    lay = Dropout(drop)(lay)
-    lay = Dense(NUM_LABELS, use_bias=True, name='logit')(lay)
+    f_ten = Dropout(drop)(f_ten)
+    f_ten = Dense(NUM_LABELS, use_bias=True, name='logit')(f_ten)
 
-    return lay
+    return f_ten
 
 class BatchNorm(MnistBase):
   """Keras MNIST CNN + BatchNormal   not 2x Dropout"""
@@ -193,42 +193,42 @@ class Ciresan(MnistBase):
           summarize=10))([image, util.tensor.LayerImgToStr()(f_ten)])
 
     # Conv 1 + pooling
-    si_lay_1 = SparseInvConv2D(cn1[0], cn1[1], use_bias=True)(
+    f_ten, s_ten = SparseInvConv2D(cn1[0], cn1[1], use_bias=True)(
       [f_ten, s_ten])
-    _d_print(si_lay_1, 'MNIST first conv output')
-    f_lay = BatchNormalization()(si_lay_1[0])
-    f_lay = Activation('relu')(f_lay)
+    _d_print([f_ten, s_ten], 'MNIST first conv output')
+    f_ten = BatchNormalization()(f_ten)
+    f_ten = Activation('relu')(f_ten)
 
-    f_lay = MaxPooling2D(pool_size=pl1)(f_lay)
-    s_lay = MaxPooling2D(pool_size=pl1)(si_lay_1[1])
-    _d_print(f_lay, 'MNIST feature maxpool output')
-    _d_print(s_lay, 'MNIST sparsity maxpool output')
+    f_ten = MaxPooling2D(pool_size=pl1)(f_ten)
+    s_ten = MaxPooling2D(pool_size=pl1)(s_ten)
+    _d_print([f_ten, s_ten], 'MNIST maxpool output')
 
 
     # Conv 2 + pooling
-    si_lay_2 = SparseInvConv2D(cn2[0], cn2[1], use_bias=True)([f_lay, s_lay])
-    _d_print(si_lay_2, 'MNIST second conv output')
-    f_lay = BatchNormalization()(si_lay_2[0])
-    f_lay = Activation('relu')(f_lay)
+    f_ten, s_ten = SparseInvConv2D(cn2[0], cn2[1], use_bias=True)(
+      [f_ten, s_ten])
+    _d_print([f_ten, s_ten], 'MNIST second conv output')
+    f_ten = BatchNormalization()(f_ten)
+    f_ten = Activation('relu')(f_ten)
 
-    f_lay = MaxPooling2D(pool_size=pl2)(f_lay)
-    s_lay = MaxPooling2D(pool_size=pl2)(si_lay_2[1])
+    f_ten = MaxPooling2D(pool_size=pl2)(f_ten)
+    s_ten = MaxPooling2D(pool_size=pl2)(s_ten)
 
     # Flatten
-    lay = Flatten()(f_lay)
+    f_ten = Flatten()(f_ten)
 
-    lay = Dense(den1, use_bias=True)(lay)
-    lay = Activation('relu')(lay)
+    f_ten = Dense(den1, use_bias=True)(f_ten)
+    f_ten = Activation('relu')(f_ten)
 
-    lay = Dropout(drop)(lay)
+    f_ten = Dropout(drop)(f_ten)
 
-    lay = Dense(NUM_LABELS, use_bias=True, name='logit')(lay)
+    f_ten = Dense(NUM_LABELS, use_bias=True, name='logit')(f_ten)
 
-    return lay
+    return f_ten
 
 
 class Deotte(MnistBase):
-  """Deotte simple
+  """Deotte simple. Fast training as ~47K weights.
 
   https://www.kaggle.com/cdeotte/how-to-choose-cnn-architecture-mnist"""
   def _create(self, f_ten: tf.Tensor, s_ten: tf.Tensor) -> tf.Tensor:
@@ -249,38 +249,38 @@ class Deotte(MnistBase):
           summarize=10))([image, util.tensor.LayerImgToStr()(f_ten)])
 
     # Conv 1 + pooling
-    lay = Conv2D(cn1[0], cn1[1], use_bias=False)(f_ten)
-    lay = BatchNormalization()(lay)
-    lay = Activation('relu', name='relu-1-0')(lay)
+    f_ten = Conv2D(cn1[0], cn1[1], use_bias=False)(f_ten)
+    f_ten = BatchNormalization()(f_ten)
+    f_ten = Activation('relu', name='relu-1-0')(f_ten)
 
-    lay = Conv2D(cn1[0], cn1[1], use_bias=False, padding='same')(lay)
-    lay = BatchNormalization()(lay)
-    lay = Activation('relu', name='relu-1-1')(lay)
+    f_ten = Conv2D(cn1[0], cn1[1], use_bias=False, padding='same')(f_ten)
+    f_ten = BatchNormalization()(f_ten)
+    f_ten = Activation('relu', name='relu-1-1')(f_ten)
 
-    lay = MaxPooling2D(pool_size=pl1)(lay)
+    f_ten = MaxPooling2D(pool_size=pl1)(f_ten)
 
     # Conv 2 + pooling
-    lay = Conv2D(cn2[0], cn2[1], use_bias=False)(lay)
-    lay = BatchNormalization()(lay)
-    lay = Activation('relu', name='relu-2-0')(lay)
+    f_ten = Conv2D(cn2[0], cn2[1], use_bias=False)(f_ten)
+    f_ten = BatchNormalization()(f_ten)
+    f_ten = Activation('relu', name='relu-2-0')(f_ten)
 
-    lay = Conv2D(cn2[0], cn2[1], use_bias=False, padding='same')(lay)
-    lay = BatchNormalization()(lay)
-    lay = Activation('relu', name='relu-2-1')(lay)
+    f_ten = Conv2D(cn2[0], cn2[1], use_bias=False, padding='same')(f_ten)
+    f_ten = BatchNormalization()(f_ten)
+    f_ten = Activation('relu', name='relu-2-1')(f_ten)
 
-    lay = MaxPooling2D(pool_size=pl1)(lay)
+    f_ten = MaxPooling2D(pool_size=pl1)(f_ten)
 
     # Flatten
-    lay = Flatten()(lay)
+    f_ten = Flatten()(f_ten)
 
-    lay = Dense(den1, use_bias=True)(lay)
-    lay = Activation('relu')(lay)
+    f_ten = Dense(den1, use_bias=True)(f_ten)
+    f_ten = Activation('relu')(f_ten)
 
-    lay = Dropout(drop)(lay)
+    f_ten = Dropout(drop)(f_ten)
 
-    lay = Dense(NUM_LABELS, use_bias=True, name='logit')(lay)
+    f_ten = Dense(NUM_LABELS, use_bias=True, name='logit')(f_ten)
 
-    return lay
+    return f_ten
 
 class DeotteConvPool(MnistBase):
   """Deotte  with conv pool
@@ -303,47 +303,41 @@ class DeotteConvPool(MnistBase):
           p[0], [p[1]], 'CNN image rows ', first_n=300,
           summarize=10))([image, util.tensor.LayerImgToStr()(f_ten)])
 
-    # Conv 1 + pooling
-    lay = Conv2D(cn1[0], cn1[1], use_bias=True, activation='relu')(f_ten)
-    lay = BatchNormalization()(lay)
+    # Conv 1.1 and 1.2
+    for sub in [1, 2]:
+      f_ten = Conv2D(cn1[0], cn1[1], use_bias=True, activation='relu')(f_ten)
+      f_ten = BatchNormalization()(f_ten)
 
-    lay = Conv2D(cn1[0], cn1[1], use_bias=True, activation='relu')(lay)
-    lay = BatchNormalization()(lay)
+    # Pool 1
+    f_ten = Conv2D(pl1[0], pl1[1], use_bias=True, activation='relu', strides=2,
+                 padding='same')(f_ten)
+    f_ten = BatchNormalization()(f_ten)
+    f_ten = Dropout(drop)(f_ten)
 
-    lay = Conv2D(pl1[0], pl1[1], use_bias=True, activation='relu',
-                 padding='same',
-                 strides=2)(lay)
-    lay = BatchNormalization()(lay)
-    lay = Dropout(drop)(lay)
+    # Conv 2.1 and 2.2
+    for sub in [1, 2]:
+      f_ten = Conv2D(cn2[0], cn2[1], use_bias=True, activation='relu')(f_ten)
+      f_ten = BatchNormalization()(f_ten)
 
-
-    # Conv 2 + pooling
-    lay = Conv2D(cn2[0], cn2[1], use_bias=True, activation='relu')(lay)
-    lay = BatchNormalization()(lay)
-
-    lay = Conv2D(cn2[0], cn2[1], use_bias=True, activation='relu')(lay)
-    lay = BatchNormalization()(lay)
-
-    lay = Conv2D(pl2[0], pl2[1], use_bias=True, activation='relu',
-                 padding='same',
-                 strides=2)(lay)
-    lay = BatchNormalization()(lay)
-    lay = Dropout(drop)(lay)
-
+    # Pool 2
+    f_ten = Conv2D(pl2[0], pl2[1], use_bias=True, activation='relu', strides=2,
+                 padding='same')(f_ten)
+    f_ten = BatchNormalization()(f_ten)
+    f_ten = Dropout(drop)(f_ten)
 
     # Flatten
-    lay = Flatten()(lay)
+    f_ten = Flatten()(f_ten)
+    # Dense 1
+    f_ten = Dense(den1, use_bias=True, activation='relu')(f_ten)
+    f_ten = BatchNormalization()(f_ten)
+    f_ten = Dropout(drop)(f_ten)
+    # Dense 2
+    lay_logit = Dense(NUM_LABELS, use_bias=True, name='logit')(f_ten)
 
-    lay = Dense(den1, use_bias=True, activation='relu')(lay)
-    lay = BatchNormalization()(lay)
+    return lay_logit
 
-    lay = Dropout(drop)(lay)
 
-    lay = Dense(NUM_LABELS, use_bias=True, name='logit')(lay)
-
-    return lay
-
-class DeotteConvPoolSparse1(MnistBase):
+class DeotteConvPoolSparse(MnistBase):
   """Deotte  with conv pool and sparsity for first convolution
 
   https://www.kaggle.com/cdeotte/how-to-choose-cnn-architecture-mnist"""
@@ -364,38 +358,53 @@ class DeotteConvPoolSparse1(MnistBase):
           p[0], [p[1]], 'CNN image rows ', first_n=300,
           summarize=10))([image, util.tensor.LayerImgToStr()(f_ten)])
 
-    # Conv 1 + pooling
-    si_lay_1 = SparseInvConv2D(cn1[0], cn1[1], use_bias=False)(
-      [f_ten, s_ten])
-    _d_print(si_lay_1, 'MNIST first conv output')
-    f_lay = BatchNormalization()(si_lay_1[0])
-    lay = Activation('relu', name='relu-1-0')(f_lay)
 
-    lay = Conv2D(cn1[0], cn1[1], use_bias=False, padding='same')(lay)
-    lay = BatchNormalization()(lay)
-    lay = Activation('relu', name='relu-1-1')(lay)
+    # Conv 1.1 and 1.2
+    for sub in [1, 2]:
+      lay = SpaConv2D(cn1[0], cn1[1], name='FS-Conv1.{}'.format(sub))
+      f_ten, s_ten = lay([f_ten, s_ten])
+      _d_print([f_ten, s_ten], 'FASHION out conv1.{}'.format(sub))
+      f_ten = Activation('relu', name='F-Relu-1.{}'.format(sub))(f_ten)
+      f_ten = BatchNormalization(name='F-Batnorm-1.{}'.format(sub))(f_ten)
 
-    lay = MaxPooling2D(pool_size=pl1)(lay)
+    # Pool 1
+    lay = SpaConv2D(pl1[0], pl1[1], name='F-Pool1-Conv',
+                    padding='same', strides=2)
+    f_ten, _s_ten = lay([f_ten, s_ten])
+    _d_print([f_ten, _s_ten], 'FASHION first poll conv out')
+    f_ten = Activation('relu', name='F-Pool1-Relu')(f_ten)
+    f_ten = BatchNormalization(name='F-Pool1-Batnorm')(f_ten)
 
-    # Conv 2 + pooling
-    lay = Conv2D(cn2[0], cn2[1], use_bias=False)(lay)
-    lay = BatchNormalization()(lay)
-    lay = Activation('relu', name='relu-2-0')(lay)
+    f_ten = Dropout(drop, name='F-Drop1')(f_ten)
+    s_ten = MaxPooling2D(pool_size=(2, 2), name='S-Pool1')(s_ten)
+    _d_print(s_ten, 'FASHION first pool conv out REAL')
 
-    lay = Conv2D(cn2[0], cn2[1], use_bias=False, padding='same')(lay)
-    lay = BatchNormalization()(lay)
-    lay = Activation('relu', name='relu-2-1')(lay)
+    # Conv 2.1 and 2.2
+    for sub in [1, 2]:
+      lay = SpaConv2D(cn2[0], cn2[1], name='FS-Conv2.{}'.format(sub))
+      f_ten, s_ten = lay([f_ten, s_ten])
+      _d_print([f_ten, s_ten], 'FASHION out conv2.{}'.format(sub))
+      f_ten = Activation('relu', name='F-Relu-2.{}'.format(sub))(f_ten)
+      f_ten = BatchNormalization(name='F-Batnorm-2.{}'.format(sub))(f_ten)
 
-    lay = MaxPooling2D(pool_size=pl1)(lay)
+    # Pool 2
+    lay = SpaConv2D(pl2[0], pl2[1], name='F-Pool2-Conv',
+                    padding='same', strides=2)
+    f_ten, _s_ten = lay([f_ten, s_ten])
+    _d_print([f_ten, _s_ten], 'FASHION second poll conv out')
+    f_ten = Activation('relu', name='F-Pool2-Relu')(f_ten)
+    f_ten = BatchNormalization(name='F-Pool2-Batnorm')(f_ten)
+
+    f_ten = Dropout(drop, name='F-Drop2')(f_ten)
+    #s_ten = MaxPooling2D(pool_size=(2, 2))(s_ten)
 
     # Flatten
-    lay = Flatten()(lay)
+    f_ten = Flatten()(f_ten)
+    # Dense 1
+    f_ten = Dense(den1, use_bias=True, activation='relu')(f_ten)
+    f_ten = BatchNormalization()(f_ten)
+    f_ten = Dropout(drop)(f_ten)
+    # Dense 2
+    lay_logit = Dense(NUM_LABELS, use_bias=True, name='logit')(f_ten)
 
-    lay = Dense(den1, use_bias=True)(lay)
-    lay = Activation('relu')(lay)
-
-    lay = Dropout(drop)(lay)
-
-    lay = Dense(NUM_LABELS, use_bias=True, name='logit')(lay)
-
-    return lay
+    return lay_logit
