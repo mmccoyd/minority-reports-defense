@@ -52,7 +52,7 @@ def make_prog_model(sess,
 
     # CNN model
     cnn_logit = model_store.getblankmodel()
-    plot_model(cnn_logit, to_file='model_plot_cnn.png', show_shapes=True)
+    plot_model(cnn_logit, to_file='model_plot_cnn.png', show_shapes=True,)
 
     # Random corners
     range_size = image_shape[0] - occlude_size + 1
@@ -97,11 +97,11 @@ def make_prog_model(sess,
 
   if DEBUG: # Print model layer summaries
     print("\n\nModel CNN")
-    cnn_logit.summary()
+    cnn_logit.summary(line_length=120)
     print("\n\nModel Occluding", flush=True)
-    occluding_model.summary()
+    occluding_model.summary(line_length=120)
     print("\n\nModel Softmax", flush=True)
-    softmax_model.summary()
+    softmax_model.summary(line_length=120)
     print('\n\n', flush=True)
 
   return corner_ref, sparse_ref, cnn_logit, occluding_model, softmax_model

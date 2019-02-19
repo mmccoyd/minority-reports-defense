@@ -130,8 +130,8 @@ def debug_build(debug):
     @wraps(func)
     def wrapped_func(*args, **kwargs):
       if debug:
-        print('{} {} build() input_shape {}'.format(
-          args[0].__class__.__module__, args[0].__class__.__name__,
+        print('{} build() (in {}) input_shape {}'.format(
+          args[0].__class__.__name__,  args[0].__class__.__module__,
           *args[1:]), flush=True)
       return func(*args, **kwargs)
     return wrapped_func
@@ -149,8 +149,8 @@ class debug_call(object):
     def wrapped_func(*args, **kwargs):
       if self.debug:
         _d_print(
-          *args[1:], '{} {} call() inputs '.format(
-            args[0].__class__.__module__, args[0].__class__.__name__))
+          *args[1:], '{} call() (in {}) inputs'.format(
+            args[0].__class__.__name__,  args[0].__class__.__module__,))
       ret = func(*args, **kwargs)
       if self.debug:
         _d_print(ret, '{} call() outputs'.format(args[0].__class__.__name__))
@@ -163,8 +163,8 @@ def debug_compute(debug: bool):
     @wraps(func)
     def wrapped_func(*args, **kwargs):
       if debug:
-        print('{} {} compute_output_shape() input  {}'.format(
-          args[0].__class__.__module__, args[0].__class__.__name__,
+        print('{} compute_output_shape() (in {}) input  {}'.format(
+          args[0].__class__.__name__,  args[0].__class__.__module__,
           *args[1:]), flush=True)
       ret = func(*args, **kwargs)
       if debug:
