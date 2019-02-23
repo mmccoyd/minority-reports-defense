@@ -31,29 +31,23 @@ def run(cfg) -> None:
   """Pick and save random image ids for several repetitions of an experiment."""
 
   with ExitStack() as stack:
-
     # Make new save base dir, based on current data time
-    now = datetime.datetime.now().strftime(cfg.time_format)
-    print(now, flush=True)
-    savedir = os.path.join(cfg.results_base,
-                           cfg.data_results_subdir_fmt).format(cfg, now=now)
-    os.makedirs(savedir)
+    os.makedirs(cfg.data_savedir)
 
     # Add symlink to data_store
     if cfg.data_symlink_create:
       link = os.path.join(cfg.results_base, cfg.store_base)
       with suppress(FileNotFoundError):
         os.remove(link)
-      os.symlink(os.path.relpath(savedir, cfg.results_base), link)
+      os.symlink(os.path.relpath(cfg.data_savedir, cfg.results_base), link)
 
     # Start log file
-    log = stack.enter_context(open(os.path.join(savedir,
+    log = stack.enter_context(open(os.path.join(cfg.data_savedir,
                                                 'data_prep_log.txt'), 'w'))
     stack.enter_context(redirect_stdout(log)) # fix: never exit context
 
     # Get dataset and model store, as image source and place to store models
-    dataset = data.get_store(savedir, cfg.dataset, trim=cfg.data_trim)
-
+    dataset = data.get_store(cfg.data_savedir, cfg.dataset, trim=cfg.data_trim)
 
     # Create image source for each repeat
     for rep in range(cfg.reps):

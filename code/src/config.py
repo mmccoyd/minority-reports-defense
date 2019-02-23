@@ -6,22 +6,43 @@
 """
 Common configuration defaults, particularly for passing between modules.
 """
-from collections import namedtuple
+import datetime
 import os.path
+import types  # for SimpleNamespace
 from typing import Tuple
 
 import yaml
 
 CFG_FILE = 'config.cfg'
 
-# Read and provide config file settings
+# SimpleNamespace from cfg file
 with open(CFG_FILE) as ymlfile:
-  cfg = yaml.load(ymlfile)
-cfg = namedtuple('Cfg', cfg.keys())(*cfg.values())
+  cfg = yaml.load(ymlfile)  # gives dict of strings, ints, bools
+cfg = types.SimpleNamespace(**cfg)
+
+# Add Current time
+cfg.now = datetime.datetime.now().strftime(cfg.time_format)
+print('\n{}'.format(cfg.now), flush=True)
+
+# Add derived properties
+def update(self):
+  "Update derived configs. Except time."""  # TODO make properties
+  # Result dirs
+  self.data_savedir = os.path.join(
+      self.results_base, self.data_results_subdir_fmt).format(self)
+
+  self.model_subdir = self.model_dir.format(self)
+  self.model_savedir = os.path.join(
+    self.results_base, self.store_base, self.model_subdir)
+
+cfg.update = types.MethodType(update, cfg)
+cfg.update()
 
 
 
-PATCH_SIZE = 10
+
+
+###### OLD STUFF TO GET RID OF #######
 
 # Cross stuff
 
@@ -30,7 +51,6 @@ DEFAULT_CROSS_VALIDATION = 'grids_validation_cross.npz'
 
 DEFAULT_CROSS_ATTACK = 'grids_attacks_cross.npz'
 """Under grids base, the cross file for attack sets."""
-
 
 
 # Vote stuff

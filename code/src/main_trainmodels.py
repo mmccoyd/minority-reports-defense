@@ -47,7 +47,6 @@ Output:
 
 from collections import defaultdict
 from contextlib import ExitStack, redirect_stdout, suppress
-import datetime
 from functools import wraps
 import os
 import random
@@ -224,26 +223,18 @@ def run(cfg) -> None:
 
 
   with ExitStack() as stack:
-
-    # Save and print time
-    now = datetime.datetime.now().strftime(cfg.time_format)
-    print('\n{}'.format(now), flush=True)
-
     # Create new model dir under store base
-    model_subdir = cfg.model_dir.format(cfg=cfg, now=now)
-    savedir = os.path.join(cfg.results_base, cfg.store_base, model_subdir)
-
-    os.makedirs(savedir)
+    os.makedirs(cfg.model_savedir)
 
     # Add symlink to model_store
     if cfg.model_symlink_create:
-      link = os.path.join(cfg.results_base, cfg.model_base, )
+      link = os.path.join(cfg.results_base, cfg.model_base)
       with suppress(FileNotFoundError):
         os.remove(link)
-      os.symlink(model_subdir, link)
+      os.symlink(cfg.model_subdir, link)
 
     # Start log file
-    log = stack.enter_context(open(os.path.join(savedir,
+    log = stack.enter_context(open(os.path.join(cfg.model_savedir,
                                                 'model_train_log.txt'), 'w'))
     stack.enter_context(redirect_stdout(log)) # fix: never exit context
 
@@ -252,7 +243,7 @@ def run(cfg) -> None:
       os.path.join(cfg.results_base, cfg.store_base)) # initally for shape
 
     # Get model store to store models
-    modelstore = model.getmodelstore(savedir, dataset.name,
+    modelstore = model.getmodelstore(cfg.model_savedir, dataset.name,
                                      cfg.reps, cfg.occlude, cfg.epochs)
 
     # Accuracy stats reporting
@@ -293,7 +284,8 @@ def run(cfg) -> None:
 
       # Do one experiment
       tensorboard = TensorBoard(
-        log_dir=os.path.join(savedir, "logs/{}".format(time()))) #for callback
+        log_dir=os.path.join(cfg.model_savedir,
+                             "logs/{}".format(time()))) #callback
       do_one_experiment(rep)
 
       sess.close()
