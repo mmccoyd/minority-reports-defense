@@ -86,6 +86,8 @@ class MnistBase(model.model_base.OurModel):
 
     super().__init__(inputs=[place_image, place_sparsity], outputs=soft_max)
 
+    self.inner_model = inner_model
+
 class LeNet(MnistBase):
   """Tensorflow tutorial MNIST CNN aka LeNet-5.
 

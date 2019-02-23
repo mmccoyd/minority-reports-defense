@@ -64,13 +64,6 @@ from keras.preprocessing.image import ImageDataGenerator
 import numpy as np  # to set seed
 import pandas as pd
 
-try: # import plot_model if not on server
-  import pydot
-  from keras.utils import plot_model
-except ImportError: # otherwise define as no-op
-  def plot_model(*_args, **_kwargs):
-    pass
-
 from config import cfg
 
 import data
@@ -292,14 +285,10 @@ def run(cfg) -> None:
       #sess.run(init)
 
       # Debug: Plot models, as graphic and text
-      plot_model(cnn_logit,
-                 to_file=os.path.join(
-                   savedir, 'model{rep}_plot_cnn.png'.format(rep=rep)),
-                 show_shapes=True)
-      plot_model(occluding_model,
-                 to_file=os.path.join(
-                   savedir, 'model{rep}_plot_occlude.png'.format(rep=rep)),
-                 show_shapes=True)
+      modelstore.plot_model(cnn_logit,
+                            'model{rep}_plot_cnn.png'.format(rep=rep))
+      modelstore.plot_model(occluding_model,
+                            'model{rep}_plot_occlude.png'.format(rep=rep))
       softmax_model.summary()
 
       # Do one experiment

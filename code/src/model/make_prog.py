@@ -16,13 +16,6 @@ from keras import backend as K
 from keras.layers import Input, Activation, Multiply, Lambda
 from keras.models import Model
 
-try: # import plot_model if not on server
-  import pydot
-  from keras.utils import plot_model
-except ImportError: # otherwise define as no-op
-  def plot_model(*args, **kwargs):
-    pass
-
 from layer.corner import CornerLayer
 #from layer.sparse import SparseLayer
 from layer.sparse_v2 import SparseLayerV2
@@ -52,7 +45,7 @@ def make_prog_model(sess,
 
     # CNN model
     cnn_logit = model_store.getblankmodel()
-    plot_model(cnn_logit, to_file='model_plot_cnn.png', show_shapes=True,)
+    model_store.plot_model(cnn_logit, 'model_plot_cnn_mkprog.png')
 
     # Random corners
     range_size = image_shape[0] - occlude_size + 1

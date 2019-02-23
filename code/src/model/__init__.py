@@ -32,6 +32,13 @@ from contextlib import contextmanager, redirect_stdout
 import os
 import os.path
 
+try: # import plot_model if not on server
+  import pydot
+  from keras.utils import plot_model
+except ImportError: # otherwise define as no-op
+  def plot_model(*_args, **_kwargs):
+    pass
+
 import model.factory
 
 # Top Models store base
@@ -167,6 +174,11 @@ class ModelStore(object):
     else:
       save_name = self.sparse_fmt.format(rep=rep)
     self.cnn_logit.load_weights(save_name)
+
+  def plot_model(self, model, file_name):
+    """Plot model as png to savedir."""
+    plot_model(model, to_file=os.path.join(self.store_base, file_name),
+               show_shapes=True)
 
 
 ###
