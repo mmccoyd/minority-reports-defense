@@ -62,6 +62,7 @@ from keras.layers import Input
 from keras.preprocessing.image import ImageDataGenerator
 import numpy as np  # to set seed
 import pandas as pd
+import matplotlib.pyplot as plt
 
 from config import cfg
 
@@ -91,16 +92,18 @@ class Stats(dict):
 
     Builds: self[<model>] = {<rep>: [s0, s1, s2, ...]}
     """
+    # Add acc_list to [model][rep]
     model_dict = self[model]
-    rep = len(model_dict)
-    model_dict[rep] = acc_list
+    model_dict[len(model_dict)] = acc_list
 
+    # Print acc list with rolling mean/sdv
     series = pd.Series(acc_list)
     roll = series.rolling(3)
     print(pd.DataFrame({'acc': acc_list,
                         'mean': roll.mean(), 'std': roll.std()}))
 
-  def report(self):
+  def report(self, store_base):
+    legend = []
     for model in sorted(self.models):
       print(model)
       reps = len(self[model])
@@ -112,6 +115,21 @@ class Stats(dict):
         frame['{}_r_mean'.format(rep)] = frame[rep].rolling(3).mean()
         frame['{}_r_std'.format(rep)] = frame[rep].rolling(3).std()
       print(frame)
+
+      # Plot training & validation accuracy values
+      plt.plot(frame['mean'])
+      #plt.plot(frame.std)
+      legend.append(model)
+
+    plt.title('Model accuracy')
+    plt.ylabel('Accuracy')
+    plt.xlabel('Epoch')
+    plt.legend(legend, loc='upper left')
+    plt.savefig(os.path.join(store_base, 'plt_acc.png'))
+    plt.show()
+
+
+
 
 
 def print_data_augs(name: str, data_aug: ImageDataGenerator) -> None:
@@ -290,7 +308,7 @@ def run(cfg) -> None:
 
       sess.close()
 
-    stats.report()
+    stats.report(modelstore.store_base)
     print('Done.')
 
 
