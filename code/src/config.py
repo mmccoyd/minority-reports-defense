@@ -21,12 +21,16 @@ with open(CFG_FILE) as ymlfile:
 cfg = types.SimpleNamespace(**cfg)
 
 # Add Current time
-cfg.now = datetime.datetime.now().strftime(cfg.time_format)
-print('\n{}'.format(cfg.now), flush=True)
+
 
 # Add derived properties
 def update(self):
-  "Update derived configs. Except time."""  # TODO make properties
+  "Update derived configs."""  # TODO make properties
+
+  # Time
+  cfg.now = datetime.datetime.now().strftime(cfg.time_format)
+  print('\n{}'.format(cfg.now), flush=True)
+
   # Result dirs
   self.data_savedir = os.path.join(
       self.results_base, self.data_results_subdir_fmt).format(self)

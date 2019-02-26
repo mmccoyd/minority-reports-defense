@@ -36,7 +36,7 @@ def make_prog_model(sess,
                     occlude_size: int, #
                     place_image,
                     save_model: bool = True, # model_store arg
-                    prune_off: bool = True, # stop use of sparse
+                    prune_off: bool = False, # stop use of sparse
                     ):
   """Models set for random sparsity."""
   if True:
@@ -45,7 +45,8 @@ def make_prog_model(sess,
 
     # CNN model
     cnn_logit = model_store.getblankmodel()
-    model_store.plot_model(cnn_logit, 'model_plot_cnn_mkprog.png')
+    model_store.plot_model(cnn_logit.inner_model, 'model_plot_blank_inner.png')
+    model_store.plot_model(cnn_logit, 'model_plot_blank.png')
 
     # Random corners
     range_size = image_shape[0] - occlude_size + 1
@@ -73,6 +74,7 @@ def make_prog_model(sess,
     # Occluding model (this whole thing)
     occluding_model = Model(inputs=place_image, outputs=lay_logit)
     occluding_layer = occluding_model(place_image)
+    model_store.plot_model(occluding_model, 'model_plot_occluding.png')
 
     # Add Carlini properties needed
     occluding_model.image_size = image_shape[0]
@@ -87,6 +89,7 @@ def make_prog_model(sess,
     softmax_model = Model(
       inputs=place_image,
       outputs=Activation('softmax', name='softmax')(occluding_layer))
+    model_store.plot_model(softmax_model, 'model_plot_softmax.png')
 
   if DEBUG: # Print model layer summaries
     print("\n\nModel CNN")

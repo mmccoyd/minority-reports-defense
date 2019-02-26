@@ -1,10 +1,10 @@
-## Copyright (C) 2017, 2018 Michael McCoyd <mmccoyd@cs.berkeley.edu>.
+## Copyright (C) 2017, 2018, 2019 Michael McCoyd <mmccoyd@cs.berkeley.edu>.
 ##
 ## This program is licensed under the BSD 2-Clause license,
 ## contained in the LICENSE file in the root code directory.
 
 """
-Crude CNN to classify 7x7 TinyMNIST as small/fast debug tool.
+TinyMNIST CNN. TinyMNIST is 7x7 as small/fast debug tool.
 
 Hacked down LeNet-5 based off tensorflow example.
 """
@@ -14,23 +14,24 @@ import os
 from keras.layers import Input
 from keras.layers import Dense, Dropout, Activation, Flatten
 from keras.layers import MaxPooling2D
-from keras.layers import Lambda
+from keras.models import Model
 
 import tensorflow as tf
 
-from mods_keras.convolutional import SparseInvConv2D
-
-import data.set_mnist_tiny # for SHAPE, NUM_LABELS
+from layer.spa_conv_v4 import SpaConv2D
 import model.model_base  # for OurModel
 import util.tensor  # for LayerImgToStr
 
+INPUT_SHAPE = (7, 7, 1) #data.set_mnist_tiny.SHAPE
+NUM_LABELS = 10 # data.set_mnist_tiny.NUM_LABELS,
+
 DEBUG = False
 
-class MnistTinyCNN(model.model_base.OurModel):
-  """Crude Tiny MNIST prediction CNN, for debugging.
 
-  Inputs: [image, sparsity].
-  """
+class MnistTinyBase(model.model_base.OurModel):
+  """Base class for MNIST prediction CNN.
+
+  Handles save location issues. Children define layer logic."""
   # pylint: disable=too-few-public-methods
 
   @classmethod
@@ -42,63 +43,66 @@ class MnistTinyCNN(model.model_base.OurModel):
     return cls(int(img_size), int(channels), int(num_labels), cnn_name)
 
   def __init__(self,
-               img_size: int = data.set_mnist_tiny.SHAPE[0],
-               channels: int = data.set_mnist_tiny.SHAPE[2],
-               num_labels: int = data.set_mnist_tiny.NUM_LABELS,
-               cnn_name: str = 'LeNet-hack',
                save: bool = False, # save a config file
                store_base: str = None, # to save config file
-               ) -> None:
-    # pylint: disable=too-many-arguments
-    """Build the CNN from parameter arguments."""
+               ):
+    """Build model."""
+    print('{}.{}'.format(type(self).__module__, type(self).__name__))
 
     # Save parameters to file
     if save:
       with open(os.path.join(store_base, model.model_base._CNN_CONF),
                 'w') as conf_file:
-        conf_file.write("{} {} {} {}".format(
-          img_size, channels, num_labels, cnn_name))
+        conf_file.write("{} {} {}".format(
+          INPUT_SHAPE, NUM_LABELS, type(self).__name__))
 
     # Helper properties
-    self.inputshape = (img_size, img_size, channels)
-    self.cnn_name = cnn_name
+    self.inputshape = INPUT_SHAPE
 
     # Inputs
-    image = Input(shape=(img_size, img_size, channels), name='image',)
-    sparsity = Input(shape=(img_size, img_size, 1), name='sparsity',)
+    place_image = Input(shape=INPUT_SHAPE, name='image',)
+    place_sparsity = Input(shape=INPUT_SHAPE, name='sparsity',)
 
-    # Build the CNN
-    if cnn_name == 'LeNet-hack': # Hacked down Le-Net5
-      con1 = 64
-      den1 = 1024
-      drop = 0.5
-      print('TinyMnistCNN {}: con:{} dense:{} drop:{:4.2f}'.format(
-        cnn_name, con1, den1, drop))
+    lay_logit = self._create(place_image, place_sparsity)
 
-      if DEBUG: # print first 10 rows of first image in each batch
-        image = Lambda(
-          lambda p: tf.Print(
-            p[0], [p[1]], 'CNN image rows ', first_n=300,
-            summarize=10))([image, util.tensor.LayerImgToStr()(image)])
+    inner_model = Model(inputs=[place_image, place_sparsity], outputs=lay_logit)
+    print('\n\n inner_model')
+    inner_model.summary(line_length=120, positions=[.33, .66, .75, 1.])
+    inner_layer = inner_model([place_image, place_sparsity])
 
-      si_lay = SparseInvConv2D(con1, (2, 2), use_bias=True)([image, sparsity])
-      f_lay = Activation('relu', name='relu-1')(si_lay[0])
+    soft_max = Activation('softmax', name='softmax')(inner_layer)
 
-      f_lay = MaxPooling2D(pool_size=(2, 2))(f_lay)
-      s_lay = MaxPooling2D(pool_size=(2, 2))(si_lay[1])  # never use
+    super().__init__(inputs=[place_image, place_sparsity], outputs=soft_max)
 
-      f_lay = Flatten()(f_lay)
-      s_lay = Flatten()(s_lay)  # never use
+    self.inner_model = inner_model
 
-      lay = Dense(1024, use_bias=True)(f_lay)
-      lay = Activation('relu', name='relu-2')(lay)
+class LeNet(MnistTinyBase):
+  """Crude Tiny MNIST prediction CNN, for debugging."""
+  # pylint: disable=too-few-public-methods
 
-      lay = Dropout(drop)(lay)
+  def _create(self, f_ten: tf.Tensor, s_ten: tf.Tensor) -> tf.Tensor:
+    """Build layer chain."""
+    # Hacked down Le-Net5
+    con1 = 64
+    den1 = 1024
+    drop = 0.5
+    print('CNN {}: con:{} dense:{} drop:{:4.2f}'.format(
+       type(self).__name__, con1, den1, drop))
 
-      lay = Dense(num_labels, use_bias=True, name='logit')(lay)
+    f_ten, s_ten = SpaConv2D(con1, (2, 2), use_bias=True)([f_ten, s_ten])
+    f_ten = Activation('relu', name='relu-1')(f_ten)
 
-    else:
-      raise ValueError('Invalid TinyMNIST model name', cnn_name)
+    f_ten = MaxPooling2D(pool_size=(2, 2))(f_ten)
+    s_ten = MaxPooling2D(pool_size=(2, 2))(s_ten)  # never use
 
-    # Init parent
-    super().__init__(inputs=[image, sparsity], outputs=lay)
+    f_ten = Flatten()(f_ten)
+    s_ten = Flatten()(s_ten)  # never use
+
+    f_ten = Dense(1024, use_bias=True)(f_ten)
+    f_ten = Activation('relu', name='relu-2')(f_ten)
+
+    f_ten = Dropout(drop)(f_ten)
+
+    f_ten = Dense(NUM_LABELS, use_bias=True, name='logit')(f_ten)
+
+    return f_ten

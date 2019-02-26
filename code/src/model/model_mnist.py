@@ -1,10 +1,10 @@
-## Copyright (C) 2017, 2018 Michael McCoyd <mmccoyd@cs.berkeley.edu>.
+## Copyright (C) 2017, 2018, 2019 Michael McCoyd <mmccoyd@cs.berkeley.edu>.
 ##
 ## This program is licensed under the BSD 2-Clause license,
 ## contained in the LICENSE file in the root code directory.
 
 """
-Keras based (E)MNIST CNNs.
+(E)MNIST CNNs.
 
 Subclasses:
 * LeNet: LeNet-5 type tensorflow example one.
@@ -35,10 +35,11 @@ import util.tensor  # for LayerImgToStr, _d_print
 
 _d_print = util.tensor._d_print
 
-DEBUG = False
-
 INPUT_SHAPE = (28, 28, 1) #data.set_mnist.SHAPE
 NUM_LABELS = 10 # data.set_mnist.NUM_LABELS,
+
+DEBUG = False
+
 
 class MnistBase(model.model_base.OurModel):
   """Base class for MNIST prediction CNN.
@@ -79,7 +80,7 @@ class MnistBase(model.model_base.OurModel):
 
     inner_model = Model(inputs=[place_image, place_sparsity], outputs=lay_logit)
     print('\n\n inner_model')
-    inner_model.summary()
+    inner_model.summary(line_length=120, positions=[.33, .66, .75, 1.])
     inner_layer = inner_model([place_image, place_sparsity])
 
     soft_max = Activation('softmax', name='softmax')(inner_layer)

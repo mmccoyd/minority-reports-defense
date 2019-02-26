@@ -27,13 +27,6 @@ from keras.models import Model
 
 import tensorflow as tf
 
-try: # import plot_model if not on server
-  import pydot
-  from keras.utils import plot_model
-except ImportError: # otherwise define as no-op
-  def plot_model(*args, **kwargs):
-    pass
-
 from layer.spa_conv_v4 import SpaConv2D
 import model.model_base  # for OurModel
 import util.tensor  # for LayerImgToStr, _d_print
@@ -93,11 +86,12 @@ class FashionBase(model.model_base.OurModel):
     print('\n\n inner_model')
     inner_model.summary(line_length=120, positions=[.33, .66, .75, 1.])
     inner_layer = inner_model([place_image, place_sparsity])
-    plot_model(inner_model, to_file='model_inner.png', show_shapes=True)
 
     soft_max = Activation('softmax', name='softmax')(inner_layer)
 
     super().__init__(inputs=[place_image, place_sparsity], outputs=soft_max)
+
+    self.inner_model = inner_model
 
 
 class Deotte(FashionBase):
