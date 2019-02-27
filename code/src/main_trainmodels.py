@@ -226,7 +226,7 @@ def run(cfg) -> None:
       np.random.seed(cfg.data_seeds[rep])
 
       # Get image source as new randomized data generator
-      gen_fact = dataset.load_gen_factory(rep)
+      gen_fact = dataset.get_gen_factory(rep)
 
       # Train and save all-pixel model
       print('\nModel trained with all pixels')

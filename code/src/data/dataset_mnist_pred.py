@@ -1,5 +1,5 @@
-## Copyright (C) 2017, 2018 Michael McCoyd <mmccoyd@cs.berkeley.edu>,
-##                          Neil Shah <neilshah430@berkeley.edu>.
+## Copyright (C) 2017, 2018, 2019 Michael McCoyd <mmccoyd@cs.berkeley.edu>,
+##                                Neil Shah <neilshah430@berkeley.edu>.
 ##
 ## This program is licensed under the BSD 2-Clause license,
 ## contained in the LICENSE file in the root code directory.
@@ -28,7 +28,7 @@ class DatasetMnistPred(data.dataset.Dataset):
   """MNIST predictions dataset that makes randomized generator factories."""
 
   def __init__(self, store_base: str,  # source of validation predictions
-               save: bool = False, trim: int = None, ratio: float = None):
+               new: bool = False, trim: int = None, ratio: float = None):
     """Set defaulted dataset properties. Store trim."""
     #pylint: disable=unused-argument
     super().__init__(store_base) # store_base to put config/shuffle data
@@ -47,17 +47,17 @@ class DatasetMnistPred(data.dataset.Dataset):
 
     self._train_ratio = 0.9 # HACK if not ratio else ratio
 
-    # TODO later, save config with self._save_config()
+    # TODO later, if new, save config with self._save_config()
 
   @staticmethod
   def _transform(_images: np.ndarray) -> np.ndarray:
     """Transform prediction grid into top n prediction and pad."""
     return 1
 
-  def new_gen_factory(self, rep: int): # -> GenFactoryBase
-    """Create generators for training."""
-    # Get dataset with benign and attack
-    (x_train, y_train), (_, _)  = data.set_mnist_pred.load_data(
+  def get_gen_factory(self, rep: int, new: bool = False): # -> GenFactoryBase
+    """Create factory for training."""  # No load gen factory at this time
+    # Load data, with benign and attack
+    (x_train, y_train), (_, _) = data.set_mnist_pred.load_data(
       self._benign_base, self._attack_base, ONE_HOT)
     if DEBUG:
       print("dataset_mnist_pred shape of images", x_train.shape)
@@ -69,17 +69,17 @@ class DatasetMnistPred(data.dataset.Dataset):
       print('dataset_mnist_pred: transformed shape {}'.format(
         x_train.shape), flush=True)
 
-    # Create generator
-    gen_fact = data.generator.GenFactory(x_train, y_train,
-                                         self._rec_type,
+    # Init factory
+    gen_fact = data.generator.GenFactory(x_train, y_train, self._rec_type,
                                          train_ratio=self._train_ratio)
 
-    # Randomize and save permutation
-    gen_fact.randomize()
-    data.dataset._save_permutation(self._store_base, rep, self._name,
-                                   gen_fact.records)
+    if new:
+      # Randomize and save permutation
+      gen_fact.randomize()
+      data.dataset._save_permutation(self._store_base, rep, self._name,
+                                     gen_fact.records)
+    else:
+      assert False, 'unimplemented'
 
     self._assert_properties(gen_fact)
     return gen_fact
-
-  # No load factory at this time

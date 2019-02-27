@@ -58,7 +58,7 @@ def run(cfg) -> None:
       np.random.seed(cfg.data_seeds[rep])
 
       # Create image source as new randomized data generator
-      _ = dataset.new_gen_factory(rep)
+      _ = dataset.get_gen_factory(rep, new=True)
 
     print('Done.')
 

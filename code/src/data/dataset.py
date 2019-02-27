@@ -73,13 +73,10 @@ class Dataset(object):
     return self._train_ratio
 
 
-  def new_gen_factory(self, rep: int): # -> GenFactoryBase
-    """Return factory to create data generators. Save randomization of data."""
+  def get_gen_factory(self, rep: int, new: bool = False): # -> GenFactoryBase
+    """Make factory. Saving or loading randomization sequence."""
     raise NotImplementedError()
 
-  def load_gen_factory(self, rep: int):
-    """Create generator based on rep's permutation file."""
-    raise NotImplementedError()
 
   def _assert_properties(self, gen) -> None:
     """Check that factory and generator's data agree on dataset meta data."""

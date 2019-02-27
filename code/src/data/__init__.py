@@ -33,18 +33,19 @@ DATASET = {'MNIST': data.dataset_mnist.DatasetMnist,
 
 def get_store(store_base: str,
               dataset_name: str = DEFAULT_DATASET,
-              save: bool = True, trim: int = None):
+              new: bool = True,#redundant with name, here, if we combine methods
+              trim: int = None):
   """
   Return generator factory for dataset based on name. Save dataset info.
 
   Usage:
     dataset = data.get_store('MNIST', '../../results/my_experiment_today', trim)
   """
-  return DATASET[dataset_name](store_base, trim=trim, save=save,)
+  return DATASET[dataset_name](store_base, trim=trim, new=new,)
 
 
 def restore_store(store_base: str):#TODO merge w/ get_store with new = False arg
-  """Restore a dataset from store_base."""
+  """Reads config file, calls get_store() to restore dataset."""
 
   # Read config file
   cfg = configparser.ConfigParser()
@@ -56,7 +57,9 @@ def restore_store(store_base: str):#TODO merge w/ get_store with new = False arg
   num_train = cfg['Data'].getint('num train/valid')
 
   # Use factory to return that dataset
-  return get_store(store_base, name, save=False, trim=num_train,)
+  return get_store(store_base, name, new=False, trim=num_train,)
+
+
 
 
 PX_MIN = -0.5  # pixel min value

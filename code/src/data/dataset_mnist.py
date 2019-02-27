@@ -1,4 +1,4 @@
-## Copyright (C) 2017, 2018 Michael McCoyd <mmccoyd@cs.berkeley.edu>.
+## Copyright (C) 2017, 2018, 2019 Michael McCoyd <mmccoyd@cs.berkeley.edu>.
 ##
 ## This program is licensed under the BSD 2-Clause license,
 ## contained in the LICENSE file in the root code directory.
@@ -28,44 +28,36 @@ class DatasetMnist(data.dataset.Dataset):
 
   def __init__(self, store_base: str,
                trim: int = None, ratio: float = None,
-               save: bool = False,):
+               new: bool = False,):
     """Set dataset properties. Store trim."""
     if DEBUG:
-      print('dataset_mnist.py args:', store_base, trim, ratio, save, flush=True)
+      print('dataset_mnist.py args:', store_base, trim, ratio, new, flush=True)
 
     super().__init__(store_base)
 
     self._num_train = data.set_mnist.NUM_TRAIN if not trim else trim
     self._train_ratio = 0.9 if not ratio else ratio
-
-    if save:
+    if new:
       self._save_config()
 
-  def new_gen_factory(self, rep: int): # -> GenFactoryBase
-    """Create generators for training. Save randomization of data."""
-    # Create with dataset. Pass set_XX.load results to GenFactory.__init__
-    (x_train, y_train), (_x_test, _y_test) = (
-      data.set_mnist.load_data(self._num_train))
+  def get_gen_factory(self, rep: int, new: bool = False): # -> GenFactoryBase
+    """Make factory. Saving or loading randomization sequence."""
+    # Load data
+    (x_train, y_train), (_x_test, _y_test) = (data.set_mnist.load_data(
+      self._num_train))
+
+    # Init factory
     gen_fact = data.generator.GenFactory(x_train, y_train, self._rec_type)
 
-    # Randomize and save permutation
-    gen_fact.randomize()
-    data.dataset._save_permutation(
-      self._store_base, rep, self._name, gen_fact.records)
-
-    self._assert_properties(gen_fact)
-    return gen_fact
-
-  def load_gen_factory(self, rep: int):
-    """Create generator based on rep's permutation file."""
-    # Get permutation
-    perm, _val_start = data.dataset._load_permutation(self._store_base, rep)
-
-    # Create with dataset and permutation
-    (x_train, y_train), (_x_test, _y_test) = (
-      data.set_mnist.load_data(self._num_train))
-    gen_fact = data.generator.GenFactory(x_train, y_train, self._rec_type,)
-    gen_fact.randomize(np.array(perm))
+    if new:
+      # Randomize and save permutation
+      gen_fact.randomize()
+      data.dataset._save_permutation(self._store_base, rep, self._name,
+                                     gen_fact.records)
+    else:
+      # Get permutation and randomize
+      perm, _val_start = data.dataset._load_permutation(self._store_base, rep)
+      gen_fact.randomize(np.array(perm))
 
     self._assert_properties(gen_fact)
     return gen_fact
