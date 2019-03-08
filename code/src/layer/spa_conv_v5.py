@@ -46,7 +46,6 @@ class Conv(Layer):
   `activation` is not `None`, it is applied to the outputs as well.
 
   Arguments:
-    rank: An integer, the rank of the convolution, e.g. "2" for 2D convolution.
     filters: Integer, the dimensionality of the output space (i.e. the number
       of filters in the convolution).
     kernel_size: An integer or tuple/list of n integers, specifying the
@@ -87,7 +86,7 @@ class Conv(Layer):
     name: A string, the name of the layer.
   """
 
-  def __init__(self, rank,
+  def __init__(self,
                filters,
                kernel_size,
                strides=1,
@@ -111,11 +110,10 @@ class Conv(Layer):
         name=name,
         activity_regularizer=regularizers.get(activity_regularizer),
         **kwargs)
-    self.rank = rank
     self.filters = filters
     self.kernel_size = conv_utils.normalize_tuple(
-        kernel_size, rank, 'kernel_size')
-    self.strides = conv_utils.normalize_tuple(strides, rank, 'strides')
+        kernel_size, 2, 'kernel_size')
+    self.strides = conv_utils.normalize_tuple(strides, 2, 'strides')
     self.padding = conv_utils.normalize_padding(padding)
     if (self.padding == 'causal' and not isinstance(self,
                                                     (Conv1D, SeparableConv1D))):
@@ -123,7 +121,7 @@ class Conv(Layer):
                        'and ``SeparableConv1D`.')
     self.data_format = conv_utils.normalize_data_format(data_format)
     self.dilation_rate = conv_utils.normalize_tuple(
-        dilation_rate, rank, 'dilation_rate')
+        dilation_rate, 2, 'dilation_rate')
     self.activation = activations.get(activation)
     self.use_bias = use_bias
     self.kernel_initializer = initializers.get(kernel_initializer)
@@ -132,7 +130,7 @@ class Conv(Layer):
     self.bias_regularizer = regularizers.get(bias_regularizer)
     self.kernel_constraint = constraints.get(kernel_constraint)
     self.bias_constraint = constraints.get(bias_constraint)
-    self.input_spec = InputSpec(ndim=self.rank + 2)
+    self.input_spec = InputSpec(ndim=2 + 2)
 
   def build(self, input_shape):
     input_shape = tensor_shape.TensorShape(input_shape)
@@ -165,7 +163,7 @@ class Conv(Layer):
           dtype=self.dtype)
     else:
       self.bias = None
-    self.input_spec = InputSpec(ndim=self.rank + 2,
+    self.input_spec = InputSpec(ndim=2 + 2,
                                 axes={channel_axis: input_dim})
     if self.padding == 'causal':
       op_padding = 'valid'
@@ -178,7 +176,7 @@ class Conv(Layer):
         strides=self.strides,
         padding=op_padding.upper(),
         data_format=conv_utils.convert_data_format(self.data_format,
-                                                   self.rank + 2))
+                                                   2 + 2))
     self.built = True
 
   def call(self, inputs):
@@ -186,25 +184,7 @@ class Conv(Layer):
 
     if self.use_bias:
       if self.data_format == 'channels_first':
-        if self.rank == 1:
-          # nn.bias_add does not accept a 1D input tensor.
-          bias = array_ops.reshape(self.bias, (1, self.filters, 1))
-          outputs += bias
-        if self.rank == 2:
-          outputs = nn.bias_add(outputs, self.bias, data_format='NCHW')
-        if self.rank == 3:
-          # As of Mar 2017, direct addition is significantly slower than
-          # bias_add when computing gradients. To use bias_add, we collapse Z
-          # and Y into a single dimension to obtain a 4D input tensor.
-          outputs_shape = outputs.shape.as_list()
-          if outputs_shape[0] is None:
-            outputs_shape[0] = -1
-          outputs_4d = array_ops.reshape(outputs,
-                                         [outputs_shape[0], outputs_shape[1],
-                                          outputs_shape[2] * outputs_shape[3],
-                                          outputs_shape[4]])
-          outputs_4d = nn.bias_add(outputs_4d, self.bias, data_format='NCHW')
-          outputs = array_ops.reshape(outputs_4d, outputs_shape)
+        outputs = nn.bias_add(outputs, self.bias, data_format='NCHW')
       else:
         outputs = nn.bias_add(outputs, self.bias, data_format='NHWC')
 
@@ -272,106 +252,6 @@ class Conv(Layer):
       causal_padding = [[0, 0], [0, 0], [left_pad, 0]]
     return causal_padding
 
-
-class Conv1D(Conv):
-  """1D convolution layer (e.g. temporal convolution).
-
-  This layer creates a convolution kernel that is convolved
-  with the layer input over a single spatial (or temporal) dimension
-  to produce a tensor of outputs.
-  If `use_bias` is True, a bias vector is created and added to the outputs.
-  Finally, if `activation` is not `None`,
-  it is applied to the outputs as well.
-
-  When using this layer as the first layer in a model,
-  provide an `input_shape` argument
-  (tuple of integers or `None`, e.g.
-  `(10, 128)` for sequences of 10 vectors of 128-dimensional vectors,
-  or `(None, 128)` for variable-length sequences of 128-dimensional vectors.
-
-  Arguments:
-      filters: Integer, the dimensionality of the output space
-          (i.e. the number of output filters in the convolution).
-      kernel_size: An integer or tuple/list of a single integer,
-          specifying the length of the 1D convolution window.
-      strides: An integer or tuple/list of a single integer,
-          specifying the stride length of the convolution.
-          Specifying any stride value != 1 is incompatible with specifying
-          any `dilation_rate` value != 1.
-      padding: One of `"valid"`, `"causal"` or `"same"` (case-insensitive).
-          `"causal"` results in causal (dilated) convolutions, e.g. output[t]
-          does not depend on input[t+1:]. Useful when modeling temporal data
-          where the model should not violate the temporal order.
-          See [WaveNet: A Generative Model for Raw Audio, section
-            2.1](https://arxiv.org/abs/1609.03499).
-      data_format: A string,
-          one of `channels_last` (default) or `channels_first`.
-      dilation_rate: an integer or tuple/list of a single integer, specifying
-          the dilation rate to use for dilated convolution.
-          Currently, specifying any `dilation_rate` value != 1 is
-          incompatible with specifying any `strides` value != 1.
-      activation: Activation function to use.
-          If you don't specify anything, no activation is applied
-          (ie. "linear" activation: `a(x) = x`).
-      use_bias: Boolean, whether the layer uses a bias vector.
-      kernel_initializer: Initializer for the `kernel` weights matrix.
-      bias_initializer: Initializer for the bias vector.
-      kernel_regularizer: Regularizer function applied to
-          the `kernel` weights matrix.
-      bias_regularizer: Regularizer function applied to the bias vector.
-      activity_regularizer: Regularizer function applied to
-          the output of the layer (its "activation")..
-      kernel_constraint: Constraint function applied to the kernel matrix.
-      bias_constraint: Constraint function applied to the bias vector.
-
-  Input shape:
-      3D tensor with shape: `(batch_size, steps, input_dim)`
-
-  Output shape:
-      3D tensor with shape: `(batch_size, new_steps, filters)`
-      `steps` value might have changed due to padding or strides.
-  """
-
-  def __init__(self,
-               filters,
-               kernel_size,
-               strides=1,
-               padding='valid',
-               data_format='channels_last',
-               dilation_rate=1,
-               activation=None,
-               use_bias=True,
-               kernel_initializer='glorot_uniform',
-               bias_initializer='zeros',
-               kernel_regularizer=None,
-               bias_regularizer=None,
-               activity_regularizer=None,
-               kernel_constraint=None,
-               bias_constraint=None,
-               **kwargs):
-    super(Conv1D, self).__init__(
-        rank=1,
-        filters=filters,
-        kernel_size=kernel_size,
-        strides=strides,
-        padding=padding,
-        data_format=data_format,
-        dilation_rate=dilation_rate,
-        activation=activations.get(activation),
-        use_bias=use_bias,
-        kernel_initializer=initializers.get(kernel_initializer),
-        bias_initializer=initializers.get(bias_initializer),
-        kernel_regularizer=regularizers.get(kernel_regularizer),
-        bias_regularizer=regularizers.get(bias_regularizer),
-        activity_regularizer=regularizers.get(activity_regularizer),
-        kernel_constraint=constraints.get(kernel_constraint),
-        bias_constraint=constraints.get(bias_constraint),
-        **kwargs)
-
-  def call(self, inputs):
-    if self.padding == 'causal':
-      inputs = array_ops.pad(inputs, self._compute_causal_padding())
-    return super(Conv1D, self).call(inputs)
 
 
 class Conv2D(Conv):
@@ -465,7 +345,6 @@ class Conv2D(Conv):
                bias_constraint=None,
                **kwargs):
     super(Conv2D, self).__init__(
-        rank=2,
         filters=filters,
         kernel_size=kernel_size,
         strides=strides,
