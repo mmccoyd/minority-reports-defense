@@ -1,4 +1,4 @@
-## Copyright (C) 2017, Michael McCoyd <mmccoyd@cs.berkeley.edu>.
+## Copyright (C) 2017, 2019 Michael McCoyd <mmccoyd@cs.berkeley.edu>.
 ##
 ## This program is licenced under the BSD 2-Clause licence,
 ## contained in the LICENCE file in the root code directory.
@@ -7,7 +7,7 @@
 Functions that help in using tensorflow.
 """
 
-from functools import wraps
+import wrapt  # Better decorator utils than functools
 
 from keras import backend as K
 from keras.layers import Layer
@@ -124,52 +124,36 @@ def _d_print(inputs, name: str = 'Foo'):
   return inputs
 
 
-def debug_build(debug):
+def debug_build(enabled: bool):
   """Decorator logs Layer.build() input shape. `@debug_build(DEBUG)`"""
-  def decorator(func):
-    @wraps(func)
-    def wrapped_func(*args, **kwargs):
-      if debug:
-        print('{} build() (in {}) input_shape {}'.format(
-          args[0].__class__.__name__,  args[0].__class__.__module__,
-          *args[1:]), flush=True)
-      return func(*args, **kwargs)
-    return wrapped_func
-  return decorator
+  @wrapt.decorator(enabled=enabled)
+  def wrapper(wrapped, instance, args, kwargs):
+    print('{} build() (in {}) input_shape {}'.format(
+      instance.__class__.__name__, instance.__class__.__module__,
+      *args), flush=True)
+    return wrapped(*args, **kwargs)
+  return wrapper
 
-class debug_call(object):
+def debug_call(enabled: bool):
   """Decorator logs Layer.call() I/O shapes. `@debug_call(DEBUG)`"""
-  # pylint: disable=invalid-name, useless-object-inheritance
-  # pylint: disable=too-few-public-methods
-  def __init__(self, debug):
-    self.debug = debug
+  @wrapt.decorator(enabled=enabled)
+  def wrapper(wrapped, instance, args, kwargs):
+    _d_print(*args, '{} call() (in {}) inputs'.format(
+      instance.__class__.__name__, instance.__class__.__module__,))
+    ret = wrapped(*args, **kwargs)
+    _d_print(ret, '{} call() outputs'.format(instance.__class__.__name__))
+    return ret
+  return wrapper
 
-  def __call__(self, func):
-    @wraps(func)
-    def wrapped_func(*args, **kwargs):
-      if self.debug:
-        _d_print(
-          *args[1:], '{} call() (in {}) inputs'.format(
-            args[0].__class__.__name__,  args[0].__class__.__module__,))
-      ret = func(*args, **kwargs)
-      if self.debug:
-        _d_print(ret, '{} call() outputs'.format(args[0].__class__.__name__))
-      return ret
-    return wrapped_func
-
-def debug_compute(debug: bool):
+def debug_compute(enabled: bool):
   """Decorator logs compute_output_shape output. `@debug_compute(DEBUG)`"""
-  def decorator(func):
-    @wraps(func)
-    def wrapped_func(*args, **kwargs):
-      if debug:
-        print('{} compute_output_shape() (in {}) input  {}'.format(
-          args[0].__class__.__name__,  args[0].__class__.__module__,
-          *args[1:]), flush=True)
-      ret = func(*args, **kwargs)
-      if debug:
-        print('{} compute_output_shape() output {}'.format(
-          args[0].__class__.__name__, ret), flush=True)
-      return ret
-    return wrapped_func
-  return decorator
+  @wrapt.decorator(enabled=enabled)
+  def wrapper(wrapped, instance, args, kwargs):
+    print('{} compute_output_shape() (in {}) input  {}'.format(
+      instance.__class__.__name__, instance.__class__.__module__,
+      *args), flush=True)
+    ret = wrapped(*args, **kwargs)
+    print('{} compute_output_shape() output {}'.format(
+      instance.__class__.__name__, ret), flush=True)
+    return ret
+  return wrapper
