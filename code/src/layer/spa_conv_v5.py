@@ -55,11 +55,6 @@ class Conv(Layer):
       Specifying any stride value != 1 is incompatible with specifying
       any `dilation_rate` value != 1.
     padding: One of `"valid"`,  `"same"`, or `"causal"` (case-insensitive).
-    data_format: A string, one of `channels_last` (default) or `channels_first`.
-      The ordering of the dimensions in the inputs.
-      `channels_last` corresponds to inputs with shape
-      `(batch, ..., channels)` while `channels_first` corresponds to
-      inputs with shape `(batch, channels, ...)`.
     dilation_rate: An integer or tuple/list of n integers, specifying
       the dilation rate to use for dilated convolution.
       Currently, specifying any `dilation_rate` value != 1 is
@@ -91,7 +86,6 @@ class Conv(Layer):
                kernel_size,
                strides=1,
                padding='valid',
-               data_format=None,
                dilation_rate=1,
                activation=None,
                use_bias=True,
@@ -119,7 +113,6 @@ class Conv(Layer):
                                                     (Conv1D, SeparableConv1D))):
       raise ValueError('Causal padding is only supported for `Conv1D`'
                        'and ``SeparableConv1D`.')
-    self.data_format = conv_utils.normalize_data_format(data_format)
     self.dilation_rate = conv_utils.normalize_tuple(
         dilation_rate, 2, 'dilation_rate')
     self.activation = activations.get(activation)
@@ -134,10 +127,7 @@ class Conv(Layer):
 
   def build(self, input_shape):
     input_shape = tensor_shape.TensorShape(input_shape)
-    if self.data_format == 'channels_first':
-      channel_axis = 1
-    else:
-      channel_axis = -1
+    channel_axis = -1
     if input_shape.dims[channel_axis].value is None:
       raise ValueError('The channel dimension of the inputs '
                        'should be defined. Found `None`.')
@@ -175,7 +165,7 @@ class Conv(Layer):
         dilation_rate=self.dilation_rate,
         strides=self.strides,
         padding=op_padding.upper(),
-        data_format=conv_utils.convert_data_format(self.data_format,
+        data_format=conv_utils.convert_data_format('channels_last',
                                                    2 + 2))
     self.built = True
 
@@ -183,10 +173,7 @@ class Conv(Layer):
     outputs = self._convolution_op(inputs, self.kernel)
 
     if self.use_bias:
-      if self.data_format == 'channels_first':
-        outputs = nn.bias_add(outputs, self.bias, data_format='NCHW')
-      else:
-        outputs = nn.bias_add(outputs, self.bias, data_format='NHWC')
+      outputs = nn.bias_add(outputs, self.bias, data_format='NHWC')
 
     if self.activation is not None:
       return self.activation(outputs)
@@ -194,32 +181,18 @@ class Conv(Layer):
 
   def compute_output_shape(self, input_shape):
     input_shape = tensor_shape.TensorShape(input_shape).as_list()
-    if self.data_format == 'channels_last':
-      space = input_shape[1:-1]
-      new_space = []
-      for i in range(len(space)):
-        new_dim = conv_utils.conv_output_length(
-            space[i],
-            self.kernel_size[i],
-            padding=self.padding,
-            stride=self.strides[i],
-            dilation=self.dilation_rate[i])
-        new_space.append(new_dim)
-      return tensor_shape.TensorShape([input_shape[0]] + new_space +
-                                      [self.filters])
-    else:
-      space = input_shape[2:]
-      new_space = []
-      for i in range(len(space)):
-        new_dim = conv_utils.conv_output_length(
-            space[i],
-            self.kernel_size[i],
-            padding=self.padding,
-            stride=self.strides[i],
-            dilation=self.dilation_rate[i])
-        new_space.append(new_dim)
-      return tensor_shape.TensorShape([input_shape[0], self.filters] +
-                                      new_space)
+    space = input_shape[1:-1]
+    new_space = []
+    for i in range(len(space)):
+      new_dim = conv_utils.conv_output_length(
+          space[i],
+          self.kernel_size[i],
+          padding=self.padding,
+          stride=self.strides[i],
+          dilation=self.dilation_rate[i])
+      new_space.append(new_dim)
+    return tensor_shape.TensorShape([input_shape[0]] + new_space +
+                                    [self.filters])
 
   def get_config(self):
     config = {
@@ -227,7 +200,6 @@ class Conv(Layer):
         'kernel_size': self.kernel_size,
         'strides': self.strides,
         'padding': self.padding,
-        'data_format': self.data_format,
         'dilation_rate': self.dilation_rate,
         'activation': activations.serialize(self.activation),
         'use_bias': self.use_bias,
@@ -246,10 +218,7 @@ class Conv(Layer):
   def _compute_causal_padding(self):
     """Calculates padding for 'causal' option for 1-d conv layers."""
     left_pad = self.dilation_rate[0] * (self.kernel_size[0] - 1)
-    if self.data_format == 'channels_last':
-      causal_padding = [[0, 0], [left_pad, 0], [0, 0]]
-    else:
-      causal_padding = [[0, 0], [0, 0], [left_pad, 0]]
+    causal_padding = [[0, 0], [left_pad, 0], [0, 0]]
     return causal_padding
 
 
@@ -283,16 +252,6 @@ class Conv2D(Conv):
           Specifying any stride value != 1 is incompatible with specifying
           any `dilation_rate` value != 1.
       padding: one of `"valid"` or `"same"` (case-insensitive).
-      data_format: A string,
-          one of `channels_last` (default) or `channels_first`.
-          The ordering of the dimensions in the inputs.
-          `channels_last` corresponds to inputs with shape
-          `(batch, height, width, channels)` while `channels_first`
-          corresponds to inputs with shape
-          `(batch, channels, height, width)`.
-          It defaults to the `image_data_format` value found in your
-          Keras config file at `~/.keras/keras.json`.
-          If you never set it, then it will be "channels_last".
       dilation_rate: an integer or tuple/list of 2 integers, specifying
           the dilation rate to use for dilated convolution.
           Can be a single integer to specify the same value for
@@ -315,15 +274,11 @@ class Conv2D(Conv):
 
   Input shape:
       4D tensor with shape:
-      `(samples, channels, rows, cols)` if data_format='channels_first'
-      or 4D tensor with shape:
-      `(samples, rows, cols, channels)` if data_format='channels_last'.
+      `(samples, rows, cols, channels)`.
 
   Output shape:
       4D tensor with shape:
-      `(samples, filters, new_rows, new_cols)` if data_format='channels_first'
-      or 4D tensor with shape:
-      `(samples, new_rows, new_cols, filters)` if data_format='channels_last'.
+      `(samples, new_rows, new_cols, filters)`
       `rows` and `cols` values might have changed due to padding.
   """
 
@@ -332,7 +287,6 @@ class Conv2D(Conv):
                kernel_size,
                strides=(1, 1),
                padding='valid',
-               data_format=None,
                dilation_rate=(1, 1),
                activation=None,
                use_bias=True,
@@ -349,7 +303,6 @@ class Conv2D(Conv):
         kernel_size=kernel_size,
         strides=strides,
         padding=padding,
-        data_format=data_format,
         dilation_rate=dilation_rate,
         activation=activations.get(activation),
         use_bias=use_bias,
