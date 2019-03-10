@@ -3,25 +3,35 @@
 # This is what we used, it might not be required.
 
 # Core
-tensorflow==1.10.1   # as 1.11 seems to want keras >2.2.0
-keras==2.2.0   # as we stole Conv2D from v2.2.0
+tensorflow  #== 1.13.1  with built in keras  2.2.4
 
-# How we save images and data
+# Data logs
+pandas     # 0.24.1
 
-imageio  # for reading GTSRB and plots
-#tables  # pip3 install tables   got numexpr-2.6.4 tables-3.4.2
-#pandas  # pip3 install pandas ->pandas-0.21.0 python-dateutil-2.6.1 pytz-2017.3
-
-pillow  # used by data.gtsrb load_data as newer PIL , gave us pillow-5.2.0
-#matplotlib  # used by mods_gtsrb, gave us matplotlib-2.2.3
-#graphviz  # for pydot
-#pydot  # for keras.utils.plot_model
-
-sklearn # for forest
+# Images 
+pillow  # 5.4.1  used by data.gtsrb load_data as newer PIL
+imageio  # 2.5.0 for reading GTSRB and plots
+pydot   # 1.4.1 for keras.utils.plot_model
+matplotlib  # 3.0.2 used by mods_gtsrb, gave us matplotlib-2.2.3
 
 
 # Testing extras
+pylint
 
-#pytest # for pandas test -> attrs-17.3.0 pluggy-0.6.0 py-1.5.2 pytest-3.3.1
-#moto   # and many depends for pandas tests
-pylint 
+#
+## How we save images and data
+#
+
+##tables  # pip3 install tables   got numexpr-2.6.4 tables-3.4.2
+
+#
+
+##graphviz  # for pydot
+#
+#sklearn # for forest
+#
+#
+## Testing extras
+#
+##pytest # for pandas test -> attrs-17.3.0 pluggy-0.6.0 py-1.5.2 pytest-3.3.1
+##moto   # and many depends for pandas tests
