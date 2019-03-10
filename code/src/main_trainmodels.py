@@ -47,12 +47,12 @@ Output:
 
 from collections import defaultdict
 from contextlib import ExitStack, redirect_stdout, suppress
-from functools import wraps
 import os
 import random
 from time import time
 from typing import Tuple
 
+from wrapt import decorator
 import tensorflow as tf
 tf.set_random_seed(0)
 import tensorflow.keras
@@ -75,7 +75,7 @@ from util.tensor import _d_print
 
 
 VERBOSE_TRAIN = 2 # 0: none,  2: time, results,  1: 2 + batches progress
-VERBOSE_EVAL = 2
+VERBOSE_EVAL = 0
 
 DEBUG = True
 
@@ -84,7 +84,7 @@ class Stats(dict):
   """Report how stat changes between epochs and repetitions."""
 
   def __init__(self):
-    self.models = ['all', 'occlude']
+    self.models = ['occlude', 'all']
     for model in self.models:
       self[model] = {}
 
@@ -105,7 +105,7 @@ class Stats(dict):
 
   def report(self, store_base):
     legend = []
-    for model in sorted(self.models):
+    for model in self.models:
       print(model)
       reps = len(self[model])
       frame = pd.DataFrame(self[model])
@@ -118,8 +118,9 @@ class Stats(dict):
       print(frame)
 
       # Plot training & validation accuracy values
-      plt.plot(frame['mean'])
-      #plt.plot(frame.std)
+      plt.errorbar(frame.index, 'mean', yerr='std', data=frame,
+                   capsize=4, # error bar properties
+      )
       legend.append(model)
 
     plt.title('Model accuracy')
@@ -154,28 +155,37 @@ def run(cfg) -> None:
   datagen_train = None
   datagen_valid = None
 
-  def log_decorator(func):
+  @decorator
+  def log_decorator(wrapped, instance, args, kwargs):
     """Log accuracy and time to train model."""
-    @wraps(func)
-    def _wrapper(gen_fact, **kwargs) -> None:
-      _timestart = time()
-      func(gen_fact, **kwargs)
-      # Log accuracies as exit
-      assert softmax_model.metrics_names[1] == 'acc'
-      assert softmax_model.metrics_names[2] == 'confidence'
-      train_metrics = softmax_model.evaluate_generator(
-        gen_fact.get_gen(gen_fact.slice_train, as_tuple=False),
-        gen_fact.train_batches)
-      val_metrics = softmax_model.evaluate_generator(
-        gen_fact.get_gen(gen_fact.slice_valid, as_tuple=False),
-        gen_fact.valid_batches)
-      print(('Train acc: {t_a:7.5f} '
+    def _arguments(arg1, *_args, **_kwargs):
+        return (arg1)
+    gen_fact = _arguments(*args, **kwargs)
+
+    _timestart = time()
+
+    wrapped(*args, **kwargs)
+
+    # Log accuracies as exit
+    assert softmax_model.metrics_names[1] == 'acc'
+    assert softmax_model.metrics_names[2] == 'confidence'
+
+    train_metrics = softmax_model.evaluate(
+      gen_fact.get_dataset(gen_fact.slice_train).make_one_shot_iterator(),
+      steps = gen_fact.train_batches,
+      verbose=VERBOSE_EVAL)
+    val_metrics = softmax_model.evaluate(
+      gen_fact.get_dataset(gen_fact.slice_valid).make_one_shot_iterator(),
+      steps = gen_fact.valid_batches,
+      verbose=VERBOSE_EVAL)
+
+    print(('Train acc: {t_a:7.5f} '
              'Validation acc: {v_a:7.5f}  con: {v_c:7.5f} '
-             'Took {time:5.0f} seconds').format(
-               t_a=train_metrics[1],
-               v_a=val_metrics[1], v_c=val_metrics[2], time=time()-_timestart),
-            flush=True)
-    return _wrapper
+           'Took {time:5.0f} seconds').format(
+             t_a=train_metrics[1],
+             v_a=val_metrics[1], v_c=val_metrics[2], time=time()-_timestart),
+          flush=True)
+
 
   @log_decorator
   def train_once(gen_fact, all_pixels: bool = False) -> None:

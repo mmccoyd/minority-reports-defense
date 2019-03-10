@@ -18,7 +18,7 @@ CONS = tf.constant([' ', '.', 'x', 'X'])
 class LayerImgToStr(Layer):
   """Convert image to rows of strings.
   """
-  def call(self, inputs: tf.Tensor, **kwargs) -> tf.Tensor:
+  def call(self, inputs: tf.Tensor, **_kwargs) -> tf.Tensor:
     """Return array of chars marking out image."""
     return img_to_str(inputs)
 
