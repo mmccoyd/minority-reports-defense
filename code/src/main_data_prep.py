@@ -17,11 +17,9 @@ Config read from data.cfg, common and data sections:
 ````
 """
 from contextlib import ExitStack, redirect_stdout, suppress
-import datetime
 import os
 import random
 
-import yaml
 import numpy as np
 
 from config import cfg
