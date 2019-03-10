@@ -52,7 +52,6 @@ import random
 from time import time
 from typing import Tuple
 
-from wrapt import decorator
 import tensorflow as tf
 tf.set_random_seed(0)
 import tensorflow.keras
@@ -67,6 +66,7 @@ import matplotlib.pyplot as plt
 
 from config import cfg
 
+from callbacks.accuracy import Accuracy
 import data
 import model
 from model.make_prog import make_prog_model
@@ -75,7 +75,6 @@ from util.tensor import _d_print
 
 
 VERBOSE_TRAIN = 2 # 0: none,  2: time, results,  1: 2 + batches progress
-VERBOSE_EVAL = 0
 
 DEBUG = True
 
@@ -155,39 +154,6 @@ def run(cfg) -> None:
   datagen_train = None
   datagen_valid = None
 
-  @decorator
-  def log_decorator(wrapped, instance, args, kwargs):
-    """Log accuracy and time to train model."""
-    def _arguments(arg1, *_args, **_kwargs):
-        return (arg1)
-    gen_fact = _arguments(*args, **kwargs)
-
-    _timestart = time()
-
-    wrapped(*args, **kwargs)
-
-    # Log accuracies as exit
-    assert softmax_model.metrics_names[1] == 'acc'
-    assert softmax_model.metrics_names[2] == 'confidence'
-
-    train_metrics = softmax_model.evaluate(
-      gen_fact.get_dataset(gen_fact.slice_train).make_one_shot_iterator(),
-      steps = gen_fact.train_batches,
-      verbose=VERBOSE_EVAL)
-    val_metrics = softmax_model.evaluate(
-      gen_fact.get_dataset(gen_fact.slice_valid).make_one_shot_iterator(),
-      steps = gen_fact.valid_batches,
-      verbose=VERBOSE_EVAL)
-
-    print(('Train acc: {t_a:7.5f} '
-             'Validation acc: {v_a:7.5f}  con: {v_c:7.5f} '
-           'Took {time:5.0f} seconds').format(
-             t_a=train_metrics[1],
-             v_a=val_metrics[1], v_c=val_metrics[2], time=time()-_timestart),
-          flush=True)
-
-
-  @log_decorator
   def train_once(gen_fact, all_pixels: bool = False) -> None:
     """Train and save one model."""
     # Reinitialize model to new set of inital weight values
@@ -208,6 +174,8 @@ def run(cfg) -> None:
     train_records = gen_fact.get_data(gen_fact.slice_train)
     datagen_train.fit(train_records.image)
 
+    acc_callback = Accuracy(gen_fact)
+
     # Train model
     history = softmax_model.fit_generator(
       datagen_train.flow(train_records.image, train_records.trueLab,
@@ -217,7 +185,7 @@ def run(cfg) -> None:
       validation_data=gen_fact.get_gen(gen_fact.slice_valid),
       validation_steps=gen_fact.valid_batches,
       epochs=modelstore.epochs, verbose=VERBOSE_TRAIN,
-      callbacks=[tensorboard] if all_pixels else None,
+      callbacks=[tensorboard, acc_callback] if all_pixels else [acc_callback],
     )
     print('\n{}'.format(pd.DataFrame(history.history)[sorted(history.history)]))
 
