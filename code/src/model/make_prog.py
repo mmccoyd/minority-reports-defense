@@ -12,9 +12,9 @@ import types
 
 import numpy as np
 import tensorflow as tf
-from keras import backend as K
-from keras.layers import Input, Activation, Multiply, Lambda
-from keras.models import Model
+from tensorflow.keras import backend as K
+from tensorflow.keras.layers import Input, Activation, Multiply, Lambda
+from tensorflow.keras.models import Model
 
 from layer.corner import CornerLayer
 #from layer.sparse import SparseLayer

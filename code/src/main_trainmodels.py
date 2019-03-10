@@ -55,11 +55,12 @@ from typing import Tuple
 
 import tensorflow as tf
 tf.set_random_seed(0)
-import keras
-from keras import backend as K
-from keras.callbacks import TensorBoard
-from keras.layers import Input
-from keras.preprocessing.image import ImageDataGenerator
+import tensorflow.keras
+from tensorflow.keras import backend as K
+from tensorflow.keras.callbacks import TensorBoard
+from tensorflow.keras.layers import Input
+#from tensorflow.keras.preprocessing.image import ImageDataGenerator
+
 import numpy as np  # to set seed
 import pandas as pd
 import matplotlib.pyplot as plt
@@ -284,8 +285,8 @@ def run(cfg) -> None:
                         dataset.shape, dataset.num_labels,
                         cfg.occlude,
                         place_image))
-      optimizer = keras.optimizers.Adadelta()  # not really change anymore
-      softmax_model.compile(loss=keras.losses.sparse_categorical_crossentropy,
+      optimizer = tensorflow.keras.optimizers.Adadelta()  # not really change anymore
+      softmax_model.compile(loss=tensorflow.keras.losses.sparse_categorical_crossentropy,
                             optimizer=optimizer,
                             metrics=['accuracy', confidence])
 

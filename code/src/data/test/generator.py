@@ -8,9 +8,9 @@ Test that image and label stay in sync by using recognizer after method calls.
 """
 
 import numpy as np
-import keras
-from keras.layers import Input, Activation
-from keras.models import Model
+import tensorflow.keras
+from tensorflow.keras.layers import Input, Activation
+from tensorflow.keras.models import Model
 
 from data.generator import GenFactory
 from data.mnist import load_data
@@ -21,7 +21,7 @@ from data import IM_SZ, IM_C, INPUT_SHAPE, NUM_LABELS
 from cnn import OurCNN
 
 CNN_NAME = 'LeNet'  # CNN 'BN' is not suited for small training sets.
-OPTIMIZER = keras.optimizers.Adadelta()  # not really change anymore
+OPTIMIZER = tensorflow.keras.optimizers.Adadelta()  # not really change anymore
 EPOCHS = 2  # enough to do better that chance
 VERBOSE = True   # Could do quiet, but still print tensorflow compile warnings.
 TEMP_PERMUTE_FILE = 'temp_permute_ids'

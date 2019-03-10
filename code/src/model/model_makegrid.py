@@ -8,7 +8,7 @@ Model to encapsulate cnn model and run with various sparsity.
 """
 
 from keras import Model
-from keras.layers import Input, Activation
+from tensorflow.keras.layers import Input, Activation
 #import tensorflow as tf
 
 import data

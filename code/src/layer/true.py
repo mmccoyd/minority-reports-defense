@@ -6,7 +6,7 @@
 """Layer creates true for each input."""
 
 import tensorflow as tf
-from keras.engine import Layer
+from tensorflow.keras.layers import Layer
 
 from util.tensor import _d_print, debug_build, debug_call, debug_compute
 

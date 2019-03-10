@@ -11,7 +11,7 @@ import numpy as np
 
 import tensorflow as tf
 import tensorflow.contrib.eager
-from keras.engine import Layer
+from tensorflow.keras.layers import Layer
 
 from util.tensor import _d_print, debug_build, debug_call, debug_compute
 

@@ -11,12 +11,15 @@ Hacked down LeNet-5 based off tensorflow example.
 
 import os
 
-from keras.layers import Input
-from keras.layers import Dense, Dropout, Activation, Flatten
-from keras.layers import MaxPooling2D
-from keras.models import Model
-
 import tensorflow as tf
+from tensorflow.keras.layers import Input
+from tensorflow.keras.layers import Dense, Dropout, Activation, Flatten
+from tensorflow.keras.layers import MaxPooling2D
+from tensorflow.keras.models import Model
+
+from tensorflow.keras.layers import Conv2D
+
+
 
 from layer.spa_conv_v4 import SpaConv2D
 import model.model_base  # for OurModel

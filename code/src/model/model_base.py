@@ -7,8 +7,8 @@
 Base class for our models, provides inital weight reinitialization method.
 """
 
-from keras import backend as K
-from keras.models import Model
+from tensorflow.keras import backend as K
+from tensorflow.keras.models import Model
 
 from util.tensor import debug_call
 

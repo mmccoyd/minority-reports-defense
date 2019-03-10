@@ -12,7 +12,7 @@ from typing import Tuple
 
 import numpy as np
 import tensorflow as tf
-from keras.engine import Layer
+from tensorflow.keras.layers import Layer
 
 from util.tensor import img_to_str, mask_to_str
 

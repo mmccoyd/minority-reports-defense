@@ -9,8 +9,8 @@ Use 'predict' to return tensors needed to compute summary metrics.
 """
 
 from typing import Dict, Tuple
-from keras import backend as K
-from keras.engine.topology import Layer
+from tensorflow.keras import backend as K
+from tensorflow.keras.layers import Layer
 import numpy as np
 import tensorflow as tf
 

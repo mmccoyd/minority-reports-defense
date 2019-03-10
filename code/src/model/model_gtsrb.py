@@ -20,12 +20,12 @@ Subclasses:
 
 import os
 
-from keras.layers import Input
-from keras.layers import Dense, Dropout, Activation, Flatten
-from keras.layers import Conv2D, MaxPooling2D
-from keras.layers import Lambda
-from keras.layers import BatchNormalization
-from keras.models import Model
+from tensorflow.keras.layers import Input
+from tensorflow.keras.layers import Dense, Dropout, Activation, Flatten
+from tensorflow.keras.layers import Conv2D, MaxPooling2D
+from tensorflow.keras.layers import Lambda
+from tensorflow.keras.layers import BatchNormalization
+from tensorflow.keras.models import Model
 
 import tensorflow as tf
 

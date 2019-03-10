@@ -16,7 +16,7 @@ Dataset constants.
 from typing import Tuple
 import numpy as np  # For np.ndarray
 
-import keras.datasets.fashion_mnist
+import tensorflow.keras.datasets.fashion_mnist
 from data.util import make_float  # dictates returned pixel range
 
 NAME = 'FASHION'

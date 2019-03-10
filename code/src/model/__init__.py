@@ -34,7 +34,7 @@ import os.path
 
 try: # import plot_model if not on server
   import pydot
-  from keras.utils import plot_model
+  from tensorflow.keras.utils import plot_model
 except ImportError: # otherwise define as no-op
   def plot_model(*_args, **_kwargs):
     pass
