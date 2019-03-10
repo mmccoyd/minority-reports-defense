@@ -48,7 +48,7 @@ def load_data(train_trim: int = None
 
   # Get as uint8
   (x_train, y_train), (x_test, y_test) = (
-    keras.datasets.fashion_mnist.load_data())
+    tensorflow.keras.datasets.fashion_mnist.load_data())
 
   # Return as [-0.5, 0.5]
   return ((make_float(x_train[train_range]), y_train[train_range]),

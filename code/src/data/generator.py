@@ -6,9 +6,9 @@
 """Load and randomize/split train (test), or load already randomized/split."""
 
 from typing import List
+import os.path
 
 import numpy as np
-import os.path
 
 import data.part # for Part
 
@@ -16,7 +16,7 @@ DEBUG = False
 
 _TRAIN_RATIO = 0.9
 
-class GenFactoryBase(object):
+class GenFactoryBase(object):  # TODO maybe rename RandomSplit
   """This baseclass implements slice property for subclasses."""
 
   def __init__(self):
@@ -85,13 +85,13 @@ def make_names(labels, ids):
   return names
 
 
-class GenFactory(GenFactoryBase):
+class GenFactory(GenFactoryBase):  # TODO change to RandomSplitSimple
   """
   Generator factory for train/validation data, each with: id, label, image.
 
-  Creation
-   a) Load, randomize, and split train; load test, or
-   b) Load randomized and split train; load test
+  Load data, randomomize, split to train/validation.
+
+  Randomization may be new or loaded from file.
 
    - Store as members
    - Provide generator access to
@@ -121,7 +121,7 @@ class GenFactory(GenFactoryBase):
   def __init__(self, images: np.ndarray, labels: np.ndarray,
                rec_dtype: List,
                batch_size: int = 128,
-               start_id: int = 0, # for test data
+               start_id: int = 0, # for later use with test data
               ) -> None:
     # pylint: disable=too-many-arguments
     """Save data.

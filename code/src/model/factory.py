@@ -13,6 +13,8 @@ import model.model_mnist_tiny
 import model.model_mnist_pred
 import model.model_gtsrb
 
+# TODO change from_config_file to from_config dict??
+
 CLASS = {
     'MNIST_TINY': model.model_mnist_tiny.LeNet,
     # FASION_TINY: ,
@@ -30,6 +32,7 @@ def make(dataset: str, save=True, store_base: str = None, conf_file=None,
 
   Args:
    save: whether to save the config file
+   config: a config file
 
   # Examples
   ```

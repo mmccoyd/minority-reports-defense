@@ -295,10 +295,10 @@ def run(cfg) -> None:
                         dataset.shape, dataset.num_labels,
                         cfg.occlude,
                         place_image))
-      optimizer = tensorflow.keras.optimizers.Adadelta()  # not really change anymore
-      softmax_model.compile(loss=tensorflow.keras.losses.sparse_categorical_crossentropy,
-                            optimizer=optimizer,
-                            metrics=['accuracy', confidence])
+      softmax_model.compile(
+        optimizer=tensorflow.keras.optimizers.Adadelta(),
+        loss=tensorflow.keras.losses.sparse_categorical_crossentropy,
+        metrics=['accuracy', confidence])
 
       # Init tensorflow variables, plot model architecture
       #init = tf.variables_initializer(var_list=[occlude_layer.var_mask])
