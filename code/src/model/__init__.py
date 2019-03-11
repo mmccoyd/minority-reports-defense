@@ -165,7 +165,7 @@ class ModelStore(object):
     else:
       save_name = self.sparse_fmt.format(rep=self.current_rep)
 
-    self.cnn_logit.save_weights(save_name)
+    self.cnn_logit.save_weights(save_name, save_format='h5')
 
   def load_model(self, rep: int, all_pixels=False) -> None:
     """Load self.model with weights trained with full or occlude images."""
