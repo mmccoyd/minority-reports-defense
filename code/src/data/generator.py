@@ -8,6 +8,7 @@
 from typing import List
 import os.path
 
+import tensorflow as tf
 import numpy as np
 
 import data.part # for Part
@@ -229,3 +230,16 @@ class GenFactory(GenFactoryBase):  # TODO change to RandomSplitSimple
         batch = slice(cur, cur+step)
         tup = (self.records.image[batch], self.records.trueLab[batch])
         yield tup if as_tuple else list(tup)
+
+
+  def get_dataset(self, part_slice: slice) -> tf.data.Dataset:
+    """Create tf.data of slice."""
+    features = self.records.image[part_slice]
+    labels = self.records.trueLab[part_slice]
+
+    assert features.shape[0] == labels.shape[0]
+
+    dataset = tf.data.Dataset.from_tensor_slices((features, labels))
+    dataset = dataset.batch(self.batch_size)
+
+    return dataset

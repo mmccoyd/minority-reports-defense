@@ -133,19 +133,16 @@ class Stats(dict):
 
 
 
-def print_data_augs(name: str, data_aug: ImageDataGenerator) -> None:
-  """Print settings in ImageDataGenerator"""
-  print("\nAugmentation of {} data:\n".format(name))
-  print("featurewise_center: {0.featurewise_center}\n"
-        "featurewise_std_normalization: {0.featurewise_std_normalization}\n"
-        "zca_whitening: {0.zca_whitening}\n"
-        "rotation_range: {0.rotation_range}\n"
-        "width_shift_range: {0.width_shift_range}\n"
-        "height_shift_range: {0.height_shift_range}\n"
-        "zoom_range: {0.zoom_range}\n"
-        "horizontal_flip: {0.horizontal_flip}\n"
-        "\n".format(data_aug),
-        flush=True)
+#  print("featurewise_center: {0.featurewise_center}\n"
+#        "featurewise_std_normalization: {0.featurewise_std_normalization}\n"
+#        "zca_whitening: {0.zca_whitening}\n"
+#        "rotation_range: {0.rotation_range}\n"
+#        "width_shift_range: {0.width_shift_range}\n"
+#        "height_shift_range: {0.height_shift_range}\n"
+#        "zoom_range: {0.zoom_range}\n"
+#        "horizontal_flip: {0.horizontal_flip}\n"
+#        "\n".format(data_aug),
+#        flush=True)
 
 def run(cfg) -> None:
   """Train and save models for all ignore area locations."""
@@ -156,33 +153,43 @@ def run(cfg) -> None:
 
   def train_once(gen_fact, all_pixels: bool = False) -> None:
     """Train and save one model."""
-    # Augment Training data
-    datagen_train = ImageDataGenerator(
-      featurewise_center=False,
-      featurewise_std_normalization=False,
-      #zca_whitening=True,
-      rotation_range=10,
-      width_shift_range=0.1,
-      height_shift_range=0.1,
-      zoom_range=0.1,
-      horizontal_flip=False,
-    )
-    print_data_augs('train', datagen_train)
-    train_records = gen_fact.get_data(gen_fact.slice_train)
-    datagen_train.fit(train_records.image)
+    #if False:
+    #  # Augment Training data
+    #  datagen_train = ImageDataGenerator(
+    #    featurewise_center=False,
+    #    featurewise_std_normalization=False,
+    #    #zca_whitening=True,
+    #    rotation_range=10,
+    #    width_shift_range=0.1,
+    #    height_shift_range=0.1,
+    #    zoom_range=0.1,
+    #    horizontal_flip=False,
+    #  )
+    #  print_data_augs('train', datagen_train)
+    #  train_records = gen_fact.get_data(gen_fact.slice_train)
+    #  datagen_train.fit(train_records.image)
 
-    acc_callback = Accuracy(gen_fact)
+
+    # Datasets and Iterators
+    dataset_train = gen_fact.get_dataset(gen_fact.slice_train).repeat()
+    iter_train = dataset_train.make_initializable_iterator()
+    sess.run(iter_train.initializer)
+
+    dataset_valid = gen_fact.get_dataset(gen_fact.slice_valid).repeat()
+    iter_valid = dataset_valid.make_initializable_iterator()
+    sess.run(iter_valid.initializer)
 
     # Train model
-    history = softmax_model.fit_generator(
-      datagen_train.flow(train_records.image, train_records.trueLab,
-                         batch_size=gen_fact.batch_size),
+    history = softmax_model.fit(
+      iter_train,
       steps_per_epoch=gen_fact.train_batches,
+      epochs=modelstore.epochs,
 
-      validation_data=gen_fact.get_gen(gen_fact.slice_valid),
+      validation_data=iter_valid,
       validation_steps=gen_fact.valid_batches,
-      epochs=modelstore.epochs, verbose=VERBOSE_TRAIN,
-      callbacks=[tensorboard, acc_callback] if all_pixels else [acc_callback],
+
+      verbose=VERBOSE_TRAIN,
+      callbacks=[Accuracy(gen_fact)] + ([tensorboard] if all_pixels else [])
     )
     print('\n{}'.format(pd.DataFrame(history.history)[sorted(history.history)]))
 
