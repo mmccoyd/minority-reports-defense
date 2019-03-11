@@ -156,9 +156,6 @@ def run(cfg) -> None:
 
   def train_once(gen_fact, all_pixels: bool = False) -> None:
     """Train and save one model."""
-    # Reinitialize model to new set of inital weight values
-    cnn_logit.reset_weights()
-
     # Augment Training data
     datagen_train = ImageDataGenerator(
       featurewise_center=False,
@@ -194,29 +191,37 @@ def run(cfg) -> None:
     stats.add('all' if all_pixels else 'occlude',
               history.history['val_acc'])
 
-  def do_one_experiment(rep: int) -> None:
-    """Reset random, randomize dataset, train save all_pixel and sparse models.
-    """
-    # Start new model repetition
-    with modelstore.create_repetition(rep):
+  def prep():
+    """Create, complile, graph and return models."""
 
-      # Seed random number generator for this repetition
-      random.seed(cfg.data_seeds[rep])
-      np.random.seed(cfg.data_seeds[rep])
+    sess = stack.enter_context(tf.Session(
+      #config=tf.ConfigProto(log_device_placement=True)
+    ))
+    K.set_session(sess)
 
-      # Get image source as new randomized data generator
-      gen_fact = dataset.get_gen_factory(rep)
+    _corner_ref, sparse_ref, cnn_logit, occluding_model, softmax_model = (
+      make_prog_model(sess, modelstore,
+                      dataset.shape, dataset.num_labels,
+                      cfg.occlude,
+                      place_image))
+    softmax_model.compile(
+      optimizer=tensorflow.keras.optimizers.Adadelta(),
+      loss=tensorflow.keras.losses.sparse_categorical_crossentropy,
+      metrics=['accuracy', confidence])
 
-      # Train and save all-pixel model
-      print('\nModel trained with all pixels')
-      sparse_ref.set_size(0)
-      train_once(gen_fact, all_pixels=True)
+    # Init tensorflow variables, plot model architecture
+    #init = tf.variables_initializer(var_list=[occlude_layer.var_mask])
+    #sess.run(init)
 
+    # Debug: Plot models, as graphic and text
+    modelstore.plot_model(cnn_logit,
+                          'model{rep}_plot_cnn.png'.format(rep=rep))
+    modelstore.plot_model(occluding_model,
+                          'model{rep}_plot_occlude.png'.format(rep=rep))
+    softmax_model.summary()
 
-      # Train and save occlude model
-      print('\nModel trained with random occlude areas')
-      sparse_ref.set_size(cfg.occlude)
-      train_once(gen_fact)
+    return (sess, _corner_ref, sparse_ref,
+            cnn_logit, occluding_model, softmax_model)
 
 
   with ExitStack() as stack:
@@ -248,44 +253,39 @@ def run(cfg) -> None:
 
     for rep in range(cfg.reps):
 
+      tensorboard = TensorBoard(
+        log_dir=os.path.join(cfg.model_savedir,
+                             "logs/{}".format(time()))) #callback
+
       # Set session for Keras
-      sess = stack.enter_context(tf.Session(
-        #config=tf.ConfigProto(log_device_placement=True)
-      ))
-      K.set_session(sess)
 
       # Input placeholder
       place_image = Input(shape=dataset.shape, name='image')
 
-      # Program and CNN models
-      _corner_ref, sparse_ref, cnn_logit, occluding_model, softmax_model = (
-        make_prog_model(sess, modelstore,
-                        dataset.shape, dataset.num_labels,
-                        cfg.occlude,
-                        place_image))
-      softmax_model.compile(
-        optimizer=tensorflow.keras.optimizers.Adadelta(),
-        loss=tensorflow.keras.losses.sparse_categorical_crossentropy,
-        metrics=['accuracy', confidence])
+      with modelstore.create_repetition(rep):
 
-      # Init tensorflow variables, plot model architecture
-      #init = tf.variables_initializer(var_list=[occlude_layer.var_mask])
-      #sess.run(init)
+        # Seed random number generator for this repetition
+        random.seed(cfg.data_seeds[rep])
+        np.random.seed(cfg.data_seeds[rep])
 
-      # Debug: Plot models, as graphic and text
-      modelstore.plot_model(cnn_logit,
-                            'model{rep}_plot_cnn.png'.format(rep=rep))
-      modelstore.plot_model(occluding_model,
-                            'model{rep}_plot_occlude.png'.format(rep=rep))
-      softmax_model.summary()
+        # Get image source as new randomized data generator
+        gen_fact = dataset.get_gen_factory(rep)
 
-      # Do one experiment
-      tensorboard = TensorBoard(
-        log_dir=os.path.join(cfg.model_savedir,
-                             "logs/{}".format(time()))) #callback
-      do_one_experiment(rep)
+        # Train and save all-pixel model
+        print('\nModel trained with all pixels')
+        (sess, _corner_ref, sparse_ref,
+         cnn_logit, occluding_model, softmax_model) = prep()
+        #sparse_ref.set_size(0)
+        train_once(gen_fact, all_pixels=True)
+        sess.close()
 
-      sess.close()
+        # Train and save occlude model
+        print('\nModel trained with random occlude areas')
+        (sess, _corner_ref, sparse_ref,
+         cnn_logit, occluding_model, softmax_model) = prep()
+        #sparse_ref.set_size(cfg.occlude)
+        train_once(gen_fact)
+        sess.close()
 
     stats.report(modelstore.store_base)
     print('Done.')
