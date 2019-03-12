@@ -201,11 +201,14 @@ def run(cfg) -> None:
   def prep():
     """Create, complile, graph and return models."""
 
-    sess = stack.enter_context(tf.Session(
-      #config=tf.ConfigProto(log_device_placement=True)
-    ))
+    # Session prep
+    #sess = stack.enter_context(tf.Session(
+    #  #config=tf.ConfigProto(log_device_placement=True)
+    #))
+    sess = tf.Session()
     K.set_session(sess)
 
+    # Make models, compile
     _corner_ref, sparse_ref, cnn_logit, occluding_model, softmax_model = (
       make_prog_model(sess, modelstore,
                       dataset.shape, dataset.num_labels,
