@@ -1,4 +1,4 @@
-## Copyright (C) 2017, 2018 Michael McCoyd <mmccoyd@cs.berkeley.edu>.
+## Copyright (C) 2017, 2018, 2019 Michael McCoyd <mmccoyd@cs.berkeley.edu>.
 ##
 ## This program is licensed under the BSD 2-Clause license,
 ## contained in the LICENSE file in the root code directory.
@@ -39,6 +39,8 @@ except ImportError: # otherwise define as no-op
   def plot_model(*_args, **_kwargs):
     pass
 
+import pandas as pd
+
 import model.factory
 
 # Top Models store base
@@ -58,6 +60,8 @@ DEFAULT_OCCLUDE_GTSRB = 12
 ROW_SKIP = 1
 COL_SKIP = 1
 
+DEBUG = True
+
 def getmodelstore(store_base: str,  # Where to store or was stored
                   dataset_name: str = None, # if new
                   repeats: int = None,  # if new
@@ -68,24 +72,22 @@ def getmodelstore(store_base: str,  # Where to store or was stored
                     epochs=epochs, repeats=repeats)
 
 class ModelStore(object):
-  """Top level access to and creation of models.
+  """Top level create/retrieve of models, on some data.
 
-  Encapsulates set of models trained on some data; creation and later access.
+  * Create with location and meta data
+  * Retrieve with location
 
-  Access class to sets of trained models, and models to create and store them.
-
-  Creator:
-  Gives dataset name,
-
-  Given:
-  * dataset name, and directry: allows storing trained models
-  * directory: provides access to trained models stored there, and data sets
+  Meta data:
+  * Data set name: MNIST, MNIST_TINY, ...
+  * Obscure area size: None, 4, 8, ...
+  * Epochs: 1, 3, ...
+  * Repeats of training experiment: 1, ...
   """
   # pylint: disable=too-many-instance-attributes
 
   def __init__(self,
-               store_base: str,  # Where to store or was stored
-               dataset_name: str = None,  # From data_store, if new or reopen
+               store_base: str,  # Where to/was store(d)
+               dataset_name: str = None,  # if new
                repeats: int = None,  # if new
                occlude: int = None,  # if new
                epochs: int = None,  # if new
@@ -93,40 +95,48 @@ class ModelStore(object):
     """
     Args:
         store_base: e.g. 'MNIST_Mon_trim700_r2_ep1', './models', './exps', '.'
-        dataset_name: 'MNIST'  if None, will reopen existing model at data_store
+        dataset_name: 'MNIST'  if None, will reopen existing model
     """
     # pylint: disable=too-many-arguments
-    # Where
+
+    if DEBUG:
+      print('Model store', store_base, flush=True)
+
+    # Where stored
     self.store_base = store_base
+
     # Helper attributes for creating sub paths.
     self.all_pixel_fmt = os.path.join(self.store_base,
                                       model._REPS_DIR, model._ALL_PIXEL)
     self.sparse_fmt = os.path.join(self.store_base,
                                    model._REPS_DIR, model._SPARSE)
-    # What
-    self.dataset_name = dataset_name
-
-    # Optionally how many, if this is a new store
-    self.repeats = repeats
-    self.epochs = epochs
-    self.occlude = occlude
-
-    if repeats is not None:
-      self.saveparams(repeats, epochs, occlude)
+    # Store args if new
+    if dataset_name:
+      self.dataset_name = dataset_name
+      self.repeats = repeats
+      self.epochs = epochs
+      self.occlude = occlude
+      self.saveparams()
+    # Load if existing
     else:
       self.loadparams()
-    # State
+
+    # Init state
     self.current_rep = 0
     self.cnn_logit = None
     self.models_reps_dir = None
 
+    if DEBUG:
+      print('Model store:', self.dataset_name, self.repeats, flush=True)
 
-  def saveparams(self, repeats, epochs, occlude) -> None:
+
+  def saveparams(self) -> None:
     """Save parameters of experiment."""
     cfg = configparser.ConfigParser()
-    cfg['Train'] = {'repeats': str(repeats),
-                    'epochs': str(epochs),
-                    'occlude': str(occlude),}
+    cfg['Train'] = {'dataset': self.dataset_name,
+                    'repeats': str(self.repeats),
+                    'epochs': str(self.epochs),
+                    'occlude': str(self.occlude),}
     with open(os.path.join(self.store_base, model._CONF), 'w') as configfile:
       cfg.write(configfile)
 
@@ -134,6 +144,7 @@ class ModelStore(object):
     cfg = configparser.ConfigParser()
     with open(os.path.join(self.store_base, model._CONF), 'r') as configfile:
       cfg.read_file(configfile)
+    self.dataset_name = cfg['Train'].get('dataset')
     self.repeats = cfg['Train'].getint('repeats')
     self.epochs = cfg['Train'].getint('epochs')
     self.occlude = cfg['Train'].getint('occlude')
@@ -158,14 +169,18 @@ class ModelStore(object):
       with redirect_stdout(f):
         yield
 
-  def save_model(self, all_pixels: bool = False) -> None:
-    """Save model based on occlude location, under current repetition."""
+  def save_model(self, history, all_pixels: bool = False) -> None:
+    """Save model and training histroy, under current repetition."""
     if all_pixels:
       save_name = self.all_pixel_fmt.format(rep=self.current_rep)
     else:
       save_name = self.sparse_fmt.format(rep=self.current_rep)
 
     self.cnn_logit.save_weights(save_name, save_format='h5')
+    with open(save_name + '.txt', 'w') as out:
+      out.write('# Keras train history for each epoch.\n')
+      pd.DataFrame(history.history)[sorted(history.history)].to_string(
+        out, index=False)
 
   def load_model(self, rep: int, all_pixels=False) -> None:
     """Load self.model with weights trained with full or occlude images."""

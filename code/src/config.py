@@ -35,9 +35,13 @@ def update(self):
   self.data_savedir = os.path.join(
       self.results_base, self.data_results_subdir_fmt).format(self)
 
-  self.model_subdir = self.model_dir.format(self)
-  self.model_savedir = os.path.join(
+  # Model sub dir with time
+  self.model_subdir = self.model_subdir_fmt.format(self)
+  # As complete path
+  self.model_savedir_new = os.path.join(
     self.results_base, self.store_base, self.model_subdir)
+  # Sym link to for future use
+  self.model_savedir_lnk = os.path.join(self.results_base, self.model_base)
 
 cfg.update = types.MethodType(update, cfg)
 cfg.update()

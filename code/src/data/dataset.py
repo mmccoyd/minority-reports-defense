@@ -21,6 +21,8 @@ from typing import Tuple, List
 
 import numpy as np  # for type annotation
 
+DEBUG = True
+
 class Dataset(object):
   """Base class for data access, creates randomized generator factories.
 
@@ -53,6 +55,8 @@ class Dataset(object):
 
   def __init__(self, store_base: str):
     """Save store base, set other instance properties to None."""
+    if DEBUG:
+      print('Dataset args: ', store_base, flush=True)
     self._store_base = store_base
     self._num_train = None
     self._train_ratio = None
