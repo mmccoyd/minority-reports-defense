@@ -56,7 +56,7 @@ class MnistPredCNN(model.model_base.OurModel):
           img_size, channels, num_labels, cnn_name))
 
     # Helper properties
-    self.inputshape = (img_size, img_size, channels)
+    self.image_shape = (img_size, img_size, channels)
     self.cnn_name = cnn_name
 
     # Inputs

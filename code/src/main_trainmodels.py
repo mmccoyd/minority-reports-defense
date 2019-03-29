@@ -111,8 +111,7 @@ def run(cfg) -> None:
 
     # Make models, compile
     cnn_logit, softmax_model = (
-      make_prog_model(sess, modelstore,
-                      dataset.shape, dataset.num_labels,
+      make_prog_model(modelstore,
                       place_image, place_sparse))
     softmax_model.compile(
       optimizer=tensorflow.keras.optimizers.Adadelta(),

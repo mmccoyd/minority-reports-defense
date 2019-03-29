@@ -60,7 +60,8 @@ class MnistTinyBase(model.model_base.OurModel):
           INPUT_SHAPE, NUM_LABELS, type(self).__name__))
 
     # Helper properties
-    self.inputshape = INPUT_SHAPE
+    self.image_shape = INPUT_SHAPE
+    self.num_labels = NUM_LABELS
 
     # Inputs
     place_image = Input(shape=INPUT_SHAPE, name='image',)
