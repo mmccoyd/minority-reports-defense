@@ -116,10 +116,10 @@ class ModelStore(object):
       self.repeats = repeats
       self.epochs = epochs
       self.occlude = occlude
-      self.saveparams()
+      self._saveparams()
     # Load if existing
     else:
-      self.loadparams()
+      self._loadparams()
 
     # Init state
     self.current_rep = 0
@@ -129,8 +129,7 @@ class ModelStore(object):
     if DEBUG:
       print('Model store:', self.dataset_name, self.repeats, flush=True)
 
-
-  def saveparams(self) -> None:
+  def _saveparams(self) -> None:
     """Save parameters of experiment."""
     cfg = configparser.ConfigParser()
     cfg['Train'] = {'dataset': self.dataset_name,
@@ -140,7 +139,7 @@ class ModelStore(object):
     with open(os.path.join(self.store_base, model._CONF), 'w') as configfile:
       cfg.write(configfile)
 
-  def loadparams(self) -> None:
+  def _loadparams(self) -> None:
     cfg = configparser.ConfigParser()
     with open(os.path.join(self.store_base, model._CONF), 'r') as configfile:
       cfg.read_file(configfile)

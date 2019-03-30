@@ -67,11 +67,11 @@ class Stats(dict):
     plt.ylabel('Accuracy')
     plt.xlabel('Epoch')
     plt.legend(legend, loc='upper left')
-    plt.savefig(os.path.join(store_base, 'plt_acc.png'))
+    plt.savefig(os.path.join(store_base, _PLOT_FILE))
     plt.show()
 
 
-def main(cfg):
+def run(cfg):
   stats = Stats()
 
   for model in ['all_pixel', 'occlude']:
@@ -84,5 +84,9 @@ def main(cfg):
 
   stats.report(cfg.model_savedir_lnk)
 
+
+_PLOT_FILE = 'model_acc.png'
+
+
 if __name__ == '__main__':
-  main(cfg)
+  run(cfg)

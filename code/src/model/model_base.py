@@ -19,7 +19,7 @@ DEBUG = True
 def predict(self, data_in): # returns a function. returning a tensor...
   """Wrap model self(). Creating predictor function on that tensor data."""
   return self(data_in)  # needed for carlini attack
-
+# TODO just write as class method
 
 class OurModel(Model):
   """Has util to re-init weights to a new initial set of values, and call_log"""
