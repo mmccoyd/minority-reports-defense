@@ -30,24 +30,14 @@ Usage:
   $ python3 -m main_gridpredict -use-attacks
 """
 
-import argparse
 from contextlib import ExitStack, redirect_stdout
-import datetime
 import os
-import os.path
 
 import tensorflow as tf
-import keras
-from keras import backend as K
-from keras.layers import Input
+import tensorflow.keras
+from tensorflow.keras import backend as K
+from tensorflow.keras.layers import Input
 import numpy as np
-
-try: # import plot_model if not on server
-  import pydot
-  from keras.utils import plot_model
-except ImportError: # otherwise define as no-op
-  def plot_model(*args, **kwargs):
-    pass
 
 from config import cfg
 
@@ -58,8 +48,6 @@ from model.make_prog import make_prog_model
 import prediction
 from model.util import confidence  # as logging metric to check model
 from util.tensor import _d_print
-
-OPTIMIZER = keras.optimizers.Adadelta()  # not really change anymore
 
 DEBUG = False
 
@@ -96,10 +84,15 @@ def run(args) -> None:
             np.array2string(labs[:gen_fact.batch_size],
                             max_line_width=300), flush=True)
 
+
     # Get validation predictions
-    my_gen, batches = (gen_fact.get_gen(slice_eval),
-                       gen_fact.valid_batches)
-    preds = softmax_model.predict_generator(my_gen, batches)
+    dataset_valid = gen_fact.get_dataset(slice_eval).repeat()
+    iter_valid = dataset_valid.make_initializable_iterator()
+    sess.run(iter_valid.initializer)
+
+    preds = softmax_model.predict(
+      iter_valid,
+      steps=gen_fact.valid_batches)
 
     if False:
       # Log a few prediction argmax
@@ -121,7 +114,7 @@ def run(args) -> None:
         gen_fact = attackstore.load_gen_attacks(rep)
         slice_eval = gen_fact.slice_whole
       else:
-        gen_fact = dataset.load_gen_factory(rep)
+        gen_fact = dataset.get_gen_factory(rep)
         slice_eval = gen_fact.slice_valid
       if DEBUG:
         # Log some images, to check they aren't inverted or mislabeled
@@ -130,32 +123,31 @@ def run(args) -> None:
                                  log_name='pred_debug_images.txt')
 
       # Find predictions with all pixels
-      sparse_ref.use_mask(False)
       modelstore.load_model(rep, all_pixels=True)
       all_pixel = pred_once(gen_fact, slice_eval).astype(np.float16)
 
       # Find predictions with occlude trained
-      sparse_ref.use_mask(False)
+      #sparse_ref.use_mask(False)
       modelstore.load_model(rep, all_pixels=False)
       occlude_trained = pred_once(gen_fact, slice_eval).astype(np.float16)
 
       # Array for predictions
-      pred_cols = occluding_model.image_size - modelstore.obscure + 1
-      pred_rows = occluding_model.image_size - modelstore.obscure + 1
+      pred_cols = cnn_logit.image_size - modelstore.occlude + 1
+      pred_rows = cnn_logit.image_size - modelstore.occlude + 1
       num_images = gen_fact.valid_batches * gen_fact.batch_size
       preds_grid = np.zeros(
-        (pred_cols, pred_rows, num_images, occluding_model.num_labels),
+        (pred_cols, pred_rows, num_images, cnn_logit.num_labels),
         np.float16)
 
       # Find predicts at each obscure location
-      sparse_ref.use_mask(True)
+      #sparse_ref.use_mask(True)
       modelstore.load_model(rep, all_pixels=False)
-      for row in range(0, occluding_model.image_size - modelstore.obscure + 1,
+      for row in range(0, cnn_logit.image_size - modelstore.occlude + 1,
                        model.ROW_SKIP):
         print('\nrow {}: '.format(row), end='', flush=True)
-        for col in range(0, occluding_model.image_size - modelstore.obscure + 1,
+        for col in range(0, cnn_logit.image_size - modelstore.occlude + 1,
                          model.COL_SKIP):
-          corner_ref.update(True, (row, col))
+          #corner_ref.update(True, (row, col))
           preds_grid[row, col, :, :] = pred_once(gen_fact, slice_eval)
           print('.', end='', flush=True)
       print('')
@@ -163,7 +155,7 @@ def run(args) -> None:
       # Save predictions, after moving image axis first
       grid = np.moveaxis(preds_grid, 2, 0)
       assert grid.shape == (
-        num_images, pred_cols, pred_rows, occluding_model.num_labels)
+        num_images, pred_cols, pred_rows, cnn_logit.num_labels)
       predstore.save_pred(
         rep,
         names=gen_fact.get_names(slice_eval)[:num_images],
@@ -171,28 +163,41 @@ def run(args) -> None:
         occlude_trained=occlude_trained,
         grid=grid)
 
+  def prep():
+    """Create, complile, graph and return models."""
+    # Session prep
+    sess = tf.Session()
+    K.set_session(sess)
+
+    # Make models, compile
+    cnn_logit, softmax_model = make_prog_model(modelstore,
+                                               place_image, place_sparse)
+    softmax_model.compile(
+      optimizer=tensorflow.keras.optimizers.Adadelta(),
+      loss=tensorflow.keras.losses.sparse_categorical_crossentropy,
+    )
+
+    # Debug: Log model as text
+    softmax_model.summary()
+
+    return (sess, cnn_logit, softmax_model)
+
   with ExitStack() as stack:
-
-    # Save and print time
-    now = datetime.datetime.now().strftime(cfg.time_format)
-    print('\n{}'.format(now), flush=True)
-
-    # Start log file
+    # Pick log location
     log_dir = os.path.join(
       cfg.results_base,
       cfg.store_base_attack if args.use_attacks else cfg.model_base)
-    log = stack.enter_context(
-      open(os.path.join(log_dir, 'pred_log_main.txt'), 'w'))
+
+    # Start log file
+    log = stack.enter_context(open(os.path.join(log_dir,
+                                                'pred_log_main.txt'), 'w'))
     stack.enter_context(redirect_stdout(log)) # fix: never exit context
 
-    # Set session for Keras
-    sess = stack.enter_context(tf.Session())
-    K.set_session(sess)
-
-    # Get dataset and model store, with dataset info and trained models
+    # Get dataset, as image source
     dataset = data.restore_store(os.path.join(cfg.results_base, cfg.store_base))
-    modelstore = model.getmodelstore(
-      os.path.join(cfg.results_base, cfg.model_base), dataset.name)
+
+    # Get model store, to read saved models
+    modelstore = model.getmodelstore(cfg.model_savedir_lnk)
 
     # Create prediction store, and if needed, get attack store.
     if args.use_attacks:
@@ -202,58 +207,22 @@ def run(args) -> None:
         os.path.join(cfg.results_base, cfg.store_base_attack))
     else:
       attackstore = None
-      predstore = prediction.get_store(
-        os.path.join(cfg.results_base, cfg.model_base))
+      predstore = prediction.get_store(cfg.model_savedir_lnk)
 
-    # TODO
-    # Fake 1
-    #preds_fake = GridPredLayer(cnn_logit, modelstore.obscure)(place_image)
-    # Fake 2
-    #preds_model = make_predgrid_model(cnn_logit, 7, 1, 10)
-    #lay_preds = preds_model([place_image, lay_sparse])
-    #_d_print(lay_preds, 'lay_preds')
+    for rep in [0] if cfg.use_attacks else range(modelstore.repeats):
+      # Input placeholders
+      place_image = Input(shape=dataset.shape, name='image')
+      place_sparse = Input(shape=dataset.shape[:2] + (1,), name='sparse')
 
-    # Input placeholders
-    place_image = Input(shape=dataset.shape, name='image')
+      # Program and CNN models
+      (sess, cnn_logit, softmax_model) = prep()
 
-    # Program and CNN models
-    corner_ref, sparse_ref, cnn_logit, occluding_model, softmax_model  = (
-      make_prog_model(sess, modelstore,
-                      dataset.shape, dataset.num_labels,
-                      modelstore.obscure,
-                      place_image,
-                      save_model=False))
-    softmax_model.compile(loss=keras.losses.sparse_categorical_crossentropy,
-                          optimizer=OPTIMIZER, metrics=['accuracy', confidence])
-
-    # Init tensorflow variables, plot architechure
-    #init = tf.variables_initializer(var_list=[obscure_layer.mask])
-    #sess.run(init)
-
-    # Debug: Plot models, as graphic and text
-    plot_model(cnn_logit, to_file='model_plot_cnn.png', show_shapes=True)
-    plot_model(occluding_model, to_file='model_plot_occlude.png',
-               show_shapes=True)
-    softmax_model.summary()
-
-    # Do each experiment
-    for rep in [0] if args.use_attacks else range(modelstore.repeats):
+      # Do each experiment
       do_one_experiment(rep)
 
-    print('Done.')
-
-def parse_args():
-  """Parse arguments."""
-  parser = argparse.ArgumentParser(add_help=True, description=__doc__)
-  parser.add_argument(
-    '-use-attacks', action='store_true',
-    help="Use attack images in -store_base_attack."
-         " (default: %(default)s)",
-  )
-  args = parser.parse_args()
-
-  run(args)
   print('Done gridpredict.') # should go to console, regardless of logging.
 
 if __name__ == '__main__':
-  parse_args()
+  # Run with loaded cfg
+  run(cfg)
+  print('Done grid predict.')
