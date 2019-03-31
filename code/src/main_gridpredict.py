@@ -45,8 +45,8 @@ import attack
 import data
 import model
 from model.make_prog import make_prog_model
-import prediction
 from model.util import confidence  # as logging metric to check model
+import prediction
 from util.tensor import _d_print
 
 DEBUG = False
@@ -194,7 +194,7 @@ def run(args) -> None:
     stack.enter_context(redirect_stdout(log)) # fix: never exit context
 
     # Get dataset, as image source
-    dataset = data.restore_store(os.path.join(cfg.results_base, cfg.store_base))
+    dataset = data.restore_store(cfg.data_savedir_lnk)
 
     # Get model store, to read saved models
     modelstore = model.getmodelstore(cfg.model_savedir_lnk)

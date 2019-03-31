@@ -138,8 +138,7 @@ def run(cfg) -> None:
     stack.enter_context(redirect_stdout(log)) # fix: never exit context
 
     # Get dataset, as image source
-    dataset = data.restore_store(
-      os.path.join(cfg.results_base, cfg.store_base)) # initally for shape
+    dataset = data.restore_store(cfg.data_savedir_lnk) # initally for shape
 
     # Get model store to store models
     modelstore = model.getmodelstore(cfg.model_savedir_new, dataset.name,

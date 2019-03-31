@@ -31,9 +31,11 @@ def update(self):
   cfg.now = datetime.datetime.now().strftime(cfg.time_format)
   print('\n{}'.format(cfg.now), flush=True)
 
-  # Result dirs
+  # Data subdir with time
   self.data_savedir = os.path.join(
       self.results_base, self.data_results_subdir_fmt).format(self)
+  # Sym link for future use
+  self.data_savedir_lnk = os.path.join(self.results_base, self.store_base)
 
   # Model sub dir with time
   self.model_subdir = self.model_subdir_fmt.format(self)
@@ -42,6 +44,15 @@ def update(self):
     self.results_base, self.store_base, self.model_subdir)
   # Sym link to for future use
   self.model_savedir_lnk = os.path.join(self.results_base, self.model_base)
+
+
+  # Target sub dir (w/o time as just one random choice based on model)
+  self.target_base = os.path.join(self.model_savedir_lnk, self.target_subdir)
+
+
+  # Attack subdir with time
+  self.attack_base = os.path.join(self.model_savedir_lnk,
+                                  self.attack_base_fmt.format(self))
 
 cfg.update = types.MethodType(update, cfg)
 cfg.update()

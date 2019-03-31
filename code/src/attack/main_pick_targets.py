@@ -1,4 +1,4 @@
-## Copyright (C) 2018 Michael McCoyd <mmccoyd@cs.berkeley.edu>.
+## Copyright (C) 2018, 2019 Michael McCoyd <mmccoyd@cs.berkeley.edu>.
 ##
 ## This program is licensed under the BSD 2-Clause license,
 ## contained in the LICENSE file in the root code directory.
@@ -6,11 +6,11 @@
 """
 Pick and store attack targets for each repetition of (validation) images.
 
-Input:  ../results/storebase
-  model[n]/    for all_pixel and occluded models
+Input:  ../results/data_store/model_store
+  model_store    for reps
   preds[n].npz for images to predict
 
-Output: ../results/attack_q_<date_time>
+Output: ../results/data_store/model_store/targets
   targets_predict_range[n].gz             w/ target choice per validation image
 
 Usage:
@@ -18,34 +18,28 @@ Usage:
   src$ python3 -m attack.main_pick_targets
   ```
 """
-
-import argparse
 from contextlib import ExitStack, redirect_stdout
-import datetime
 import os
 
 import numpy as np  # to set seed
 
-from config import TIME_FORMAT, RESULTS_BASE
+from config import cfg
+
 import attack.config as att_cnf
 import attack.store_target
 import data
 import model  # for default store base, and to read for number of reps
 import prediction  # for softmax of base images to pick most/least likely target
-from util.tensor import _d_print
 
 DEBUG = 0
 
-# Command line argument defaults
+# Which images
 START_IMAGE = 0
 NUM_IMAGES = 500
 
-DEFAULT_STORE_BASE = os.path.join(RESULTS_BASE, "attack_q_{0.now}")
-ELAPSED_FMT = '{:d}:{:0>2d}'
-
 _LOG_NAME = 'targets_log.txt'
 
-def main(args) -> None:
+def run(cfg) -> None:
   """Pick and store attack targets."""
   # pylint: disable=too-many-locals,too-many-branches
 
@@ -54,7 +48,7 @@ def main(args) -> None:
     print('\nRepeat', rep)
 
     # Get validation data for base images and original labels
-    gen_fact = dataset.load_gen_factory(rep)
+    gen_fact = dataset.get_gen_factory(rep)
     base_images = gen_fact.get_data(gen_fact.slice_valid)
     labels = base_images.trueLab[START_IMAGE:START_IMAGE + NUM_IMAGES]
     ids = base_images.id[START_IMAGE:START_IMAGE + NUM_IMAGES]
@@ -67,18 +61,13 @@ def main(args) -> None:
     targetstore.create_rep(ids, labels, pred_soft, rep)
 
   with ExitStack() as stack:
-    # Get timestamp, and print
-    args.now = datetime.datetime.now().strftime(TIME_FORMAT)
-    print(args.now)
-
     # Create attack storage directory, start log, add readme
-    attack_base = args.attack_base.format(args)
-    os.makedirs(attack_base)
-    with open(os.path.join(attack_base, 'README.md'), 'w') as readme:
+    os.makedirs(cfg.target_base)
+    with open(os.path.join(cfg.target_base, 'README.md'), 'w') as readme:
       readme.write(att_cnf._README)
 
     # With our log file
-    with open(os.path.join(attack_base, _LOG_NAME), 'w') as f_out:
+    with open(os.path.join(cfg.target_base, _LOG_NAME), 'w') as f_out:
       with redirect_stdout(f_out):
 
         # Log attack parameters
@@ -86,12 +75,12 @@ def main(args) -> None:
           START_IMAGE, NUM_IMAGES))
 
         # Inputs: data generator factory, model store, pred_store
-        dataset = data.restore_store(args.model_base)  # for image labels
-        modelstore = model.getmodelstore(args.model_base, dataset.name) # reps
-        pred_store = prediction.get_store(args.model_base) # for full image pred
+        dataset = data.restore_store(cfg.data_savedir_lnk)  # for image labels
+        modelstore = model.getmodelstore(cfg.model_savedir_lnk) # reps
+        pred_store = prediction.get_store(cfg.model_savedir_lnk) # for occl pred
 
         # Output
-        targetstore = attack.store_target.PredTargetStore(attack_base)
+        targetstore = attack.store_target.PredTargetStore(cfg.target_base)
 
         # Pick targets for each experiment's data
         for rep in range(modelstore.repeats):
@@ -99,30 +88,6 @@ def main(args) -> None:
 
         print('Done\n')
 
-def parse_args() -> None:
-  """Parse arguments. Interface from command line to argument passing."""
-  parser = argparse.ArgumentParser(
-    add_help=True, description=__doc__,
-    formatter_class=argparse.RawDescriptionHelpFormatter)
-
-  parser.add_argument(
-    '-model_base',
-    default=os.path.join(RESULTS_BASE, model.DEFAULT_STORE_BASE),
-    help="Base directory with models. "
-         "To get images and make predictions. "
-         "(default: %(default)s)",
-  )
-  parser.add_argument(
-    '-attack_base', default=DEFAULT_STORE_BASE,
-    help="Directory format string for experiment (attacks and predictions). "
-         "To store selected targets. "
-         "(default: %(default)s)",
-  )
-
-  args = parser.parse_args()
-  main(args)
-  print('Done, pick targets.')
-
-
 if __name__ == '__main__':
-  parse_args()
+  run(cfg)
+  print('Done. Pick targets.')
