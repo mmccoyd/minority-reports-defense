@@ -36,16 +36,9 @@ Dir = namedtuple('Dir', ['size', 'conf', 'dir_rep', 'start', 'name'],
 """Named tuple for rep batch dir parts."""
 
 _README = """\
-# Least likely labels and attack result/images on them for all pixel model
+# Attack result/images on occlude trained model
 
-Directory contains, for the all pixel model:
-
-- Predictions for range of validation images
-  with a least likely label chosen for each,
-  done for each repetiton of model and dataset.
-  Stored as:
-  * Log file spanning all repetitions, targets_log.txt.
-  * Text file of predictions for each repetition, gzip'd.
+Directory contains, for the occlude trained model:
 
 - Attack results, for the least likely targets, for different
   occlude, confidence, date with:

@@ -25,11 +25,10 @@ import numpy as np  # to set seed
 
 from config import cfg
 
-import attack.config as att_cnf
-import attack.store_target
 import data
 import model  # for default store base, and to read for number of reps
 import prediction  # for softmax of base images to pick most/least likely target
+import prediction.config as pred_cnf
 
 DEBUG = 0
 
@@ -56,7 +55,7 @@ def run(cfg) -> None:
     # Find and save predictions, miss labels, a random low prediction as target
     pred_soft, _ids = pred_store.get_pred( # Get full image softmax
       rep, prediction.Part.whole,
-      all_pixel=True)
+      occlude_trained=True)
     pred_soft = pred_soft[START_IMAGE:START_IMAGE + NUM_IMAGES]
     targetstore.create_rep(ids, labels, pred_soft, rep)
 
@@ -64,7 +63,7 @@ def run(cfg) -> None:
     # Create attack storage directory, start log, add readme
     os.makedirs(cfg.target_base)
     with open(os.path.join(cfg.target_base, 'README.md'), 'w') as readme:
-      readme.write(att_cnf._README)
+      readme.write(pred_cnf._TARGET_README)
 
     # With our log file
     with open(os.path.join(cfg.target_base, _LOG_NAME), 'w') as f_out:
@@ -80,7 +79,7 @@ def run(cfg) -> None:
         pred_store = prediction.get_store(cfg.model_savedir_lnk) # for occl pred
 
         # Output
-        targetstore = attack.store_target.PredTargetStore(cfg.target_base)
+        targetstore = prediction.get_target_store(cfg.target_base)
 
         # Pick targets for each experiment's data
         for rep in range(modelstore.repeats):

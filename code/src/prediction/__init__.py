@@ -20,10 +20,17 @@ import os.path
 import numpy as np  # for typing
 
 import prediction
+import prediction.store_target
 
 def get_store(store_base: str):
   """Factory for prediction store."""
   return prediction.PredStore(store_base)
+
+def get_target_store(store_base: str):
+  """Factory for target store."""
+  return prediction.store_target.PredTargetStore(store_base)
+
+
 
 class Part(object):
   """Detail partitions of the prediction data. Numbers may change."""
@@ -91,14 +98,14 @@ class PredStore(object):
     return slice(start, end)
 
   def get_pred(self, rep: int, part_enum: int,
-               all_pixel: bool = False) -> Tuple[np.ndarray, np.ndarray]:
+               occlude_trained: bool = False) -> Tuple[np.ndarray, np.ndarray]:
     """Return tuple (prediction array, names)"""
     # Load rep if not on it
     if self._rep != rep:
       self._load_rep(rep)
 
     # Find which array and slice
-    pred = _ALL_PIXEL if all_pixel else _GRID
+    pred = _OCCLUDE_TRAINED if occlude_trained else _GRID
     part_slice = self._get_part_slice(rep, part_enum)
 
     # Return data

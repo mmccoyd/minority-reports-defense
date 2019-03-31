@@ -36,4 +36,3 @@ Leaf src/config.py imported by grid_picture() for size of voting area.
 # Implementation of store
 
 prediction array stored on disk as numpy compressed array
-
