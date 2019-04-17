@@ -16,7 +16,7 @@ Dataset constants.
 from typing import Tuple
 import numpy as np  # For np.ndarray
 
-import mods_keras.mnist
+import tensorflow.keras.datasets.mnist
 from data.util import make_float  # dictates returned pixel range
 
 NAME = 'MNIST'
@@ -46,8 +46,9 @@ def load_data(train_trim: int = None
   """
   train_range = slice(None, train_trim)
 
-  # Get as uint8
-  (x_train, y_train), (x_test, y_test) = mods_keras.mnist.load_data()
+  # Get as uint8  0..255
+  (x_train, y_train), (x_test, y_test) = (
+    tensorflow.keras.datasets.mnist.load_data())
 
   # Return as [-0.5, 0.5]
   return ((make_float(x_train[train_range]), y_train[train_range]),
