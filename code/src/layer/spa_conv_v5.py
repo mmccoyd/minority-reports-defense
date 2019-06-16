@@ -153,19 +153,16 @@ class SpaConv2D(Layer):
     self.bias_regularizer = regularizers.get(bias_regularizer)
     self.kernel_constraint = constraints.get(kernel_constraint)
     self.bias_constraint = constraints.get(bias_constraint)
-    self.input_spec = [InputSpec(ndim=4),  # feature   ... channels
-                       InputSpec(ndim=4)]  # sparsity  ... 1
+    self.input_spec = [InputSpec(ndim=4),  # feature   S R C channels
+                       InputSpec(ndim=4)]  # sparsity  S R C 1
     # Epsilon to not divide by zero.
     self.sparse_epsilon = K.constant(EPSILON, name='sparse_epsilon')
     # Kernel expected inputs
     self.scale_kernel_expect = reduce(operator.mul, self.kernel_size)
-    print('kernel expect scalar', self.scale_kernel_expect)
+    #print('kernel expect scalar', self.scale_kernel_expect)
 
   @debug_build(DEBUG)
   def build(self, input_shape):
-
-    print('SparsityInvConv build input_shape:', input_shape)
-
     # Assert input_shape is list of length 2
     if (not isinstance(input_shape, (list, tuple))) and len(list) == 2:
       raise ValueError(
@@ -190,6 +187,7 @@ class SpaConv2D(Layer):
 
     input_dim = int(input_shape_feature[channel_axis])
 
+    # Kernels: feature and sparse
     kernel_shape_features = self.kernel_size + (input_dim, self.filters)
     self.kernel = self.add_weight(
         name='kernel',
@@ -203,10 +201,11 @@ class SpaConv2D(Layer):
     self.kernel_sparse = self.add_weight(
         name='kernel_sparse',
         shape=kernel_shape_sparse,
-        initializer=initializers.Ones(),
+        initializer=initializers.Ones(), # kernel counts sparsity
         trainable=False,
         dtype=self.dtype)
 
+    # Bias
     if self.use_bias:
       self.bias = self.add_weight(
           name='bias',
@@ -219,29 +218,29 @@ class SpaConv2D(Layer):
     else:
       self.bias = None
 
+    # Input spec
     self.input_spec = [
-      InputSpec(ndim=2 + 2, axes={channel_axis: input_dim}), # feature
-      InputSpec(ndim=2 + 2, axes={channel_axis: 1}),#sparse
+      InputSpec(ndim=4, axes={channel_axis: input_dim}), # feature
+      InputSpec(ndim=4, axes={channel_axis: 1}), #sparse
       ]
 
-    op_padding = self.padding
+    # Conv Ops: feature and sparse
     self._convolution_op = nn_ops.Convolution(
         input_shape_feature,
         filter_shape=self.kernel.get_shape(),
         dilation_rate=self.dilation_rate,
         strides=self.strides,
-        padding=op_padding.upper(),
-        data_format=conv_utils.convert_data_format('channels_last',
-                                                   2 + 2))
+        padding=self.padding.upper(),
+        data_format=conv_utils.convert_data_format('channels_last', 4))
     self._convolution_op_sparse = nn_ops.Convolution(
         input_shape_sparse,
         filter_shape=self.kernel_sparse.get_shape(),
         dilation_rate=self.dilation_rate,
         strides=self.strides,
-        padding=op_padding.upper(),
-        data_format=conv_utils.convert_data_format('channels_last',
-                                                   2 + 2))
+        padding=self.padding.upper(),
+        data_format=conv_utils.convert_data_format('channels_last', 4))
 
+    # Pool: sparse
     self._pool_sparse_layer = MaxPooling2D(pool_size=self.kernel_size,
                                            strides=self.strides,
                                            padding=self.padding,
@@ -253,14 +252,12 @@ class SpaConv2D(Layer):
   def call(self, inputs):
     # Split inputs
     feature, sparse = tuple(inputs)
-    print('SpaInvConv call() shapes', K.int_shape(feature),
-          K.int_shape(sparse), flush=True)
 
-    # Conv on features present
+    # Conv: features present
     feature = tf.multiply(feature, sparse) # ensure missing are zero
     outputs = self._convolution_op(feature, self.kernel)
 
-    # Conv on sparsity counts
+    # Conv: sparsity counts
     counts = self._convolution_op_sparse(sparse, self.kernel_sparse)
     counts = tf.add(counts, self.sparse_epsilon) # avoid divide by zero
 
@@ -295,6 +292,7 @@ class SpaConv2D(Layer):
           stride=self.strides[i],
           dilation=self.dilation_rate[i])
       new_space.append(new_dim)
+
     return [
       tensor_shape.TensorShape([input_shape[0]] + new_space + [self.filters]),
       tensor_shape.TensorShape([input_shape[0]] + new_space + [1])
