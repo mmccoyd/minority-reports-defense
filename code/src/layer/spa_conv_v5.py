@@ -12,7 +12,7 @@
 # See the License for the specific language governing permissions and
 # limitations under the License.
 # ==============================================================================
-"""Keras convolution layers and image transformation layers.
+"""Keras 2D convolution layer modded to do sparsity invarient convolution.
 """
 
 from __future__ import absolute_import
@@ -35,8 +35,20 @@ from tensorflow.python.ops import nn_ops
 # Stole from tensorflow/python/keras/layers/convolutional.py from v1.13
 # Trimmed to just 2D, rank=2, dataformat='channels_last', eliminated base class.
 
-class Conv2D(Layer):
-  """2D convolution layer (e.g. spatial convolution over images).
+from functools import reduce
+import operator # for mul
+
+import tensorflow as tf
+from tensorflow.keras.layers import MaxPooling2D
+import tensorflow.keras.backend as K
+
+from util.tensor import debug_build, debug_call, debug_compute
+
+EPSILON = 1e-7
+DEBUG = True
+
+class SpaConv2D(Layer):
+  """2D sparse convolution layer (e.g. spatial convolution over images).
 
   This layer creates a convolution kernel that is convolved
   (actually cross-correlated) with the layer input to produce a tensor of
@@ -119,7 +131,7 @@ class Conv2D(Layer):
                trainable=True,
                name=None,
                **kwargs):
-    super(Conv2D, self).__init__(
+    super(SpaConv2D, self).__init__(
         trainable=trainable,
         name=name,
         activity_regularizer=regularizers.get(activity_regularizer),
@@ -129,10 +141,8 @@ class Conv2D(Layer):
         kernel_size, 2, 'kernel_size')
     self.strides = conv_utils.normalize_tuple(strides, 2, 'strides')
     self.padding = conv_utils.normalize_padding(padding)
-    if (self.padding == 'causal' and not isinstance(self,
-                                                    (Conv1D, SeparableConv1D))):
-      raise ValueError('Causal padding is only supported for `Conv1D`'
-                       'and ``SeparableConv1D`.')
+    if self.padding == 'causal':
+      raise ValueError('Causal padding is not supported.')
     self.dilation_rate = conv_utils.normalize_tuple(
         dilation_rate, 2, 'dilation_rate')
     self.activation = activations.get(activation)
@@ -143,25 +153,61 @@ class Conv2D(Layer):
     self.bias_regularizer = regularizers.get(bias_regularizer)
     self.kernel_constraint = constraints.get(kernel_constraint)
     self.bias_constraint = constraints.get(bias_constraint)
-    self.input_spec = InputSpec(ndim=2 + 2)
+    self.input_spec = [InputSpec(ndim=4),  # feature   ... channels
+                       InputSpec(ndim=4)]  # sparsity  ... 1
+    # Epsilon to not divide by zero.
+    self.sparse_epsilon = K.constant(EPSILON, name='sparse_epsilon')
+    # Kernel expected inputs
+    self.scale_kernel_expect = reduce(operator.mul, self.kernel_size)
+    print('kernel expect scalar', self.scale_kernel_expect)
 
+  @debug_build(DEBUG)
   def build(self, input_shape):
-    input_shape = tensor_shape.TensorShape(input_shape)
-    channel_axis = -1
-    if input_shape.dims[channel_axis].value is None:
-      raise ValueError('The channel dimension of the inputs '
-                       'should be defined. Found `None`.')
-    input_dim = int(input_shape[channel_axis])
-    kernel_shape = self.kernel_size + (input_dim, self.filters)
 
+    print('SparsityInvConv build input_shape:', input_shape)
+
+    # Assert input_shape is list of length 2
+    if (not isinstance(input_shape, (list, tuple))) and len(list) == 2:
+      raise ValueError(
+        'Input of [feature, sparse] expected to SparseInvConv layer.')
+
+    # Split input_shape, convert to TensorShape
+    input_shape_feature, input_shape_sparse = tuple(input_shape)
+    input_shape_feature = tensor_shape.TensorShape(input_shape_feature)
+    input_shape_sparse = tensor_shape.TensorShape(input_shape_sparse)
+
+    channel_axis = -1
+
+    # Check input shapes make sense
+    if input_shape_feature.dims[channel_axis].value is None:
+      raise ValueError('The channel dimension of the feature inputs '
+                       'should be defined. Found `None`.')
+    if input_shape_sparse.dims[channel_axis].value != 1:
+      raise ValueError('The channel dimension of the sparse inputs '
+                       'should be 1. Not ' +
+                       str(input_shape_sparse.dims[channel_axis].value))
+    # TODO assert dimensions are the same
+
+    input_dim = int(input_shape_feature[channel_axis])
+
+    kernel_shape_features = self.kernel_size + (input_dim, self.filters)
     self.kernel = self.add_weight(
         name='kernel',
-        shape=kernel_shape,
+        shape=kernel_shape_features,
         initializer=self.kernel_initializer,
         regularizer=self.kernel_regularizer,
         constraint=self.kernel_constraint,
         trainable=True,
         dtype=self.dtype)
+
+    kernel_shape_sparse = self.kernel_size + (1, self.filters)  # filter = 1?
+    self.kernel_sparse = self.add_weight(
+        name='kernel_sparse',
+        shape=kernel_shape_sparse,
+        initializer=initializers.Ones(),
+        trainable=False,
+        dtype=self.dtype)
+
     if self.use_bias:
       self.bias = self.add_weight(
           name='bias',
@@ -173,33 +219,72 @@ class Conv2D(Layer):
           dtype=self.dtype)
     else:
       self.bias = None
-    self.input_spec = InputSpec(ndim=2 + 2,
-                                axes={channel_axis: input_dim})
-    if self.padding == 'causal':
-      op_padding = 'valid'
-    else:
-      op_padding = self.padding
+
+    self.input_spec = [
+      InputSpec(ndim=2 + 2, axes={channel_axis: input_dim}), # feature
+      InputSpec(ndim=2 + 2, axes={channel_axis: 1}),#sparse
+      ]
+
+    op_padding = self.padding
     self._convolution_op = nn_ops.Convolution(
-        input_shape,
+        input_shape_feature,
         filter_shape=self.kernel.get_shape(),
         dilation_rate=self.dilation_rate,
         strides=self.strides,
         padding=op_padding.upper(),
         data_format=conv_utils.convert_data_format('channels_last',
                                                    2 + 2))
+    self._convolution_op_sparse = nn_ops.Convolution(
+        input_shape_sparse,
+        filter_shape=self.kernel_sparse.get_shape(),
+        dilation_rate=self.dilation_rate,
+        strides=self.strides,
+        padding=op_padding.upper(),
+        data_format=conv_utils.convert_data_format('channels_last',
+                                                   2 + 2))
+
+    self._pool_sparse_layer = MaxPooling2D(pool_size=self.kernel_size,
+                                           strides=self.strides,
+                                           padding=self.padding,
+                                           name='pool_sparse')
+
     self.built = True
 
+  @debug_call(DEBUG)
   def call(self, inputs):
-    outputs = self._convolution_op(inputs, self.kernel)
+    # Split inputs
+    feature, sparse = tuple(inputs)
+    print('SpaInvConv call() shapes', K.int_shape(feature),
+          K.int_shape(sparse), flush=True)
+
+    # Conv on features present
+    feature = tf.multiply(feature, sparse) # ensure missing are zero
+    outputs = self._convolution_op(feature, self.kernel)
+
+    # Conv on sparsity counts
+    counts = self._convolution_op_sparse(sparse, self.kernel_sparse)
+    counts = tf.add(counts, self.sparse_epsilon) # avoid divide by zero
+
+    # Normalize by number of features present
+    outputs = tf.divide(outputs, counts)  # Let this broadcast with filter=1?
+    # Scale back up to as if all features present (a change from paper)
+    outputs = tf.scalar_mul(self.scale_kernel_expect, outputs)
+
+    # Sparse out
+    sparse_out = self._pool_sparse_layer(sparse)
 
     if self.use_bias:
       outputs = nn.bias_add(outputs, self.bias, data_format='NHWC')
 
     if self.activation is not None:
-      return self.activation(outputs)
-    return outputs
+      outputs = self.activation(outputs)
 
+    return [outputs, sparse_out]
+
+  @debug_compute(DEBUG)
   def compute_output_shape(self, input_shape):
+    input_shape, _sparse_shape = tuple(input_shape)
+
     input_shape = tensor_shape.TensorShape(input_shape).as_list()
     space = input_shape[1:-1]
     new_space = []
@@ -211,8 +296,10 @@ class Conv2D(Layer):
           stride=self.strides[i],
           dilation=self.dilation_rate[i])
       new_space.append(new_dim)
-    return tensor_shape.TensorShape([input_shape[0]] + new_space +
-                                    [self.filters])
+    return [
+      tensor_shape.TensorShape([input_shape[0]] + new_space + [self.filters]),
+      tensor_shape.TensorShape([input_shape[0]] + new_space + [1])
+    ]
 
   def get_config(self):
     config = {
@@ -232,11 +319,5 @@ class Conv2D(Layer):
         'kernel_constraint': constraints.serialize(self.kernel_constraint),
         'bias_constraint': constraints.serialize(self.bias_constraint)
     }
-    base_config = super(Conv, self).get_config()
+    base_config = super(SpaConv2D, self).get_config()
     return dict(list(base_config.items()) + list(config.items()))
-
-  def _compute_causal_padding(self):
-    """Calculates padding for 'causal' option for 1-d conv layers."""
-    left_pad = self.dilation_rate[0] * (self.kernel_size[0] - 1)
-    causal_padding = [[0, 0], [left_pad, 0], [0, 0]]
-    return causal_padding
