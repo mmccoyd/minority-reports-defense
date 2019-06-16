@@ -199,8 +199,7 @@ class SpaConv2D(Layer):
         constraint=self.kernel_constraint,
         trainable=True,
         dtype=self.dtype)
-
-    kernel_shape_sparse = self.kernel_size + (1, self.filters)  # filter = 1?
+    kernel_shape_sparse = self.kernel_size + (1, 1)
     self.kernel_sparse = self.add_weight(
         name='kernel_sparse',
         shape=kernel_shape_sparse,
