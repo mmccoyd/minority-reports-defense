@@ -113,7 +113,7 @@ def mask_to_str(inputs: tf.Tensor) -> tf.Tensor:
 
 def _d_print(inputs, name: str = 'Foo'):
   """Print shape of inputs, which is tensor or list of tensors."""
-  is_list = isinstance(inputs, (list,))
+  is_list = isinstance(inputs, (list, tuple))
   print('{}:   ({})'.format(name, 'List' if is_list else 'Single'))
   if not is_list:
     print('   ', inputs.dtype, inputs.shape, inputs.name, flush=True)

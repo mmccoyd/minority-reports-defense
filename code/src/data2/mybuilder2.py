@@ -1,0 +1,168 @@
+## Copyright (C) 2019 Michael McCoyd <mmccoyd@cs.berkeley.edu>.
+##
+## This program is licensed under the BSD 2-Clause license,
+## contained in the LICENSE file in the root code directory.
+
+"""TFDS like API: with data augmenation, train/valid permutations, fixed ids."""
+
+
+from types import SimpleNamespace
+from contextlib import suppress
+
+import numpy as np
+import tensorflow as tf
+from tensorflow.data import Dataset
+from tensorflow.keras.preprocessing.image import ImageDataGenerator # to augment
+
+import tensorflow_datasets as tfds # for classes used in info
+
+import data2 # For set name to classes
+
+DEFAULT_TRAIN_RATIO = 0.9
+"""Train ratio used. Split is at floor of this ratio."""
+
+DEFAULT_BATCH_SZ = 64
+"""Batch size for augmented data generator."""
+
+class DatasetBuilder(object):
+  """
+  TFDS like API. But fixed ids, premutations, and train data augmenting.
+
+  Addresses:
+   - TFDS not order data constistent if regenerate. So image #Foo is meaningless
+   - Data augment at numpy stage seems easiest. And possible for small dataset.
+
+  No re-optimized storage of images to disk. Just loded into RAM numpy array.
+
+  'Splits' will need storing indexes, to disk.
+
+  Goal is limiting functionality to what TFDS does, only augmented as needed.
+
+  Not *really* sure TFDS splits would not sufice, but solid indexes is cleaner.
+  """
+  def __init__(self, name, train_ratio=DEFAULT_TRAIN_RATIO):
+    self.name = name
+    self.train_ratio = train_ratio
+    self.train_gen = ImageDataGenerator(rotation_range=10,
+                                        zoom_range=0.10,
+                                        width_shift_range=0.1,
+                                        height_shift_range=0.1,)
+    # Filled by download_and_prepare
+    self._x_train, self._y_train = None, None
+    self._x_test, self._y_test = None, None
+    self._info = None
+    # Filled by random_reps
+    self.rep_idxs = None
+
+  def download_and_prepare(self):
+    """Load images from keras.datasets, fix up shapes, keep as numpy arrays."""
+    # Load numpy arrays
+    (x_train, y_train), (x_test, y_test) = (
+      data2.SETS[self.name].dataset.load_data())
+
+    # Fixup dataset shapes
+    # Grayscale channel axis
+    if x_train.ndim == 3:
+      x_train = x_train[..., tf.newaxis]
+      x_test = x_test[..., tf.newaxis]
+    # Cifar labels squeeze
+    if self.name == 'cifar10':
+      y_train = np.squeeze(y_train)
+      y_test = np.squeeze(y_test)
+
+    # Keep as numpy arrays
+    self._x_train, self._y_train = x_train, y_train
+    self._x_test, self._y_test = x_test, y_test
+
+  @property
+  def info(self):
+    """Info, but only after download_and_prepare"""
+    if not self._info:
+      split_idx = int(self._y_train.size * self.train_ratio)
+      self._info = SimpleNamespace(
+        features={
+          'image': tfds.features.Image(shape=self._x_train.shape[1:]),
+          'label': tfds.features.ClassLabel(num_classes=self._y_train.max()+1),
+          },
+        splits={
+          'train' : SimpleNamespace(num_examples=split_idx),
+          'validation' : SimpleNamespace(
+            num_examples=self._y_train.size - split_idx),
+          'test' : SimpleNamespace(num_examples=self._y_test.size)
+          }
+      )
+    return self._info
+
+  def random_reps(self, reps: int):
+    """Save random index permutations for reps."""
+    # Repetition random permutations
+    self.rep_idxs = [np.random.permutation(self._x_train.shape[0])
+                     for _ in range(reps)]
+
+  def as_dataset(self, rep: int = 0,
+                 batch_size: int = DEFAULT_BATCH_SZ,
+                 augment: bool = True,
+                 ):
+    """Repetition as train/validation/test dataset batches. Augment train."""
+
+    # Repetition permutation, and split size
+    idxs = self.rep_idxs[rep]
+    perm_x = self._x_train[idxs]
+    perm_y = self._y_train[idxs]
+    split = self.info.splits['train'].num_examples
+
+    # Augment train
+    if augment:
+      feat = self.info.features
+      train_ds = Dataset.from_generator(
+        lambda: self.train_gen.flow(perm_x[:split], perm_y[:split],
+                                    batch_size=batch_size),
+        (feat['label'].dtype, feat['label'].dtype),
+        ((None,) + feat['image'].shape, (None,) + feat['label'].shape)
+        )
+    else:
+      train_ds = Dataset.from_tensor_slices((perm_x[:split], perm_y[:split])
+      ).batch(batch_size, drop_remainder=True)
+
+    # Datasets from slices
+    validation_ds = Dataset.from_tensor_slices((perm_x[split:], perm_y[split:])
+    ).batch(batch_size, drop_remainder=True)
+    test_ds = Dataset.from_tensor_slices((self._x_test, self._y_test),
+    ).batch(batch_size, drop_remainder=True)
+
+    return {'train' : train_ds, 'validation' : validation_ds, 'test' : test_ds}
+
+
+  def __repr__(self):
+    rep = (self.__class__.__name__ + '\n'
+           ' {} {}\n'.format(self.name, self.train_ratio))
+
+    # Raw data
+    raw = (' raw data:\n'
+           '  train: {} {}\n'
+           '  test: {} {}\n'
+           ' info:\n'
+           '   features: {}\n'
+           '   splits: {}\n')
+    if self._x_train is None:
+      rep += raw.format('', '', '', '', '', '')
+    else:
+      rep += raw.format(self._x_train.shape, self._y_train.shape,
+                        self._x_test.shape, self._y_test.shape,
+                        self.info.features, self.info.splits)
+
+    # Premutations
+    perm = ' perm: {} {}\n'
+    if self.rep_idxs is None:
+      rep += perm.format('', '')
+    else:
+      att = self.rep_idxs
+      rep += perm.format(type(att), len(att))
+      for i in range(len(att)):
+        rep += (
+          '  {}: shape {}, min: {} max: {}\n'.format(
+            i, att[i].shape, min(att[i]), max(att[i]))
+          )
+
+
+    return rep
