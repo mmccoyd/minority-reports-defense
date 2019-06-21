@@ -12,13 +12,12 @@
 # See the License for the specific language governing permissions and
 # limitations under the License.
 # ==============================================================================
-"""Keras 2D convolution layer modded to do sparsity invarient convolution.
+"""2D sparsity invariant convolution layer - modded from Keras Conv2D.
 """
 
 from __future__ import absolute_import
 from __future__ import division
 from __future__ import print_function
-
 
 from tensorflow.python.framework import tensor_shape
 from tensorflow.python.keras import activations
@@ -28,12 +27,20 @@ from tensorflow.python.keras import regularizers
 from tensorflow.python.keras.engine.base_layer import Layer
 from tensorflow.python.keras.engine.input_spec import InputSpec
 from tensorflow.python.keras.utils import conv_utils
-from tensorflow.python.ops import array_ops
 from tensorflow.python.ops import nn
 from tensorflow.python.ops import nn_ops
 
 # Stole from tensorflow/python/keras/layers/convolutional.py from v1.13
+# Original, trimmed, imports above.
+
+# Not our code, so:
+# pylint: disable=bad-continuation
+# pylint: disable=too-many-arguments, too-many-locals
+# pylint: disable=too-many-instance-attributes, attribute-defined-outside-init
+# pylint: disable=wrong-import-order
+
 # Trimmed to just 2D, rank=2, dataformat='channels_last', eliminated base class.
+# Converted to sparsity invariant convolution.
 
 from functools import reduce
 import operator # for mul
@@ -131,7 +138,7 @@ class SpaConv2D(Layer):
                trainable=True,
                name=None,
                **kwargs):
-    super(SpaConv2D, self).__init__(
+    super(self.__class__, self).__init__(
         trainable=trainable,
         name=name,
         activity_regularizer=regularizers.get(activity_regularizer),
@@ -159,7 +166,6 @@ class SpaConv2D(Layer):
     self.sparse_epsilon = K.constant(EPSILON, name='sparse_epsilon')
     # Kernel expected inputs
     self.scale_kernel_expect = reduce(operator.mul, self.kernel_size)
-    #print('kernel expect scalar', self.scale_kernel_expect)
 
   @debug_build(DEBUG)
   def build(self, input_shape):
@@ -249,12 +255,12 @@ class SpaConv2D(Layer):
     self.built = True
 
   @debug_call(DEBUG)
-  def call(self, inputs):
+  def call(self, inputs):  # pylint: disable=arguments-differ
     # Split inputs
     feature, sparse = tuple(inputs)
 
     # Conv: features present
-    feature = tf.multiply(feature, sparse) # ensure missing are zero
+    feature = tf.multiply(feature, sparse) # ensure 'missing' really are
     outputs = self._convolution_op(feature, self.kernel)
 
     # Conv: sparsity counts
@@ -284,7 +290,7 @@ class SpaConv2D(Layer):
     input_shape = tensor_shape.TensorShape(input_shape).as_list()
     space = input_shape[1:-1]
     new_space = []
-    for i in range(len(space)):
+    for i in range(len(space)):  # pylint: disable=consider-using-enumerate
       new_dim = conv_utils.conv_output_length(
           space[i],
           self.kernel_size[i],
@@ -316,5 +322,5 @@ class SpaConv2D(Layer):
         'kernel_constraint': constraints.serialize(self.kernel_constraint),
         'bias_constraint': constraints.serialize(self.bias_constraint)
     }
-    base_config = super(SpaConv2D, self).get_config()
+    base_config = super(self.__class__, self).get_config()
     return dict(list(base_config.items()) + list(config.items()))
