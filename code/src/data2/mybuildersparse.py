@@ -7,6 +7,7 @@
 
 import numpy as np
 import tensorflow as tf
+import tensorflow.data.experimental
 from tensorflow.data import Dataset
 
 from data2.mybuilder2 import DatasetBuilder, DEFAULT_BATCH_SZ
@@ -25,9 +26,9 @@ class DatasetBuilderSparse(DatasetBuilder):
     super(self.__class__, self).__init__(name, **kwargs)
 
 
-  def as_dataset(self, rep: int = 0,
-                 batch_size: int = DEFAULT_BATCH_SZ,
-                 augment: bool = True,
+  def as_dataset(self, rep: int = 0,  # to parent
+                 batch_size: int = DEFAULT_BATCH_SZ,  # to parent
+                 augment: bool = True,  # to parent
                  occlude_size: int = DEFAULT_OCCLUDE,
                  train_rand: bool = True,
                  eval_rand: bool = False, # also test_rand
@@ -40,7 +41,7 @@ class DatasetBuilderSparse(DatasetBuilder):
       args: Shape is (rows, cols, channels)
       """
       # Occlude masks, with propper occlude size
-      masks = data.util.mask_array(shape, occlude_size)
+      masks = data.util.mask_array(shape, occlude_size, dtype=sparse_dtype)
       rows, cols = masks.shape[:2]
 
       # Yeild random mask
@@ -54,40 +55,41 @@ class DatasetBuilderSparse(DatasetBuilder):
         for row, col in coords:
           yield masks[row, col]
 
-    # Context for generating masks
+    sparse_dtype = np.uint8
     shape = self.info.features['image'].shape
 
-    # Datasets from parent
+    # Parent datasets
     datasets = super().as_dataset(rep, batch_size, augment)
 
     # Sparse random, dataset
     sparse_rand = (Dataset.from_generator(
       gen_occlude,
-      tf.float32,
+      sparse_dtype,
       output_shapes = tf.TensorShape(list(shape[:2] + (1,))))
                    .batch(batch_size, drop_remainder=True))
 
     # Sparse ones, dataset
-    ones = np.ones((1,) + shape[:-1] + (1,), dtype=np.float32)
+    ones = np.ones((1,) + shape[:-1] + (1,), dtype=sparse_dtype)
     sparse_ones = (Dataset.from_tensor_slices(ones)
-               .repeat()
-               .batch(batch_size, drop_remainder=True))
+                   .repeat()
+                   .batch(batch_size, drop_remainder=True))
 
-    # Op to splice in sparse
+    # Op: to splice in sparse
     splice_spa_in = (  # splice sparse batches in.
-      lambda imgs_labs, sparses: ((imgs_labs[0], sparses), imgs_labs[1]))
+      lambda is_ls, sparses: ((is_ls[0], sparses), is_ls[1]))
+    mask_sparse = (
+      lambda i_s, lab: ((np.multiply(i_s[0], i_s[1]), i_s[1]), lab))
 
-    # Splice in sparse for train
-    datasets['train'] = (
-      Dataset.zip((datasets['train'],
-                   sparse_rand if train_rand else sparse_ones))
-      .map(splice_spa_in))
-
-    # Splice in sparse for validation and test
-    for name in ['validation', 'test']:
+    # Splice in sparse
+    for name, rand in [('train', train_rand), ('validation', eval_rand),
+                       ('test', eval_rand)]:
       datasets[name] = (
         Dataset.zip((datasets[name],
-                     sparse_rand if eval_rand else sparse_ones))
-        .map(splice_spa_in))
+                     sparse_rand if rand else sparse_ones))
+        .map(splice_spa_in)
+        .apply(tensorflow.data.experimental.unbatch())
+        .map(mask_sparse)
+        .batch(batch_size, drop_remainder=True)
+      )
 
     return datasets

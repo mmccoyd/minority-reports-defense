@@ -43,14 +43,11 @@ class DatasetBuilder(object):
   def __init__(self, name, train_ratio=DEFAULT_TRAIN_RATIO):
     self.name = name
     self.train_ratio = train_ratio
-    self.train_gen = ImageDataGenerator(rotation_range=10,
-                                        zoom_range=0.10,
-                                        width_shift_range=0.1,
-                                        height_shift_range=0.1,)
     # Filled by download_and_prepare
     self._x_train, self._y_train = None, None
     self._x_test, self._y_test = None, None
     self._info = None
+    self.train_gen = None
     # Filled by random_reps
     self.rep_idxs = None
 
@@ -73,6 +70,13 @@ class DatasetBuilder(object):
     # Keep as numpy arrays
     self._x_train, self._y_train = x_train, y_train
     self._x_test, self._y_test = x_test, y_test
+
+    # Augmenter for train data type (created after get data to match type)
+    self.train_gen = ImageDataGenerator(rotation_range=10,
+                                        zoom_range=0.10,
+                                        width_shift_range=0.1,
+                                        height_shift_range=0.1,
+                                        dtype=self._x_train.dtype)
 
   @property
   def info(self):
@@ -115,9 +119,10 @@ class DatasetBuilder(object):
     if augment:
       feat = self.info.features
       train_ds = Dataset.from_generator(
-        lambda: self.train_gen.flow(perm_x[:split], perm_y[:split],
+        lambda: self.train_gen.flow(perm_x[:split],
+                                    perm_y[:split],
                                     batch_size=batch_size),
-        (feat['label'].dtype, feat['label'].dtype),
+        (feat['image'].dtype, feat['label'].dtype),
         ((None,) + feat['image'].shape, (None,) + feat['label'].shape)
         )
     else:
@@ -163,6 +168,5 @@ class DatasetBuilder(object):
           '  {}: shape {}, min: {} max: {}\n'.format(
             i, att[i].shape, min(att[i]), max(att[i]))
           )
-
 
     return rep
