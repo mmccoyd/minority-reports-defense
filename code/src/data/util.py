@@ -5,31 +5,33 @@
 
 """Small image utilities, to float, to string, diff, to/from png"""
 
+from typing import Tuple
+
 import numpy as np
 import scipy.misc
 
 def make_float(images: np.ndarray) -> np.ndarray:
-  """Change from [0, 255] to [-0.5, 0.5], add channel axis.
+  """Change from [0, 255] to [0.0, 1.0], add channel axis.
 
   shape: (n, 28, 28) -> (n, 28, 28, 1)
-      or (28, 28) -> (28, 28, 1)
-      or (foo,) -> (foo, 1)
+      or    (28, 28) -> (28, 28, 1)
+      or      (foo,) -> (foo, 1)
   """
-  if len(images.shape) == 3: # if images from MNIST, add channel (4th) dim.
+  if images.ndim == 3: # if images from MNIST, add channel (4th) dim.
     res = np.expand_dims(images, -1) # add at end regardless of shape
   else: # if images from GTSRB, already have channel (4th) dimension.
     res = images
   res = res.astype(np.float32)
   res = np.multiply(res, 1.0 / 255.0, out=res)
-  return np.subtract(res, 0.5, out=res) # maybe return local
+  return res
 
 def img_to_255(img: np.ndarray) -> np.ndarray:
-  """Convert [-0.5, 0.5] image -> [0, 255] image."""
+  """Convert [0.0, 1.0] image -> [0, 255] image."""
   print('imag to 255', img.shape)
   if img.shape[2] == 1:
-    return 0
+    return 0   # why??
   if img.shape[2] == 3:
-    img = np.multiply(np.add(img, 0.5), 255)
+    img = np.multiply(img, 255)
     return np.round(img).astype(np.uint8)
 
 def img_to_str(img1: np.ndarray,
@@ -40,7 +42,7 @@ def img_to_str(img1: np.ndarray,
               ) -> str:
   """Convert image of h x w x c into string of lines of gray scale chars.
 
-  Pixels assumed in [-0.5, 0.5].
+  Pixels assumed in [0.0, 1.0].
   If img2: put in row with delta: "img1 scaled_delta img2".
   You can see infinitesimal changes down, with an even map length.
   To see them up, you need to increase the scale, by orders of magnitude.
@@ -71,7 +73,7 @@ def img_to_str(img1: np.ndarray,
 
   # Turn into string of lines of chars
   len_map = len(intensity_map)
-  index = (img + 0.5) * len_map # plus the 10 off end.
+  index = img * len_map # plus the 10 off end.
   index = np.floor(np.clip(index, 0, len_map - 0.1)).astype(int)
   np.clip(index, 0, 9, index)  # BUG TODO
   chars = intensity_map[index]
@@ -92,31 +94,37 @@ def print_imgs_in_rows(imgs: np.ndarray,
 
     # Turn into string of lines of chars
     len_map = len(intensity_map)
-    index = (img + 0.5) * len_map # plus the 10 off end.
+    index = img * len_map # plus the 10 off end.
     index = np.floor(np.clip(index, 0, len_map - 0.1)).astype(int)
     chars = intensity_map[index]
     lines = [''.join(l) for l in chars]
     print('\n'.join(lines))
 
+def save_png(img: np.ndarray, name: str) -> None:
+  """Save one [0.0, 1.0] image in PNG file format.
 
-def save_png_color(img: np.ndarray, name: str) -> None:
-  """Save one [-.5, .5] image in PNG file format.
+  Input is [-0.5, 0.5] [Dark, Light].
+  .png gets appended to name.
+
+  Ignoring that  MNIST/FASHION are really invented and [Light, Dark]
   """
-  assert img.shape == (48, 48, 3), img.shape
+  # Grayscale squeeze
+  if img.shape[2] == 1:
+    img = np.squeeze(img) # remove channel
 
-  # Shift [-.5, .5] -> [0.0, 1.0] -> [0, 255]
-  img = np.multiply(np.add(img, 0.5), 255)
+  # [Dark, Light] [0.0, 1.0] -> [0, 255]
+  img = np.multiply(img, 255)
   img = np.round(img).astype(np.uint8)
 
   # Save to file
-  assert img.dtype == np.uint8 # MUST be uint8 else imsave will scale intensity
+  assert img.dtype == np.uint8 # MUST be uint8 else imsave scales intensity
   scipy.misc.imsave(name + '.png', img)
 
 def read_png_color(name: str) -> np.ndarray:
   """Load one image from PNG file format.
 
   PNG color uses  [0, 255]    as [dark, light], shape (48, 48, 3).
-  Output is float [-0.5, 0.5] as [no, all],     shape (48, 48, 3).
+  Output is float [0.0, 1.0] as [no, all],     shape (48, 48, 3).
   .png gets appended to name.
   """
   # Read image, assert channels
@@ -126,36 +134,18 @@ def read_png_color(name: str) -> np.ndarray:
   # Make floats
   img = img.astype(np.float32)
   img = np.multiply(img, 1.0 / 255.0, out=img)
-  return np.subtract(img, 0.5, out=img) # maybe return local
-
-def save_png_gray(img: np.ndarray, name: str) -> None:
-  """Save one image in PNG file format.
-
-  Input is float grayscale [-0.5, 0.5] [light, dark], shape (28, 28, 1).
-  Converted to grayscale   [0,    255] [dark, light] then saved.
-  .png gets appended to name.
-  """
-  # Swap intensity meaning and convert to [0, 255]
-  assert img.shape == (28, 28, 1), img.shape
-  img = np.squeeze(img)
-  img = np.multiply(np.subtract(1, np.add(img, 0.5)), 255)
-  img = np.round(img).astype(np.uint8)
-
-  # Save to file
-  assert img.dtype == np.uint8 # MUST be uint8 else imsave will scale intensity
-  scipy.misc.imsave(name + '.png', img)
+  return img
 
 def read_png_gray(name: str) -> np.ndarray:
   """Load one image from PNG file format.
 
   PNG grayscale uses [0, 255] as [dark, light], shape (28, 28).
-  Output is float [-0.5, 0.5] as [light, dark], shape (28, 28, 1).
+  Output is float [0.0, 1.0] as [dark, light], shape (28, 28, 1).
   .png gets appended to name.
   """
   # Read file
   img = scipy.misc.imread(name + '.png')
   assert img.shape == (28, 28), img.shape
-  img = 255 - img # swap intensity meaning
 
   return make_float(img)
 
@@ -204,3 +194,19 @@ def box_graph_gtsrb_split(data_train, data_valid):
     print('<        ratio: {:4.2f}, T: {:2d} V: {:2d} {}'.format(
       train_tracks.size / (max_track + 1), train_tracks.size,
       valid_tracks.size, str(valid_tracks)))
+
+def mask_array(feature_shape: Tuple[int, int, int], occlude_size: int,
+               dtype=np.uint8
+               ) -> np.ndarray:
+  """Create mask for each occlude location.
+
+  Args: dtype: works with ints, floats, bool
+  Returns: array with shape (rows-size+1, cols-size+1, rows, cols, chanels)
+  """
+  f_rows, f_cols = feature_shape[:2]
+  m_rows, m_cols = f_rows - occlude_size + 1, f_cols - occlude_size + 1
+  masks = np.ones((m_rows, m_cols) + feature_shape, dtype=dtype)
+  for row in range(m_rows):
+    for col in range(m_cols):
+      masks[row, col, row:row+occlude_size, col:col+occlude_size, :] = 0
+  return masks
