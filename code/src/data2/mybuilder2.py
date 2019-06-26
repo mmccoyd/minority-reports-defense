@@ -3,7 +3,24 @@
 ## This program is licensed under the BSD 2-Clause license,
 ## contained in the LICENSE file in the root code directory.
 
-"""TFDS like API: with data augmenation, train/valid permutations, fixed ids."""
+"""TFDS like API: with data augmenation, train/valid permutations, fixed ids.
+
+Constructor runs:
+  - _download_and_prepare, as we need the data to know sizes
+  - _random_reps
+
+Usage:
+```
+reps = 2
+builder = DatsetBuilder('mnist', train_ratio = 0.8, reps=reps)
+info = builder.info
+for rep in range(reps):
+  dsets = builder.as_dataset(rep=rep, batch_size=16, augmunt=False)
+  ...
+```
+
+TODO add reps: int to info?
+"""
 
 
 from types import SimpleNamespace
@@ -40,18 +57,21 @@ class DatasetBuilder(object):
 
   Not *really* sure TFDS splits would not sufice, but solid indexes is cleaner.
   """
-  def __init__(self, name, train_ratio=DEFAULT_TRAIN_RATIO):
+  def __init__(self, name, train_ratio=DEFAULT_TRAIN_RATIO, reps: int = 3):
     self.name = name
     self.train_ratio = train_ratio
     # Filled by download_and_prepare
     self._x_train, self._y_train = None, None
     self._x_test, self._y_test = None, None
     self._info = None
-    self.train_gen = None
+    self._train_gen = None
     # Filled by random_reps
     self.rep_idxs = None
 
-  def download_and_prepare(self):
+    self._download_and_prepare()
+    self._random_reps(reps)
+
+  def _download_and_prepare(self):
     """Load images from keras.datasets, fix up shapes, keep as numpy arrays."""
     # Load numpy arrays
     (x_train, y_train), (x_test, y_test) = (
@@ -72,11 +92,11 @@ class DatasetBuilder(object):
     self._x_test, self._y_test = x_test, y_test
 
     # Augmenter for train data type (created after get data to match type)
-    self.train_gen = ImageDataGenerator(rotation_range=10,
-                                        zoom_range=0.10,
-                                        width_shift_range=0.1,
-                                        height_shift_range=0.1,
-                                        dtype=self._x_train.dtype)
+    self._train_gen = ImageDataGenerator(rotation_range=10,
+                                         zoom_range=0.10,
+                                         width_shift_range=0.1,
+                                         height_shift_range=0.1,
+                                         dtype=self._x_train.dtype)
 
   @property
   def info(self):
@@ -97,7 +117,7 @@ class DatasetBuilder(object):
       )
     return self._info
 
-  def random_reps(self, reps: int):
+  def _random_reps(self, reps: int):
     """Save random index permutations for reps."""
     # Repetition random permutations
     self.rep_idxs = [np.random.permutation(self._x_train.shape[0])
@@ -119,9 +139,9 @@ class DatasetBuilder(object):
     if augment:
       feat = self.info.features
       train_ds = Dataset.from_generator(
-        lambda: self.train_gen.flow(perm_x[:split],
-                                    perm_y[:split],
-                                    batch_size=batch_size),
+        lambda: self._train_gen.flow(perm_x[:split],
+                                     perm_y[:split],
+                                     batch_size=batch_size),
         (feat['image'].dtype, feat['label'].dtype),
         ((None,) + feat['image'].shape, (None,) + feat['label'].shape)
         )
@@ -165,8 +185,8 @@ class DatasetBuilder(object):
       rep += perm.format(type(att), len(att))
       for i in range(len(att)):
         rep += (
-          '  {}: shape {}, min: {} max: {}\n'.format(
-            i, att[i].shape, min(att[i]), max(att[i]))
+          '  {}: shape {}, min: {}, max: {}, first 10: {}\n'.format(
+            i, att[i].shape, min(att[i]), max(att[i]), att[i][:10])
           )
 
     return rep

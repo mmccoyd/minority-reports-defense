@@ -10,12 +10,14 @@ import tensorflow as tf
 import tensorflow.data.experimental
 from tensorflow.data import Dataset
 
-from data2.mybuilder2 import DatasetBuilder, DEFAULT_BATCH_SZ
+from data2.mybuilder2 import DEFAULT_BATCH_SZ
+from data2.mybuildersave import DatasetBuilderSave
+
 import data.util  # for sparse array
 
 DEFAULT_OCCLUDE = 6
 
-class DatasetBuilderSparse(DatasetBuilder):
+class DatasetBuilderSparse(DatasetBuilderSave):
   """
   Datasets return ((image, sparse), label).
 
@@ -23,7 +25,7 @@ class DatasetBuilderSparse(DatasetBuilder):
   """
   def __init__(self, name, **kwargs):
     """Pass args to super class."""
-    super(self.__class__, self).__init__(name, **kwargs)
+    super(self.__class__, self).__init__(name=name, **kwargs)
 
 
   def as_dataset(self, rep: int = 0,  # to parent
