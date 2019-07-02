@@ -22,9 +22,9 @@ for rep in range(reps):
 TODO add reps: int to info?
 """
 
-
 from types import SimpleNamespace
 from contextlib import suppress
+from typing import List
 
 import numpy as np
 import tensorflow as tf
@@ -37,9 +37,6 @@ import data2 # For set name to classes
 
 DEFAULT_TRAIN_RATIO = 0.9
 """Train ratio used. Split is at floor of this ratio."""
-
-DEFAULT_BATCH_SZ = 64
-"""Batch size for augmented data generator."""
 
 class DatasetBuilder(object):
   """
@@ -57,8 +54,10 @@ class DatasetBuilder(object):
 
   Not *really* sure TFDS splits would not sufice, but solid indexes is cleaner.
   """
-  def __init__(self, name, train_ratio=DEFAULT_TRAIN_RATIO, reps: int = 3):
-    self.name = name
+  def __init__(self, cfg: dict,
+               train_ratio=DEFAULT_TRAIN_RATIO):
+    """cfg defines: data_seeds"""
+    self.name = cfg.dataset
     self.train_ratio = train_ratio
     # Filled by download_and_prepare
     self._x_train, self._y_train = None, None
@@ -69,7 +68,7 @@ class DatasetBuilder(object):
     self.rep_idxs = None
 
     self._download_and_prepare()
-    self._random_reps(reps)
+    self._random_reps(cfg.reps, cfg.data_seeds)
 
   def _download_and_prepare(self):
     """Load images from keras.datasets, fix up shapes, keep as numpy arrays."""
@@ -117,14 +116,15 @@ class DatasetBuilder(object):
       )
     return self._info
 
-  def _random_reps(self, reps: int):
-    """Save random index permutations for reps."""
-    # Repetition random permutations
-    self.rep_idxs = [np.random.permutation(self._x_train.shape[0])
-                     for _ in range(reps)]
+  def _random_reps(self, reps: int, data_seeds: List[int]):
+    """Create random index permutations for each rep."""
+    def permute_indexes(rep):
+      np.random.seed(data_seeds[rep])
+      return np.random.permutation(self._x_train.shape[0])
+    self.rep_idxs = [permute_indexes(rep) for rep in range(reps)]
 
   def as_dataset(self, rep: int = 0,
-                 batch_size: int = DEFAULT_BATCH_SZ,
+                 batch_size: int = data2.DEFAULT_BATCH_SZ,
                  augment: bool = True,
                  ):
     """Repetition as train/validation/test dataset batches. Augment train."""

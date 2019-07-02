@@ -7,13 +7,13 @@
 
 import numpy as np
 import tensorflow as tf
-import tensorflow.data.experimental
+import tensorflow.data.experimental  # unbatch
 from tensorflow.data import Dataset
 
-from data2.mybuilder2 import DEFAULT_BATCH_SZ
+import data.util  # for mask_array
+from data2 import DEFAULT_BATCH_SZ
 from data2.mybuildersave import DatasetBuilderSave
 
-import data.util  # for sparse array
 
 DEFAULT_OCCLUDE = 6
 
@@ -23,12 +23,13 @@ class DatasetBuilderSparse(DatasetBuilderSave):
 
   # BUG: .info shape is no longer correct
   """
-  def __init__(self, name, **kwargs):
+  def __init__(self, cfg: dict, **kwargs):
     """Pass args to super class."""
-    super(self.__class__, self).__init__(name=name, **kwargs)
+    super(self.__class__, self).__init__(cfg, **kwargs)
 
 
-  def as_dataset(self, rep: int = 0,  # to parent
+  def as_dataset(self,
+                 rep: int = 0,  # to parent
                  batch_size: int = DEFAULT_BATCH_SZ,  # to parent
                  augment: bool = True,  # to parent
                  occlude_size: int = DEFAULT_OCCLUDE,
