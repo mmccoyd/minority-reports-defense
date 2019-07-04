@@ -3,7 +3,7 @@
 ## This program is licensed under the BSD 2-Clause license,
 ## contained in the LICENSE file in the root code directory.
 
-"""Datasets provide ((image, sparse), label). Wrap mybuilder2."""
+"""Datasets provide ((image, sparse), label)."""
 
 import numpy as np
 import tensorflow as tf
@@ -14,14 +14,15 @@ import data.util  # for mask_array
 from data2 import DEFAULT_BATCH_SZ
 from data2.mybuildersave import DatasetBuilderSave
 
-
 DEFAULT_OCCLUDE = 6
 
 class DatasetBuilderSparse(DatasetBuilderSave):
   """
-  Datasets return ((image, sparse), label).
+  Datasets provide ((image, sparse), label).
 
-  # BUG: .info shape is no longer correct
+  Adds extra args to as_dataset(). No constructor changes.
+
+  # BUG: .info shape is no longer correct, as missing sparse array.
   """
   def __init__(self, cfg: dict, **kwargs):
     """Pass args to super class."""

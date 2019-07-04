@@ -46,6 +46,12 @@ class DatasetBuilder(object):
    - TFDS not order data constistent if regenerate. So image #Foo is meaningless
    - Data augment at numpy stage seems easiest. And possible for small dataset.
 
+  Args:
+  - cfg.dataset : str - Name of dataset e.g. 'mnist'
+  - cfg.reps : int - Number of train/validation permutations to create
+  - cfg.data_seeds : List[int] - Seed for numpy for each reps permutation
+  - train_ratio : float : Ratio of train/validation used for training
+
   No re-optimized storage of images to disk. Just loded into RAM numpy array.
 
   'Splits' will need storing indexes, to disk.
@@ -59,12 +65,12 @@ class DatasetBuilder(object):
     """cfg defines: data_seeds"""
     self.name = cfg.dataset
     self.train_ratio = train_ratio
-    # Filled by download_and_prepare
+    # Data, from download_and_prepare
     self._x_train, self._y_train = None, None
     self._x_test, self._y_test = None, None
     self._info = None
     self._train_gen = None
-    # Filled by random_reps
+    # Random index permutations
     self.rep_idxs = None
 
     self._download_and_prepare()
