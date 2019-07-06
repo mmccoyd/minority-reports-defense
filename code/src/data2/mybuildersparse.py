@@ -14,7 +14,7 @@ import data.util  # for mask_array
 from data2 import DEFAULT_BATCH_SZ
 from data2.mybuildersave import DatasetBuilderSave
 
-DEFAULT_OCCLUDE = 6
+DEFAULT_OCCLUDE: int = 6
 
 class DatasetBuilderSparse(DatasetBuilderSave):
   """
@@ -26,7 +26,7 @@ class DatasetBuilderSparse(DatasetBuilderSave):
   """
   def __init__(self, cfg: dict, **kwargs):
     """Pass args to super class."""
-    super(self.__class__, self).__init__(cfg, **kwargs)
+    super().__init__(cfg, **kwargs)
 
 
   def as_dataset(self,
@@ -69,7 +69,7 @@ class DatasetBuilderSparse(DatasetBuilderSave):
     sparse_rand = (Dataset.from_generator(
       gen_occlude,
       sparse_dtype,
-      output_shapes = tf.TensorShape(list(shape[:2] + (1,))))
+      output_shapes=tf.TensorShape(list(shape[:2] + (1,))))
                    .batch(batch_size, drop_remainder=True))
 
     # Sparse ones, dataset

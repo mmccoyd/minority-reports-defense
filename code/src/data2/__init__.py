@@ -19,5 +19,5 @@ SETS = {
 }
 """td.keras.datasets we handle."""
 
-DEFAULT_BATCH_SZ = 64
+DEFAULT_BATCH_SZ : int = 64
 """Batch size for augmented data generator."""

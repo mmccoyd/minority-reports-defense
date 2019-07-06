@@ -27,7 +27,7 @@ class DatasetBuilderSave(data2.mybuilder.DatasetBuilder):
   Internal:
   Saves reps to pandas file _REP_FILE, config to configparser _CONF_FILE.
   """
-  def __init__(self, cfg: dict, existing: bool = False,  **kwargs):
+  def __init__(self, cfg: dict, existing: bool = False, **kwargs):
     """Saves config and permutations to disk, or restores them.
 
     Args:
@@ -69,9 +69,8 @@ class DatasetBuilderSave(data2.mybuilder.DatasetBuilder):
       self._save_config()
 
   def __repr__(self):
-    rep = super(DatasetBuilderSave, self).__repr__()
-    rep += '  Save dir: {}'.format(self.save_dir)
-    return rep
+    return (super(DatasetBuilderSave, self).__repr__() +
+            f'  Save dir: {self.save_dir}')
 
   def _save_config(self):
     """Save basic configuration details {name, train_ratio}."""
@@ -81,5 +80,5 @@ class DatasetBuilderSave(data2.mybuilder.DatasetBuilder):
     with open(os.path.join(self.save_dir, _CONF_FILE), 'w') as configfile:
       cfg.write(configfile)
 
-_REP_FILE = 'data_reps.gz'
-_CONF_FILE = 'data_config.txt'
+_REP_FILE: str = 'data_reps.gz'
+_CONF_FILE: str = 'data_config.txt'

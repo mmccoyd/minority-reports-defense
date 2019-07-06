@@ -11,4 +11,4 @@ Create one of these based on need:
 * DatasetBuilderSparse
   - Also feeds sparse array with the images
 
-They roughly mirror tfds.DatasetBuilder
+They roughly mirror tfds.DatasetBuilder but adding the above.

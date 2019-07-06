@@ -23,7 +23,6 @@ TODO add reps: int to info?
 """
 
 from types import SimpleNamespace
-from contextlib import suppress
 from typing import List
 
 import numpy as np
@@ -35,7 +34,7 @@ import tensorflow_datasets as tfds # for classes used in info
 
 import data2 # For set name to classes
 
-DEFAULT_TRAIN_RATIO = 0.9
+DEFAULT_TRAIN_RATIO: float = 0.9
 """Train ratio used. Split is at floor of this ratio."""
 
 class DatasetBuilder(object):
@@ -63,8 +62,8 @@ class DatasetBuilder(object):
   def __init__(self, cfg: dict,
                train_ratio=DEFAULT_TRAIN_RATIO):
     """cfg defines: data_seeds"""
-    self.name = cfg.dataset
-    self.train_ratio = train_ratio
+    self.name: str = cfg.dataset
+    self.train_ratio: float = train_ratio
     # Data, from download_and_prepare
     self._x_train, self._y_train = None, None
     self._x_test, self._y_test = None, None
@@ -152,21 +151,21 @@ class DatasetBuilder(object):
         ((None,) + feat['image'].shape, (None,) + feat['label'].shape)
         )
     else:
-      train_ds = Dataset.from_tensor_slices((perm_x[:split], perm_y[:split])
-      ).batch(batch_size, drop_remainder=True)
+      train_ds = Dataset.from_tensor_slices(
+        (perm_x[:split], perm_y[:split])).batch(batch_size, drop_remainder=True)
 
     # Datasets from slices
-    validation_ds = Dataset.from_tensor_slices((perm_x[split:], perm_y[split:])
-    ).batch(batch_size, drop_remainder=True)
-    test_ds = Dataset.from_tensor_slices((self._x_test, self._y_test),
-    ).batch(batch_size, drop_remainder=True)
+    validation_ds = Dataset.from_tensor_slices(
+      (perm_x[split:], perm_y[split:])).batch(batch_size, drop_remainder=True)
+    test_ds = Dataset.from_tensor_slices(
+      (self._x_test, self._y_test),).batch(batch_size, drop_remainder=True)
 
     return {'train' : train_ds, 'validation' : validation_ds, 'test' : test_ds}
 
 
   def __repr__(self):
-    rep = (self.__class__.__name__ + '\n'
-           ' {} {}\n'.format(self.name, self.train_ratio))
+    rep = (self.__class__.__qualname__ + '\n'
+           f' dataset: {self.name}, train ratio: {self.train_ratio}\n')
 
     # Raw data
     raw = (' raw data:\n'
@@ -183,16 +182,14 @@ class DatasetBuilder(object):
                         self.info.features, self.info.splits)
 
     # Premutations
-    perm = ' perm: {} {}\n'
+    perm = ' perm: type: {}, length: {}\n'
     if self.rep_idxs is None:
       rep += perm.format('', '')
     else:
-      att = self.rep_idxs
-      rep += perm.format(type(att), len(att))
-      for i in range(len(att)):
+      rep += perm.format(type(self.rep_idxs), len(self.rep_idxs))
+      # Shape, min, max, first 10 of each permutation
+      for i, idxs in enumerate(self.rep_idxs):
         rep += (
-          '  {}: shape {}, min: {}, max: {}, first 10: {}\n'.format(
-            i, att[i].shape, min(att[i]), max(att[i]), att[i][:10])
-          )
-
+          f'  {i}: shape {idxs.shape}, min: {min(idxs)}, max: {max(idxs)}'
+          f', first 10: {idxs[:10]}\n')
     return rep
