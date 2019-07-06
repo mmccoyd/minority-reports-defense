@@ -29,7 +29,6 @@ import numpy as np
 import tensorflow as tf
 from tensorflow.data import Dataset
 from tensorflow.keras.preprocessing.image import ImageDataGenerator # to augment
-
 import tensorflow_datasets as tfds # for classes used in info
 
 import data2 # For set name to classes

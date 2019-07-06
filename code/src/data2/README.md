@@ -1,6 +1,19 @@
 # Data module
 
-Create one of these based on need:
+Provides DatasetBuilders with extra features.
+
+Usage:
+
+```
+data2.get_builder(cfg)
+data2.get_builder(cfg, existing=True, train_ratio=0.8) 
+```
+
+This returns a DatasetBuilderSparse.
+
+It, and the below, roughly mirror tfds.DatasetBuilder but adding the above.
+
+Otherwise, create one of these based on need:
 * DatasetBuilder
 	- Augments training images
 	- Permutations of train/validation differ for repetitions [0..]
@@ -10,5 +23,3 @@ Create one of these based on need:
   - Also saves/restores permutations
 * DatasetBuilderSparse
   - Also feeds sparse array with the images
-
-They roughly mirror tfds.DatasetBuilder but adding the above.

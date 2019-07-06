@@ -11,7 +11,7 @@ import tensorflow.data.experimental  # unbatch
 from tensorflow.data import Dataset
 
 import data.util  # for mask_array
-from data2 import DEFAULT_BATCH_SZ
+import data2
 from data2.mybuildersave import DatasetBuilderSave
 
 DEFAULT_OCCLUDE: int = 6
@@ -31,7 +31,7 @@ class DatasetBuilderSparse(DatasetBuilderSave):
 
   def as_dataset(self,
                  rep: int = 0,  # to parent
-                 batch_size: int = DEFAULT_BATCH_SZ,  # to parent
+                 batch_size: int = data2.DEFAULT_BATCH_SZ,  # to parent
                  augment: bool = True,  # to parent
                  occlude_size: int = DEFAULT_OCCLUDE,
                  train_rand: bool = True,
