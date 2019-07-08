@@ -9,10 +9,11 @@ import numpy as np
 import tensorflow as tf
 import tensorflow.data.experimental  # unbatch
 from tensorflow.data import Dataset
+import tensorflow_datasets as tfds # for classes used in info
 
 import data.util  # for mask_array
 import data2
-from data2.mybuildersave import DatasetBuilderSave
+from data2.buildersave import DatasetBuilderSave
 
 DEFAULT_OCCLUDE: int = 6
 
@@ -27,7 +28,9 @@ class DatasetBuilderSparse(DatasetBuilderSave):
   def __init__(self, cfg: dict, **kwargs):
     """Pass args to super class."""
     super().__init__(cfg, **kwargs)
-
+    shape = self.info.features['image'].shape
+    self._info.features['image'] = (tfds.features.Image(shape=shape),
+                                    tfds.features.Image(shape=shape[:2] + (1,)))
 
   def as_dataset(self,
                  rep: int = 0,  # to parent
@@ -45,7 +48,8 @@ class DatasetBuilderSparse(DatasetBuilderSave):
       args: Shape is (rows, cols, channels)
       """
       # Occlude masks, with propper occlude size
-      masks = data.util.mask_array(shape, occlude_size, dtype=sparse_dtype)
+      masks = data.util.mask_array(shape_sparse, occlude_size,
+                                   dtype=sparse_dtype)
       rows, cols = masks.shape[:2]
 
       # Yeild random mask
@@ -60,7 +64,7 @@ class DatasetBuilderSparse(DatasetBuilderSave):
           yield masks[row, col]
 
     sparse_dtype = np.uint8
-    shape = self.info.features['image'].shape
+    shape_sparse = self.info.features['image'][1].shape
 
     # Parent datasets
     datasets = super().as_dataset(rep, batch_size, augment)
@@ -69,11 +73,11 @@ class DatasetBuilderSparse(DatasetBuilderSave):
     sparse_rand = (Dataset.from_generator(
       gen_occlude,
       sparse_dtype,
-      output_shapes=tf.TensorShape(list(shape[:2] + (1,))))
+      output_shapes=tf.TensorShape(list(shape_sparse)))
                    .batch(batch_size, drop_remainder=True))
 
     # Sparse ones, dataset
-    ones = np.ones((1,) + shape[:-1] + (1,), dtype=sparse_dtype)
+    ones = np.ones((1,) + shape_sparse, dtype=sparse_dtype)
     sparse_ones = (Dataset.from_tensor_slices(ones)
                    .repeat()
                    .batch(batch_size, drop_remainder=True))

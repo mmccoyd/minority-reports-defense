@@ -11,9 +11,9 @@ import os
 import numpy as np
 import pandas as pd
 
-import data2.mybuilder
+import data2.builder
 
-class DatasetBuilderSave(data2.mybuilder.DatasetBuilder):
+class DatasetBuilderSave(data2.builder.DatasetBuilder):
   """Saves or restores repetition random indexes to disk.
 
   No method changes beyond constructor.
