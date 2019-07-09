@@ -3,6 +3,12 @@
 ## This program is licensed under the BSD 2-Clause license,
 ## contained in the LICENSE file in the root code directory.
 
+
+OLD OLD OLD
+
+Moved to model.main_train
+  less a bit of the random setting and logging to tensorboard.
+
 """
 Train two models: all-pixel and sparse.
 
@@ -130,7 +136,7 @@ def run(cfg) -> None:
 
   with ExitStack() as stack:
     # Create new model dir under store base
-    os.makedirs(cfg.model_savedir_new)
+    os.mkdir(cfg.model_savedir_new)
 
     # Start log file
     log = stack.enter_context(open(os.path.join(cfg.model_savedir_new,
@@ -143,7 +149,7 @@ def run(cfg) -> None:
     # Get model store to store models
     modelstore = model.getmodelstore(cfg.model_savedir_new, dataset.name,
                                      cfg.reps, cfg.occlude, cfg.epochs)
-    # Add symlink to model store
+    # Add model store link
     if cfg.model_symlink_create:
       link = os.path.join(cfg.results_base, cfg.model_base)
       with suppress(FileNotFoundError):
@@ -156,7 +162,7 @@ def run(cfg) -> None:
       #  log_dir=os.path.join(cfg.model_savedir_new,
       #                       "logs/{}".format(time()))) #callback
 
-      # Input placeholder
+      # Input placeholders
       place_image = Input(shape=dataset.shape, name='image')
       place_sparse = Input(shape=dataset.shape[:2] + (1,), name='sparse')
 
@@ -170,10 +176,10 @@ def run(cfg) -> None:
         gen_fact = dataset.get_gen_factory(rep)
 
         # Train and save all-pixel model
-        print('\nModel trained with all pixels')
-        (sess, cnn_logit, softmax_model) = prep()
-        train_once(occlude = False)
-        sess.close()
+        #print('\nModel trained with all pixels')
+        #(sess, cnn_logit, softmax_model) = prep()
+        #train_once(occlude = False)
+        #sess.close()
 
         # Train and save occlude model
         print('\nModel trained with random occlude areas')
