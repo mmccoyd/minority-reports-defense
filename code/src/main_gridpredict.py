@@ -132,20 +132,20 @@ def run(args) -> None:
       occlude_trained = pred_once(gen_fact, slice_eval).astype(np.float16)
 
       # Array for predictions
-      pred_cols = cnn_logit.image_size - modelstore.occlude + 1
-      pred_rows = cnn_logit.image_size - modelstore.occlude + 1
+      pred_cols = logit_model.image_size - modelstore.occlude + 1
+      pred_rows = logit_model.image_size - modelstore.occlude + 1
       num_images = gen_fact.valid_batches * gen_fact.batch_size
       preds_grid = np.zeros(
-        (pred_cols, pred_rows, num_images, cnn_logit.num_labels),
+        (pred_cols, pred_rows, num_images, logit_model.num_labels),
         np.float16)
 
       # Find predicts at each obscure location
       #sparse_ref.use_mask(True)
       modelstore.load_model(rep, all_pixels=False)
-      for row in range(0, cnn_logit.image_size - modelstore.occlude + 1,
+      for row in range(0, logit_model.image_size - modelstore.occlude + 1,
                        model.ROW_SKIP):
         print('\nrow {}: '.format(row), end='', flush=True)
-        for col in range(0, cnn_logit.image_size - modelstore.occlude + 1,
+        for col in range(0, logit_model.image_size - modelstore.occlude + 1,
                          model.COL_SKIP):
           #corner_ref.update(True, (row, col))
           preds_grid[row, col, :, :] = pred_once(gen_fact, slice_eval)
@@ -155,7 +155,7 @@ def run(args) -> None:
       # Save predictions, after moving image axis first
       grid = np.moveaxis(preds_grid, 2, 0)
       assert grid.shape == (
-        num_images, pred_cols, pred_rows, cnn_logit.num_labels)
+        num_images, pred_cols, pred_rows, logit_model.num_labels)
       predstore.save_pred(
         rep,
         names=gen_fact.get_names(slice_eval)[:num_images],
@@ -211,7 +211,7 @@ def run(args) -> None:
 
     for rep in [0] if cfg.use_attacks else range(modelstore.repeats):
       # Program and CNN models
-      (sess, cnn_logit, softmax_model) = prep_models()
+      (sess, logit_model, softmax_model) = prep_models()
 
       # Do each experiment
       do_one_experiment(rep)
