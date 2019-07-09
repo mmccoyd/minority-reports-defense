@@ -57,9 +57,11 @@ class ModelStore(object):
                epochs: int = None,  # if new
               ):
     """
+    Stores and saves args, or loads them from store_base.
+
     Args:
         store_base: e.g. 'MNIST_Mon_trim700_r2_ep1', './models', './exps', '.'
-        dataset_name: 'MNIST'  if None, will reopen existing model
+        dataset_name: 'mnist'  if None, will reopen existing model
     """
     # pylint: disable=too-many-arguments
 
@@ -70,10 +72,7 @@ class ModelStore(object):
     self.store_base = store_base
 
     # Helper attributes for creating sub paths.
-    self.all_pixel_fmt = os.path.join(self.store_base,
-                                      _REPS_DIR, _ALL_PIXEL)
-    self.sparse_fmt = os.path.join(self.store_base,
-                                   _REPS_DIR, _SPARSE)
+    self.sparse_fmt = os.path.join(self.store_base, _REPS_DIR, _SPARSE)
     # Store args if new
     if dataset_name:
       self.dataset_name = dataset_name
@@ -132,12 +131,9 @@ class ModelStore(object):
       with redirect_stdout(f):
         yield
 
-  def save_model(self, history, all_pixels: bool = False) -> None:
+  def save_model(self, history) -> None:
     """Save model and training histroy, under current repetition."""
-    if all_pixels:
-      save_name = self.all_pixel_fmt.format(rep=self.current_rep)
-    else:
-      save_name = self.sparse_fmt.format(rep=self.current_rep)
+    save_name = self.sparse_fmt.format(rep=self.current_rep)
 
     self.cnn_logit.save_weights(save_name, save_format='h5')
     with open(save_name + '.txt', 'w') as out:
@@ -145,12 +141,9 @@ class ModelStore(object):
       pd.DataFrame(history.history)[sorted(history.history)].to_string(
         out, index=False)
 
-  def load_model(self, rep: int, all_pixels=False) -> None:
-    """Load self.model with weights trained with full or occlude images."""
-    if all_pixels:
-      save_name = self.all_pixel_fmt.format(rep=rep)
-    else:
-      save_name = self.sparse_fmt.format(rep=rep)
+  def load_model(self, rep: int) -> None:
+    """Load self.model with weights trained with occlude images."""
+    save_name = self.sparse_fmt.format(rep=rep)
     self.cnn_logit.load_weights(save_name)
 
   def plot_model(self, model, file_name):
@@ -166,11 +159,5 @@ _REPS_DIR = 'models{rep}'
    So ../results/models/models_<timestamp>_<args>/models0/"""
 
 # Under Models Rep
-_ALL_PIXEL = 'model_all_pixel'
-"""Under models rep: model trained on all pixels"""
-
-# _OCCLUDE = "model_ig_tl_{row}_{col}" # tl = top left row and column  # OLD
-# """Under models rep: model trained with one area occluded."""
-
 _SPARSE = "model_occlude"
 """Under models rep: model trained with random areas sparse."""
