@@ -7,7 +7,7 @@
 Common configuration defaults, particularly for passing between modules.
 """
 import datetime
-import os.path
+import os
 import types  # for SimpleNamespace
 from typing import Tuple
 
@@ -15,49 +15,57 @@ import yaml
 
 CFG_FILE = 'config.cfg'
 
-# SimpleNamespace from cfg file
-with open(CFG_FILE) as ymlfile:
-  cfg = yaml.load(ymlfile)  # gives dict of strings, ints, bools
-cfg = types.SimpleNamespace(**cfg)
+class Config(types.SimpleNamespace):
+  """Config settings from file, plus data-time, with a bit of path construction."""
 
-# Add Current time
+  def __init__(self, **kwargs):
+    super(self.__class__, self).__init__(**kwargs)
+    self.update()
 
+  def update(self):
+    "Update derived configs."""  # TODO make properties
 
-# Add derived properties
-def update(self):
-  "Update derived configs."""  # TODO make properties
+    # Time
+    self.now = datetime.datetime.now().strftime(self.time_format)
 
-  # Time
-  cfg.now = datetime.datetime.now().strftime(cfg.time_format)
-  print('\n{}'.format(cfg.now), flush=True)
+    # Data
+    # Subdir with datatime
+    self.data_savedir = os.path.join(
+        self.results_base, self.data_results_subdir_fmt).format(self)
+    # Link for future use
+    self.data_savedir_lnk = os.path.join(self.results_base, self.store_base)
 
-  # Data subdir with time
-  self.data_savedir = os.path.join(
-      self.results_base, self.data_results_subdir_fmt).format(self)
-  # Sym link for future use
-  self.data_savedir_lnk = os.path.join(self.results_base, self.store_base)
-
-  # Model sub dir with time
-  self.model_subdir = self.model_subdir_fmt.format(self)
-  # As complete path
-  self.model_savedir_new = os.path.join(
-    self.results_base, self.store_base, self.model_subdir)
-  # Sym link to for future use
-  self.model_savedir_lnk = os.path.join(self.results_base, self.model_base)
-
-
-  # Target sub dir (w/o time as just one random choice based on model)
-  self.target_base = os.path.join(self.model_savedir_lnk, self.target_subdir)
+    # Model
+    # Sub dir with time
+    self.model_subdir = self.model_subdir_fmt.format(self)
+    # Complete path
+    self.model_savedir_new = os.path.join(
+      self.results_base, self.store_base, self.model_subdir)
+    # Link to for future use
+    self.model_savedir_lnk = os.path.join(self.results_base, self.model_base)
 
 
-  # Attack subdir with time
-  self.attack_base = os.path.join(self.model_savedir_lnk,
+    # Target sub dir (w/o time as just one random choice based on model)
+    self.target_base = os.path.join(self.model_savedir_lnk, self.target_subdir)
+
+
+    # Attack subdir with time
+    self.attack_base = os.path.join(self.model_savedir_lnk,
                                   self.attack_base_fmt.format(self))
 
-cfg.update = types.MethodType(update, cfg)
-cfg.update()
+  def __str__(self):
+    """Show some key attributes."""
+    return (self.__class__.__qualname__ + ':\n'
+            f'  Time: {self.now}\n'
+            f'  Data: {self.data_savedir}\n'
+            f'  Model: {self.model_savedir_new}\n'
+            f'  Target: {self.target_base}\n'
+            f'  Attack: {self.attack_base}')
 
-
+# Config from cfg file
+with open(CFG_FILE) as ymlfile:  # gives dict of strings, ints, bools
+  cfg = yaml.safe_load(ymlfile)
+cfg = Config(**cfg)
 
 
 
