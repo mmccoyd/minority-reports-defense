@@ -20,6 +20,7 @@ for rep in range(reps):
 ```
 
 TODO add reps: int to info?
+TODO add access as ndarry for attack probing
 """
 
 from types import SimpleNamespace

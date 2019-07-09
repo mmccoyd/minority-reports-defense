@@ -5,8 +5,11 @@ Provides DatasetBuilders with extra features.
 Usage:
 
 ```
-data2.get_builder(cfg)
-data2.get_builder(cfg, existing=True, train_ratio=0.8) 
+builder = data2.get_builder(cfg)
+builder = data2.get_builder(cfg, existing=True, train_ratio=0.8)
+
+info = builder.info
+train_ds = builder.as_dataset(rep=2, augment=False)['train']
 ```
 
 This returns a DatasetBuilderSparse.
