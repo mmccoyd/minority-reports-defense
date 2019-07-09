@@ -19,14 +19,14 @@ def make_prog_model(model_store,
                     ):
   """Get logit and softmax models."""
   # Logit model
-  cnn_logit = model_store.getblankmodel()
-  model_store.plot_model(cnn_logit, 'model_plot_blank.png')
+  logit_model = model_store.getblankmodel()
+  model_store.plot_model(logit_model, 'model_plot_blank.png')
 
   # Logit layer
-  lay_logit = cnn_logit([place_image, place_sparse])
+  lay_logit = logit_model([place_image, place_sparse])
 
   # Summary
-  tf.summary.histogram("lay_logit", lay_logit) # add logit to tensorboard
+  tf.compat.v1.summary.histogram("lay_logit", lay_logit) # add to tensorboard
 
   # Softmax model
   softmax_model = Model(
@@ -38,9 +38,9 @@ def make_prog_model(model_store,
 
   if DEBUG: # Print model layer summaries
     print("\n\nModel CNN")
-    cnn_logit.summary(line_length=120)
+    logit_model.summary(line_length=120)
     print("\n\nModel Softmax", flush=True)
     softmax_model.summary(line_length=120)
     print('\n\n', flush=True)
 
-  return cnn_logit, softmax_model
+  return logit_model, softmax_model

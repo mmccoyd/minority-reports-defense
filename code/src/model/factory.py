@@ -16,13 +16,13 @@ import model.model_gtsrb
 # TODO change from_config_file to from_config dict??
 
 CLASS = {
-    'MNIST_TINY': model.model_mnist_tiny.LeNet,
-    # FASION_TINY: ,
-    'MNIST': model.model_mnist.DeotteConvPool,
-    'FASHION': model.model_fashion.Deotte,
-    'GTSRB': model.model_gtsrb.GtsrbSparse,
-    # CIFAR10: ,
-    'MNIST_PRED': model.model_mnist_pred.MnistPredCNN,
+    'mnist_tiny': model.model_mnist_tiny.LeNet,
+    'mnist': model.model_mnist.DeotteConvPoolSparse,
+    'fashion_mnist': model.model_fashion.Deotte,
+
+    'gtsrb': model.model_gtsrb.GtsrbSparse,
+
+    'mnist_pred': model.model_mnist_pred.MnistPredCNN,
 }
 
 def make(dataset: str, save=True, store_base: str = None, conf_file=None,

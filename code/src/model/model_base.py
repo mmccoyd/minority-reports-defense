@@ -3,9 +3,7 @@
 ## This program is licensed under the BSD 2-Clause license,
 ## contained in the LICENSE file in the root code directory.
 
-"""
-Base class for our models, provides inital weight reinitialization method.
-"""
+"""Base class for our models, adds CW properties, weight reinitialization."""
 
 import types
 
@@ -22,14 +20,14 @@ def predict(self, data_in): # returns a function. returning a tensor...
 # TODO just write as class method
 
 class OurModel(Model):
-  """Has util to re-init weights to a new initial set of values, and call_log"""
+  """Adds needed Carlini-Wagner properties."""
 
   def __init__(self, inputs=None,  outputs=None): # I/O for parent
-    """Add Carnini needed properties. Pass args to parent."""
-    # Add Carlini properties needed  (in addition to num_labels)
+    """Add Carlini-Wagner properties. Pass args to parent."""
+    # Add CW properties needed  (in addition to num_labels)
     self.image_size = self.image_shape[0]
     self.num_channels = self.image_shape[-1]
-    # Add Carlini predict neeeded
+    # Add CW predict neeeded
     self.predict = types.MethodType(predict, self)
 
     super().__init__(inputs=inputs, outputs=outputs)
