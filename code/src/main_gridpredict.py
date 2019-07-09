@@ -163,13 +163,15 @@ def run(args) -> None:
         occlude_trained=occlude_trained,
         grid=grid)
 
-  def prep():
+  def prep_models():
     """Create, complile, graph and return models."""
     # Session prep
     sess = tf.Session()
     K.set_session(sess)
 
     # Make models, compile
+    place_image = Input(shape=dataset.shape, name='image')
+    place_sparse = Input(shape=dataset.shape[:2] + (1,), name='sparse')
     cnn_logit, softmax_model = make_prog_model(modelstore,
                                                place_image, place_sparse)
     softmax_model.compile(
@@ -193,10 +195,8 @@ def run(args) -> None:
                                                 'pred_log_main.txt'), 'w'))
     stack.enter_context(redirect_stdout(log)) # fix: never exit context
 
-    # Get dataset, as image source
+    # Inputs: dataset, as image source, model store, to read saved models
     dataset = data.restore_store(cfg.data_savedir_lnk)
-
-    # Get model store, to read saved models
     modelstore = model.getmodelstore(cfg.model_savedir_lnk)
 
     # Create prediction store, and if needed, get attack store.
@@ -210,15 +210,12 @@ def run(args) -> None:
       predstore = prediction.get_store(cfg.model_savedir_lnk)
 
     for rep in [0] if cfg.use_attacks else range(modelstore.repeats):
-      # Input placeholders
-      place_image = Input(shape=dataset.shape, name='image')
-      place_sparse = Input(shape=dataset.shape[:2] + (1,), name='sparse')
-
       # Program and CNN models
-      (sess, cnn_logit, softmax_model) = prep()
+      (sess, cnn_logit, softmax_model) = prep_models()
 
       # Do each experiment
       do_one_experiment(rep)
+      sess.close()
 
   print('Done gridpredict.') # should go to console, regardless of logging.
 
