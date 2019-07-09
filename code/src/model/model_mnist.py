@@ -13,9 +13,7 @@ Subclasses:
 * Deotte:
 * DeotteConvPool
 * DeotteConvPoolSparse
-
 """
-
 import os
 
 from tensorflow.keras.layers import Input
@@ -27,19 +25,17 @@ from tensorflow.keras.models import Model
 
 import tensorflow as tf
 
-from mods_keras.convolutional import SparseInvConv2D
-
-from layer.spa_conv_v4 import SpaConv2D
+from layer.spa_conv_v5 import SpaConv2D
 import model.model_base  # for OurModel
 import util.tensor  # for LayerImgToStr, _d_print
 
 _d_print = util.tensor._d_print
+_d_print = lambda a, b: 0
 
 INPUT_SHAPE = (28, 28, 1) #data.set_mnist.SHAPE
 NUM_LABELS = 10 # data.set_mnist.NUM_LABELS,
 
 DEBUG = False
-
 
 class MnistBase(model.model_base.OurModel):
   """Base class for MNIST prediction CNN.
@@ -66,8 +62,8 @@ class MnistBase(model.model_base.OurModel):
     if save:
       with open(os.path.join(store_base, model.model_base._CNN_CONF),
                 'w') as conf_file:
-        conf_file.write("{} {} {}".format(
-          INPUT_SHAPE, NUM_LABELS, type(self).__name__))
+        conf_file.write(
+            f'{INPUT_SHAPE} {NUM_LABELS} {type(self).__name__}')
 
     # Helper properties
     self.image_shape = INPUT_SHAPE
@@ -80,8 +76,8 @@ class MnistBase(model.model_base.OurModel):
     lay_logit = self._create(place_image, place_sparsity)
 
     inner_model = Model(inputs=[place_image, place_sparsity], outputs=lay_logit)
-    print('\n\n inner_model')
-    inner_model.summary(line_length=120, positions=[.33, .66, .75, 1.])
+    #print('\n\n inner_model')
+    #inner_model.summary(line_length=120, positions=[.33, .66, .75, 1.])
     inner_layer = inner_model([place_image, place_sparsity])
 
     soft_max = Activation('softmax', name='softmax')(inner_layer)
@@ -114,7 +110,7 @@ class LeNet(MnistBase):
           summarize=10))([image, util.tensor.LayerImgToStr()(f_ten)])
 
     # Conv 1 + pooling
-    f_ten, s_ten = SparseInvConv2D(con1, (5, 5), use_bias=True)([f_ten, s_ten])
+    f_ten, s_ten = SpaConv2D(con1, (5, 5), use_bias=True)([f_ten, s_ten])
     _d_print([f_ten, s_ten], 'MNIST first conv output')
     f_ten = BatchNormalization()(f_ten)
     f_ten = Activation('relu')(f_ten)
@@ -124,7 +120,7 @@ class LeNet(MnistBase):
     _d_print([f_ten, s_ten], 'MNIST maxpool output')
 
     # Conv 2 + pooling
-    f_ten, s_ten = SparseInvConv2D(con2, (5, 5), use_bias=True)([f_ten, s_ten])
+    f_ten, s_ten = SpaConv2D(con2, (5, 5), use_bias=True)([f_ten, s_ten])
     _d_print([f_ten, s_ten], 'MNIST second conv output')
     f_ten = BatchNormalization()(f_ten)
     f_ten = Activation('relu')(f_ten)
@@ -197,7 +193,7 @@ class Ciresan(MnistBase):
           summarize=10))([image, util.tensor.LayerImgToStr()(f_ten)])
 
     # Conv 1 + pooling
-    f_ten, s_ten = SparseInvConv2D(cn1[0], cn1[1], use_bias=True)(
+    f_ten, s_ten = SpaConv2D(cn1[0], cn1[1], use_bias=True)(
       [f_ten, s_ten])
     _d_print([f_ten, s_ten], 'MNIST first conv output')
     f_ten = BatchNormalization()(f_ten)
@@ -209,7 +205,7 @@ class Ciresan(MnistBase):
 
 
     # Conv 2 + pooling
-    f_ten, s_ten = SparseInvConv2D(cn2[0], cn2[1], use_bias=True)(
+    f_ten, s_ten = SpaConv2D(cn2[0], cn2[1], use_bias=True)(
       [f_ten, s_ten])
     _d_print([f_ten, s_ten], 'MNIST second conv output')
     f_ten = BatchNormalization()(f_ten)
@@ -287,9 +283,34 @@ class Deotte(MnistBase):
     return f_ten
 
 class DeotteConvPool(MnistBase):
-  """Deotte  with conv pool
+  """Deotte with double conv, conv pool, BN, Dropout as per Deotte chosen arch.
 
-  https://www.kaggle.com/cdeotte/how-to-choose-cnn-architecture-mnist"""
+  Their chosen arch uses
+  Conv1            Pool1           Conv2           Pool2          Dense1     D2
+  32C5             P2              64C5            P2             128        10
+  [32C3-BN-32C3-BN 32C5S2-BN D.4] [64C3-BN-64C3-BN 64C5S2-BN D.4] 128 BN D.4 10
+
+  With relu for conv and pooling conv layers and dense except the last.
+  This class replicates that.
+
+  They:
+  - augment with: rotate 10, zoom 10, h/w shift .1
+  - train 60k images, for 45 epochs, batch 64
+  - optimizer="adam", loss="categorical_crossentropy"
+  - callback annealer = LearningRateScheduler(lambda x: 1e-3 * 0.95 ** x)
+  - get average accuracy 99.641% with standard deviation 0.047%.
+
+  Refs:
+  * Picking arch: www.kaggle.com/cdeotte/how-to-choose-cnn-architecture-mnist
+  * Running for accuracy: www.kaggle.com/cdeotte/25-million-images-0-99757-mnist
+
+  * without LR scheduler: and with out aug
+  * On MNIST, used as above w/ 50 or 100 epochs gives: error .50 std:  0.03
+  * On Fashion, used as above w/ 50 epochs gives: error 7.47 std:  0.23
+
+  * With aug
+    - MNIST 50 epochs Validation error mean:  0.42 std:  0.05
+  """
   def _create(self, f_ten: tf.Tensor, s_ten: tf.Tensor) -> tf.Tensor:
     """Build layer chain."""
     cn1 = 32, (3, 3)
@@ -316,6 +337,7 @@ class DeotteConvPool(MnistBase):
     f_ten = Conv2D(pl1[0], pl1[1], use_bias=True, activation='relu', strides=2,
                  padding='same')(f_ten)
     f_ten = BatchNormalization()(f_ten)
+
     f_ten = Dropout(drop)(f_ten)
 
     # Conv 2.1 and 2.2
@@ -327,14 +349,17 @@ class DeotteConvPool(MnistBase):
     f_ten = Conv2D(pl2[0], pl2[1], use_bias=True, activation='relu', strides=2,
                  padding='same')(f_ten)
     f_ten = BatchNormalization()(f_ten)
+
     f_ten = Dropout(drop)(f_ten)
 
     # Flatten
     f_ten = Flatten()(f_ten)
+
     # Dense 1
     f_ten = Dense(den1, use_bias=True, activation='relu')(f_ten)
     f_ten = BatchNormalization()(f_ten)
     f_ten = Dropout(drop)(f_ten)
+
     # Dense 2
     lay_logit = Dense(NUM_LABELS, use_bias=True, name='logit')(f_ten)
 
@@ -348,9 +373,9 @@ class DeotteConvPoolSparse(MnistBase):
   def _create(self, f_ten: tf.Tensor, s_ten: tf.Tensor) -> tf.Tensor:
     """Build layer chain."""
     cn1 = 32, (3, 3)
-    pl1 = (2, 2)
+    pl1 = 32, (2, 2)
     cn2 = 64, (3, 3)
-    pl2 = (2, 2)
+    pl2 = 64, (2, 2)
     den1 = 128
     drop = 0.4
     print('CNN {}: con:{} pl: {} con:{} pl:{} dense:{} drop:{:4.2f}'.format(
@@ -365,11 +390,11 @@ class DeotteConvPoolSparse(MnistBase):
 
     # Conv 1.1 and 1.2
     for sub in [1, 2]:
-      lay = SpaConv2D(cn1[0], cn1[1], name='FS-Conv1.{}'.format(sub))
+      lay = SpaConv2D(cn1[0], cn1[1], name=f'FS-Conv1.{sub}')
       f_ten, s_ten = lay([f_ten, s_ten])
-      _d_print([f_ten, s_ten], 'FASHION out conv1.{}'.format(sub))
-      f_ten = Activation('relu', name='F-Relu-1.{}'.format(sub))(f_ten)
-      f_ten = BatchNormalization(name='F-Batnorm-1.{}'.format(sub))(f_ten)
+      _d_print([f_ten, s_ten], f'FASHION out conv1.{sub}')
+      f_ten = Activation('relu', name=f'F-Relu-1.{sub}')(f_ten)
+      f_ten = BatchNormalization(name=f'F-Batnorm-1.{sub}')(f_ten)
 
     # Pool 1
     lay = SpaConv2D(pl1[0], pl1[1], name='F-Pool1-Conv',
@@ -385,11 +410,11 @@ class DeotteConvPoolSparse(MnistBase):
 
     # Conv 2.1 and 2.2
     for sub in [1, 2]:
-      lay = SpaConv2D(cn2[0], cn2[1], name='FS-Conv2.{}'.format(sub))
+      lay = SpaConv2D(cn2[0], cn2[1], name=f'FS-Conv2.{sub}')
       f_ten, s_ten = lay([f_ten, s_ten])
-      _d_print([f_ten, s_ten], 'FASHION out conv2.{}'.format(sub))
-      f_ten = Activation('relu', name='F-Relu-2.{}'.format(sub))(f_ten)
-      f_ten = BatchNormalization(name='F-Batnorm-2.{}'.format(sub))(f_ten)
+      _d_print([f_ten, s_ten], f'FASHION out conv2.{sub}')
+      f_ten = Activation('relu', name=f'F-Relu-2.{sub}')(f_ten)
+      f_ten = BatchNormalization(name=f'F-Batnorm-2.{sub}')(f_ten)
 
     # Pool 2
     lay = SpaConv2D(pl2[0], pl2[1], name='F-Pool2-Conv',
