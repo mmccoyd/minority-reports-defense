@@ -59,7 +59,7 @@ class DatasetBuilder(object):
 
   Not *really* sure TFDS splits would not sufice, but solid indexes is cleaner.
   """
-  def __init__(self, cfg: dict,
+  def __init__(self, cfg: SimpleNamespace,
                train_ratio=DEFAULT_TRAIN_RATIO):
     """cfg defines: data_seeds"""
     self.name: str = cfg.dataset
@@ -102,6 +102,13 @@ class DatasetBuilder(object):
                                          height_shift_range=0.1,
                                          dtype=self._x_train.dtype)
 
+  def _random_reps(self, reps: int, data_seeds: List[int]):
+    """Create random index permutations for each rep."""
+    def permute_indexes(rep):
+      np.random.seed(data_seeds[rep])
+      return np.random.permutation(self._x_train.shape[0])
+    self.rep_idxs = [permute_indexes(rep) for rep in range(reps)]
+
   @property
   def info(self):
     """Info, but only after download_and_prepare"""
@@ -121,18 +128,13 @@ class DatasetBuilder(object):
       )
     return self._info
 
-  def _random_reps(self, reps: int, data_seeds: List[int]):
-    """Create random index permutations for each rep."""
-    def permute_indexes(rep):
-      np.random.seed(data_seeds[rep])
-      return np.random.permutation(self._x_train.shape[0])
-    self.rep_idxs = [permute_indexes(rep) for rep in range(reps)]
-
   def as_dataset(self, rep: int = 0,
                  batch_size: int = data2.DEFAULT_BATCH_SZ,
                  augment: bool = True,
                  ):
-    """Repetition as train/validation/test dataset batches. Augment train."""
+    """Repetition as train/validation/test dataset batches. Augment train.
+
+    If augment train data, it loses its last partial batch."""
 
     # Repetition permutation, and split size
     idxs = self.rep_idxs[rep]
@@ -149,9 +151,10 @@ class DatasetBuilder(object):
       else:
         feat_img = feat['image']
       # Create dataset
+      end_full_batches = (split // batch_size) * batch_size
       train_ds = Dataset.from_generator(
-        lambda: self._train_gen.flow(perm_x[:split],
-                                     perm_y[:split],
+        lambda: self._train_gen.flow(perm_x[:end_full_batches],
+                                     perm_y[:end_full_batches],
                                      batch_size=batch_size),
         (feat_img.dtype, feat['label'].dtype),
         ((None,) + feat_img.shape, (None,) + feat['label'].shape)
@@ -167,7 +170,6 @@ class DatasetBuilder(object):
       (self._x_test, self._y_test),).batch(batch_size, drop_remainder=True)
 
     return {'train' : train_ds, 'validation' : validation_ds, 'test' : test_ds}
-
 
   def __repr__(self):
     rep = (self.__class__.__qualname__ + '\n'
