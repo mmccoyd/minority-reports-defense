@@ -6,9 +6,15 @@
 """Access to default DatasetBuilder. Some constants."""
 
 from .config import DEFAULT_BATCH_SZ, SETS
+from .buildersave import DatasetBuilderSave
 from .buildersparse import DatasetBuilderSparse
 
-def get_builder(cfg, existing: bool = False, train_ratio: float = 0.9):
+def get_builder(cfg, existing: bool = False, train_ratio: float = 0.9,
+                sparse = True):
   """Return our default, sparse, builder."""
-  return DatasetBuilderSparse(
+  if sparse:
+    class_ = DatasetBuilderSparse
+  else:
+    class_ = DatasetBuilderSave
+  return class_(
     cfg, existing=existing, train_ratio=train_ratio)
