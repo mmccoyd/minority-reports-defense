@@ -10,7 +10,7 @@ Subclasses:
 * LeNet: LeNet-5 type tensorflow example one.
 * BatchNorm: keras example but with dropout changed to BatchNormalization.
 * Ciresan: multi column deep
-* Deotte:
+* DeotteSimple
 * DeotteConvPool
 * DeotteConvPoolSparse
 """
@@ -227,10 +227,16 @@ class Ciresan(MnistBase):
     return f_ten
 
 
-class Deotte(MnistBase):
+class DeotteSimple(MnistBase):
   """Deotte simple. Fast training as ~47K weights.
 
-  https://www.kaggle.com/cdeotte/how-to-choose-cnn-architecture-mnist"""
+  With: Double convolutions, BN
+  Not with: Conv pooling
+
+  https://www.kaggle.com/cdeotte/how-to-choose-cnn-architecture-mnist
+  """
+  # Warns (unused) sparsity input not tf.Input. Deotte..Sparse does not warn.
+
   def _create(self, f_ten: tf.Tensor, s_ten: tf.Tensor) -> tf.Tensor:
     """Build layer chain."""
     cn1 = 32, (3, 3)
@@ -294,7 +300,7 @@ class DeotteConvPool(MnistBase):
   This class replicates that.
 
   They:
-  - augment with: rotate 10, zoom 10, h/w shift .1
+  - augment with: rotate 10, zoom 10, height/width shift .1
   - train 60k images, for 45 epochs, batch 64
   - optimizer="adam", loss="categorical_crossentropy"
   - callback annealer = LearningRateScheduler(lambda x: 1e-3 * 0.95 ** x)
@@ -303,14 +309,15 @@ class DeotteConvPool(MnistBase):
   Refs:
   * Picking arch: www.kaggle.com/cdeotte/how-to-choose-cnn-architecture-mnist
   * Running for accuracy: www.kaggle.com/cdeotte/25-million-images-0-99757-mnist
+  * https://github.com/cdeotte/MNIST-CNN-99.75/blob/master/CNN.ipynb
+
+  * On MNIST as Deotte, 30 epochs 90/10,   99.656 acc, 0.029 sd, n=3
 
   * without LR scheduler: and with out aug
-  * On MNIST, used as above w/ 50 or 100 epochs gives: error .50 std:  0.03
   * On Fashion, used as above w/ 50 epochs gives: error 7.47 std:  0.23
-
-  * With aug
-    - MNIST 50 epochs Validation error mean:  0.42 std:  0.05
   """
+  # Warns (unused) sparsity input not tf.Input. Deotte..Sparse does not warn.
+
   def _create(self, f_ten: tf.Tensor, s_ten: tf.Tensor) -> tf.Tensor:
     """Build layer chain."""
     cn1 = 32, (3, 3)
@@ -367,7 +374,7 @@ class DeotteConvPool(MnistBase):
 
 
 class DeotteConvPoolSparse(MnistBase):
-  """Deotte  with conv pool and sparsity for first convolution
+  """Deotte with conv pool and sparsity for each convolution
 
   https://www.kaggle.com/cdeotte/how-to-choose-cnn-architecture-mnist"""
   def _create(self, f_ten: tf.Tensor, s_ten: tf.Tensor) -> tf.Tensor:
@@ -386,7 +393,6 @@ class DeotteConvPoolSparse(MnistBase):
         lambda p: tf.Print(
           p[0], [p[1]], 'CNN image rows ', first_n=300,
           summarize=10))([image, util.tensor.LayerImgToStr()(f_ten)])
-
 
     # Conv 1.1 and 1.2
     for sub in [1, 2]:
