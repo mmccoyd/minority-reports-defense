@@ -86,7 +86,7 @@ class ModelStore(object):
 
     # Init state
     self.current_rep = 0
-    self.cnn_logit = None
+    self.model = None
     self.models_reps_dir = None
 
     if DEBUG:
@@ -113,18 +113,18 @@ class ModelStore(object):
 
   def getblankmodel(self): # -> keras.Model:
     """Return blank CNN."""
-    self.cnn_logit = model.factory.make(self.dataset_name,
-                                        store_base=self.store_base)
+    self.model = model.factory.make(self.dataset_name,
+                                          store_base=self.store_base)
     # TODO FIX save=False,  causing main_attack to save conf_file in src/
     # TODO FIX conf_file=os.path.join(self.store_base, model._CNN_CONF),
-    return self.cnn_logit
+    return self.model
 
   @contextmanager
   def create_repetition(self, rep: int): # -> None, yields
     """Create storage for next experiment repetition. Redirect stdout there."""
     self.current_rep = rep
     self.models_reps_dir = os.path.join(
-      self.store_base, model._REPS_DIR.format(rep=self.current_rep))
+      self.store_base, _REPS_DIR.format(rep=self.current_rep))
     os.makedirs(self.models_reps_dir, exist_ok=True)
 
     with open(os.path.join(self.models_reps_dir, 'log_train.txt'), 'w') as f:
@@ -135,7 +135,7 @@ class ModelStore(object):
     """Save model and training histroy, under current repetition."""
     save_name = self.sparse_fmt.format(rep=self.current_rep)
 
-    self.cnn_logit.save_weights(save_name, save_format='h5')
+    self.model.save_weights(save_name, save_format='h5')
     with open(save_name + '.txt', 'w') as out:
       out.write('# Keras train history for each epoch.\n')
       pd.DataFrame(history.history)[sorted(history.history)].to_string(
@@ -144,12 +144,23 @@ class ModelStore(object):
   def load_model(self, rep: int) -> None:
     """Load self.model with weights trained with occlude images."""
     save_name = self.sparse_fmt.format(rep=rep)
-    self.cnn_logit.load_weights(save_name)
+    self.model.load_weights(save_name)
 
   def plot_model(self, model, file_name):
     """Plot model as png to savedir."""
     plot_model(model, to_file=os.path.join(self.store_base, file_name),
                show_shapes=True)
+
+  def __repr__(self):
+    return (f'Model store:\n'
+            f'  Dataset: {self.dataset_name}\n'
+            f'  Reps: {self.repeats}, epochs: {self.epochs}'
+            f', occlude: {self.occlude}\n'
+            f'  Current rep: {self.current_rep}\n'
+            f'    model: {self.model}\n'
+            f'    reps dir: {self.models_reps_dir}\n'
+            f'  Storebase: {self.store_base}\n')
+
 
 _CONF = "model.conf"
 """Under models dir: train config file."""
