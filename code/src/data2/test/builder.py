@@ -28,8 +28,9 @@ def test_ratio_batches(builder: DatasetBuilder, batch_size: int):
           flush=True)
 
     # Iterators
-    train_iter = d_sets[part].repeat().make_initializable_iterator()
-    sess = tf.keras.backend.get_session()
+    d_set = d_sets[part].repeat()
+    train_iter = tf.compat.v1.data.make_initializable_iterator(d_set)
+    sess = tf.compat.v1.keras.backend.get_session()
     sess.run(train_iter.initializer)
 
     batches = d_info.splits[part].num_examples // batch_size
