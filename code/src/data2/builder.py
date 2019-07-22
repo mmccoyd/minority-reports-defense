@@ -23,8 +23,9 @@ TODO add reps: int to info?
 TODO add access as ndarry for attack probing
 """
 
+from collections import namedtuple
 from types import SimpleNamespace
-from typing import List
+from typing import Dict, List, Tuple
 
 import numpy as np
 import tensorflow as tf
@@ -96,8 +97,8 @@ class DatasetBuilder(object):
     self._x_test, self._y_test = x_test, y_test
 
     # Augmenter for train data type (created after get data to match type)
-    self._train_gen = ImageDataGenerator(rotation_range=10,
-                                         zoom_range=0.10,
+    self._train_gen = ImageDataGenerator(rotation_range=1,
+                                         zoom_range=0.1,
                                          width_shift_range=0.1,
                                          height_shift_range=0.1,
                                          dtype=self._x_train.dtype)
@@ -128,48 +129,60 @@ class DatasetBuilder(object):
       )
     return self._info
 
-  def as_dataset(self, rep: int = 0,
-                 batch_size: int = data2.DEFAULT_BATCH_SZ,
-                 augment: bool = True,
-                 ):
-    """Repetition as train/validation/test dataset batches. Augment train.
-
-    If augment train data, it loses its last partial batch."""
-
+  def as_data(self, rep: int = 0) -> Dict[str, Tuple[np.array, np.array]]:
+    """Get data as numpy arrays. Dict: train/validation/test, (image, label)."""
+    Part = namedtuple('Part', ['image', 'trueLab'])
     # Repetition permutation, and split size
     idxs = self.rep_idxs[rep]
     perm_x = self._x_train[idxs]
     perm_y = self._y_train[idxs]
     split = self.info.splits['train'].num_examples
 
-    # Augment train
+    # Dict of splits and test
+    return {'train' : Part(perm_x[:split], perm_y[:split]),
+            'validation' : Part(perm_x[split:], perm_y[split:]),
+            'test' : Part(self._x_test, self._y_test)}
+
+  def as_dataset(self, rep: int,
+                 batch_size: int, # Defalting leads to batch count confusion
+                 augment: bool = True,
+                 ):
+    """Repetition as train/validation/test dataset batches. Augment train.
+
+    * If augment=True, train dataset will never end, so a repeat is redundant.
+    * Any partial last batch is dropped.
+    """
+    raw = self.as_data(rep=rep)
+    ret = {}
+
+    # Train, augmented
     if augment:
       feat = self.info.features
-      # Handle subclass adding sparsity
+      # Use just image shape, if subclass added sparsity to 'image' shape.
       if isinstance(feat['image'], tuple):
         feat_img = feat['image'][0]
       else:
         feat_img = feat['image']
       # Create dataset
-      end_full_batches = (split // batch_size) * batch_size
-      train_ds = Dataset.from_generator(
-        lambda: self._train_gen.flow(perm_x[:end_full_batches],
-                                     perm_y[:end_full_batches],
+      end_full_batches = (raw['train'][1].size // batch_size) * batch_size
+      ret['train'] = Dataset.from_generator(
+        lambda: self._train_gen.flow(raw['train'].image[:end_full_batches],
+                                     raw['train'].trueLab[:end_full_batches],
                                      batch_size=batch_size),
         (feat_img.dtype, feat['label'].dtype),
-        ((None,) + feat_img.shape, (None,) + feat['label'].shape)
+        ((batch_size,) + feat_img.shape, (batch_size,) + feat['label'].shape)
         )
     else:
-      train_ds = Dataset.from_tensor_slices(
-        (perm_x[:split], perm_y[:split])).batch(batch_size, drop_remainder=True)
+      ret['train'] = Dataset.from_tensor_slices(
+        (raw['train'].image, raw['train'].trueLab)).batch(batch_size,
+                                                          drop_remainder=True)
 
-    # Datasets from slices
-    validation_ds = Dataset.from_tensor_slices(
-      (perm_x[split:], perm_y[split:])).batch(batch_size, drop_remainder=True)
-    test_ds = Dataset.from_tensor_slices(
-      (self._x_test, self._y_test),).batch(batch_size, drop_remainder=True)
-
-    return {'train' : train_ds, 'validation' : validation_ds, 'test' : test_ds}
+    # Validation/Test from tensor slices
+    for split in ['validation', 'test']:
+      ret[split] = Dataset.from_tensor_slices(
+        (raw[split].image, raw[split].trueLab)).batch(batch_size,
+                                                      drop_remainder=True)
+    return ret
 
   def __repr__(self):
     rep = (self.__class__.__qualname__ + '\n'
