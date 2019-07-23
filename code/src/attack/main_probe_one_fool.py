@@ -11,23 +11,31 @@ import numpy as np
 import tensorflow as tf
 import tensorflow.keras.layers as tf_layers
 from tensorflow.keras.models import Model
+from tensorflow.python.util import deprecation
 
-from foolbox.attacks import PGD, LBFGSAttack
+import pandas as pd
+from pandas import DataFrame
+
+import foolbox
+from foolbox.attacks import PGD, LBFGSAttack, IterativeGradientAttack
 from foolbox.criteria import TargetClassProbability
 from foolbox.models import TensorFlowModel, KerasModel
 
 from config import cfg
 import data2
-from data2.util import cardinality
+from data.util import img_to_str
+from model.util import print_pred
 
-from tensorflow.python.util import deprecation
 deprecation._PRINT_DEPRECATION_WARNINGS = False  # within its but not ours
+
+pd.set_option('precision', 3)
 
 
 INPUT_SHAPE = (28, 28, 1)
+STICKER_SHAPE = (15, 15, 1)
 BATCH_SZ = 32
-TRAIN_REPS = 5
-EPOCHS = 12
+TRAIN_REPS = 2
+EPOCHS = 1
 
 def main(cfg):
   # Image
@@ -38,40 +46,38 @@ def main(cfg):
   print('Images', imgs.shape, trueLabs.shape)
 
   # Model
-  model_softmax, model_logit = get_trained_model(builder)
+  model_logit, model_softmax = get_trained_model(builder)
 
   # Attack
-  if True:
-    attack(model_softmax, model_logit, imgs)
+  attack(model_logit, model_softmax, imgs)
 
-def attack(model_softmax, model_logit, start_images: np.ndarray,):
-  """Attack the model.
-
-  Images and logits are the input and output of the model to attack.
-  """
-  tf.keras.backend.set_learning_phase(0)
-
-  print('start images', start_images.shape)
-
-  images: tf.Tensor = model_logit.layers[0].input
-  logits: tf.Tensor = model_logit.layers[-1].output
+def attack(model_logit, model_softmax, start_images: np.ndarray,):
+  """Attack the model."""
+  print('Start images', start_images.shape)
 
   model_fb = TensorFlowModel.from_keras(model_logit, bounds=(0, 255))
 
-  # DEBUG: check model
-  preds = model_fb.predictions(start_images[0])
-  print(preds, flush=True)
+  # DEBUG: start image/model
+  print('Benign')
+  print(img_to_str(start_images[0]))
+  print_pred(model_fb.predictions(start_images[0]))
 
   target_class = 2
-  criterion = TargetClassProbability(target_class, p=0.50)
+  criterion = TargetClassProbability(target_class, p=0.7)
 
-  attack = LBFGSAttack(model_fb, criterion)
+  attack = PGD(model_fb, criterion)
 
   label = np.argmax(model_fb.predictions(start_images[0]))
 
   adversarial = attack(start_images[0], label=label)
 
-  print(adversarial)
+  # DEBUG: result
+  print('\nAttack')
+  print(img_to_str(adversarial))
+  print_pred(model_fb.predictions(adversarial))
+  print('\nOur model')
+  print_pred(model_logit.predict_on_batch(adversarial[np.newaxis])[0])
+
 
 def get_trained_model(builder):
   """Get model and confirm can extract I/O tensors."""
@@ -80,54 +86,36 @@ def get_trained_model(builder):
   if not os.path.exists(save_name):
     rep_acc = []
     for rep in range(TRAIN_REPS):
-      model_softmax = make_model(INPUT_SHAPE)
+      # Model
+      model_logit = make_model(INPUT_SHAPE)
+      model_softmax =  Model(
+        inputs=model_logit.layers[0].input,
+        outputs=tf_layers.Activation('softmax')(model_logit.layers[-1].output))
+      model_softmax.compile(optimizer='adam',
+                            loss='sparse_categorical_crossentropy',
+                            metrics=['accuracy'])
+      # Train
       fit_hist = train(builder, model_softmax)
       rep_acc.append(fit_hist.history['val_acc'][-1] * 100)
     mean, std = np.mean(rep_acc), np.std(rep_acc)
     print(f'Accuracy  mean: {mean:7.3f}  sd: {std:7.3f}')
     model_softmax.save_weights(save_name, save_format='h5')
+
   else:
-    model_softmax = make_model(INPUT_SHAPE)
-    model_softmax.load_weights(save_name)
-  #model_.summary()
+    model_logit = make_model(INPUT_SHAPE)
+    model_logit.load_weights(save_name)
+    model_softmax =  Model(
+      inputs=model_logit.layers[0].input,
+      outputs=tf_layers.Activation('softmax')(model_logit.layers[-1].output))
+    model_softmax.compile(optimizer='adam',
+                          loss='sparse_categorical_crossentropy',
+                          metrics=['accuracy'])
 
-  # Confirm model works
-  if False:
-    print('Confirm model.')
-    model_softmax.evaluate(builder.as_dataset(rep=0,
-                                              batch_size=BATCH_SZ)['test'])
-
-  # Peal model layers
-  if False:
-    for lay in model_softmax.layers:
-      print(lay)
-      print(lay.input_shape, lay.input)
-      print(lay.get_output_shape_at(0), lay.get_output_at(0))
-      print()
-
-  # Build and evaluate another model to confirm we can get I/O tensors
-  if True:
-    print('Confirm model.')
-    model2 = Model(
-      inputs=model_softmax.layers[0].input,
-      outputs=tf_layers.Activation('softmax')(model_softmax.layers[-2].output))
-    model2.compile(optimizer='adam', loss='sparse_categorical_crossentropy',
-                   metrics=['accuracy'])
-    model2.evaluate(builder.as_dataset(rep=0, batch_size=BATCH_SZ)['test'])
-
-
-  # Build logit model
-  model_logit = Model(
-    inputs=model_softmax.layers[0].input,
-    outputs=model_softmax.layers[-2].output)
-  model_logit.compile(optimizer='adam', loss='sparse_categorical_crossentropy',
-                      metrics=['accuracy'])
-
-  return model_softmax, model_logit
+  return model_logit, model_softmax
 
 def make_model(input_shape):
-  """Return new compiled model."""
-  model = tf.keras.models.Sequential([
+  """Return new logit model."""
+  return tf.keras.models.Sequential([
       # from TF2 MNIST www.tensorflow.org/alpha/tutorials/images/intro_to_cnns
       tf_layers.Conv2D(32, (3, 3), activation='relu', input_shape=input_shape),
       tf_layers.MaxPooling2D((2, 2)),
@@ -137,15 +125,10 @@ def make_model(input_shape):
       tf_layers.Flatten(),
       tf_layers.Dense(64, activation='relu'),
       tf_layers.Dense(10),
-      tf_layers.Activation('softmax', name='softmax')
   ])
-  model.compile(optimizer='adam', loss='sparse_categorical_crossentropy',
-                metrics=['accuracy'])
-  return model
-
 
 def train(builder, model_, augment=True):
-  """Train the model"""
+  """Train model"""
   ds_data = builder.as_dataset(rep=0, batch_size=BATCH_SZ, augment=augment)
   ds_info = builder.info
 
