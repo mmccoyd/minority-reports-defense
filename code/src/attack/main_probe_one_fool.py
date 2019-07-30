@@ -6,77 +6,138 @@
 """Simple train and probe test."""
 
 import os
+import logging
 
 import numpy as np
 import tensorflow as tf
+import scipy
+
 import tensorflow.keras.layers as tf_layers
 from tensorflow.keras.models import Model
-from tensorflow.python.util import deprecation
 
 import pandas as pd
 from pandas import DataFrame
 
 import foolbox
-from foolbox.attacks import PGD, LBFGSAttack, IterativeGradientAttack
-from foolbox.criteria import TargetClassProbability
+import foolbox.attacks as attacks
 from foolbox.models import TensorFlowModel, KerasModel
 
 from config import cfg
 import data2
 from data.util import img_to_str
 from model.util import print_pred
-
-deprecation._PRINT_DEPRECATION_WARNINGS = False  # within its but not ours
+from layer.add_patch import AddPatchLayer
 
 pd.set_option('precision', 3)
 
-
+# Image
 INPUT_SHAPE = (28, 28, 1)
-STICKER_SHAPE = (15, 15, 1)
+IMAGE_SLICE = slice(2, 3)
+
+# Train
 BATCH_SZ = 32
-TRAIN_REPS = 2
+TRAIN_REPS = 1
 EPOCHS = 1
+
+# Attack
+STICKER_SHAPE = (10, 10, 1)
+ATT_CONF = 0.7
+
+IMG_SIZE = INPUT_SHAPE[0]  # BUG  48 or 28
+PATCH_SIZE = STICKER_SHAPE[0]  #10  # BUG  6 or 8
+EDGE_IGNORE = 3
+COL_RANGE = range(0 + EDGE_IGNORE, IMG_SIZE - PATCH_SIZE + 1 - EDGE_IGNORE)
+ROW_RANGE = range(0 + EDGE_IGNORE, IMG_SIZE - PATCH_SIZE + 1 - EDGE_IGNORE)
+
 
 def main(cfg):
   # Image
   builder = data2.get_builder(cfg, sparse=False, train_ratio=0.1)
-  #print(f'\n{builder}')
   imgs, trueLabs = builder.as_data()['validation']
-  imgs, trueLabs = imgs[:1], trueLabs[:1]
+  imgs, trueLabs = imgs[IMAGE_SLICE], trueLabs[IMAGE_SLICE]
   print('Images', imgs.shape, trueLabs.shape)
+
+  base_image, base_true = imgs[0], trueLabs[0]
 
   # Model
   model_logit, model_softmax = get_trained_model(builder)
 
+  # Predictions
+  print('base image')
+  logits = model_logit.predict_on_batch(base_image[np.newaxis])[0]
+  print_pred(logits, print_logits=True)
+
+  soft_max = scipy.special.softmax(logits)
+  print(soft_max)
+
+  top_pred = np.argmax(model_logit.predict_on_batch(base_image[np.newaxis])[0])
+  if top_pred != base_true:
+    print('Image miss classified')
+    return # aka break
+
+  print(img_to_str(base_image, is_255=True))
+
+  # Target (argmin)
+  target = np.argmin(soft_max)
+  print(f'Target:  {target} {soft_max[target]}\n')
+
   # Attack
-  attack(model_logit, model_softmax, imgs)
+  fill_value = 9  # 9,
+  for row in ROW_RANGE:
+    print(f'\nrow: {row} ', row, end='', flush=True)
+    for col in COL_RANGE:
+      print(f' {col} ', end='', flush=True)
 
-def attack(model_logit, model_softmax, start_images: np.ndarray,):
-  """Attack the model."""
-  print('Start images', start_images.shape)
+      adversarial = attack(
+        wrap_model(model_logit, base_image, shift=(row, col)),
+        start_stickers=np.full(
+          (1,) + STICKER_SHAPE, fill_value=fill_value, dtype=np.float32),
+        target_class=target,
+      )
 
-  model_fb = TensorFlowModel.from_keras(model_logit, bounds=(0, 255))
+      if adversarial.image is not None:
+        print(f'\nLoc: {row, col}, '
+              f'Distance: {adversarial.distance}')
+        base_copy = base_image.copy()
+        base_copy[row:row+STICKER_SHAPE[0], col:col+STICKER_SHAPE[0],
+                  :] = adversarial.image
+        print_pred(model_logit.predict_on_batch(base_copy[np.newaxis])[0],)
+        #print(img_to_str(base_copy, is_255=True))
 
-  # DEBUG: start image/model
-  print('Benign')
-  print(img_to_str(start_images[0]))
-  print_pred(model_fb.predictions(start_images[0]))
 
-  target_class = 2
-  criterion = TargetClassProbability(target_class, p=0.7)
+def wrap_model(model, image, shift=(0, 0)):
+  """Wrap model to take a patch to be attacked. Zeros patch of image first."""
+  base_image = image.copy()
+  row, col = shift
+  base_image[row:row + STICKER_SHAPE[0], col:col + STICKER_SHAPE[0], :] = 0
+  #print(img_to_str(base_image, is_255=True))
 
-  attack = PGD(model_fb, criterion)
+  place_sticker = tf_layers.Input(shape=STICKER_SHAPE, dtype=tf.float32,
+                                  name='sticker',)
 
-  label = np.argmax(model_fb.predictions(start_images[0]))
+  ten_full_image = AddPatchLayer(INPUT_SHAPE, base_image, shift)(place_sticker)
+  logit = model(ten_full_image)
 
-  adversarial = attack(start_images[0], label=label)
+  model_sticker_logit =  Model(inputs=place_sticker, outputs=logit)
+  return model_sticker_logit
 
-  # DEBUG: result
-  print('\nAttack')
-  print(img_to_str(adversarial))
-  print_pred(model_fb.predictions(adversarial))
-  print('\nOur model')
-  print_pred(model_logit.predict_on_batch(adversarial[np.newaxis])[0])
+
+def attack(model_logit, start_stickers: np.ndarray, target_class):
+  """Attack the sticker logit model."""
+
+  foolbox_model = TensorFlowModel.from_keras(model_logit, bounds=(0, 255))
+  criterion = foolbox.criteria.TargetClassProbability(target_class, p=ATT_CONF)
+  attack = attacks.ProjectedGradientDescent(
+    foolbox_model,
+    criterion=criterion,
+    distance=foolbox.distances.Linfinity)
+
+  label = np.argmax(foolbox_model.predictions(start_stickers[0]))
+  return  attack(start_stickers[0], label=label, unpack=False,
+                 binary_search=False,
+                 epsilon=2, stepsize=.1,  # default: .3 and 0.01
+                 iterations=40,  # default: 40
+                 return_early=False)
 
 
 def get_trained_model(builder):
