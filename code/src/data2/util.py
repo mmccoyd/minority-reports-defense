@@ -39,6 +39,7 @@ def img_to_str(img1: np.ndarray,
                scale: float = 0.5,
                intensity_map: np.ndarray = np.array(list(" .,:;ox%#@")),
                per_channel = False,
+               is_255 = False
               ) -> str:
   """Convert image of h x w x c into string of lines of gray scale chars.
 
@@ -51,6 +52,10 @@ def img_to_str(img1: np.ndarray,
   Floor and clipping off the 10.0 does that.
   """
   # Call recursively if per_channel
+  if is_255:
+    img1 = img1 / 255.0
+    if img2:
+      img2 = img2 / 255.0
   if per_channel:
     return '\n'.join(
       [img_to_str(img1[:, :, c:c+1],
