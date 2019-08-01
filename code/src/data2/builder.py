@@ -33,7 +33,7 @@ from tensorflow.data import Dataset
 from tensorflow.keras.preprocessing.image import ImageDataGenerator # to augment
 import tensorflow_datasets as tfds # for classes used in info
 
-import data2 # For set name to classes
+from . import SETS
 
 DEFAULT_TRAIN_RATIO: float = 0.9
 """Train ratio used. Split is at floor of this ratio."""
@@ -80,7 +80,7 @@ class DatasetBuilder(object):
     """Load images from keras.datasets, fix up shapes, keep as numpy arrays."""
     # Load numpy arrays
     (x_train, y_train), (x_test, y_test) = (
-      data2.SETS[self.name].dataset.load_data())
+      SETS[self.name].dataset.load_data())
 
     # Fixup dataset shapes
     # Grayscale channel axis

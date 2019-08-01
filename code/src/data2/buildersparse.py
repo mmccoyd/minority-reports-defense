@@ -11,9 +11,9 @@ import tensorflow.data.experimental  # unbatch
 from tensorflow.data import Dataset
 import tensorflow_datasets as tfds # for classes used in info
 
-import data.util  # for mask_array
-import data2
-from data2.buildersave import DatasetBuilderSave
+from . import util # for mask_array
+from . import DEFAULT_BATCH_SZ
+from .buildersave import DatasetBuilderSave
 
 DEFAULT_OCCLUDE: int = 6
 
@@ -34,7 +34,7 @@ class DatasetBuilderSparse(DatasetBuilderSave):
 
   def as_dataset(self,
                  rep: int = 0,  # to parent
-                 batch_size: int = data2.DEFAULT_BATCH_SZ,  # to parent
+                 batch_size: int = DEFAULT_BATCH_SZ,  # to parent
                  augment: bool = True,  # to parent
                  occlude_size: int = DEFAULT_OCCLUDE,
                  train_rand: bool = True,
@@ -48,8 +48,8 @@ class DatasetBuilderSparse(DatasetBuilderSave):
       args: Shape is (rows, cols, channels)
       """
       # Occlude masks, with propper occlude size
-      masks = data.util.mask_array(shape_sparse, occlude_size,
-                                   dtype=sparse_dtype)
+      masks = util.mask_array(shape_sparse, occlude_size,
+                              dtype=sparse_dtype)
       rows, cols = masks.shape[:2]
 
       # Yeild random mask
