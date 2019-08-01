@@ -149,7 +149,11 @@ class DatasetBuilder(object):
                  ):
     """Repetition as train/validation/test dataset batches. Augment train.
 
-    * If augment=True, train dataset will never end, so a repeat is redundant.
+    * Train is always shuffled and repeated:
+      * If augment=True, adding:
+        - repeat() is redundant, as train dataset will never end.
+        - shuffle() is redundant, as ImageDataGenerator does already.
+      * If augment=False, we shuffle and repeat to make API consistent.
     * Any partial last batch is dropped.
     """
     raw = self.as_data(rep=rep)
@@ -173,9 +177,11 @@ class DatasetBuilder(object):
         ((batch_size,) + feat_img.shape, (batch_size,) + feat['label'].shape)
         )
     else:
-      ret['train'] = Dataset.from_tensor_slices(
-        (raw['train'].image, raw['train'].trueLab)).batch(batch_size,
-                                                          drop_remainder=True)
+      ret['train'] = (Dataset.from_tensor_slices(
+        (raw['train'].image, raw['train'].trueLab))
+                      .shuffle(raw['train'][1].size)
+                      .repeat()
+                      .batch(batch_size, drop_remainder=True))
 
     # Validation/Test from tensor slices
     for split in ['validation', 'test']:

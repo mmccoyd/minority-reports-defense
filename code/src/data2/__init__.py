@@ -9,8 +9,8 @@ from .config import DEFAULT_BATCH_SZ, SETS
 from .buildersave import DatasetBuilderSave
 from .buildersparse import DatasetBuilderSparse
 
-def get_builder(cfg, existing: bool = False, train_ratio: float = 0.9,
-                sparse = True):
+def get_builder(cfg, *, train_ratio: float = 0.9, sparse = True,
+                existing: bool = False):
   """Return our default, sparse, builder."""
   if sparse:
     class_ = DatasetBuilderSparse
