@@ -54,30 +54,15 @@ def main(cfg):
     for rep in range(cfg.reps):
       print('\nRep', rep)
       with tf.Graph().as_default():
-        sess = tf.compat.v1.keras.backend.get_session()
 
         # Datasets
-        ds_data = builder.as_dataset(rep=rep, batch_size=BATCH_SZ,
-                                     augment=True,
-                                     #train_rand=True,
-                                     #eval_rand=False,
-        )
+        ds_data = builder.as_dataset(rep=rep, batch_size=BATCH_SZ)
 
         train_batches = builder.info.splits['train'].num_examples // BATCH_SZ
         train_ds = (ds_data['train'].repeat().prefetch(3))
 
         eval_batches = builder.info.splits['validation'].num_examples// BATCH_SZ
         eval_ds = ds_data['validation'].prefetch(3)
-
-        # Sanity check data
-        #if rep == 0:
-          #show_images(sess, train_ds)
-          #show_images(sess, eval_ds)
-
-        # Iterators
-        train_iter = tf.compat.v1.data.make_initializable_iterator(train_ds)
-        eval_iter = tf.compat.v1.data.make_initializable_iterator(eval_ds)
-        sess.run([train_iter.initializer, eval_iter.initializer])
 
         with model_store.create_repetition(rep):
           # Model
@@ -87,16 +72,15 @@ def main(cfg):
                          metrics=['accuracy', confidence])
 
           # Log: Plot models, as graphic and text
-          model_store.plot_model(model_.inner_model,
-                                 f'model{rep}_plot_cnn.png')
+          model_store.plot_model(model_.inner_model, f'model{rep}_plot_cnn.png')
           model_.summary()
 
           # Train
-          fit_hist = model_.fit(train_iter,
+          fit_hist = model_.fit(train_ds,
                                steps_per_epoch=train_batches,
                                epochs=cfg.epochs,
 
-                               validation_data=eval_iter,
+                               validation_data=eval_ds,
                                validation_steps=eval_batches,
                                callbacks=[annealer],
                                verbose=VERBOSE_TRAIN,
@@ -106,6 +90,5 @@ def main(cfg):
 
 
 if __name__ == '__main__':
-  # Run with loaded cfg
   main(cfg)
   print('Done train models.')
