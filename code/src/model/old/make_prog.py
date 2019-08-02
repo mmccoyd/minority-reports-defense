@@ -19,19 +19,22 @@ def make_prog_model(model_store,
                     ):
   """Get logit and softmax models."""
   # Logit model
-  logit_model = model_store.getblankmodel()
+  softmax_model = model_store.getblankmodel()
+  logit_model = softmax_model.inner_model
   model_store.plot_model(logit_model, 'model_plot_blank.png')
 
   # Logit layer
-  lay_logit = logit_model([place_image, place_sparse])
+  #lay_logit = logit_model([place_image, place_sparse])
 
   # Summary
-  tf.compat.v1.summary.histogram("lay_logit", lay_logit) # add to tensorboard
+  #tf.compat.v1.summary.histogram("lay_logit", lay_logit) # add to tensorboard
 
   # Softmax model
-  softmax_model = Model(
-    inputs=[place_image, place_sparse],
-    outputs=Activation('softmax', name='softmax')(lay_logit))
+  #softmax_model = Model(
+  #  inputs=[place_image, place_sparse],
+  #  outputs=Activation('softmax', name='softmax')(lay_logit))
+
+
 
   # Summary
   model_store.plot_model(softmax_model, 'model_plot_softmax.png')
