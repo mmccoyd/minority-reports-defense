@@ -4,89 +4,109 @@
 ## contained in the LICENSE file in the root code directory.
 
 """
-Plot validation accuracy during training.
+Plot validation accuracy for each epoch and repetition, with std.
 
 Expects pandas DataFrames on disk with training history for each repetition.
 """
-
+import logging
 import glob
 import os.path
 
 import matplotlib.pyplot as plt
+from matplotlib.ticker import (MultipleLocator, FormatStrFormatter,
+                               AutoMinorLocator)
 import pandas as pd
+import numpy as np
 
 from config import cfg
 
-DEBUG = False
+logger = logging.getLogger(__name__)
+
+START_EP = 1
+START_EP = min(START_EP, cfg.epochs-1)  # start epoch for graph
 
 class Stats(dict):
   """Plot how stat changes between epochs and repetitions."""
 
   def __init__(self):
-    self.models = ['occlude', 'all_pixel']
-    for model in self.models:
-      self[model] = {}
+    self.frame_names = ['occlude']
+    for frame_name in self.frame_names:
+      self[frame_name] = {}
 
-  def add(self, model: str, acc_list: list) -> None:
-    """Add stat_list to dict model, under new repetiton key.
+  def add(self, frame_name: str, acc_list: list) -> None:
+    """Add stat_list to dict frame_name, under new repetiton key.
 
-    Builds: self[<model>] = {<rep>: [s0, s1, s2, ...]}
+    Builds: self[<frame_name>] = {<rep>: [acc0, acc1, acc2, ...]}
     """
-    # Add acc_list to [model][rep]
-    model_dict = self[model]
-    model_dict[len(model_dict)] = acc_list
+    # Add acc_list to [frame_name][rep]
+    frame_dict = self[frame_name]
+    frame_dict[len(frame_dict)] = acc_list
 
-    if DEBUG:
-      # Print acc list with rolling mean/sdv
-      series = pd.Series(acc_list)
-      roll = series.rolling(3)
-      print(pd.DataFrame({'acc': acc_list,
-                          'mean': roll.mean(), 'std': roll.std()}))
+    if logger.isEnabledFor(logging.DEBUG):
+      # Log acc list with rolling mean/sdv
+      rolling =  pd.Series(acc_list).rolling(3)
+      logger.debug('\n' + str(pd.DataFrame(
+        {'acc': acc_list, 'mean': rolling.mean(), 'std': rolling.std()})))
 
   def report(self, store_base):
     legend = []
-    for model in self.models:
-      #print(model)
-      reps = len(self[model])
-      frame = pd.DataFrame(self[model])
+    for frame_name in self.frame_names:
+
+      dict_ = self[frame_name]
+      reps = len(dict_)
+      epochs = dict_[0].size
+      frame = pd.DataFrame(dict_)
       frame = frame.assign(mean=frame.mean(axis=1),
                            median=frame.median(axis=1),
                            std=frame.std(axis=1))
-      for rep in range(reps):
-        frame['{}_r_mean'.format(rep)] = frame[rep].rolling(3).mean()
-        frame['{}_r_std'.format(rep)] = frame[rep].rolling(3).std()
+      print(frame[-1:][['mean', 'median', 'std']])
+
+      # Rolling std within each rep
+      #for rep in range(reps):
+      #  frame['{}_r_mean'.format(rep)] = frame[rep].rolling(3).mean()
+      #  frame['{}_r_std'.format(rep)] = frame[rep].rolling(3).std()
       #print(frame)
 
-      # Plot training & validation accuracy values
-      plt.errorbar(frame.index[2:], 'mean', yerr='std', data=frame[2:],
+      # Plot validation accuracy values
+      plt.errorbar(frame.index[START_EP:], 'mean', yerr='std',
+                   data=frame[START_EP:],
                    capsize=4, # error bar properties
       )
-      legend.append(model)
+      legend.append(frame_name)
 
-    plt.title('Model accuracy')
+      # Plot accuracy for each epoch of each rep
+      for ser in dict_.values():
+        plt.scatter(ser.index[START_EP:], ser[START_EP:], s=10)
+
+    ax = plt.gca()
+    #ax.yaxis.set_major_locator(MultipleLocator(1))
+    #ax.yaxis.set_major_formatter(FormatStrFormatter('%u'))
+    #ax.yaxis.set_minor_locator(MultipleLocator(.25))
+
+    ax.xaxis.set_major_locator(MultipleLocator(1))
+    ax.xaxis.set_major_formatter(FormatStrFormatter('%u'))
+
+    plt.title('Validation Accuracy and Std dev (n={})'.format(reps))
     plt.ylabel('Accuracy')
     plt.xlabel('Epoch')
+
     plt.legend(legend, loc='upper left')
     plt.savefig(os.path.join(store_base, _PLOT_FILE))
-    plt.show()
+    #plt.show()
 
 
-def run(cfg):
+def main(cfg):
   stats = Stats()
 
-  for model in ['all_pixel', 'occlude']:
-    files = glob.glob(os.path.join(cfg.model_savedir_lnk, 'models*',
-                                   'model_' + model + '.txt'))
-    for file in files:
-      frame = pd.read_table(file, sep='\s+', comment='#')
-      series = frame['val_acc']
-      stats.add(model, series)
+  for file in glob.glob(os.path.join(cfg.model_savedir_lnk, 'models*',
+                                     'model_occlude.txt')):
+    frame = pd.read_table(file, sep='\s+', comment='#')
+    stats.add('occlude', frame['val_acc'])
 
   stats.report(cfg.model_savedir_lnk)
 
 
 _PLOT_FILE = 'model_acc.png'
 
-
 if __name__ == '__main__':
-  run(cfg)
+  main(cfg)
