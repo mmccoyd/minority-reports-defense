@@ -29,8 +29,9 @@ from tensorflow.keras.models import Model
 
 import tensorflow as tf
 
-from mods_keras.convolutional import SparseInvConv2D
+#from mods_keras.convolutional import SparseInvConv2D
 
+from layer.spa_conv_v5 import SpaConv2D
 import model.model_base  # for OurModel
 import util.tensor  # for LayerImgToStr, _d_print
 
@@ -93,6 +94,7 @@ class GtsrbBase(model.model_base.OurModel):
 
     super().__init__(inputs=[place_image, place_sparsity], outputs=soft_max)
 
+    self.inner_model = inner_model
 
 class GTSRB(GtsrbBase):
   """."""
@@ -107,7 +109,7 @@ class GTSRB(GtsrbBase):
       type(self).__name__, con1, con2, con3, den1, drop))
 
     # Conv 1 + pooling
-    si_lay = SparseInvConv2D(con1, (3, 3), use_bias=True)([f_ten, s_ten])
+    si_lay = SpaConv2D(con1, (3, 3), use_bias=True)([f_ten, s_ten])
     _d_print(si_lay, 'GTSRB first conv output')
     f_lay = Activation('relu')(si_lay[0])
 
@@ -118,7 +120,7 @@ class GTSRB(GtsrbBase):
 
 
     # Conv 2 + pooling
-    si_lay_2 = SparseInvConv2D(con2, (4, 4), use_bias=True)([f_lay, s_lay])
+    si_lay_2 = SpaConv2D(con2, (4, 4), use_bias=True)([f_lay, s_lay])
     _d_print(si_lay_2, 'GTSRB second conv output')
     f_lay = Activation('relu')(si_lay_2[0])
 
@@ -163,7 +165,7 @@ class GtsrbSparse(GtsrbBase):
       type(self).__name__, con1, con2, con3, den1))
 
     # Conv 1 + pooling
-    si_lay_1 = SparseInvConv2D(con1, (3, 3), use_bias=False)([f_ten, s_ten])
+    si_lay_1 = SpaConv2D(con1, (3, 3), use_bias=False)([f_ten, s_ten])
     _d_print(si_lay_1, 'GTSRB conv1 output')
     f_lay = BatchNormalization()(si_lay_1[0])
     f_lay = Activation('relu')(f_lay)
@@ -175,7 +177,7 @@ class GtsrbSparse(GtsrbBase):
 
 
     # Conv 2 + pooling
-    si_lay_2 = SparseInvConv2D(con2, (4, 4), use_bias=False)([f_lay, s_lay])
+    si_lay_2 = SpaConv2D(con2, (4, 4), use_bias=False)([f_lay, s_lay])
     _d_print(si_lay_2, 'GTSRB conv2 output')
     f_lay = BatchNormalization()(si_lay_2[0])
     f_lay = Activation('relu')(f_lay)
@@ -187,7 +189,7 @@ class GtsrbSparse(GtsrbBase):
 
 
     # Conv 3 + pooling
-    si_lay_3 = SparseInvConv2D(con3, (3, 3), use_bias=False)([f_lay, s_lay])
+    si_lay_3 = SpaConv2D(con3, (3, 3), use_bias=False)([f_lay, s_lay])
     _d_print(si_lay_3, 'GTSRB conv3 output')
     f_lay = BatchNormalization()(si_lay_3[0])
     f_lay = Activation('relu')(f_lay)
