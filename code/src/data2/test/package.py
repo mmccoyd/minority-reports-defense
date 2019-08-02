@@ -20,10 +20,10 @@ def main():
   print(cfg)
 
   # Create DatasetBuilder
+
   print('\nCreate DatasetBuilder ......')
   cfg.data_symlink_create = True
-  train_ratio=0.2
-  builder = data.get_builder(cfg, train_ratio=train_ratio)
+  builder = data.main(cfg)
   print(builder)
 
   # Reload DatasetBuilder

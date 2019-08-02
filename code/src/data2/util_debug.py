@@ -8,7 +8,7 @@
 import matplotlib.pyplot as plt
 import tensorflow as tf
 
-import .util as util
+from . import util
 
 def show_images(sess, dataset,
                 rows=3, cols=5):

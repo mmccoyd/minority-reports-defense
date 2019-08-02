@@ -7,8 +7,8 @@ Provides a DatasetBuilder with extra features.
 
 Usage:
 
-* Run main.py to store randomizations to disk and add symlink.
-* Later call: builder = data2.get_builder(cfg, existing=True)
+* data2.main.main(cfg) stores randomizations to disk, symlinks. Or run main.py.
+* Later: builder = data2.get_builder(cfg, existing=True)
 
 ```
 info = builder.info
