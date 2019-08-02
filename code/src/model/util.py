@@ -6,7 +6,9 @@
 """
 Utilities for models.
 """
-
+import numpy as np
+import pandas as pd
+import scipy
 import tensorflow as tf
 
 def confidence(_y_true, y_pred):
@@ -18,3 +20,12 @@ def confidence(_y_true, y_pred):
                      optimizer=OPTIMIZER, metrics=['accuracy', confidence])
   """
   return tf.reduce_mean(tf.reduce_max(y_pred, axis=1), name='confidence')
+
+def print_pred(logits, print_logits = False):
+  """Print predicted, confidence, and logits."""
+  soft_max = scipy.special.softmax(logits)
+  class_ = np.argmax(logits)
+  conf = soft_max[class_]
+  print(f' pred: {class_}, conf {conf * 100:7.3f}')
+  if print_logits:
+    print(pd.DataFrame({'logit': logits, 'softmax': soft_max}, None).T)

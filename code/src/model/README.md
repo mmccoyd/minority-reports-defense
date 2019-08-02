@@ -1,25 +1,30 @@
 # Model
 
-All access to models. To train and store, and to later retrieve.
+Models predict on data with, or without, a sparsity patch.
 
-Helps store paramenters of:
+Models imputs are image and sparsity.
 
-* Training models: epochs
-* Running experimnt: repeats
-* Size of obscure area if used.
+ModelStore stores model weights and meta data.
+* Create with location and meta data
+* Retrieve with location
 
-Stores model weights for each experiment.
+Meta data:
+* Data set name
+* Obscure area size
+* Epochs
+* Repeats of training experiment
+
 
 Stores log of training.
 
 # Creates
 
 <store_base>/
-  - model.conf: repeats, epochs, obscure
+  - model.conf: dataset, repeats, epochs, obscure
 	- model_cnn.conf: shape, model name
 	- models[0..n]
 	  * model_all_pixel
-	  * model_sp_tl_0_0
+	  * model_occlude
 
 
 # Details
