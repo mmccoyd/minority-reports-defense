@@ -9,7 +9,7 @@ from contextlib import ExitStack, redirect_stdout
 import os
 
 import tensorflow as tf
-from tensorflow.keras.callbacks import LearningRateScheduler
+from tensorflow.keras.callbacks import CSVLogger, LearningRateScheduler
 
 from config import cfg
 import data2
@@ -50,7 +50,6 @@ def main(cfg):
       link(cfg.results_base, cfg.model_base, cfg.model_subdir)
 
     # Train
-    history = []
     for rep in range(cfg.reps):
       print('\nRep', rep)
       with tf.Graph().as_default():
@@ -75,18 +74,21 @@ def main(cfg):
           model_store.plot_model(model_.inner_model, f'model{rep}_plot_cnn.png')
           model_.summary()
 
-          # Train
-          fit_hist = model_.fit(train_ds,
-                               steps_per_epoch=train_batches,
-                               epochs=cfg.epochs,
+          hist_logger = CSVLogger(
+            os.path.join(model_store.models_reps_dir, 'model_occlude.csv'),
+            separator='\t')
 
-                               validation_data=eval_ds,
-                               validation_steps=eval_batches,
-                               callbacks=[annealer],
-                               verbose=VERBOSE_TRAIN,
-                               )
-          history.append(fit_hist)
-          model_store.save_model(fit_hist)
+          # Train
+          model_.fit(train_ds,
+                     steps_per_epoch=train_batches,
+                     epochs=cfg.epochs,
+
+                     validation_data=eval_ds,
+                     validation_steps=eval_batches,
+                     callbacks=[annealer, hist_logger],
+                     verbose=VERBOSE_TRAIN,
+          )
+          model_store.save_model()
 
 
 if __name__ == '__main__':

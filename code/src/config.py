@@ -16,7 +16,7 @@ import yaml
 CFG_FILE = 'config.cfg'
 
 class Config(types.SimpleNamespace):
-  """Config settings from file, plus data-time, with a bit of path construction."""
+  """Config settings from file, plus data-time, with some path construction."""
 
   def __init__(self, **kwargs):
     super(self.__class__, self).__init__(**kwargs)

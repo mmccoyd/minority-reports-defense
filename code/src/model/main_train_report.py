@@ -55,7 +55,13 @@ class Stats(dict):
       dict_ = self[frame_name]
       reps = len(dict_)
       epochs = dict_[0].size
-      frame = pd.DataFrame(dict_)
+      frame = pd.DataFrame(dict_) * 100
+
+      # Plot accuracy for each epoch of each rep
+      for _, ser in frame.iteritems():
+        plt.scatter(ser.index[START_EP:], ser[START_EP:], s=10)
+
+      # Add mean/std
       frame = frame.assign(mean=frame.mean(axis=1),
                            median=frame.median(axis=1),
                            std=frame.std(axis=1))
@@ -74,9 +80,6 @@ class Stats(dict):
       )
       legend.append(frame_name)
 
-      # Plot accuracy for each epoch of each rep
-      for ser in dict_.values():
-        plt.scatter(ser.index[START_EP:], ser[START_EP:], s=10)
 
     ax = plt.gca()
     #ax.yaxis.set_major_locator(MultipleLocator(1))
@@ -99,8 +102,8 @@ def main(cfg):
   stats = Stats()
 
   for file in glob.glob(os.path.join(cfg.model_savedir_lnk, 'models*',
-                                     'model_occlude.txt')):
-    frame = pd.read_table(file, sep='\s+', comment='#')
+                                     'model_occlude.csv')):
+    frame = pd.read_csv(file, sep='\s+', comment='#')
     stats.add('occlude', frame['val_acc'])
 
   stats.report(cfg.model_savedir_lnk)

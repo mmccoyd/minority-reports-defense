@@ -131,15 +131,10 @@ class ModelStore(object):
       with redirect_stdout(f):
         yield
 
-  def save_model(self, history) -> None:
-    """Save model and training histroy, under current repetition."""
+  def save_model(self) -> None:
+    """Save model under current repetition."""
     save_name = self.sparse_fmt.format(rep=self.current_rep)
-
     self.model.save_weights(save_name, save_format='h5')
-    with open(save_name + '.txt', 'w') as out:
-      out.write('# Keras train history for each epoch.\n')
-      pd.DataFrame(history.history)[sorted(history.history)].to_string(
-        out, index=False)
 
   def load_model(self, rep: int) -> None:
     """Load self.model with weights trained with occlude images."""
