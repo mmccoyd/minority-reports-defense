@@ -53,35 +53,33 @@ FAKE_SPARSE =  tf.constant(1.0, shape=(1,) + INPUT_SHAPE[:2] + (1,),
                            name='fake_sparsity')
 
 def main(cfg):
-  # Model - get logit and softmax models
-  model_store = model.getmodelstore(store_base = cfg.model_savedir_lnk)
-  model_store.getblankmodel()
-  model_store.load_weights(rep=0)
-  model_logit, model_softmax = model_store.model.inner_model, model_store.model
+  # Get Model (logit and softmax)
+  _model_store = model.getmodelstore(store_base = cfg.model_savedir_lnk)
+  _model_store.getblankmodel()
+  _model_store.load_weights(rep=0)
+  model_logit, model_soft = _model_store.model.inner_model, _model_store.model
 
-  # Image - get one image and its true label
-  builder = data2.get_builder(cfg, sparse=True, train_ratio=0.1)
-  imgs, trueLabs = builder.as_data()['validation']
-  imgs, trueLabs = imgs[IMAGE_SLICE], trueLabs[IMAGE_SLICE]
-  print('Images', imgs.shape, trueLabs.shape, 'trueLabel:', trueLabs[0])
-  base_image, base_true = imgs[0], trueLabs[0]
+  # Get one Image, and its true label
+  _builder = data2.get_builder(cfg, sparse=True, train_ratio=0.1)
+  _imgs, _trueLabs = _builder.as_data()['validation']
+  _imgs, _trueLabs = _imgs[IMAGE_SLICE], _trueLabs[IMAGE_SLICE]
+  print('Images', _imgs.shape, _trueLabs.shape, 'trueLabel:', _trueLabs[0])
+  base_image, base_true = _imgs[0], _trueLabs[0]
 
-  # Check labeled correctly
-  logits = model_logit.predict_on_batch(
+  # Pick Target: argmin, if correctly labeled
+  _logits = model_logit.predict_on_batch(
     [base_image[np.newaxis, :], FAKE_SPARSE])[0]
-  if base_true != np.argmax(logits):
-    print(f'Image miss classified. true={base_true}, top={np.argmax(logits)}')
+  if base_true != np.argmax(_logits):
+    print(f'Image miss classified. true={base_true}, top={np.argmax(_logits)}')
     return # aka break
-  soft_max = scipy.special.softmax(logits)
-
+  target = np.argmin(_logits)
+  # Debug
+  _soft_max = scipy.special.softmax(_logits)
   print('\nbase image')
-  print_pred(logits, print_logits=True)
-  print(soft_max)
+  print_pred(_logits, print_logits=True)
+  print(_soft_max)
   print(img_to_str(base_image, is_255=True))
-
-  # Target - use argmin
-  target = np.argmin(logits)
-  print(f'Target: {target}, target conf: {soft_max[target]}\n')
+  print(f'Target: {target}, target conf: {_soft_max[target]}\n')
 
   # Attack
   fill_value = 9  # 9,
