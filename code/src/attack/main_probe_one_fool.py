@@ -9,10 +9,10 @@ import os
 import logging
 
 import numpy as np
-import tensorflow as tf
 import scipy
 
-import tensorflow.keras.layers as tf_layers
+import tensorflow as tf
+from tensorflow.keras.layers import Input
 from tensorflow.keras.models import Model
 
 import pandas as pd
@@ -23,8 +23,9 @@ import foolbox.attacks as attacks
 from foolbox.models import TensorFlowModel, KerasModel
 
 from config import cfg
-import data2
-from data.util import img_to_str
+import data2  # getBuilder
+from data2.util import img_to_str
+import model
 from model.util import print_pred
 from layer.add_patch import AddPatchLayer
 
@@ -48,38 +49,39 @@ PATCH_SIZE = STICKER_SHAPE[0]  #10  # BUG  6 or 8
 EDGE_IGNORE = 3
 COL_RANGE = range(0 + EDGE_IGNORE, IMG_SIZE - PATCH_SIZE + 1 - EDGE_IGNORE)
 ROW_RANGE = range(0 + EDGE_IGNORE, IMG_SIZE - PATCH_SIZE + 1 - EDGE_IGNORE)
-
+FAKE_SPARSE =  tf.constant(1.0, shape=(1,) + INPUT_SHAPE[:2] + (1,),
+                           name='fake_sparsity')
 
 def main(cfg):
-  # Image
-  builder = data2.get_builder(cfg, sparse=False, train_ratio=0.1)
+  # Model - get logit and softmax models
+  model_store = model.getmodelstore(store_base = cfg.model_savedir_lnk)
+  model_store.getblankmodel()
+  model_store.load_weights(rep=0)
+  model_logit, model_softmax = model_store.model.inner_model, model_store.model
+
+  # Image - get one image and its true label
+  builder = data2.get_builder(cfg, sparse=True, train_ratio=0.1)
   imgs, trueLabs = builder.as_data()['validation']
   imgs, trueLabs = imgs[IMAGE_SLICE], trueLabs[IMAGE_SLICE]
-  print('Images', imgs.shape, trueLabs.shape)
-
+  print('Images', imgs.shape, trueLabs.shape, 'trueLabel:', trueLabs[0])
   base_image, base_true = imgs[0], trueLabs[0]
 
-  # Model
-  model_logit, model_softmax = get_trained_model(builder)
-
-  # Predictions
-  print('base image')
-  logits = model_logit.predict_on_batch(base_image[np.newaxis])[0]
-  print_pred(logits, print_logits=True)
-
-  soft_max = scipy.special.softmax(logits)
-  print(soft_max)
-
-  top_pred = np.argmax(model_logit.predict_on_batch(base_image[np.newaxis])[0])
-  if top_pred != base_true:
-    print('Image miss classified')
+  # Check labeled correctly
+  logits = model_logit.predict_on_batch(
+    [base_image[np.newaxis, :], FAKE_SPARSE])[0]
+  if base_true != np.argmax(logits):
+    print(f'Image miss classified. true={base_true}, top={np.argmax(logits)}')
     return # aka break
+  soft_max = scipy.special.softmax(logits)
 
+  print('\nbase image')
+  print_pred(logits, print_logits=True)
+  print(soft_max)
   print(img_to_str(base_image, is_255=True))
 
-  # Target (argmin)
-  target = np.argmin(soft_max)
-  print(f'Target:  {target} {soft_max[target]}\n')
+  # Target - use argmin
+  target = np.argmin(logits)
+  print(f'Target: {target}, target conf: {soft_max[target]}\n')
 
   # Attack
   fill_value = 9  # 9,
@@ -88,12 +90,13 @@ def main(cfg):
     for col in COL_RANGE:
       print(f' {col} ', end='', flush=True)
 
-      adversarial = attack(
-        wrap_model(model_logit, base_image, shift=(row, col)),
-        start_stickers=np.full(
-          (1,) + STICKER_SHAPE, fill_value=fill_value, dtype=np.float32),
-        target_class=target,
-      )
+      model_wrapped = wrap_model(model_logit, base_image, shift=(row, col))
+      start_stickers = np.full(
+          (1,) + STICKER_SHAPE, fill_value=fill_value, dtype=np.float32)
+      _check_predict(model_wrapped, start_stickers[0])
+      adversarial = attack(model_wrapped,
+                           start_stickers=start_stickers,
+                           target_class=target)
 
       if adversarial.image is not None:
         print(f'\nLoc: {row, col}, '
@@ -105,27 +108,38 @@ def main(cfg):
         #print(img_to_str(base_copy, is_255=True))
 
 
-def wrap_model(model, image, shift=(0, 0)):
-  """Wrap model to take a patch to be attacked. Zeros patch of image first."""
-  base_image = image.copy()
+def wrap_model(full_image_model, image, shift=(0, 0)) -> Model:
+  """Wrap model to take a patch to be attacked. Zero patch of image first."""
   row, col = shift
-  base_image[row:row + STICKER_SHAPE[0], col:col + STICKER_SHAPE[0], :] = 0
-  #print(img_to_str(base_image, is_255=True))
+  base_image = image.copy()
+  del image
 
-  place_sticker = tf_layers.Input(shape=STICKER_SHAPE, dtype=tf.float32,
-                                  name='sticker',)
+  # Zero the base image for patch
+  base_image[row:row + STICKER_SHAPE[0], col:col + STICKER_SHAPE[1], :] = 0
+  #if DEBUG: print(img_to_str(base_image, is_255=True))
 
+  # Input to wrapper/sticker model
+  place_sticker = Input(shape=STICKER_SHAPE, dtype=tf.float32, name='sticker',)
+
+  # Inputs to wrapped/image model
   ten_full_image = AddPatchLayer(INPUT_SHAPE, base_image, shift)(place_sticker)
-  logit = model(ten_full_image)
+  fake_sparsity = FAKE_SPARSE
 
+  # Output of wrapped/image model
+  logit = full_image_model([ten_full_image, fake_sparsity])
+
+  # Wrapper/sticker model
   model_sticker_logit =  Model(inputs=place_sticker, outputs=logit)
+  #model_sticker_logit.summary()
+
   return model_sticker_logit
 
 
 def attack(model_logit, start_stickers: np.ndarray, target_class):
   """Attack the sticker logit model."""
 
-  foolbox_model = TensorFlowModel.from_keras(model_logit, bounds=(0, 255))
+  foolbox_model = TensorFlowModel.from_keras(
+    model_logit, bounds=(0, 255), )
   criterion = foolbox.criteria.TargetClassProbability(target_class, p=ATT_CONF)
   attack = attacks.ProjectedGradientDescent(
     foolbox_model,
@@ -140,71 +154,12 @@ def attack(model_logit, start_stickers: np.ndarray, target_class):
                  return_early=False)
 
 
-def get_trained_model(builder):
-  """Get model and confirm can extract I/O tensors."""
-
-  save_name = os.path.join(cfg.results_base, 'tmp_model')
-  if not os.path.exists(save_name):
-    rep_acc = []
-    for rep in range(TRAIN_REPS):
-      # Model
-      model_logit = make_model(INPUT_SHAPE)
-      model_softmax =  Model(
-        inputs=model_logit.layers[0].input,
-        outputs=tf_layers.Activation('softmax')(model_logit.layers[-1].output))
-      model_softmax.compile(optimizer='adam',
-                            loss='sparse_categorical_crossentropy',
-                            metrics=['accuracy'])
-      # Train
-      fit_hist = train(builder, model_softmax)
-      rep_acc.append(fit_hist.history['val_acc'][-1] * 100)
-    mean, std = np.mean(rep_acc), np.std(rep_acc)
-    print(f'Accuracy  mean: {mean:7.3f}  sd: {std:7.3f}')
-    model_softmax.save_weights(save_name, save_format='h5')
-
-  else:
-    model_logit = make_model(INPUT_SHAPE)
-    model_logit.load_weights(save_name)
-    model_softmax =  Model(
-      inputs=model_logit.layers[0].input,
-      outputs=tf_layers.Activation('softmax')(model_logit.layers[-1].output))
-    model_softmax.compile(optimizer='adam',
-                          loss='sparse_categorical_crossentropy',
-                          metrics=['accuracy'])
-
-  return model_logit, model_softmax
-
-def make_model(input_shape):
-  """Return new logit model."""
-  return tf.keras.models.Sequential([
-      # from TF2 MNIST www.tensorflow.org/alpha/tutorials/images/intro_to_cnns
-      tf_layers.Conv2D(32, (3, 3), activation='relu', input_shape=input_shape),
-      tf_layers.MaxPooling2D((2, 2)),
-      tf_layers.Conv2D(64, (3, 3), activation='relu'),
-      tf_layers.MaxPooling2D((2, 2)),
-      tf_layers.Conv2D(64, (3, 3), activation='relu'),
-      tf_layers.Flatten(),
-      tf_layers.Dense(64, activation='relu'),
-      tf_layers.Dense(10),
-  ])
-
-def train(builder, model_, augment=True):
-  """Train model"""
-  ds_data = builder.as_dataset(rep=0, batch_size=BATCH_SZ, augment=augment)
-  ds_info = builder.info
-
-  train_batches = ds_info.splits['train'].num_examples // BATCH_SZ
-  train_ds = (ds_data['train'].prefetch(3))
-
-  test_batches = ds_info.splits['test'].num_examples // BATCH_SZ
-  test_ds = (ds_data['test'].prefetch(3))
-
-  return model_.fit(train_ds,
-                    steps_per_epoch=train_batches,
-                    epochs=EPOCHS,
-
-                    validation_data=test_ds,
-                    validation_steps=test_batches,)
+def _check_predict(model_, image, name='sticker'):
+  """Smoke test model. Print predicted label and confidence."""
+  logits = model_.predict_on_batch(image[np.newaxis, :])[0]
+  soft_max = scipy.special.softmax(logits)
+  pred_lab = np.argmax(logits)
+  print(f'Model {name}: label: {pred_lab}, conf: {soft_max[pred_lab]}')
 
 if __name__ == '__main__':
   main(cfg)
