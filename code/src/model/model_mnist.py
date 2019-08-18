@@ -72,19 +72,36 @@ class MnistBase(model.model_base.OurModel):
     # Inputs
     place_image = Input(shape=INPUT_SHAPE, name='image',)
     place_sparsity = Input(shape=INPUT_SHAPE, name='sparsity',)
+    print('\nModel: Input', place_image, place_sparsity)
 
-    lay_logit = self._create(place_image, place_sparsity)
+    # Inner layers
+    logit_ten = self._create(place_image, place_sparsity)
+    print('Model: create makes ', type(logit_ten), logit_ten)
 
-    inner_model = Model(inputs=[place_image, place_sparsity], outputs=lay_logit)
+    # Model Inner
+    inner_model = Model(inputs=[place_image, place_sparsity], outputs=logit_ten)
+    print('Model: inner model ', type(inner_model))
+
+    # Helper properties for CW attack
+    #inner_model.image_shape = INPUT_SHAPE
+    #inner_model.image_size = INPUT_SHAPE[0]
+    #inner_model.num_channels = INPUT_SHAPE[-1]
+    #inner_model.num_labels = NUM_LABELS
+
     #print('\n\n inner_model')
     #inner_model.summary(line_length=120, positions=[.33, .66, .75, 1.])
-    inner_layer = inner_model([place_image, place_sparsity])
 
-    soft_max = Activation('softmax', name='softmax')(inner_layer)
-
+    # Model Outer
+    logit_ten_2 = inner_model([place_image, place_sparsity])
+    soft_max = Activation('softmax', name='softmax')(logit_ten_2)
     super().__init__(inputs=[place_image, place_sparsity], outputs=soft_max)
 
+    # Some handy names
     self.inner_model = inner_model
+    self.place_image = place_image
+    self.place_sparsity = place_sparsity
+    self.logit_ten = logit_ten
+
 
 class LeNet(MnistBase):
   """Tensorflow tutorial MNIST CNN aka LeNet-5.
@@ -309,9 +326,11 @@ class DeotteConvPool(MnistBase):
   Refs:
   * Picking arch: www.kaggle.com/cdeotte/how-to-choose-cnn-architecture-mnist
   * Running for accuracy: www.kaggle.com/cdeotte/25-million-images-0-99757-mnist
+    - 45 epochs 90/10 split  eval on test
   * https://github.com/cdeotte/MNIST-CNN-99.75/blob/master/CNN.ipynb
+    - 30 epochs 90/10 split  eval on test
 
-  * On MNIST as Deotte, 30 epochs 90/10,   99.656 acc, 0.029 sd, n=3
+  * On MNIST as Deotte, 30 epochs 90/10,   99.560 acc, 0.089 sd, n=5
 
   * without LR scheduler: and with out aug
   * On Fashion, used as above w/ 50 epochs gives: error 7.47 std:  0.23
@@ -368,9 +387,9 @@ class DeotteConvPool(MnistBase):
     f_ten = Dropout(drop)(f_ten)
 
     # Dense 2
-    lay_logit = Dense(NUM_LABELS, use_bias=True, name='logit')(f_ten)
+    logit_tensor = Dense(NUM_LABELS, use_bias=True, name='logit')(f_ten)
 
-    return lay_logit
+    return logit_tensor
 
 
 class DeotteConvPoolSparse(MnistBase):
