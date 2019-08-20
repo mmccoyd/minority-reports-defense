@@ -40,7 +40,7 @@ DEFAULT_TRAIN_RATIO: float = 0.9
 
 class DatasetBuilder(object):
   """
-  TFDS like API. But fixed ids, premutations, and train data augmenting.
+  TFDS like API. Pixels 0..255, Fixed ids, premutations, train data augmenting.
 
   Addresses:
    - TFDS not order data constistent if regenerate. So image #Foo is meaningless
