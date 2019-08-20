@@ -37,9 +37,9 @@ def main(cfg):
     # Data: get builder that was saved
     builder = data2.get_builder(cfg, existing=True, train_ratio=train_ratio,
                                 sparse=True)
-    print(builder)
+    #if DEBUG: print(builder)
 
-    # Model store
+    # Model store, new
     model_store = model.getmodelstore(store_base = cfg.model_savedir_new,
                                       dataset_name = cfg.dataset,
                                       repeats = cfg.reps,
@@ -50,6 +50,7 @@ def main(cfg):
       link(cfg.results_base, cfg.model_base, cfg.model_subdir)
 
     # Train
+    print('Train ratio:', train_ratio)
     for rep in range(cfg.reps):
       print('\nRep', rep)
       with tf.Graph().as_default():
@@ -58,7 +59,7 @@ def main(cfg):
         ds_data = builder.as_dataset(rep=rep, batch_size=BATCH_SZ)
 
         train_batches = builder.info.splits['train'].num_examples // BATCH_SZ
-        train_ds = (ds_data['train'].repeat().prefetch(3))
+        train_ds = ds_data['train'].repeat().prefetch(3)
 
         eval_batches = builder.info.splits['validation'].num_examples// BATCH_SZ
         eval_ds = ds_data['validation'].prefetch(3)
@@ -71,7 +72,7 @@ def main(cfg):
                          metrics=['accuracy', confidence])
 
           # Log: Plot models, as graphic and text
-          model_store.plot_model(model_.inner_model, f'model{rep}_plot_cnn.png')
+          model_store.plot_model(model_, f'model{rep}_plot_cnn.png')
           model_.summary()
 
           hist_logger = CSVLogger(
@@ -88,7 +89,7 @@ def main(cfg):
                      callbacks=[annealer, hist_logger],
                      verbose=VERBOSE_TRAIN,
           )
-          model_store.save_model()
+          model_store.save_weights()
 
 
 if __name__ == '__main__':
