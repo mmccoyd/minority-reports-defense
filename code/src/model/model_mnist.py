@@ -168,25 +168,25 @@ class BatchNorm(MnistBase):
     print('CNN {}: con:{} BN con:{} BN dense:{} BN BN'.format(
       type(self).__name__, con1, con2, den1))
 
-    lay = Conv2D(con1, (3, 3), use_bias=False)(f_ten)
-    lay = BatchNormalization()(lay)
-    lay = Activation('relu', name='relu-1')(lay)
+    ten = Conv2D(con1, (3, 3), use_bias=False)(f_ten)
+    ten = BatchNormalization()(ten)
+    ten = Activation('relu', name='relu-1')(ten)
 
-    lay = Conv2D(con2, (3, 3), use_bias=False)(lay)
-    lay = BatchNormalization()(lay)
-    lay = Activation('relu', name='relu-2')(lay)
+    ten = Conv2D(con2, (3, 3), use_bias=False)(ten)
+    ten = BatchNormalization()(ten)
+    ten = Activation('relu', name='relu-2')(ten)
 
-    lay = MaxPooling2D(pool_size=(2, 2))(lay)
-    lay = Flatten()(lay)
+    ten = MaxPooling2D(pool_size=(2, 2))(ten)
+    ten = Flatten()(ten)
 
-    lay = Dense(den1, use_bias=False)(lay)
-    lay = BatchNormalization(axis=1)(lay)
-    lay = Activation('relu', name='relu-3')(lay)
+    ten = Dense(den1, use_bias=False)(ten)
+    ten = BatchNormalization(axis=1)(ten)
+    ten = Activation('relu', name='relu-3')(ten)
 
-    lay = Dense(NUM_LABELS, use_bias=False)(lay)
-    lay = BatchNormalization(axis=1, name='logit')(lay)
+    ten = Dense(NUM_LABELS, use_bias=False)(ten)
+    ten = BatchNormalization(axis=1, name='logit')(ten)
 
-    return lay
+    return ten
 
 
 class Ciresan(MnistBase):
@@ -459,6 +459,6 @@ class DeotteConvPoolSparse(MnistBase):
     f_ten = BatchNormalization()(f_ten)
     f_ten = Dropout(drop)(f_ten)
     # Dense 2
-    lay_logit = Dense(NUM_LABELS, use_bias=True, name='logit')(f_ten)
+    logit_tensor = Dense(NUM_LABELS, use_bias=True, name='logit')(f_ten)
 
-    return lay_logit
+    return logit_tensor
