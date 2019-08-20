@@ -131,12 +131,12 @@ class ModelStore(object):
       with redirect_stdout(f):
         yield
 
-  def save_model(self) -> None:
+  def save_weights(self) -> None:
     """Save model under current repetition."""
     save_name = self.sparse_fmt.format(rep=self.current_rep)
-    self.model.save_weights(save_name, save_format='h5')
+    self.model.save_weights(save_name)
 
-  def load_model(self, rep: int) -> None:
+  def load_weights(self, rep: int) -> None:
     """Load self.model with weights trained with occlude images."""
     save_name = self.sparse_fmt.format(rep=rep)
     self.model.load_weights(save_name)
@@ -165,5 +165,5 @@ _REPS_DIR = 'models{rep}'
    So ../results/models/models_<timestamp>_<args>/models0/"""
 
 # Under Models Rep
-_SPARSE = "model_occlude"
+_SPARSE = "model_occlude.h5"  # need .h5 or warns of loss on load
 """Under models rep: model trained with random areas sparse."""
