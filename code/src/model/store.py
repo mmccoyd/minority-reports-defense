@@ -18,7 +18,7 @@ except ImportError: # otherwise define as no-op
   def plot_model(*_args, **_kwargs):
     pass
 
-import model.factory
+import model.model2_mnist
 
 DEBUG = True
 
@@ -111,10 +111,11 @@ class ModelStore(object):
     self.epochs = cfg['Train'].getint('epochs')
     self.occlude = cfg['Train'].getint('occlude')
 
-  def getblankmodel(self): # -> keras.Model:
-    """Return blank CNN."""
-    self.model = model.factory.make(self.dataset_name,
-                                          store_base=self.store_base)
+  def getblankmodel(self, **kwargs): # -> keras.Model:
+    """Return blank CNN. Kwargs are passed to model_foo.make_model."""
+    self.model = model.model2_mnist.make_model(self.dataset_name, **kwargs)
+    #self.model = model.factory.make(self.dataset_name,
+    #                                      store_base=self.store_base)
     # TODO FIX save=False,  causing main_attack to save conf_file in src/
     # TODO FIX conf_file=os.path.join(self.store_base, model._CNN_CONF),
     return self.model
@@ -139,7 +140,7 @@ class ModelStore(object):
   def load_weights(self, rep: int) -> None:
     """Load self.model with weights trained with occlude images."""
     save_name = self.sparse_fmt.format(rep=rep)
-    self.model.load_weights(save_name)
+    self.model.load_weights(save_name, by_name=True)
 
   def plot_model(self, model, file_name):
     """Plot model as png to savedir."""
