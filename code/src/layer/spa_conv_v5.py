@@ -30,7 +30,8 @@ from tensorflow.python.keras.utils import conv_utils
 from tensorflow.python.ops import nn
 from tensorflow.python.ops import nn_ops
 
-# Stole from tensorflow/python/keras/layers/convolutional.py from v1.13
+# Stole from tensorflow/python/keras/layers/convolutional.py from v1.13 - as v5
+# Ported to changes for tensorflow v1.14  - still as v5
 # Original, trimmed, imports above.
 
 # Not our code, so:
@@ -52,7 +53,7 @@ import tensorflow.keras.backend as K
 from util.tensor import debug_build, debug_call, debug_compute
 
 EPSILON = 1e-7
-DEBUG = True
+DEBUG = False
 
 class SpaConv2D(Layer):
   """2D sparse convolution layer (e.g. spatial convolution over images).
@@ -111,13 +112,13 @@ class SpaConv2D(Layer):
     name: A string, the name of the layer.
 
   Input shape:
-      4D tensor with shape:
-      `(samples, rows, cols, channels)`.
+    4D tensor with shape:
+    `(samples, rows, cols, channels)`.
 
   Output shape:
-      4D tensor with shape:
-      `(samples, new_rows, new_cols, filters)`
-      `rows` and `cols` values might have changed due to padding.
+    4D tensor with shape:
+    `(samples, new_rows, new_cols, filters)`
+    `rows` and `cols` values might have changed due to padding.
   """
 
   def __init__(self,
@@ -231,19 +232,22 @@ class SpaConv2D(Layer):
       ]
 
     # Conv Ops: feature and sparse
+    op_padding = self.padding
+    if not isinstance(op_padding, (list, tuple)):
+      op_padding = op_padding.upper()
     self._convolution_op = nn_ops.Convolution(
         input_shape_feature,
-        filter_shape=self.kernel.get_shape(),
+        filter_shape=self.kernel.shape,
         dilation_rate=self.dilation_rate,
         strides=self.strides,
-        padding=self.padding.upper(),
+        padding=op_padding,
         data_format=conv_utils.convert_data_format('channels_last', 4))
     self._convolution_op_sparse = nn_ops.Convolution(
         input_shape_sparse,
-        filter_shape=self.kernel_sparse.get_shape(),
+        filter_shape=self.kernel_sparse.shape,
         dilation_rate=self.dilation_rate,
         strides=self.strides,
-        padding=self.padding.upper(),
+        padding=op_padding,
         data_format=conv_utils.convert_data_format('channels_last', 4))
 
     # Pool: sparse
