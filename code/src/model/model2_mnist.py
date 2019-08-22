@@ -27,30 +27,33 @@ DEBUG = False
 def make_model(model_name,
                *,
                softmax: bool = True,
-               input_shape = INPUT_SHAPE,
                fake_the_sparse = False,
                base_image=None,
+               input_shape = INPUT_SHAPE,
                shift=(0, 0)):
-  """Make model with input of either [image, sparsity], [image], or [sticker].
+  """
+  Make model with input of either [image, sparsity], [image], or [sticker].
 
-  Calls a layer chain constructor method from _FUNC_DICT based on model_name.
+  Calls a core layer's constructor method from _FUNC_DICT, based on model_name.
+
   Layers that store weights need to have names.
   Otherwise the fake sparse and patching cause miss loads.
 
   Can:
-  - Interally use a fake sparsity layer, or also
+  - Interally create a fake sparsity layer to feed to the core layers, or also
   - Patch the input image into a larger base image.
 
   Args:
   - model_name: String key in _FUNC_DICT below.
   - softmax: Add a softmax after logit layer.
-  - input_shape: Shape of image or sticker. (rows, cols, channels)
   - fake_the_sparse: Add a fake all-present sparsity input internally.
-  - base_image: If and what image to treat input as a sticker attack
-    * If given, model holds base image in a layer and adds input to it.
-      Feeding that larger image and a fake sparsity to the core model layers.
-    * If given, need to set input_shape appropriately.
-    * Forces fake_the_sparse to be True.
+  - base_image: An image that has the input added to as a sticker attack.
+    Allows generating such a sticker attack for some location.
+    * If given:
+       - Model holds base image, adds input to it before feeding to layer chain
+       - Need to set input_shape appropriately.
+       - Forces fake_the_sparse to be True.
+  - input_shape: Shape of image or sticker. (rows, cols, channels)
   - shift: How much to shift sticker from top left. (row, col).
   """
   base = base_image.copy() if base_image is not None else None
