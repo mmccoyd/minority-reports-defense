@@ -4,7 +4,8 @@
 ## contained in the LICENSE file in the root code directory.
 
 """Make mnist (logit) model, without subclassing model."""
-
+from typing import Tuple
+from functools import reduce
 import numpy as np
 import tensorflow as tf
 from tensorflow.keras.layers import Input
@@ -12,6 +13,11 @@ from tensorflow.keras.layers import Dense, Dropout, Activation, Flatten
 from tensorflow.keras.layers import Conv2D, MaxPooling2D
 from tensorflow.keras.layers import BatchNormalization
 from tensorflow.keras.models import Model
+
+# To build SpaConv
+import tensorflow.keras.backend as K
+from tensorflow.keras.layers import Multiply, Add, Lambda
+from tensorflow.python.keras import initializers
 
 from data2.util import img_to_str
 from layer.spa_conv_v5 import SpaConv2D
@@ -21,6 +27,8 @@ _d_print = lambda a, b: 0
 
 INPUT_SHAPE = (28, 28, 1)
 NUM_LABELS = 10
+
+EPSILON = 1e-7
 
 DEBUG = False
 
@@ -32,16 +40,11 @@ def make_model(model_name,
                input_shape = INPUT_SHAPE,
                shift=(0, 0)):
   """
-  Make model with input of either [image, sparsity], [image], or [sticker].
-
-  Calls a core layer's constructor method from _FUNC_DICT, based on model_name.
-
-  Layers that store weights need to have names.
-  Otherwise the fake sparse and patching cause miss loads.
+  Make model with inputs: [image, sparsity], [image], or [sticker].
 
   Can:
-  - Interally create a fake sparsity layer to feed to the core layers, or also
-  - Patch the input image into a larger base image.
+  - Create fake sparsity layer to feed to core layers, or also
+  - Patch input sticker into larger base image.
 
   Args:
   - model_name: String key in _FUNC_DICT below.
@@ -55,14 +58,20 @@ def make_model(model_name,
        - Forces fake_the_sparse to be True.
   - input_shape: Shape of image or sticker. (rows, cols, channels)
   - shift: How much to shift sticker from top left. (row, col).
+
+  Layers that store weights need to have names.
+  Otherwise the fake sparse and patching cause miss loads.
+
+  Calls a core layer's constructor method from _FUNC_DICT, based on model_name.
   """
+  # Args clean up
   base = base_image.copy() if base_image is not None else None
   del base_image
   if base is not None:
     fake_the_sparse = True
   row, col = shift
 
-  # Patch adition, optional
+  # Add patch to base image
   if base is not None:
     # Base image, zeroed for patch
     base[row:row + input_shape[0], col:col + input_shape[1], :] = 0
@@ -100,6 +109,63 @@ def make_model(model_name,
   return model_
 
 
+def spaconv(filters: int, kern_size: Tuple, ident: int,
+                 f_ten: tf.Tensor, s_ten: tf.Tensor):
+  """Build sparsity invarient convolution as collection of layers."""
+  expected = reduce(lambda x, y: x*y, kern_size)
+
+  # Conv: features
+  feature = Multiply(name=f'{ident}-SP-ensure')([f_ten, s_ten])
+  outputs = Conv2D(filters, kern_size, use_bias=False,
+                   name=f'{ident}-SP-CV-f')(feature)
+
+  # Conv: sparsity counts
+  counts = Conv2D(1, kern_size,
+                  use_bias=True,
+                  kernel_initializer=initializers.Ones(),
+                  bias_initializer=initializers.Constant(EPSILON),
+                  trainable=False,
+                  name=f'{ident}-SP-CV-s')(s_ten)
+
+  # Normalize by number of features present
+  #outputs = Lambda(lambda f_c: tf.divide(f_c[0], f_c[1]))([outputs, counts])
+  # Scale back up to as if all features present (a change from paper)
+  # outputs =
+
+  sparse_out = MaxPooling2D(pool_size=kern_size, name=f'{ident}-SP-pool')(s_ten)
+
+  return outputs, sparse_out
+
+def mnist_SpaBatchNorm(f_ten: tf.Tensor, s_ten: tf.Tensor) -> tf.Tensor:
+  """Keras MNIST CNN. Augmented toward using sparsity. For testing."""
+
+  con1 = 32
+  con2 = 64
+  den1 = 128
+  print(f'CNN : conv{con1}-BN  conv{con2}-BN MaxPool dense{den1}-BN')
+
+  ten, _sparse = spaconv(con1, (3, 3), ident=0, f_ten=f_ten, s_ten=s_ten)
+
+  ### Rest of model
+  ten = BatchNormalization(name='1-BN')(ten)
+  ten = Activation('relu', name='1-relu')(ten)
+
+  ten = Conv2D(con2, (3, 3), use_bias=False, name='2-CV')(ten)
+  ten = BatchNormalization(name='2-BN')(ten)
+  ten = Activation('relu', name='2-relu')(ten)
+
+  ten = MaxPooling2D(pool_size=(2, 2))(ten)
+  ten = Flatten()(ten)
+
+  ten = Dense(den1, use_bias=False, name='Dense-1')(ten)
+  ten = BatchNormalization(axis=1, name='Dense-BN')(ten)
+  ten = Activation('relu', name='Dense-relu')(ten)
+
+  ten = Dense(NUM_LABELS, name='logit')(ten)
+
+  return ten
+
+
 def mnist_BatchNorm(f_ten: tf.Tensor, s_ten: tf.Tensor) -> tf.Tensor:
   """Keras MNIST CNN w/ BatchNormal. Ignores sparsity input"""
   del s_ten
@@ -127,7 +193,6 @@ def mnist_BatchNorm(f_ten: tf.Tensor, s_ten: tf.Tensor) -> tf.Tensor:
   ten = Dense(NUM_LABELS, name='logit')(ten)
 
   return ten
-
 
 def mnist_DeotteConvPoolSparse(f_ten: tf.Tensor, s_ten: tf.Tensor
                                ) -> tf.Tensor:
@@ -202,7 +267,8 @@ def mnist_DeotteConvPoolSparse(f_ten: tf.Tensor, s_ten: tf.Tensor
 
 
 _FUNC_DICT = {
-  'mnist' : mnist_DeotteConvPoolSparse,
+  'mnist' : mnist_SpaBatchNorm,
   'mnist_BatchNorm' : mnist_BatchNorm,
+  'mnist_SpaBatchNorm' : mnist_SpaBatchNorm,
   'mnist_DeotteConvPoolSparse' : mnist_DeotteConvPoolSparse,
 }
