@@ -21,11 +21,11 @@ def fake_sparse(image_array):
   return np.ones((image_array.shape[:-1] + (1,)))
 
 
-def run(cfg):
+def main(cfg):
   """Load some data, run though options of model."""
 
   # Get images, and true labels
-  _builder = data2.get_builder(cfg, sparse=True)
+  _builder = data2.get_builder(cfg, existing=True, sparse=True)
   imgs, trueLabs = _builder.as_data()['validation']
   imgs, trueLabs = imgs[SLICE], trueLabs[SLICE]
   print('Images:', imgs.shape, 'labs:', trueLabs.shape,
@@ -51,7 +51,7 @@ def run(cfg):
   # Full image w/o sparse
   print('\nFull image without sparse')
   # Model
-  model_store.getblankmodel(softmax=False, fake_the_sparse=True)
+  model_store.getblankmodel(softmax=False, expects_sparse=False)
   model_store.load_weights(rep=0)
   model_ = model_store.model
   model_store.plot_model(model_, f'model_check_im_wo_sparse.png')
@@ -88,4 +88,4 @@ def run(cfg):
 
 
 if __name__ == '__main__':
-  run(cfg)
+  main(cfg)

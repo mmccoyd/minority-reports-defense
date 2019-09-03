@@ -35,7 +35,7 @@ DEBUG = False
 def make_model(model_name,
                *,
                softmax: bool = True,
-               fake_the_sparse = False,
+               expects_sparse = True,
                base_image=None,
                input_shape = INPUT_SHAPE,
                shift=(0, 0)):
@@ -49,13 +49,14 @@ def make_model(model_name,
   Args:
   - model_name: String key in _FUNC_DICT below.
   - softmax: Add a softmax after logit layer.
-  - fake_the_sparse: Add a fake all-present sparsity input internally.
+  - expects_sparse: Input to model is [image, sparsity].
+      If False, adds a fake all-present sparsity input internally.
   - base_image: An image that has the input added to as a sticker attack.
     Allows generating such a sticker attack for some location.
     * If given:
        - Model holds base image, adds input to it before feeding to layer chain
        - Need to set input_shape appropriately.
-       - Forces fake_the_sparse to be True.
+       - Forces expects_sparse to be False.
   - input_shape: Shape of image or sticker. (rows, cols, channels)
   - shift: How much to shift sticker from top left. (row, col).
 
@@ -68,7 +69,7 @@ def make_model(model_name,
   base = base_image.copy() if base_image is not None else None
   del base_image
   if base is not None:
-    fake_the_sparse = True
+    expects_sparse = False
   row, col = shift
 
   # Add patch to base image
@@ -88,12 +89,12 @@ def make_model(model_name,
     model_inputs = [ten_image]
 
   # Fake sparsity, optional
-  if fake_the_sparse:
-    shape = input_shape if base is None else base.shape[:-1] + (1,)
-    ten_sparsity = tf.constant(1.0, shape=(1,) + shape, name='fake_sparsity')
-  else:
+  if expects_sparse:
     ten_sparsity = Input(shape=input_shape, name='sparsity',)
     model_inputs.append(ten_sparsity)
+  else:
+    shape = input_shape if base is None else base.shape[:-1] + (1,)
+    ten_sparsity = tf.constant(1.0, shape=(1,) + shape, name='fake_sparsity')
 
   # Layer chain
   f_ten = _FUNC_DICT[model_name](ten_image, ten_sparsity)
@@ -115,9 +116,9 @@ def spaconv(filters: int, kern_size: Tuple, ident: int,
   expected = reduce(lambda x, y: x*y, kern_size)
 
   # Conv: features
-  feature = Multiply(name=f'{ident}-SP-ensure')([f_ten, s_ten])
+  f_ten = Multiply(name=f'{ident}-SP-ensure')([f_ten, s_ten])
   outputs = Conv2D(filters, kern_size, use_bias=False,
-                   name=f'{ident}-SP-CV-f')(feature)
+                   name=f'{ident}-SP-CV-f')(f_ten)
 
   # Conv: sparsity counts
   counts = Conv2D(1, kern_size,
