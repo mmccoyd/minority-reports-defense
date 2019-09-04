@@ -65,30 +65,25 @@ def make_model(model_name,
 
   Calls a core layer's constructor method from _FUNC_DICT, based on model_name.
   """
-  # Args clean up
+  # Arg clean up
   base = base_image.copy() if base_image is not None else None
   del base_image
   if base is not None:
     expects_sparse = False
   row, col = shift
 
-  # Add patch to base image
-  if base is not None:
-    # Base image, zeroed for patch
-    base[row:row + input_shape[0], col:col + input_shape[1], :] = 0
+  # Image input
+  ten_image = Input(shape=input_shape, dtype=tf.float32, name='input_image')
+  model_inputs = [ten_image]
+
+  # Add to base image, optional
+  if base is not None:  # Zero part of base, attach input image
+    base[row:row + input_shape[0], col:col + input_shape[1], :] = 0.0
     if DEBUG: print(img_to_str(base, is_255=True))
-
-    # Sticker input for model, image input for layer chain
-    ten_sticker = Input(shape=input_shape, dtype=tf.float32, name='sticker',)
-    model_inputs = [ten_sticker]
     ten_image = AddPatchLayer(base.shape, base, shift, name='add_patch')(
-      ten_sticker)
-  else:
-    # Image input to layer chain and model
-    ten_image = Input(shape=input_shape, name='image',)
-    model_inputs = [ten_image]
+      ten_image)
 
-  # Fake sparsity, optional
+  # Add fake sparsity, optional
   if expects_sparse:
     ten_sparsity = Input(shape=input_shape, name='sparsity',)
     model_inputs.append(ten_sparsity)
@@ -96,7 +91,7 @@ def make_model(model_name,
     shape = input_shape if base is None else base.shape[:-1] + (1,)
     ten_sparsity = tf.constant(1.0, shape=(1,) + shape, name='fake_sparsity')
 
-  # Layer chain
+  # Layer chain on: [image, sparsity]
   f_ten = _FUNC_DICT[model_name](ten_image, ten_sparsity)
 
   # Softmax, optional
@@ -111,9 +106,10 @@ def make_model(model_name,
 
 
 def spaconv(filters: int, kern_size: Tuple, ident: int,
-                 f_ten: tf.Tensor, s_ten: tf.Tensor):
+            f_ten: tf.Tensor, s_ten: tf.Tensor):
   """Build sparsity invarient convolution as collection of layers."""
-  expected = reduce(lambda x, y: x*y, kern_size)
+  # Expected points of data in convolution
+  #expected = reduce(lambda x, y: x*y, kern_size)
 
   # Conv: features
   f_ten = Multiply(name=f'{ident}-SP-ensure')([f_ten, s_ten])
