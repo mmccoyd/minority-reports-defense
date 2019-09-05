@@ -6,6 +6,7 @@
 """Check that mnist2_model.make_model works with its various options."""
 
 import numpy as np
+import tensorflow as tf
 
 from config import cfg
 import data2
@@ -36,55 +37,64 @@ def main(cfg):
   ####
   # Full image w/ sparse
   print('\nFull image with sparse')
-  # Model
-  model_store.getblankmodel(softmax=False)
-  model_store.load_weights(rep=0)
-  model_ = model_store.model
-  model_store.plot_model(model_, f'model_check_im_w_sparse.png')
+  g_1 = tf.Graph()
+  with g_1.as_default():
+    # Model
+    model_store.getblankmodel(softmax=False)
+    model_store.load_weights(rep=0)
+    model_ = model_store.model
+    model_store.plot_model(model_, f'model_check_im_w_sparse.png')
 
-  # Predict
-  preds = model_.predict_on_batch([imgs, fake_sparse(imgs)])
-  pred_labs = np.argmax(preds, axis=1)
-  print('Predictions', pred_labs)
+    # Predict
+    preds = model_.predict_on_batch([imgs, fake_sparse(imgs)])
+    pred_labs = np.argmax(preds, axis=1)
+    print('Predictions', pred_labs)
 
   ###
   # Full image w/o sparse
   print('\nFull image without sparse')
-  # Model
-  model_store.getblankmodel(softmax=False, expects_sparse=False)
-  model_store.load_weights(rep=0)
-  model_ = model_store.model
-  model_store.plot_model(model_, f'model_check_im_wo_sparse.png')
+  g_2 = tf.Graph()
+  with g_2.as_default():
 
-  # Predict
-  preds = model_.predict_on_batch(imgs)
-  pred_labs = np.argmax(preds, axis=1)
-  print('Predictions', pred_labs)
+    # Model
+    model_store.getblankmodel(softmax=False, expects_sparse=False)
+    model_store.load_weights(rep=0)
+    model_ = model_store.model
+    model_store.plot_model(model_, f'model_check_im_wo_sparse.png')
+
+    # Predict
+    preds = model_.predict_on_batch(imgs)
+    pred_labs = np.argmax(preds, axis=1)
+    print('Predictions', pred_labs)
 
   ###
   # Sticker image
   print('\nSticker image')
-  # Sticker
-  fill_value = 9
-  start_stickers = np.full(
-          (1,) + STICKER_SHAPE, fill_value=fill_value, dtype=np.float32)
+  g_3 = tf.Graph()
+  with g_3.as_default():
 
-  for image, trueLab in zip(imgs, trueLabs):
-    # Model
-    shift = (0, 0)
-    model_store.getblankmodel(softmax=False,
-                              input_shape=STICKER_SHAPE,
-                              base_image=image,
-                              shift=shift)
-    model_store.load_weights(rep=0)
-    model_ = model_store.model
-    model_store.plot_model(model_, f'model_check_sticker.png')
+    # Sticker
+    fill_value = 9
+    start_stickers = np.full(
+            (1,) + STICKER_SHAPE, fill_value=fill_value, dtype=np.float32)
+
+    for image, trueLab in zip(imgs, trueLabs):
+      # Model
+      shift = (0, 0)
+      print('image shape', image.shape)
+      model_store.getblankmodel(softmax=False,
+                                base_image=image,
+                                input_shape=STICKER_SHAPE,
+                                shift=shift)
+      model_store.load_weights(rep=0)
+      model_ = model_store.model
+      model_store.plot_model(model_, f'model_check_sticker.png')
 
 
-    # Predict
-    preds = model_.predict_on_batch(start_stickers)
-    pred_labs = np.argmax(preds, axis=1)
-    print('Predictions', pred_labs)
+      # Predict
+      preds = model_.predict_on_batch(start_stickers)
+      pred_labs = np.argmax(preds, axis=1)
+      print('Predictions', pred_labs)
 
 
 if __name__ == '__main__':
