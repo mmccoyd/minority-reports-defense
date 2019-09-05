@@ -16,6 +16,7 @@ Subclasses:
 """
 import os
 
+import tensorflow as tf
 from tensorflow.keras.layers import Input
 from tensorflow.keras.layers import Dense, Dropout, Activation, Flatten
 from tensorflow.keras.layers import Conv2D, MaxPooling2D
@@ -23,7 +24,6 @@ from tensorflow.keras.layers import Lambda
 from tensorflow.keras.layers import BatchNormalization
 from tensorflow.keras.models import Model
 
-import tensorflow as tf
 
 from layer.spa_conv_v5 import SpaConv2D
 import model.model_base  # for OurModel
