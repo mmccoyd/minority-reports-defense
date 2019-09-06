@@ -23,26 +23,38 @@ class AddPatchLayer(Layer):
   ```
   # TODO set full image and paste location
   """
-  def __init__(self, full_shape, base_image: np.ndarray, shift=(0, 0),
-               **kwargs):
-    """Pass args to parent."""
+
+  def __init__(self, base_image: np.ndarray, shift=(0, 0), **kwargs):
+    """Pass args to parent.
+
+    Args:
+    - base_image: one image, pre-zeroed for sticker, with no batch dimension.
+    - shift: tuple of (row, col) to shift sticker onto base image from top left
+    """
     super(AddPatchLayer, self).__init__(**kwargs)
     if DEBUG:
       print('AddPatchLayer __init__()')
-    self.full_shape = (1,) + full_shape
+
+    # How much to shift sticker over
+    self.shift = tf.constant(np.array(shift), name='shift')
+
+    # Save base image, after adding batch axis
     self.base_image = tf.constant(base_image[np.newaxis],
                                   dtype=tf.float32, name='base-image')
-    self.shift = tf.constant(np.array(shift), name='shift')
+
+    # Shapes we need
+    self.full_shape = (1,) + base_image.shape
+
 
   @debug_build(DEBUG)
   def build(self, _dummy_input_shape):
     """Ignore input shape."""
-    pass # TODO assert not to big
+    pass # TODO assert not too big
 
   @debug_call(DEBUG)
-  def call(self, inputs):
-    idx = tf.where(tf.not_equal(inputs, 0))
-    patch = tf.SparseTensor(idx, tf.gather_nd(inputs, idx), self.full_shape)
+  def call(self, patch):
+    idx = tf.where(tf.not_equal(patch, 0))
+    patch = tf.SparseTensor(idx, tf.gather_nd(patch, idx), self.full_shape)
     patch = tf.sparse.to_dense(patch)
     patch = tf.roll(patch, shift=self.shift, axis=[1, 2])
     return tf.add(patch, self.base_image)
@@ -51,8 +63,3 @@ class AddPatchLayer(Layer):
   def compute_output_shape(self, _dummy_input_shape):
     """Ignore input shape, result shape should be tensor of full_shape."""
     return self.full_shape
-
-  def get_config(self):
-    config = {'full_shape': self.full_shape}
-    base_config = super(AddPatchLayer, self).get_config()
-    return dict(list(base_config.items()) + list(config.items()))
