@@ -38,13 +38,14 @@ class AddPatchLayer(Layer):
     # How much to shift sticker over
     self.shift = tf.constant(np.array(shift), name='shift')
 
-    # Save base image, after adding batch axis
+    # Save base image, as batch of one
     self.base_image = tf.constant(base_image[np.newaxis],
                                   dtype=tf.float32, name='base-image')
 
     # Shapes we need
-    self.full_shape = (1,) + base_image.shape
-
+    self.out_shape = (None,) + base_image.shape # 4D for compute_output_shape
+    self.img_shape = tf.constant(# 3D to add to batch for sparse batch image(s)
+      base_image.shape, dtype=tf.int64, name='full-shape')
 
   @debug_build(DEBUG)
   def build(self, _dummy_input_shape):
@@ -53,13 +54,24 @@ class AddPatchLayer(Layer):
 
   @debug_call(DEBUG)
   def call(self, patch):
+    """Sticks batch of patch image(s) onto base image."""
+    # Get batch size
+    batch_size = tf.slice(K.shape(patch), [0], [1])
+    batch_size = tf.dtypes.cast(batch_size, dtype=tf.int64)
+
+    # Fully specified output shape: batch size + base_image.shape
+    out_shape = tf.concat([batch_size, self.img_shape], 0)
+
+    # Expand patch(s) to out shape
     idx = tf.where(tf.not_equal(patch, 0))
-    patch = tf.SparseTensor(idx, tf.gather_nd(patch, idx), self.full_shape)
-    patch = tf.sparse.to_dense(patch)
-    patch = tf.roll(patch, shift=self.shift, axis=[1, 2])
-    return tf.add(patch, self.base_image)
+    stick_on = tf.SparseTensor(idx, tf.gather_nd(patch, idx), out_shape)
+    stick_on = tf.sparse.to_dense(stick_on)
+    stick_on = tf.roll(stick_on, shift=self.shift, axis=(2, 3))
+
+    # Stick patch(s) batch onto base_image batch
+    return tf.add(stick_on, self.base_image)
 
   @debug_compute(DEBUG)
   def compute_output_shape(self, _dummy_input_shape):
-    """Ignore input shape, result shape should be tensor of full_shape."""
-    return self.full_shape
+    """Ignore input shape. Out shape is (None,) + base_image.shape."""
+    return self.out_shape
