@@ -34,8 +34,8 @@ class DatasetBuilderSparse(DatasetBuilderSave):
                                     tfds.features.Image(shape=shape[:2]+ (1,)))
 
   def as_dataset(self,
-                 rep: int = 0,  # to parent
-                 batch_size: int = DEFAULT_BATCH_SZ,  # to parent
+                 rep: int,  # to parent
+                 batch_size: int, # Defalting leads to batch count confusion
                  augment: bool = True,  # to parent
                  occlude_size: int = DEFAULT_OCCLUDE,
                  train_rand: bool = True,
