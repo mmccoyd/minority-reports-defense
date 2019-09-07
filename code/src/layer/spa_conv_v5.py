@@ -58,6 +58,8 @@ DEBUG = False
 class SpaConv2D(Layer):
   """2D sparse convolution layer (e.g. spatial convolution over images).
 
+  https://arxiv.org/abs/1708.06500, plus scaling up as if none were sparse.
+
   This layer creates a convolution kernel that is convolved
   (actually cross-correlated) with the layer input to produce a tensor of
   outputs. If `use_bias` is True (and a `bias_initializer` is provided),
