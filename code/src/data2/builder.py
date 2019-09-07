@@ -38,9 +38,13 @@ from . import SETS
 DEFAULT_TRAIN_RATIO: float = 0.9
 """Train ratio used. Split is at floor of this ratio."""
 
+
+DTYPE_IMG = np.float32
+DTYPE_LAB = np.int64   # as that is dtype of features.ClassLabel
+
 class DatasetBuilder(object):
   """
-  TFDS like API. Pixels 0..255, Fixed ids, premutations, train data augmenting.
+  TFDS like API. Pixels 0.0-1.0, Fixed ids, premutations, train data augmenting.
 
   Addresses:
    - TFDS not order data constistent if regenerate. So image #Foo is meaningless
@@ -92,9 +96,11 @@ class DatasetBuilder(object):
       y_train = np.squeeze(y_train)
       y_test = np.squeeze(y_test)
 
-    # Keep as numpy arrays
-    self._x_train, self._y_train = x_train, y_train
-    self._x_test, self._y_test = x_test, y_test
+    # Keep as numpy arrays, 0.0 ... 1.0, astypes
+    self._x_train = (x_train / 255.0).astype(DTYPE_IMG)
+    self._y_train = y_train.astype(DTYPE_LAB)
+    self._x_test = (x_test / 255.0).astype(DTYPE_IMG)
+    self._y_test = y_test.astype(DTYPE_LAB)
 
     # Augmenter for train data type (created after get data to match type)
     self._train_gen = ImageDataGenerator(rotation_range=1,
@@ -117,7 +123,8 @@ class DatasetBuilder(object):
       split_idx = int(self._y_train.size * self.train_ratio)
       self._info = SimpleNamespace(
         features={
-          'image': tfds.features.Image(shape=self._x_train.shape[1:]),
+          'image': tfds.features.Tensor(shape=self._x_train.shape[1:],
+                                        dtype=DTYPE_IMG),
           'label': tfds.features.ClassLabel(num_classes=self._y_train.max()+1),
           },
         splits={
