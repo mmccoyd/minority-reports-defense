@@ -18,6 +18,9 @@ Provides API so client does not need to know internals. See model/README.md.
 
 import os
 
+import tensorflow as tf
+tf.compat.v1.enable_eager_execution()  # Set eager at package before any code
+
 import model.store
 
 # Top Models store base

@@ -18,7 +18,7 @@ except ImportError: # otherwise define as no-op
   def plot_model(*_args, **_kwargs):
     pass
 
-import model.model2_mnist
+import model.model3_mnist
 
 DEBUG = True
 
@@ -113,7 +113,7 @@ class ModelStore(object):
 
   def getblankmodel(self, **kwargs): # -> keras.Model:
     """Return blank CNN. Kwargs are passed to model_foo.make_model."""
-    self.model = model.model2_mnist.make_model(self.dataset_name, **kwargs)
+    self.model = model.model3_mnist.make_model(self.dataset_name, **kwargs)
     #self.model = model.factory.make(self.dataset_name,
     #                                      store_base=self.store_base)
     # TODO FIX save=False,  causing main_attack to save conf_file in src/
