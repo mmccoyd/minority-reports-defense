@@ -3,7 +3,7 @@
 ## This program is licensed under the BSD 2-Clause license,
 ## contained in the LICENSE file in the root code directory.
 
-"""Exercise DatasetBuilder for various ratios and batch sizes."""
+"""Exercise DatasetBuilder to test partial last batch handling."""
 
 from types import SimpleNamespace
 
