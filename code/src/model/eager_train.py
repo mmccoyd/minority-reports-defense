@@ -95,29 +95,38 @@ def main(cfg):
 
   ###
   # Train
+  optimizer = tf.keras.optimizers.Adam()
+  loss_object = tf.keras.losses.SparseCategoricalCrossentropy(from_logits=True)
+
+  # Metrics
   train_loss = tf.keras.metrics.Mean(name='train_loss')
   train_acc = tf.keras.metrics.SparseCategoricalAccuracy(name='train_accuracy')
-
   test_loss = tf.keras.metrics.Mean(name='test_loss')
   test_acc = tf.keras.metrics.SparseCategoricalAccuracy(name='test_accuracy')
 
   def train_step(images, labels):
+    """Train model on data."""
     with tf.GradientTape() as tape:
+      # Get logits and loss
       logits = model(images, training=True)
       assert_equal(logits.shape, (BATCH_SIZE, NUM_LABELS))
+      loss = loss_object(labels, logits)    # TODO regularization loss ??
 
-      loss = loss_object(labels, logits)
-
+      # Log
       train_loss(loss)
       train_acc(labels, logits)
 
+    # Apply gradients
     grads = tape.gradient(loss, model.trainable_variables)
     optimizer.apply_gradients(zip(grads, model.trainable_variables))
 
   def test_step(images, labels):
+    """Evaluate model on data."""
+    # Get logits and loss
     logits = model(images)
     t_loss = loss_object(labels, logits)
 
+    # Log
     test_loss(t_loss)
     test_acc(labels, logits)
 
@@ -129,21 +138,15 @@ def main(cfg):
       for images, labels in data_sets['validation']:
         test_step(images, labels)
 
-      print(
-        f'Epoch {epoch+1} '
-        f'Loss: {train_loss.result():6.4f}, '
-        f'Accuracy: {train_acc.result()*100:6.2f}, '
-        f'Test Loss: {test_loss.result():6.4f}, '
-        f'Test Accuracy: {test_acc.result()*100:6.2f}')
+      print(f'Epoch {epoch+1} '
+            f'Loss: {train_loss.result():6.4f}, '
+            f'Accuracy: {train_acc.result()*100:6.2f}, '
+            f'Test Loss: {test_loss.result():6.4f}, '
+            f'Test Accuracy: {test_acc.result()*100:6.2f}')
 
       # Reset the metrics for the next epoch
-      train_loss.reset_states()
-      train_acc.reset_states()
-      test_loss.reset_states()
-      test_acc.reset_states()
-
-  optimizer = tf.keras.optimizers.Adam()
-  loss_object = tf.keras.losses.SparseCategoricalCrossentropy(from_logits=True)
+      for metric in [train_loss, train_acc, test_loss, test_acc]:
+          metric.reset_states()
 
   train()
 
