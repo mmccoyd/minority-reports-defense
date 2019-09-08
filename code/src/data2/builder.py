@@ -226,4 +226,9 @@ class DatasetBuilder(object):
         rep += (
           f'  {i}: shape {idxs.shape}, min: {min(idxs)}, max: {max(idxs)}'
           f', first 10: {idxs[:10]}\n')
+      rep += ' Example datasets with batch size 32:\n'
+      data_sets = self.as_dataset(rep=0, batch_size=32)
+      for name in ['train', 'validation', 'test']:
+        rep += '  ' + name + ' dataset: ' + str(data_sets[name]) + '\n'
+
     return rep
