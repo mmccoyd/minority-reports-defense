@@ -103,7 +103,6 @@ def main(cfg):
     with tf.compat.v1.GradientTape() as tape:
       # Get logits and loss
       logits = model(images, training=True)
-      assert_equal(logits.shape, (BATCH_SIZE, NUM_LABELS))
       loss = loss_object(labels, logits)    # TODO regularization loss ??
 
       # Log
