@@ -16,7 +16,7 @@ from . import DEFAULT_BATCH_SZ
 from .buildersave import DatasetBuilderSave
 
 DEFAULT_OCCLUDE: int = 6
-SPARSE_DTYPE = np.uint8
+DTYPE_SPARSE = np.float32
 
 class DatasetBuilderSparse(DatasetBuilderSave):
   """
@@ -30,8 +30,13 @@ class DatasetBuilderSparse(DatasetBuilderSave):
     """Pass args to super class."""
     super().__init__(cfg, **kwargs)
     shape = self.info.features['image'].shape
-    self._info.features['image'] = (tfds.features.Image(shape=shape),
-                                    tfds.features.Image(shape=shape[:2]+ (1,)))
+    self._info.features['image'] = (
+      tfds.features.Tensor(shape=self._x_train.shape[1:],
+                           dtype=self._x_train.dtype),
+      tfds.features.Tensor(shape=self._x_train.shape[1:3] + (1,),
+                           dtype=DTYPE_SPARSE),
+      )
+
 
   def as_dataset(self,
                  rep: int,  # to parent
@@ -50,7 +55,7 @@ class DatasetBuilderSparse(DatasetBuilderSave):
       """
       # Occlude masks, with propper occlude size
       masks = util.mask_array(shape_sparse, occlude_size,
-                              dtype=SPARSE_DTYPE)
+                              dtype=DTYPE_SPARSE)
       rows, cols = masks.shape[:2]
 
       # Yeild random mask
@@ -72,12 +77,12 @@ class DatasetBuilderSparse(DatasetBuilderSave):
     # Sparse random, dataset
     sparse_rand = (Dataset.from_generator(
       gen_occlude,
-      SPARSE_DTYPE,
+      DTYPE_SPARSE,
       output_shapes=tf.TensorShape(list(shape_sparse)))
                    .batch(batch_size, drop_remainder=True))
 
     # Sparse ones, dataset
-    ones = np.ones((1,) + shape_sparse, dtype=SPARSE_DTYPE)
+    ones = np.ones((1,) + shape_sparse, dtype=DTYPE_SPARSE)
     sparse_ones = (Dataset.from_tensor_slices(ones)
                    .repeat()
                    .batch(batch_size, drop_remainder=True))
