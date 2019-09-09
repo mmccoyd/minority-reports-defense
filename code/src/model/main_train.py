@@ -22,7 +22,7 @@ VERBOSE_TRAIN = 2 # 0: none,  2: time, results,  1: 2 + batches progress
 train_ratio = 0.9
 log_file = True
 
-TRAIN_WITH_SPARSE = True # what data sourse feeds and if model fakes it out
+DATA_SPARSE = False # what data sourse feeds and if model fakes it out
 
 annealer = LearningRateScheduler(lambda ep: 1e-3 * 0.95 ** ep, verbose=0)
 
@@ -38,7 +38,7 @@ def main(cfg):
 
     # Data: get builder that was saved
     builder = data2.get_builder(cfg, existing=True, train_ratio=train_ratio,
-                                sparse=TRAIN_WITH_SPARSE)
+                                sparse=DATA_SPARSE)
     #if DEBUG: print(builder)
 
     # Model store, new
@@ -68,7 +68,7 @@ def main(cfg):
 
         with model_store.create_repetition(rep):
           # Model
-          model_ = model_store.getblankmodel(expects_sparse=TRAIN_WITH_SPARSE)
+          model_ = model_store.getblankmodel(expects_sparse=DATA_SPARSE)
           model_.compile(optimizer='adam',
                          loss='sparse_categorical_crossentropy',
                          metrics=['accuracy', confidence])
@@ -95,5 +95,6 @@ def main(cfg):
 
 
 if __name__ == '__main__':
+  print('Eager execution:', tf.executing_eagerly())
   main(cfg)
   print('Done train models.')
