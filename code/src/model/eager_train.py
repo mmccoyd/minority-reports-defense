@@ -20,10 +20,11 @@ from config import cfg
 import data2
 import model as models
 from model.util import confidence  # as logging metric in training
+from util.file import link
 
 NUM_LABELS = 10
 TRAIN_RATIO = 0.1
-DATA_SPARSE = False
+DATA_SPARSE = True
 
 SLICE = slice(0, 2)
 BATCH_SIZE = 32
