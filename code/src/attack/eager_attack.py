@@ -48,10 +48,9 @@ def main(cfg):
     pass #model.summary()
 
 
-
   def get_logits(image):
-    """Get logit from image."""
-    return model(image * sparse + base)
+    """Get logit from image. Using fake sparse."""
+    return model([image * sparse + base, sparse])
 
 
   ###
