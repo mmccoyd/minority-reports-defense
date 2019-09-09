@@ -39,22 +39,10 @@ def main(cfg):
   builder = data2.get_builder(cfg, existing=True, train_ratio=TRAIN_RATIO,
                               sparse=DATA_SPARSE)
   data_sets = builder.as_dataset(rep=0, batch_size=BATCH_SIZE)
-  batches_train = builder.info.splits['train'].num_examples // BATCH_SIZE
+  train_batches = builder.info.splits['train'].num_examples // BATCH_SIZE
+  eval_batches = builder.info.splits['validation'].num_examples // BATCH_SIZE
   if DEBUG:
-    print('Data: Builder', builder)
-    as_data = builder.as_data(rep=0)
-    print('Data:')
-    for name in ['train', 'validation', 'test']:
-      imgs, labs = as_data[name]
-      print('  ', name, imgs.dtype, labs.dtype)
-    print('Train dataset', data_sets['train'])
-    print('Valid dataset', data_sets['validation'])
-    print('batches train', batches_train)
-    img, lab = next(iter(data_sets['train']))   # img is an EagerTensor
-    #(img, spa), lab = next(iter(data_sets['train']))
-    #print('Train first batch, shapes', img.shape, spa.shape, lab.shape)
-    print('Batches train', tf.data.experimental.cardinality(data_sets['train']))
-    print('  val', tf.data.experimental.cardinality(data_sets['validation']))
+      pass #print('Data: Builder', builder)
 
   ###
   # Model
@@ -66,6 +54,11 @@ def main(cfg):
                                      epochs = cfg.epochs)
   model_store.getblankmodel()
   model = model_store.model
+
+  # Link to model store
+  if cfg.model_symlink_create:
+    link(cfg.results_base, cfg.model_base, cfg.model_subdir)
+
   if DEBUG:
     model.summary()
     img, lab = next(iter(data_sets['train']))   # img is an EagerTensor
@@ -79,11 +72,11 @@ def main(cfg):
                      loss='sparse_categorical_crossentropy',
                      metrics=['accuracy', confidence])
       model.fit(data_sets['train'],
-                 steps_per_epoch=100,#train_batches,
-                 epochs=4, #cfg.epochs,
+                 steps_per_epoch=train_batches,
+                 epochs=cfg.epochs,
 
                  validation_data=data_sets['validation'],
-                 validation_steps=100, #eval_batches,
+                 validation_steps=eval_batches,
                  callbacks=[annealer],
                  verbose=VERBOSE_TRAIN,
       )
@@ -95,8 +88,8 @@ def main(cfg):
 
   ###
   # Train
-  optimizer = tf.keras.optimizers.Adam()
   loss_object = tf.keras.losses.SparseCategoricalCrossentropy(from_logits=True)
+  optimizer = tf.keras.optimizers.Adam()
 
   # Metrics
   train_loss = tf.keras.metrics.Mean(name='train_loss')
@@ -106,7 +99,7 @@ def main(cfg):
 
   def train_step(images, labels):
     """Train model on data."""
-    with tf.GradientTape() as tape:
+    with tf.compat.v1.GradientTape() as tape:
       # Get logits and loss
       logits = model(images, training=True)
       assert_equal(logits.shape, (BATCH_SIZE, NUM_LABELS))
@@ -131,8 +124,8 @@ def main(cfg):
     test_acc(labels, logits)
 
   def train():
-    for epoch in range(3):
-      for _, (images, labels) in zip(range(batches_train), data_sets['train']):
+    for epoch in range(cfg.epochs):
+      for _, (images, labels) in zip(range(train_batches), data_sets['train']):
         train_step(images, labels)
 
       for images, labels in data_sets['validation']:
@@ -148,29 +141,28 @@ def main(cfg):
       for metric in [train_loss, train_acc, test_loss, test_acc]:
           metric.reset_states()
 
-  train()
+  with model_store.create_repetition(0):
+    if True:
+      train()
+    else:
+      annealer = LearningRateScheduler(lambda ep: 1e-3 * 0.95 ** ep, verbose=0)
+      hist_logger = CSVLogger(
+        os.path.join(model_store.models_reps_dir, 'model_occlude.csv'),
+        separator='\t')
+      model.compile(optimizer='adam',
+                     loss=loss_object,
+                     metrics=['accuracy', confidence])
+      model.fit(data_sets['train'].repeat().prefetch(3),
+                steps_per_epoch=train_batches,
+                epochs=cfg.epochs,
 
+                validation_data=data_sets['validation'].prefetch(3),
+                validation_steps=eval_batches,
+                callbacks=[hist_logger], #annealer,
+                verbose=VERBOSE_TRAIN,
+      )
 
-
-
-
-
-
-  return
-  # Evaluate
-  with tf.GradientTape() as tape:
-    for (img, spa), lab in validation:
-      # Check input
-      print(img.shape)
-
-      # Predict
-      y_pred = model_.predict_on_batch([img, spa])
-      print(y_pred)
-
-      # Check gradient
-      loss = model_.compute_loss(y_pred, y)
-      grads = tape.gradient(loss)
-
+  model_store.save_weights()
 
 
 
