@@ -48,6 +48,12 @@ def main(cfg):
     pass #model.summary()
 
 
+
+  def get_logits(image):
+    """Get logit from image."""
+    return model(image * sparse + base)
+
+
   ###
   # Attack
   loss_object = tf.keras.losses.SparseCategoricalCrossentropy(from_logits=True)
@@ -56,15 +62,21 @@ def main(cfg):
 
   image, true_lab = next(iter(eval_data))
   target_lab = true_lab + 1 % NUM_LABELS
-  print('Image shape', image.shape, true_lab.shape, target_lab.shape)
+  print(f'Image '
+        f'shapes: {image.shape} {true_lab.shape} {target_lab.shape}'
+        f'type: {type(image)} '  )
   print(f'True: {true_lab[0]}, Target: {target_lab[0]}')
+
+  sparse = np.ones_like(image, dtype=np.float32)
+  base = np.zeros_like(image, dtype=np.float32)
+
 
   for _ in range(40):
     with tf.compat.v1.GradientTape(watch_accessed_variables=False) as tape:
       tape.watch(image)
 
       # Get logits and loss
-      logits = model(image)
+      logits = get_logits(image)
       loss = loss_object(target_lab, logits)
       assert_equal(logits.shape, (BATCH_SIZE, NUM_LABELS))
 
