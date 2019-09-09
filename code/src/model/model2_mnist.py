@@ -89,7 +89,8 @@ def make_model(model_name,
     model_inputs.append(ten_sparsity)
   else:
     shape = input_shape if base is None else base.shape[:-1] + (1,)
-    ten_sparsity = tf.constant(1.0, shape=(1,) + shape, name='fake_sparsity')
+    ten_sparsity = tf.constant(1, shape=(1,) + shape, name='fake_sparsity',
+                               dtype=tf.float32)
 
   # Layer chain on: [image, sparsity]
   f_ten = _FUNC_DICT[model_name](ten_image, ten_sparsity)
@@ -112,7 +113,7 @@ def spaconv(filters: int, kern_size: Tuple, ident: int,
   #expected = reduce(lambda x, y: x*y, kern_size)
 
   # Conv: features
-  f_ten = Multiply(name=f'{ident}-SP-ensure')([f_ten, s_ten])
+  f_ten = Multiply(name=f'{ident}-SP-ensure')([f_ten, s_ten])  # fails w/ s_ten
   outputs = Conv2D(filters, kern_size, use_bias=False,
                    name=f'{ident}-SP-CV-f')(f_ten)
 
@@ -264,7 +265,7 @@ def mnist_DeotteConvPoolSparse(f_ten: tf.Tensor, s_ten: tf.Tensor
 
 
 _FUNC_DICT = {
-  'mnist' : mnist_SpaBatchNorm,
+  'mnist' : mnist_BatchNorm,
   'mnist_BatchNorm' : mnist_BatchNorm,
   'mnist_SpaBatchNorm' : mnist_SpaBatchNorm,
   'mnist_DeotteConvPoolSparse' : mnist_DeotteConvPoolSparse,
