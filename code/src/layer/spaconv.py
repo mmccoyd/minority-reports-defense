@@ -11,10 +11,9 @@ from functools import reduce
 import tensorflow as tf
 from tensorflow.python.keras import initializers
 from tensorflow.keras.layers import Conv2D, MaxPooling2D
-from tensorflow.keras.layers import Multiply, Add, Lambda
-EPSILON = 1e-7
+from tensorflow.keras.layers import Multiply, Lambda
 
-# TODO may more be a model. As it is 'layer like but composed of layers'....
+EPSILON = 1e-7
 
 class SpaConv2D(tf.keras.layers.Layer):
   """2D Convolution that accounts for sparse/missing data.

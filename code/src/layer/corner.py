@@ -90,6 +90,6 @@ class CornerLayer(Layer):
     return (None, 2)
 
   def get_config(self):
-    config = {'size': self.size}
-    base_config = super(CornerLayer, self).get_config()
-    return dict(list(base_config.items()) + list(config.items()))
+    config = super(CornerLayer, self).get_config()
+    config.update({'size': self.size})
+    return config
