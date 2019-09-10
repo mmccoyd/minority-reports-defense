@@ -12,13 +12,13 @@ import tensorflow.keras.backend as K
 
 from util.tensor import _d_print, debug_build, debug_call, debug_compute
 
-DEBUG = False
+DEBUG = True
 
 class AddPatch(Layer):
   """Adds a patch/sticker into a full base image at fixed location.
 
   Args:
-    - base_image: one image, pre-zeroed for sticker, with no batch dimension.
+    - base_image: batch of one image (1, row, col, chan) pre-zeroed for sticker
     - shift: tuple of (row, col) to shift sticker onto base image from top left
 
   # Example
@@ -34,19 +34,19 @@ class AddPatch(Layer):
     super(AddPatch, self).__init__(**kwargs)
     if DEBUG:
       print('AddPatch __init__()')
-    assert base_image.ndim == 3, base_image.ndim
+    assert base_image.ndim == 4, base_image.ndim
 
     # How much to shift sticker over
     self.shift = tf.constant(np.array(shift), name='shift')
 
     # Save base image, as batch of one
-    self.base_image = tf.constant(base_image[np.newaxis],
+    self.base_image = tf.constant(base_image,
                                   dtype=tf.float32, name='base-image')
 
     # Shapes we need
-    self.out_shape = (None,) + base_image.shape # 4D for compute_output_shape
+    self.out_shape = (None,) + base_image.shape[1:] #4D for compute_output_shape
     self.img_shape = tf.constant(# 3D to add to batch for sparse batch image(s)
-      base_image.shape, dtype=tf.int64, name='full-shape')
+      base_image.shape[1:], dtype=tf.int64, name='full-shape')
 
   @debug_build(DEBUG)
   def build(self, _dummy_input_shape):
@@ -60,7 +60,7 @@ class AddPatch(Layer):
     batch_size = tf.slice(K.shape(patch), [0], [1])
     batch_size = tf.dtypes.cast(batch_size, dtype=tf.int64)
 
-    # Fully specified output shape: batch size + base_image.shape
+    # Fully specified output shape: batch size + base_image.shape[1:]
     out_shape = tf.concat([batch_size, self.img_shape], 0)
 
     # Expand patch(s) to out shape
@@ -74,5 +74,5 @@ class AddPatch(Layer):
 
   @debug_compute(DEBUG)
   def compute_output_shape(self, _dummy_input_shape):
-    """Ignore input shape. Out shape is (None,) + base_image.shape."""
+    """Ignore input shape. Out shape is (None,) + base_image.shape[1:]."""
     return self.out_shape
