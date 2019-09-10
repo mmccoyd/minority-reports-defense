@@ -12,6 +12,7 @@ import tensorflow as tf
 from tensorflow.python.keras import initializers
 from tensorflow.keras.layers import Conv2D, MaxPooling2D
 from tensorflow.keras.layers import Multiply, Lambda
+from tensorflow.python.keras.utils import conv_utils
 
 EPSILON = 1e-7
 
@@ -29,20 +30,33 @@ class SpaConv2D(tf.keras.layers.Layer):
       all spatial dimensions.
     use_bias: Boolean, must be False, whether the layer uses a bias.
   """
-  def __init__(self, filters: int, kernel_size: Tuple, use_bias: bool = False,
-               ident=0, **kwargs):
+  def __init__(self,
+               filters: int,
+               kernel_size: Tuple,
+               strides = (1, 1),
+               padding = 'valid',
+               use_bias: bool = False,
+               **kwargs):
     """Create layers used."""
     assert use_bias == False
     super(SpaConv2D, self).__init__(**kwargs)
+    ident = kwargs['name']
 
     del use_bias
     expected = reduce(lambda x, y: x*y, kernel_size)
+    strides = conv_utils.normalize_tuple(strides, 2, 'strides')
+
 
     # Layers
     self.mult = Multiply(name=f'{ident}-SpInvCv-in-feat')
-    self.feature_conv = Conv2D(filters, kernel_size, use_bias=False,
+    self.feature_conv = Conv2D(filters, kernel_size,
+                               strides=strides,
+                               padding=padding,
+                               use_bias=False,
                                name=f'{ident}-SpInvCv-out')
     self.counts = Conv2D(1, kernel_size,
+                         strides=strides,
+                         padding=padding,
                          use_bias=True,
                          kernel_initializer=initializers.Ones(),
                          bias_initializer=initializers.Constant(EPSILON),
@@ -51,7 +65,9 @@ class SpaConv2D(tf.keras.layers.Layer):
     self.normed = Lambda(
       lambda f_c: tf.scalar_mul(expected, tf.divide(f_c[0], f_c[1])),
       name=f'{ident}-SpInvCv-out-normed')
-    self.max_pool = MaxPooling2D(pool_size=kernel_size, strides=(1,1),
+    self.max_pool = MaxPooling2D(pool_size=kernel_size,
+                                 strides=strides,
+                                 padding=padding,
                                  name=f'{ident}-SpInvCv-out-sparse')
 
   def __call__(self, inputs):
