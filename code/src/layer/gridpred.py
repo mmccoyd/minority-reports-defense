@@ -72,6 +72,7 @@ class GridPredLayer(Layer):
   def build(self, input_shape) -> None:
     assert len(input_shape) == 4, input_shape
     self._make_mask(input_shape[1:])
+    super(GridPredLayer, self).build(input_shape)
 
   @debug_call(DEBUG)
   def call(self, images):

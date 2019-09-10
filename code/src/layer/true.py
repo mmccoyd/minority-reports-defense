@@ -31,7 +31,7 @@ class TrueLayer(Layer):
   @debug_build(DEBUG)
   def build(self, _dummy_input_shape):
     """Ignore input shape."""
-    pass
+    super(TrueLayer, self).build(_dummy_input_shape)
 
   @debug_call(DEBUG)
   def call(self, dummy_inputs):

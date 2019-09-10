@@ -17,7 +17,7 @@ from util.tensor import _d_print, debug_build, debug_call, debug_compute
 
 DEBUG = True
 
-class CornerLayer(Layer):
+class Corner(Layer):
   """Create random (or fixed) 2D coordinates, [0..size-1], from dummy input.
 
   If coord is:
@@ -33,7 +33,7 @@ class CornerLayer(Layer):
 
   # Example
   ```
-    lay_corner = CornerLayer(sess, 21)(dummy_input)
+    lay_corner = Corner(sess, 21)(dummy_input)
     lay_sp_masks = SparseLayer((28, 28, 1), 8)(lay_corner)  -> sparse_masks
   ```
   """
@@ -42,9 +42,9 @@ class CornerLayer(Layer):
                size: int,
                **kwargs):
     """Save range of rows, columns."""
-    super(CornerLayer, self).__init__(**kwargs)
+    super(Corner, self).__init__(**kwargs)
     if DEBUG:
-      print('CornerLayer __init__() size:', size)
+      print('Corner __init__() size:', size)
 
     # Save args
     self.size = size
@@ -60,8 +60,8 @@ class CornerLayer(Layer):
 
   @debug_build(DEBUG)
   def build(self, _dummy_input_shape):
-    """Ignore input shape."""
-    pass
+    """Ignore input shape.""" # We have just to add debugging
+    super(Corner, self).build(_dummy_input_shape)
 
   def update(self, fixed: bool, coord: Tuple):
     """Set if corner is fixed, and, if fixed, its location."""
@@ -74,7 +74,7 @@ class CornerLayer(Layer):
   def call(self, dummy_inputs):
     def fun(_dummy):
       """Return a corner for each dummy input."""
-      _d_print(_dummy, 'CornerLayer call fun inputs')
+      _d_print(_dummy, 'Corner call fun inputs')
       return tf.cond(
         self.var_fixed,
         lambda: self.var_coord,
@@ -90,6 +90,6 @@ class CornerLayer(Layer):
     return (None, 2)
 
   def get_config(self):
-    config = super(CornerLayer, self).get_config()
+    config = super(Corner, self).get_config()
     config.update({'size': self.size})
     return config

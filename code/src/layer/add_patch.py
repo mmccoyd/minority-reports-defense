@@ -50,8 +50,8 @@ class AddPatch(Layer):
 
   @debug_build(DEBUG)
   def build(self, _dummy_input_shape):
-    """Ignore input shape."""
-    pass # TODO assert not too big
+    """Ignore input shape.""" # We have just to add debugging
+    super(AddPatch, self).build(_dummy_input_shape) # TODO assert not too big
 
   @debug_call(DEBUG)
   def call(self, patch):

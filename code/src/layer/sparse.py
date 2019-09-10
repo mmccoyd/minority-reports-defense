@@ -62,6 +62,7 @@ class SparseLayer(Layer):
   def build(self, input_shape) -> None:
     assert input_shape == (None, 2), input_shape # input is the corner coords
     self._make_mask(self.feature_shape)
+    super(SparseLayer, self).build(input_shape)
 
   def use_mask(self, use_mask: bool):
     """Set if to use a mask."""
