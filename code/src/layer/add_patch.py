@@ -12,7 +12,7 @@ import tensorflow.keras.backend as K
 
 from util.tensor import _d_print, debug_build, debug_call, debug_compute
 
-DEBUG = True
+DEBUG = False
 
 class AddPatch(Layer):
   """Adds a patch/sticker into a full base image at fixed location.
@@ -67,7 +67,7 @@ class AddPatch(Layer):
     idx = tf.where(tf.not_equal(patch, 0))
     stick_on = tf.SparseTensor(idx, tf.gather_nd(patch, idx), out_shape)
     stick_on = tf.sparse.to_dense(stick_on)
-    stick_on = tf.roll(stick_on, shift=self.shift, axis=(2, 3))
+    stick_on = tf.roll(stick_on, shift=self.shift, axis=(1, 2))
 
     # Stick patch(s) batch onto base_image batch
     return tf.add(stick_on, self.base_image)
