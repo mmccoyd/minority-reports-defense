@@ -6,6 +6,7 @@
 """Make mnist (logit) model, without subclassing model."""
 from typing import Tuple
 from functools import reduce
+
 import numpy as np
 import tensorflow as tf
 from tensorflow.keras.layers import Input
@@ -20,8 +21,9 @@ from tensorflow.keras.layers import Multiply, Add, Lambda
 from tensorflow.python.keras import initializers
 
 from data2.util import img_to_str
-from layer.spa_conv_v5 import SpaConv2D
-from layer.add_patch import AddPatchLayer
+#from layer.spa_conv_v5 import SpaConv2D
+from layer.spaconv import SpaConv2D
+from layer.add_patch import AddPatch
 
 _d_print = lambda a, b: 0
 
@@ -51,6 +53,7 @@ def make_model(model_name,
   - softmax: Add a softmax after logit layer.
   - expects_sparse: Input to model is [image, sparsity].
       If False, adds a fake all-present sparsity input internally.
+
   - base_image: An image that has the input added to as a sticker attack.
     Allows generating such a sticker attack for some location.
     * If given:
@@ -65,6 +68,8 @@ def make_model(model_name,
 
   Calls a core layer's constructor method from _FUNC_DICT, based on model_name.
   """
+  assert base_image is None  # for now, as seem not need here
+
   # Arg clean up
   base = base_image.copy() if base_image is not None else None
   del base_image
@@ -80,7 +85,7 @@ def make_model(model_name,
   if base is not None:  # Zero part of base, attach input image
     base[row:row + input_shape[0], col:col + input_shape[1], :] = 0.0
     if DEBUG: print(img_to_str(base, is_255=True))
-    ten_image = AddPatchLayer(base.shape, base, shift, name='add_patch')(
+    ten_image = AddPatch(base.shape, base, shift, name='add_patch')(
       ten_image)
 
   # Add fake sparsity, optional
@@ -265,7 +270,7 @@ def mnist_DeotteConvPoolSparse(f_ten: tf.Tensor, s_ten: tf.Tensor
 
 
 _FUNC_DICT = {
-  'mnist' : mnist_BatchNorm,
+  'mnist' : mnist_DeotteConvPoolSparse,
   'mnist_BatchNorm' : mnist_BatchNorm,
   'mnist_SpaBatchNorm' : mnist_SpaBatchNorm,
   'mnist_DeotteConvPoolSparse' : mnist_DeotteConvPoolSparse,
