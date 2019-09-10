@@ -8,32 +8,33 @@
 import numpy as np
 import tensorflow as tf
 from tensorflow.keras.layers import Layer
+import tensorflow.keras.backend as K
 
 from util.tensor import _d_print, debug_build, debug_call, debug_compute
 
 DEBUG = False
 
-class AddPatchLayer(Layer):
+class AddPatch(Layer):
   """Adds a patch/sticker into a full base image at fixed location.
+
+  Args:
+    - base_image: one image, pre-zeroed for sticker, with no batch dimension.
+    - shift: tuple of (row, col) to shift sticker onto base image from top left
 
   # Example
   ```
-    ten_full = AddPatchLayer()(sticker_placeholder)
+    ten_full = AddPatch()(sticker_placeholder)
     pred = FullModel()(ten_full)  -> prediction
   ```
   # TODO set full image and paste location
   """
 
   def __init__(self, base_image: np.ndarray, shift=(0, 0), **kwargs):
-    """Pass args to parent.
-
-    Args:
-    - base_image: one image, pre-zeroed for sticker, with no batch dimension.
-    - shift: tuple of (row, col) to shift sticker onto base image from top left
-    """
-    super(AddPatchLayer, self).__init__(**kwargs)
+    """Pass args to parent."""
+    super(AddPatch, self).__init__(**kwargs)
     if DEBUG:
-      print('AddPatchLayer __init__()')
+      print('AddPatch __init__()')
+    assert base_image.ndim == 3, base_image.ndim
 
     # How much to shift sticker over
     self.shift = tf.constant(np.array(shift), name='shift')
