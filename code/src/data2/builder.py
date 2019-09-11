@@ -32,6 +32,7 @@ import tensorflow as tf
 from tensorflow.data import Dataset
 from tensorflow.keras.preprocessing.image import ImageDataGenerator # to augment
 import tensorflow_datasets as tfds # for classes used in info
+from tensorflow.compat.v1.data.experimental import cardinality
 
 from . import SETS
 
@@ -229,6 +230,7 @@ class DatasetBuilder(object):
       rep += ' Example datasets with batch size 32:\n'
       data_sets = self.as_dataset(rep=0, batch_size=32)
       for name in ['train', 'validation', 'test']:
-        rep += '  ' + name + ' dataset: ' + str(data_sets[name]) + '\n'
-
+        rep += (f'  {name}: \n'
+                f'    {str(data_sets[name])}\n'
+                f'    cardinality: {cardinality(data_sets[name])}\n')
     return rep
