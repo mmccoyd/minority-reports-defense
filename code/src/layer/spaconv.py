@@ -40,20 +40,23 @@ class SpaConv2D(tf.keras.layers.Layer):
     """Create layers used."""
     assert use_bias == False
     super(SpaConv2D, self).__init__(**kwargs)
-    ident = kwargs['name']
-
+    name = kwargs['name']
     del use_bias
-    expected = reduce(lambda x, y: x*y, kernel_size)
-    strides = conv_utils.normalize_tuple(strides, 2, 'strides')
 
+    # Normalize inputs
+    kernel_size = conv_utils.normalize_tuple(kernel_size, 2, 'kernel_size')
+    strides = conv_utils.normalize_tuple(strides, 2, 'strides')
+    padding = conv_utils.normalize_padding(padding)
+
+    expected = reduce(lambda x, y: x*y, kernel_size)
 
     # Layers
-    self.mult = Multiply(name=f'{ident}-SpInvCv-in-feat')
+    self.mult = Multiply(name=f'{name}-SpInvCv-in-feat')
     self.feature_conv = Conv2D(filters, kernel_size,
                                strides=strides,
                                padding=padding,
                                use_bias=False,
-                               name=f'{ident}-SpInvCv-out')
+                               name=f'{name}-SpInvCv-out')
     self.counts = Conv2D(1, kernel_size,
                          strides=strides,
                          padding=padding,
@@ -61,16 +64,16 @@ class SpaConv2D(tf.keras.layers.Layer):
                          kernel_initializer=initializers.Ones(),
                          bias_initializer=initializers.Constant(EPSILON),
                          trainable=False,
-                         name=f'{ident}-SpInvCv-counts')
+                         name=f'{name}-SpInvCv-counts')
     self.normed = Lambda(
       lambda f_c: tf.scalar_mul(expected, tf.divide(f_c[0], f_c[1])),
-      name=f'{ident}-SpInvCv-out-normed')
+      name=f'{name}-SpInvCv-out-normed')
     self.max_pool = MaxPooling2D(pool_size=kernel_size,
                                  strides=strides,
                                  padding=padding,
-                                 name=f'{ident}-SpInvCv-out-sparse')
+                                 name=f'{name}-SpInvCv-out-sparse')
 
-  def __call__(self, inputs):
+  def call(self, inputs):
     feature, sparse = inputs
     feature = self.mult([feature, sparse])  # Ensure feature is really sparse
     counts = self.counts(sparse)      # Conv: sparsity counts
