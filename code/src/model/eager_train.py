@@ -3,7 +3,7 @@
 ## This program is licensed under the BSD 2-Clause license,
 ## contained in the LICENSE file in the root code directory.
 
-"""Train models for reps, save, save meta info."""
+"""Train models for reps, save, save meta info. Via eager mode, to learn it."""
 
 import os
 
@@ -66,15 +66,15 @@ def main(cfg):
   # Metrics
   train_loss = tf.keras.metrics.Mean(name='train_loss')
   train_acc = tf.keras.metrics.SparseCategoricalAccuracy(name='train_accuracy')
-  test_loss = tf.keras.metrics.Mean(name='test_loss')
-  test_acc = tf.keras.metrics.SparseCategoricalAccuracy(name='test_accuracy')
+  val_loss = tf.keras.metrics.Mean(name='validation_loss')
+  val_acc = tf.keras.metrics.SparseCategoricalAccuracy(name='validation_acc')
 
   def train_step(images, labels):
     """Train model on data."""
     with tf.compat.v1.GradientTape() as tape:
       # Get logits and loss
       logits = model(images, training=True)
-      loss = loss_object(labels, logits)    # TODO regularization loss ??
+      loss = loss_object(labels, logits)    # TODO regularization loss ?
 
       # Log
       train_loss(loss)
@@ -84,58 +84,35 @@ def main(cfg):
     grads = tape.gradient(loss, model.trainable_variables)
     optimizer.apply_gradients(zip(grads, model.trainable_variables))
 
-  def test_step(images, labels):
+  def validation_step(images, labels):
     """Evaluate model on data."""
     # Get logits and loss
     logits = model(images)
-    t_loss = loss_object(labels, logits)
+    v_loss = loss_object(labels, logits)
 
     # Log
-    test_loss(t_loss)
-    test_acc(labels, logits)
+    val_loss(v_loss)
+    val_acc(labels, logits)
 
-  def train():
+  with model_store.create_repetition(0):
     for epoch in range(cfg.epochs):
       for _, (images, labels) in zip(range(train_batches), data_sets['train']):
         train_step(images, labels)
 
       for images, labels in data_sets['validation']:
-        test_step(images, labels)
+        validation_step(images, labels)
 
       print(f'Epoch {epoch+1} '
             f'Loss: {train_loss.result():6.4f}, '
             f'Accuracy: {train_acc.result()*100:6.2f}, '
-            f'Test Loss: {test_loss.result():6.4f}, '
-            f'Test Accuracy: {test_acc.result()*100:6.2f}')
+            f'Val Loss: {val_loss.result():6.4f}, '
+            f'Val Accuracy: {val_acc.result()*100:6.2f}')
 
       # Reset the metrics for the next epoch
-      for metric in [train_loss, train_acc, test_loss, test_acc]:
+      for metric in [train_loss, train_acc, val_loss, val_acc]:
           metric.reset_states()
 
-  with model_store.create_repetition(0):
-    if True:
-      train()
-    else:
-      annealer = LearningRateScheduler(lambda ep: 1e-3 * 0.95 ** ep, verbose=0)
-      model.compile(optimizer='adam',
-                     loss=loss_object,
-                     metrics=['accuracy', confidence])
-      hist_logger = CSVLogger(
-        os.path.join(model_store.models_reps_dir, 'model_occlude.csv'),
-        separator='\t')
-      model.fit(data_sets['train'].repeat().prefetch(3),
-                steps_per_epoch=train_batches,
-                epochs=cfg.epochs,
-
-                validation_data=data_sets['validation'].prefetch(3),
-                validation_steps=eval_batches,
-                callbacks=[annealer, hist_logger],
-                verbose=VERBOSE_TRAIN,
-      )
-
-  model_store.save_weights()
-
-
+    model_store.save_weights()
 
 if __name__ == '__main__':
   print('Eager execution:', tf.executing_eagerly())
