@@ -13,17 +13,18 @@ from tensorflow.keras.callbacks import CSVLogger, LearningRateScheduler
 
 from config import cfg
 import data2
-import model
+import model as models
 from model.util import confidence  # as logging metric in training
 from util.file import link
 
 BATCH_SZ = 64
+TRAIN_RATIO = 0.2
 VERBOSE_TRAIN = 2 # 0: none,  2: time, results,  1: 2 + batches progress
-train_ratio = 0.9
 log_file = True
 
-DATA_SPARSE = False # what data sourse feeds and if model fakes it out
+DATA_SPARSE = True # what data source feeds and model expects
 
+loss_object = tf.keras.losses.SparseCategoricalCrossentropy(from_logits=True)
 annealer = LearningRateScheduler(lambda ep: 1e-3 * 0.95 ** ep, verbose=0)
 
 def main(cfg):
@@ -37,62 +38,57 @@ def main(cfg):
       stack.enter_context(redirect_stdout(log)) # fix: never exit context
 
     # Data: get builder that was saved
-    builder = data2.get_builder(cfg, existing=True, train_ratio=train_ratio,
+    builder = data2.get_builder(cfg, existing=True, train_ratio=TRAIN_RATIO,
                                 sparse=DATA_SPARSE)
-    #if DEBUG: print(builder)
+    print('Data: Builder\n', builder)
 
     # Model store, new
-    model_store = model.getmodelstore(store_base = cfg.model_savedir_new,
-                                      dataset_name = cfg.dataset,
-                                      repeats = cfg.reps,
-                                      occlude = cfg.occlude,
-                                      epochs = cfg.epochs)
+    model_store = models.getmodelstore(store_base = cfg.model_savedir_new,
+                                       dataset_name = cfg.dataset,
+                                       repeats = cfg.reps,
+                                       occlude = cfg.occlude,
+                                       epochs = cfg.epochs)
     # Link to model store
     if cfg.model_symlink_create:
       link(cfg.results_base, cfg.model_base, cfg.model_subdir)
 
     # Train
-    print('Train ratio:', train_ratio)
+    print('Train ratio:', TRAIN_RATIO)
     for rep in range(cfg.reps):
       print('\nRep', rep)
       with tf.Graph().as_default():
-
-        # Datasets
-        ds_data = builder.as_dataset(rep=rep, batch_size=BATCH_SZ)
-
+        # Data: get datasets for this rep, and number of batches
+        data_sets = builder.as_dataset(rep=rep, batch_size=BATCH_SZ)
+        train_ds = data_sets['train'].repeat().prefetch(3)
+        eval_ds = data_sets['validation'].prefetch(3)
         train_batches = builder.info.splits['train'].num_examples // BATCH_SZ
-        train_ds = ds_data['train'].repeat().prefetch(3)
-
         eval_batches = builder.info.splits['validation'].num_examples// BATCH_SZ
-        eval_ds = ds_data['validation'].prefetch(3)
 
         with model_store.create_repetition(rep):
-          # Model
-          model_ = model_store.getblankmodel(expects_sparse=DATA_SPARSE)
-          model_.compile(optimizer='adam',
-                         loss='sparse_categorical_crossentropy',
-                         metrics=['accuracy', confidence])
+          # Model: create new model
+          model = model_store.getblankmodel(expects_sparse=DATA_SPARSE)
+          model.compile(optimizer='adam',
+                        loss=loss_object,
+                        metrics=['accuracy', confidence])
 
-          # Log: Plot models, as graphic and text
-          model_store.plot_model(model_, f'model{rep}_plot_cnn.png')
-          model_.summary()
+          # Log model: plot model, as graphic and text
+          model_store.plot_model(model, f'model{rep}_plot_cnn.png')
+          model.summary()
 
+          # Train
           hist_logger = CSVLogger(
             os.path.join(model_store.models_reps_dir, 'model_occlude.csv'),
             separator='\t')
+          model.fit(train_ds,
+                    steps_per_epoch=train_batches,
+                    epochs=cfg.epochs,
 
-          # Train
-          model_.fit(train_ds,
-                     steps_per_epoch=train_batches,
-                     epochs=cfg.epochs,
-
-                     validation_data=eval_ds,
-                     validation_steps=eval_batches,
-                     callbacks=[annealer, hist_logger],
-                     verbose=VERBOSE_TRAIN,
+                    validation_data=eval_ds,
+                    validation_steps=eval_batches,
+                    callbacks=[annealer, hist_logger],
+                    verbose=VERBOSE_TRAIN,
           )
           model_store.save_weights()
-
 
 if __name__ == '__main__':
   print('Eager execution:', tf.executing_eagerly())
