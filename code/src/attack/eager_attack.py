@@ -30,7 +30,7 @@ PATCH_SIZE = 16
 PATCH_SHAPE = (PATCH_SIZE, PATCH_SIZE, 1)
 SHIFT = (8, 8)
 EPSILON = 0.01
-EPOCHS = 100
+EPOCHS = 40
 
 DEBUG = True
 
@@ -53,7 +53,7 @@ def main(cfg):
   if DEBUG:
     print(f'Image shapes: {image.shape} {true_lab.shape} {target_lab.shape}'
           f'type: {type(image)} \n'
-          f'True: {true_lab[0]}, Target: {target_lab[0]}')
+          f'True: {true_lab}, Target: {target_lab}')
     for img in image:
       print(img_to_str(img))
 
@@ -101,8 +101,11 @@ def main(cfg):
     return model([full, sparse]), full
 
   if DEBUG:
-    logits, _ = get_logits(patch, image)
+    logits, full = get_logits(patch, image)
     print('Predict sanity check', softmax_layer(logits))
+    for img in full:
+      print(img_to_str(img))
+    print()
 
   ###
   # Attack
@@ -117,11 +120,11 @@ def main(cfg):
       loss = loss_object(target_lab, logits)
 
     # Print prediction
-    print(f'Predict: {np.argmax(logits)}, softmax: {softmax_layer(logits)}')
+    print(f'Predict: {np.argmax(logits, axis=1)}, '
+          f'softmax: {softmax_layer(logits)}')
 
     # Get gradient, adjust patch, clip
     grads = tape.gradient(loss, patch)
-    print('grads shape', grads.shape)
     patch = tf.clip_by_value(patch - grads * EPSILON, 0, 1)
 
     # Print full image, every few times
