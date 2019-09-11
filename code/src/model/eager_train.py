@@ -5,16 +5,11 @@
 
 """Train models for reps, save, save meta info."""
 
-# Mostly stolen from:
-# TF2 https://www.tensorflow.org/beta/guide/eager
-# TF2 https://www.tensorflow.org/beta/tutorials/quickstart/advanced
-
 import os
 
-import tensorflow as tf
 from scipy.special import softmax
+import tensorflow as tf
 from tensorflow.keras.callbacks import CSVLogger, LearningRateScheduler
-from tensorflow.compat.v1.debugging import assert_equal
 
 from config import cfg
 import data2
@@ -23,12 +18,12 @@ from model.util import confidence  # as logging metric in training
 from util.file import link
 
 NUM_LABELS = 10
-TRAIN_RATIO = 0.1
-DATA_SPARSE = True
 
-SLICE = slice(0, 2)
-BATCH_SIZE = 32
+BATCH_SIZE = 64
+TRAIN_RATIO = 0.2
 VERBOSE_TRAIN = 2 # 0: none,  2: time, results,  1: 2 + batches progress
+
+DATA_SPARSE = True
 
 DEBUG = True
 
@@ -42,8 +37,7 @@ def main(cfg):
   data_sets = builder.as_dataset(rep=0, batch_size=BATCH_SIZE)
   train_batches = builder.info.splits['train'].num_examples // BATCH_SIZE
   eval_batches = builder.info.splits['validation'].num_examples // BATCH_SIZE
-  if DEBUG:
-      pass #print('Data: Builder', builder)
+  print('Data: Builder\n', builder)
 
   ###
   # Model
@@ -53,39 +47,16 @@ def main(cfg):
                                      repeats = cfg.reps,
                                      occlude = cfg.occlude,
                                      epochs = cfg.epochs)
-  model_store.getblankmodel()
-  model = model_store.model
-
   # Link to model store
   if cfg.model_symlink_create:
     link(cfg.results_base, cfg.model_base, cfg.model_subdir)
 
+  model_store.getblankmodel()
+  model = model_store.model
+
   if DEBUG:
+    model_store.plot_model(model, f'model{0}_plot_cnn.png')
     model.summary()
-    img, lab = next(iter(data_sets['train']))   # img is an EagerTensor
-    pred = model(img)[:3]
-    print("Model: random weights predict: ", softmax(pred, axis=1))
-
-    if False:
-      annealer = LearningRateScheduler(lambda ep: 1e-3 * 0.95 ** ep, verbose=0)
-
-      model.compile(optimizer='adam',
-                     loss='sparse_categorical_crossentropy',
-                     metrics=['accuracy', confidence])
-      model.fit(data_sets['train'],
-                 steps_per_epoch=train_batches,
-                 epochs=cfg.epochs,
-
-                 validation_data=data_sets['validation'],
-                 validation_steps=eval_batches,
-                 callbacks=[annealer],
-                 verbose=VERBOSE_TRAIN,
-      )
-      img, lab = next(iter(data_sets['train']))   # img is an EagerTensor
-      pred = model.predict_on_batch(img)[:3]
-      print("Model: quickly trained predict: ", softmax(pred, axis=1))
-      print('labels', lab[:3])
-
 
   ###
   # Train
@@ -146,19 +117,19 @@ def main(cfg):
       train()
     else:
       annealer = LearningRateScheduler(lambda ep: 1e-3 * 0.95 ** ep, verbose=0)
-      hist_logger = CSVLogger(
-        os.path.join(model_store.models_reps_dir, 'model_occlude.csv'),
-        separator='\t')
       model.compile(optimizer='adam',
                      loss=loss_object,
                      metrics=['accuracy', confidence])
+      hist_logger = CSVLogger(
+        os.path.join(model_store.models_reps_dir, 'model_occlude.csv'),
+        separator='\t')
       model.fit(data_sets['train'].repeat().prefetch(3),
                 steps_per_epoch=train_batches,
                 epochs=cfg.epochs,
 
                 validation_data=data_sets['validation'].prefetch(3),
                 validation_steps=eval_batches,
-                callbacks=[hist_logger], #annealer,
+                callbacks=[annealer, hist_logger],
                 verbose=VERBOSE_TRAIN,
       )
 

@@ -67,15 +67,15 @@ def main(cfg):
         with model_store.create_repetition(rep):
           # Model: create new model
           model = model_store.getblankmodel(expects_sparse=DATA_SPARSE)
-          model.compile(optimizer='adam',
-                        loss=loss_object,
-                        metrics=['accuracy', confidence])
 
           # Log model: plot model, as graphic and text
           model_store.plot_model(model, f'model{rep}_plot_cnn.png')
           model.summary()
 
           # Train
+          model.compile(optimizer='adam',
+                        loss=loss_object,
+                        metrics=['accuracy', confidence])
           hist_logger = CSVLogger(
             os.path.join(model_store.models_reps_dir, 'model_occlude.csv'),
             separator='\t')
