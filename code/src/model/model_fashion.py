@@ -86,11 +86,11 @@ class FashionBase(model.model_base.OurModel):
     inner_model = Model(inputs=[place_image, place_sparsity], outputs=lay_logit)
     print('\n\n inner_model')
     inner_model.summary(line_length=120, positions=[.33, .66, .75, 1.])
-    inner_layer = inner_model([place_image, place_sparsity])
+    f_ten = inner_model([place_image, place_sparsity])  # logit
 
-    soft_max = Activation('softmax', name='softmax')(inner_layer)
+    #soft_max = Activation('softmax', name='softmax')(inner_layer)
 
-    super().__init__(inputs=[place_image, place_sparsity], outputs=soft_max)
+    super().__init__(inputs=[place_image, place_sparsity], outputs=f_ten)
 
     self.inner_model = inner_model
 
