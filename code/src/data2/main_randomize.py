@@ -3,7 +3,7 @@
 ## This program is licensed under the BSD 2-Clause license,
 ## contained in the LICENSE file in the root code directory.
 
-"""Do module's full prep for next phases: data reps on disk, symlink."""
+"""Put data repetitions on disk, add symlink. The full prep for later stages."""
 
 from contextlib import suppress
 import os
@@ -18,16 +18,17 @@ def main(cfg):
   For debug, it also returns builder.
   """
 
+  # Put data repetitions on disk
   builder = data2.get_builder(cfg, existing=False)
 
-  # Create symlink, if desired, after removing old
+  # Add symlink, if desired, after removing old
   if cfg.data_symlink_create:
     with suppress(FileNotFoundError):
       os.remove(cfg.data_savedir_lnk)
     os.symlink(os.path.relpath(cfg.data_savedir, cfg.results_base),
                cfg.data_savedir_lnk)
 
-  return builder
+  return builder # In case caller wants it.
 
 if __name__ == '__main__':
   main(cfg)

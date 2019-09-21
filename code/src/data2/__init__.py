@@ -5,16 +5,25 @@
 
 """Access to default DatasetBuilder. Some constants."""
 
-from .config import DEFAULT_BATCH_SZ, SETS
-from .buildersave import DatasetBuilderSave
-from .buildersparse import DatasetBuilderSparse
+from .config import DEFAULT_BATCH_SZ, SETS  # Our config, for use by below
+from .buildersave import DatasetBuilderSave # if we just want images
+from .buildersparse import DatasetBuilderSparse # if we also want sparse
 
-def get_builder(cfg, *, train_ratio: float = 0.9, sparse = True,
+def get_builder(cfg, *,
+                train_ratio: float = 0.9,
+                sparse = True,
                 existing: bool = False):
-  """Return our default, sparse, builder."""
+  """Return our default, sparse, builder.
+
+  Args:
+  - sparse: whether to feed sparse arrays as well as images
+  -
+"""
   if sparse:
     class_ = DatasetBuilderSparse
   else:
     class_ = DatasetBuilderSave
-  return class_(
-    cfg, existing=existing, train_ratio=train_ratio)
+
+  builder = class_(cfg, existing=existing, train_ratio=train_ratio)
+  #print(builder)
+  return builder
