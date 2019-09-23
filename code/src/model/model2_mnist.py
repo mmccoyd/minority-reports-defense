@@ -20,7 +20,7 @@ import tensorflow.keras.backend as K
 from tensorflow.keras.layers import Multiply, Add, Lambda
 from tensorflow.python.keras import initializers
 
-from data2.util import img_to_str
+from data.util import img_to_str
 #from layer.spa_conv_v5 import SpaConv2D
 from layer.spaconv import SpaConv2D
 from layer.add_patch import AddPatch
@@ -36,7 +36,7 @@ DEBUG = False
 
 def make_model(model_name,
                *,
-               softmax: bool = True,
+               softmax: bool = False,
                expects_sparse = True,
                base_image=None,
                input_shape = INPUT_SHAPE,

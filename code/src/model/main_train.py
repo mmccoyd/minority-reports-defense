@@ -12,7 +12,7 @@ import tensorflow as tf
 from tensorflow.keras.callbacks import CSVLogger, LearningRateScheduler
 
 from config import cfg
-import data2
+import data
 import model as models
 from model.util import confidence  # as logging metric in training
 from util.file import link
@@ -38,8 +38,8 @@ def main(cfg):
       stack.enter_context(redirect_stdout(log)) # fix: never exit context
 
     # Data: get builder that was saved
-    builder = data2.get_builder(cfg, existing=True, train_ratio=TRAIN_RATIO,
-                                sparse=DATA_SPARSE)
+    builder = data.get_builder(cfg, existing=True, train_ratio=TRAIN_RATIO,
+                               sparse=DATA_SPARSE)
     print('Data: Builder\n', builder)
 
     # Model store, new

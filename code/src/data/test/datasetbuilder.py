@@ -9,8 +9,8 @@ import tensorflow as tf
 from keras.preprocessing.image import ImageDataGenerator
 
 from config import cfg
-import data2.builder
-from data2.util import img_to_str
+import data.builder
+from data.util import img_to_str
 
 NAME = 'mnist'
 REPS = 5
@@ -21,7 +21,7 @@ def main(cfg):
   sess = tf.keras.backend.get_session()  # The one KERAS.fit uses !!!
 
   # Builder: Create, get data, set up repetitions
-  builder = data2.builder.DatasetBuilder(cfg)
+  builder = data.builder.DatasetBuilder(cfg)
   print(builder)
 
   #show_data(builder, sess)

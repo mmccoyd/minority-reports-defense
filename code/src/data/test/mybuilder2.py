@@ -9,14 +9,14 @@ import tensorflow.keras.layers as tf_layers
 from tensorflow.keras.preprocessing.image import ImageDataGenerator
 
 import data.util as util
-from data2.util import dataset_details
+from data.util import dataset_details
 from model.model_mnist import DeotteConvPool, DeotteConvPoolSparse
 
 from config import cfg
 
-import data2.mybuilder2 as mybuilder2
-import data2.mybuildersave as mybuildersave
-import data2.mybuildersparse as mybuildersparse
+import data.mybuilder2 as mybuilder2
+import data.mybuildersave as mybuildersave
+import data.mybuildersparse as mybuildersparse
 
 
 BATCH_SZ = 16

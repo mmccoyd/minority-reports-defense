@@ -9,7 +9,7 @@ from contextlib import suppress
 import os
 
 from config import cfg  # sets a date-time field for the data store
-import data2 as data
+import data
 
 def main():
 

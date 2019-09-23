@@ -9,7 +9,7 @@ from contextlib import suppress
 import os
 
 from config import cfg
-import data2
+import data
 
 def main(cfg):
   """Create data randomizations on disk for each rep in cfg, add symlink.
@@ -19,7 +19,7 @@ def main(cfg):
   """
 
   # Put data repetitions on disk
-  builder = data2.get_builder(cfg, existing=False)
+  builder = data.get_builder(cfg, existing=False)
 
   # Add symlink, if desired, after removing old
   if cfg.data_symlink_create:

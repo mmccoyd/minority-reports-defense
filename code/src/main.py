@@ -6,14 +6,14 @@
 
 from config import cfg
 
-import data2.main_randomize
+import data.main_randomize
 import model.main_train
 import model.main_train_report
 
 def main(cfg):
 
   # Choose data randomization
-  data2.main_randomize.main(cfg)
+  data.main_randomize.main(cfg)
 
   # Train models
   model.main_train.main(cfg)
