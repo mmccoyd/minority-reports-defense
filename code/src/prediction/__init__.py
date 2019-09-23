@@ -13,17 +13,8 @@ Loads those when asked.
 Access which part of the predictions by an enum {whole|half1|half2}.
 """
 
-import prediction
-import prediction.store_pred
-import prediction.store_target
-
-def get_store(store_base: str):
-  """Factory for prediction store."""
-  return prediction.store_pred.PredStore(store_base)
-
-def get_target_store(store_base: str):
-  """Factory for target store."""
-  return prediction.store_target.PredTargetStore(store_base)
+from .store_pred import PredStore
+from .store_target import PredTargetStore
 
 class Part(object):
   """Detail partitions of the prediction data. Numbers may change."""

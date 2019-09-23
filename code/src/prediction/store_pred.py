@@ -10,6 +10,7 @@ import os.path
 
 import numpy as np  # for typing
 
+import prediction
 
 class PredStore(object):
   """Access point returned to user."""
@@ -28,13 +29,11 @@ class PredStore(object):
         yield
 
   def save_pred(self, rep: int, names=None,
-                all_pixel=None, occlude_trained=None, grid=None):
+                occlude_trained=None, grid=None):
     """Save all pixel, grid prediction, and name arrays."""
     res_dict = {}
     if names is not None:
       res_dict[_NAME] = names
-    if all_pixel is not None:
-      res_dict[_ALL_PIXEL] = all_pixel
     if occlude_trained is not None:
       res_dict[_OCCLUDE_TRAINED] = occlude_trained
     if grid is not None:
@@ -48,8 +47,8 @@ class PredStore(object):
     self._data = np.load(os.path.join(self._store_base, _FILE.format(rep)))
     # Find its length
     self._whole_start = 0
-    self._whole_end = self._data[_ALL_PIXEL].shape[0]
-    print('name shape', self._data[_NAME].shape)
+    self._whole_end = self._data[_OCCLUDE_TRAINED].shape[0]
+    #print('name shape', self._data[_NAME].shape)
 
   def _get_part_slice(self, rep: int, part: int) -> slice:
     """Return part begin, end slice for WHOLE/HALF1/HALF2."""
@@ -83,7 +82,7 @@ class PredStore(object):
 
     # Return data
     return (self._data[pred][part_slice, :].astype(np.float32),
-            self._data[_NAME][part_slice],
+            None, #self._data[_NAME][part_slice],
             )
 
 
@@ -91,7 +90,6 @@ class PredStore(object):
 # Internal storage details
 
 _FILE = 'preds{}.npz'
-_ALL_PIXEL = 'all_pixel'
 _OCCLUDE_TRAINED = 'occlude_trained'
 _GRID = 'grid'
 _NAME = 'name'
