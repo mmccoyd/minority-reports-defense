@@ -9,6 +9,7 @@ from config import cfg
 import data.main_randomize
 import model.main_train
 import model.main_train_report
+import prediction.main_grid_predict
 
 def main(cfg):
 
@@ -19,9 +20,11 @@ def main(cfg):
   model.main_train.main(cfg)
   model.main_train_report.main(cfg)
 
-  # TODO predictions
+  # Predictions
+  prediction.main_grid_predict.main(cfg)
 
   # TODO pick targets
+  prediction.main_pick_targets.main(cfg)
 
   # Probe for adversarial
 

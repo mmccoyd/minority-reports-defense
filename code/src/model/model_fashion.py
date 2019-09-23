@@ -31,6 +31,7 @@ from model.model_base import OurModel
 import util.tensor  # for LayerImgToStr, _d_print
 
 _d_print = util.tensor._d_print
+_d_print = lambda a, b: 0
 
 INPUT_SHAPE = (28, 28, 1) #data.set_mnist.SHAPE
 NUM_LABELS = 10 # data.set_mnist.NUM_LABELS,

@@ -19,9 +19,12 @@ IMAGE_DTYPE = tf.float32
 INPUT_SHAPE = (28, 28, 1)
 NUM_LABELS = 10
 
-def make_model(_model_name: str) -> Model:
+def make_model(_model_name: str, expects_sparse: bool = True) -> Model:
   """Make a simple mnist model. To test SpaInvConv, using eager mode."""
-  del _model_name  # there to match API in model2_mnist.
+  # Args are here to match API in model2_mnist.
+  assert expects_sparse == True
+  del expects_sparse
+  del _model_name
 
   # Image input
   ten_feature = Input(shape=INPUT_SHAPE, dtype=IMAGE_DTYPE, name='input_image')

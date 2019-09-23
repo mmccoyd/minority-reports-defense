@@ -1,16 +1,57 @@
-# Data/Model use
+# Sequence of program use 
 
-# Sequence of Creation
 
-- main_data_prep
-   * in: <none>
-	 * out: dataset
-- main_train_models{_gtsrb}
-   * in: dataset<r>
-	 * out: model_all_pixel, 
-- model.main_train_report
-   * in: dataframes of repetition validation accuracy
-	 * out: plot of accuracy mean and std dev
-- main_gridpredict
-   * in: model_occlude, model_all_pixel, dataset
+# Choose data randomizations of train/validation for experiment repeats
+  - data.main_data_prep
+     * in: <none>
+	   * out: dataset
+
+# Train model
+
+  ## Train model
+  - model.main_train
+     * in: dataset<r>
+	   * out: model_all_pixel,
+
+    ## Report accuracy
+    - model.main_train_report
+       * in: dataframes of repetition validation accuracy
+	     * out: plot of accuracy mean and std dev
+
+  ## Predictions on benign
+  - main_gridpredict
+     * in: model_occlude, model_all_pixel, dataset
+     * out: preds<n>.npz with occluded and grid predictions on validation
+
+  ## Pick benign targets
+	- prediction.main_pick_targets
+
+# Attack
+
+  ## Probe
+	- attack.main_prode
+
+  ## Report probes
+
+  ## Pick example attack images
+  - attack.main_pick_rand_attacks
+
+
+## Find properly labeled images to attack
+  - attack.
+
+
+## Pick attack targets
+
+
+
+
+
+
+
+
+# Evaluate benign and attack images
+
+## Plot evaluation grids to visualize
+
 
