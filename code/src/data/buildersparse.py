@@ -5,6 +5,8 @@
 
 """Datasets provide ((image, sparse), label)."""
 
+from typing import Tuple
+
 import numpy as np
 import tensorflow as tf
 import tensorflow.data.experimental  # unbatch
@@ -43,10 +45,16 @@ class DatasetBuilderSparse(DatasetBuilderSave):
                  batch_size: int, # Defalting leads to batch count confusion
                  augment: bool = True,  # to parent
                  occlude_size: int = DEFAULT_OCCLUDE,
-                 train_rand: bool = True,
-                 eval_rand: bool = False, # also test_rand
+                 occlude_corner: Tuple[int, int] = None,
+                 train_occlude: bool = True,
+                 eval_occlude: bool = False, # also test_occlude
                  ):
-    """Return train, eval/test with random occluded or all ones sparse."""
+    """Return train, eval/test with random occluded or all ones sparse.
+
+    Args:
+      - occlude_corner: (row, col) to fix occlude at, else random spots
+      - train/eval_occlude: whether each should have real occlude or just ones
+    """
 
     def gen_occlude(cache_size: int = 64):
       """Yield random sparsity mask arrays.
@@ -58,16 +66,25 @@ class DatasetBuilderSparse(DatasetBuilderSave):
                               dtype=DTYPE_SPARSE)
       rows, cols = masks.shape[:2]
 
-      # Yeild random mask
-      while True:
-        # Random coords for occlude corner
-        coords = np.random.rand(cache_size, 2)   # 0..1, floats
-        coords = np.floor(coords * np.array([[rows, cols]]))#0..rows-1, floats
-        coords = coords.astype(np.int32)  # 0..rows-1, ints
-
-        # Yield from coords
-        for row, col in coords:
+      # Yield occlude mask (fixed or random)
+      if occlude_corner is not None:
+        # Check fixed corner is valid
+        np.testing.assert_array_less([-1, -1], occlude_corner)
+        np.testing.assert_array_less(occlude_corner, [rows, cols])
+        # Yield that occlude always
+        while True:
+          row, col = occlude_corner
           yield masks[row, col]
+      else:
+        while True:
+          # Random coords for occlude corner
+          coords = np.random.rand(cache_size, 2)   # 0..1, floats
+          coords = np.floor(coords * np.array([[rows, cols]]))#0..rows-1, floats
+          coords = coords.astype(np.int32)  # 0..rows-1, ints
+
+          # Yield from random coords
+          for row, col in coords:
+            yield masks[row, col]
 
     shape_sparse = self.info.features['image'][1].shape
 
@@ -94,8 +111,8 @@ class DatasetBuilderSparse(DatasetBuilderSave):
       lambda i_s, lab: ((np.multiply(i_s[0], i_s[1]), i_s[1]), lab))
 
     # Splice in sparse
-    for name, rand in [('train', train_rand), ('validation', eval_rand),
-                       ('test', eval_rand)]:
+    for name, rand in [('train', train_occlude), ('validation', eval_occlude),
+                       ('test', eval_occlude)]:
       datasets[name] = (
         Dataset.zip((datasets[name],
                      sparse_rand if rand else sparse_ones))
