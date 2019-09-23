@@ -18,6 +18,7 @@ Deotte from www.kaggle.com/cdeotte/how-to-choose-cnn-architecture-mnist
 
 import os
 
+import tensorflow as tf
 from tensorflow.keras.layers import Input
 from tensorflow.keras.layers import Dense, Dropout, Activation, Flatten
 from tensorflow.keras.layers import Conv2D, MaxPooling2D
@@ -25,75 +26,21 @@ from tensorflow.keras.layers import Lambda
 from tensorflow.keras.layers import BatchNormalization
 from tensorflow.keras.models import Model
 
-import tensorflow as tf
-
-from layer.spa_conv_v4 import SpaConv2D
-import model.model_base  # for OurModel
+from layer.spaconv import SpaConv2D
+from model.model_base import OurModel
 import util.tensor  # for LayerImgToStr, _d_print
 
 _d_print = util.tensor._d_print
 
-DEBUG = False
-
 INPUT_SHAPE = (28, 28, 1) #data.set_mnist.SHAPE
 NUM_LABELS = 10 # data.set_mnist.NUM_LABELS,
 
-class FashionBase(model.model_base.OurModel):
-  """Base class for fashion prediction CNN (eventualy others also).
+DEBUG = False
 
-  Handles save location issues. Children define layer logic."""
+class FashionBase(OurModel):
+  """Base for fashion CNNs. Defines input_shape. Children define layer logic."""
   # pylint: disable=too-few-public-methods
-
-  @classmethod
-  def fromconfigfile(cls, cfg_file_obj):
-    """Build the CNN from config file."""
-    with cfg_file_obj as conf_file:
-      line = conf_file.readline().split(' ')
-    (img_size, channels, num_labels, cnn_name) = line
-    return cls(int(img_size), int(channels), int(num_labels), cnn_name)
-
-  def __init__(self,
-               save: bool = False, # save a config file
-               store_base: str = None, # to save config file
-               ):
-    """Builds model."""
-    print('{}.{}'.format(type(self).__module__, type(self).__name__))
-
-    # Save parameters to file
-    if save:
-      with open(os.path.join(store_base, model.model_base._CNN_CONF),
-                'w') as conf_file:
-        conf_file.write("{} {} {}".format(
-          INPUT_SHAPE, NUM_LABELS, type(self).__name__))
-
-    # Helper properties
-    self.image_shape = INPUT_SHAPE
-    self.num_labels = NUM_LABELS
-
-    # Inputs
-    place_image = Input(shape=INPUT_SHAPE, name='Image',)
-    place_sparsity = Input(shape=INPUT_SHAPE, name='Sparsity',)
-
-    if DEBUG: # print first 10 rows of first image in each batch
-      place_image = Lambda(
-        lambda p: tf.Print(
-          p[0], [p[1]], 'CNN image rows ', first_n=300,
-          summarize=10))([place_image, util.tensor.LayerImgToStr()(
-            place_image)])
-
-    lay_logit = self._create(place_image, place_sparsity)
-
-    inner_model = Model(inputs=[place_image, place_sparsity], outputs=lay_logit)
-    print('\n\n inner_model')
-    inner_model.summary(line_length=120, positions=[.33, .66, .75, 1.])
-    f_ten = inner_model([place_image, place_sparsity])  # logit
-
-    #soft_max = Activation('softmax', name='softmax')(inner_layer)
-
-    super().__init__(inputs=[place_image, place_sparsity], outputs=f_ten)
-
-    self.inner_model = inner_model
-
+  input_shape = INPUT_SHAPE  # For parent constructor
 
 class Deotte(FashionBase):
   """Two double-convs, conv-pooling, batch norm, drop out. No sparsity."""

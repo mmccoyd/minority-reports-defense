@@ -18,7 +18,7 @@ except ImportError: # otherwise define as no-op
   def plot_model(*_args, **_kwargs):
     pass
 
-import model.model3_mnist
+import model.factory
 
 DEBUG = True
 
@@ -37,6 +37,8 @@ Stores data as:
 
 class ModelStore(object):
   """Top level create/retrieve of models, on some data.
+
+  * 'Model' as in just the layers with learned weights.
 
   * Create with location and meta data
   * Retrieve with location
@@ -113,9 +115,9 @@ class ModelStore(object):
 
   def getblankmodel(self, **kwargs): # -> keras.Model:
     """Return blank CNN. Kwargs are passed to model_foo.make_model."""
-    self.model = model.model3_mnist.make_model(self.dataset_name, **kwargs)
-    #self.model = model.factory.make(self.dataset_name,
-    #                                      store_base=self.store_base)
+    del kwargs  # used to pass to model2/3_mnist.make_model
+    self.model = model.factory.make(self.dataset_name,
+                                    store_base=self.store_base)
     # TODO FIX save=False,  causing main_attack to save conf_file in src/
     # TODO FIX conf_file=os.path.join(self.store_base, model._CNN_CONF),
     return self.model

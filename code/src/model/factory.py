@@ -10,19 +10,19 @@ Create model from dataset name; a dispatch function, isolates imports.
 import model.model_fashion
 import model.model_mnist
 import model.model_mnist_single
-import model.model_mnist_tiny
+#import model.model_mnist_tiny
 #import model.model_mnist_pred
-import model.model_gtsrb
+#import model.model_gtsrb
 
 # TODO change from_config_file to from_config dict??
 
 CLASS = {
-    'mnist_tiny': model.model_mnist_tiny.LeNet,
-    'mnist_single': model.model_mnist_single.BatchNormSingle,
+    #'mnist_tiny': model.model_mnist_tiny.LeNet,
+    #'mnist': model.model_mnist_single.BatchNormSingle, # for debugging
     'mnist': model.model_mnist.DeotteConvPoolSparse,
-    'fashion_mnist': model.model_fashion.Deotte,
+    'fashion_mnist': model.model_fashion.DeotteSparse,
 
-    'gtsrb': model.model_gtsrb.GtsrbSparse,
+    #'gtsrb': model.model_gtsrb.GtsrbSparse,
 
     #'mnist_pred': model.model_mnist_pred.MnistPredCNN,
 }

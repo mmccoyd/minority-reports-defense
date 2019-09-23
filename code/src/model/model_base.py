@@ -3,34 +3,50 @@
 ## This program is licensed under the BSD 2-Clause license,
 ## contained in the LICENSE file in the root code directory.
 
-"""Base class for our models, adds CW properties, weight reinitialization."""
+"""Base class for our models. Calls layer creation. Weight reinitialization."""
 
+import os
 import types
 
 from tensorflow.keras import backend as K
+from tensorflow.keras.layers import Input, Lambda
 from tensorflow.keras.models import Model
 
-from util.tensor import debug_call
+import model
+from util.tensor import debug_call, LayerImgToStr
 
 DEBUG = True
 
-def predict(self, data_in): # returns a function. returning a tensor...
-  """Wrap model self(). Creating predictor function on that tensor data."""
-  return self(data_in)  # needed for carlini attack
-# TODO just write as class method
-
 class OurModel(Model):
-  """Adds needed Carlini-Wagner properties."""
+  """Saves parameters."""
 
-  def __init__(self, inputs=None,  outputs=None): # I/O for parent
-    """Add Carlini-Wagner properties. Pass args to parent."""
-    # Add CW properties needed  (in addition to num_labels)
-    self.image_size = self.image_shape[0]
-    self.num_channels = self.image_shape[-1]
-    # Add CW predict neeeded
-    self.predict = types.MethodType(predict, self)
+  def __init__(self,
+               save: bool = False, # save a config file
+               store_base: str = None, # to save config file
+               ):
+    """Save parameters. Get layers from child. Pass input/output to parent."""
+    print('{}.{}'.format(type(self).__module__, type(self).__name__))
 
-    super().__init__(inputs=inputs, outputs=outputs)
+    # Save parameters to file
+    if save:
+      with open(os.path.join(store_base, model._CNN_CONF), 'w') as conf_file:
+        conf_file.write(f'{self.input_shape} {type(self).__name__}')
+
+    # Inputs
+    place_image = Input(shape=self.input_shape, name='Image',)
+    place_sparsity = Input(shape=self.input_shape, name='Sparsity',)
+
+    if False: #DEBUG: # print first 10 rows of first image in each batch# BUGGY
+      place_image = Lambda(
+        lambda p: tf.Print(
+          p[0], [p[1]], 'CNN image rows ', first_n=300,
+          summarize=10))([place_image, LayerImgToStr()(place_image)])
+
+    # Layers
+    logits = self._create(place_image, place_sparsity)
+            
+    # Model
+    super().__init__(inputs=[place_image, place_sparsity], outputs=logits)
 
   def reset_weights(self):
     """Reinitialize the model weights, to a set of new initial values.
@@ -50,9 +66,3 @@ class OurModel(Model):
   def call(self, inputs, *args, **kwargs):
     """Debug wrap of call so we can log its I/O shapes."""
     return super(OurModel, self).call(inputs, *args, **kwargs)
-
-###
-# Internal
-
-_CNN_CONF = 'model_cnn.conf'
-"""Under models dir: cnn config file."""

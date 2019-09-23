@@ -18,7 +18,7 @@ from model.util import confidence  # as logging metric in training
 from util.file import link
 
 BATCH_SZ = 64
-TRAIN_RATIO = 0.2
+TRAIN_RATIO = 0.9
 VERBOSE_TRAIN = 2 # 0: none,  2: time, results,  1: 2 + batches progress
 log_file = True
 
@@ -43,11 +43,11 @@ def main(cfg):
     print('Data: Builder\n', builder)
 
     # Model store, new
-    model_store = models.getmodelstore(store_base = cfg.model_savedir_new,
-                                       dataset_name = cfg.dataset,
-                                       repeats = cfg.reps,
-                                       occlude = cfg.occlude,
-                                       epochs = cfg.epochs)
+    model_store = models.ModelStore(store_base = cfg.model_savedir_new,
+                                    dataset_name = cfg.dataset,
+                                    repeats = cfg.reps,
+                                    occlude = cfg.occlude,
+                                    epochs = cfg.epochs)
     # Link to model store
     if cfg.model_symlink_create:
       link(cfg.results_base, cfg.model_base, cfg.model_subdir)
@@ -66,7 +66,7 @@ def main(cfg):
 
         with model_store.create_repetition(rep):
           # Model: create new model
-          model = model_store.getblankmodel(expects_sparse=DATA_SPARSE)
+          model = model_store.getblankmodel()
 
           # Log model: plot model, as graphic and text
           model_store.plot_model(model, f'model{rep}_plot_cnn.png')

@@ -14,6 +14,7 @@ Subclasses:
 * DeotteConvPool
 * DeotteConvPoolSparse
 """
+
 import os
 
 import tensorflow as tf
@@ -24,9 +25,8 @@ from tensorflow.keras.layers import Lambda
 from tensorflow.keras.layers import BatchNormalization
 from tensorflow.keras.models import Model
 
-
-from layer.spa_conv_v5 import SpaConv2D
-import model.model_base  # for OurModel
+from layer.spaconv import SpaConv2D
+from model.model_base import OurModel
 import util.tensor  # for LayerImgToStr, _d_print
 
 _d_print = util.tensor._d_print
@@ -37,71 +37,10 @@ NUM_LABELS = 10 # data.set_mnist.NUM_LABELS,
 
 DEBUG = False
 
-class MnistBase(model.model_base.OurModel):
-  """Base class for MNIST prediction CNN.
-
-  Handles save location issues. Children define layer logic."""
+class MnistBase(OurModel):
+  """Base for MNIST CNNs. Defines input_shape. Children define layer logic."""
   # pylint: disable=too-few-public-methods
-
-  @classmethod
-  def fromconfigfile(cls, cfg_file_obj):
-    """Build the CNN from config file."""
-    with cfg_file_obj as conf_file:
-      line = conf_file.readline().split(' ')
-    (img_size, channels, num_labels, cnn_name) = line
-    return cls(int(img_size), int(channels), int(num_labels), cnn_name)
-
-  def __init__(self,
-               save: bool = False, # save a config file
-               store_base: str = None, # to save config file
-               ):
-    """Build model."""
-    print('{}.{}'.format(type(self).__module__, type(self).__name__))
-
-    # Save parameters to file
-    if save:
-      with open(os.path.join(store_base, model.model_base._CNN_CONF),
-                'w') as conf_file:
-        conf_file.write(
-            f'{INPUT_SHAPE} {NUM_LABELS} {type(self).__name__}')
-
-    # Helper properties
-    self.image_shape = INPUT_SHAPE
-    self.num_labels = NUM_LABELS
-
-    # Inputs
-    place_image = Input(shape=INPUT_SHAPE, name='image',)
-    place_sparsity = Input(shape=INPUT_SHAPE, name='sparsity',)
-    print('\nModel: Input', place_image, place_sparsity)
-
-    # Inner layers
-    logit_ten = self._create(place_image, place_sparsity)
-    print('Model: create makes ', type(logit_ten), logit_ten)
-
-    # Model Inner
-    inner_model = Model(inputs=[place_image, place_sparsity], outputs=logit_ten)
-    print('Model: inner model ', type(inner_model))
-
-    # Helper properties for CW attack
-    #inner_model.image_shape = INPUT_SHAPE
-    #inner_model.image_size = INPUT_SHAPE[0]
-    #inner_model.num_channels = INPUT_SHAPE[-1]
-    #inner_model.num_labels = NUM_LABELS
-
-    #print('\n\n inner_model')
-    #inner_model.summary(line_length=120, positions=[.33, .66, .75, 1.])
-
-    # Model Outer
-    logit_ten_2 = inner_model([place_image, place_sparsity])
-    soft_max = Activation('softmax', name='softmax')(logit_ten_2)
-    super().__init__(inputs=[place_image, place_sparsity], outputs=soft_max)
-
-    # Some handy names
-    self.inner_model = inner_model
-    self.place_image = place_image
-    self.place_sparsity = place_sparsity
-    self.logit_ten = logit_ten
-
+  input_shape = INPUT_SHAPE  # For parent constructor
 
 class LeNet(MnistBase):
   """Tensorflow tutorial MNIST CNN aka LeNet-5.
