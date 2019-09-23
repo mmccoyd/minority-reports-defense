@@ -15,7 +15,7 @@ Output: ../results/data_store/model_store/targets
 
 Usage:
   ```
-  src$ python3 -m attack.main_pick_targets
+  src$ python3 -m prediction.main_pick_targets
   ```
 """
 from contextlib import ExitStack, redirect_stdout
@@ -26,38 +26,56 @@ import numpy as np  # to set seed
 from config import cfg
 
 import data
-import model  # for default store base, and to read for number of reps
+import model as models  # for default store base, and to read for number of reps
 import prediction  # for softmax of base images to pick most/least likely target
 import prediction.config as pred_cnf
 
 DEBUG = 0
 
+HACK_TRIM = 5000
+
+TRAIN_RATIO = 0.9
+DATA_SPARSE = True
+
 # Which images
 START_IMAGE = 0
 NUM_IMAGES = 500
 
+
 _LOG_NAME = 'targets_log.txt'
 
-def run(cfg) -> None:
+def main(cfg) -> None:
   """Pick and store attack targets."""
   # pylint: disable=too-many-locals,too-many-branches
 
   def one_experiment(rep):
     """Pick targets for one repetition."""
     print('\nRepeat', rep)
+    # Get validation data for base images and original labels
+    #gen_fact = dataset.get_gen_factory(rep)
+    #base_images = gen_fact.get_data(gen_fact.slice_valid)
+    #labels = base_images.trueLab[START_IMAGE:START_IMAGE + NUM_IMAGES]
+    #ids = base_images.id[START_IMAGE:START_IMAGE + NUM_IMAGES]
 
     # Get validation data for base images and original labels
-    gen_fact = dataset.get_gen_factory(rep)
-    base_images = gen_fact.get_data(gen_fact.slice_valid)
-    labels = base_images.trueLab[START_IMAGE:START_IMAGE + NUM_IMAGES]
-    ids = base_images.id[START_IMAGE:START_IMAGE + NUM_IMAGES]
+    base_images = builder.as_data(rep)
+    labels = base_images['validation'][1]
+    ids = np.zeros(labels.shape, dtype=np.int8)
 
     # Find and save predictions, miss labels, a random low prediction as target
     pred_soft, _ids = pred_store.get_pred( # Get full image softmax
       rep, prediction.Part.whole,
       occlude_trained=True)
+
+    print('pred size', pred_soft.shape)
+    pred_soft = pred_soft[:HACK_TRIM]
+    print('pred size', pred_soft.shape, 'post hack trim.')
+
     pred_soft = pred_soft[START_IMAGE:START_IMAGE + NUM_IMAGES]
-    targetstore.create_rep(ids, labels, pred_soft, rep)
+
+    targetstore.create_rep(ids[START_IMAGE:START_IMAGE + NUM_IMAGES],
+                           labels[START_IMAGE:START_IMAGE + NUM_IMAGES],
+                           pred_soft, rep)
 
   with ExitStack() as stack:
     # Create attack storage directory, start log, add readme
@@ -74,12 +92,13 @@ def run(cfg) -> None:
           START_IMAGE, NUM_IMAGES))
 
         # Inputs: data generator factory, model store, pred_store
-        dataset = data.restore_store(cfg.data_savedir_lnk)  # for image labels
-        modelstore = model.getmodelstore(cfg.model_savedir_lnk) # reps
-        pred_store = prediction.get_store(cfg.model_savedir_lnk) # for occl pred
+        builder = data.get_builder(cfg, existing=True, train_ratio=TRAIN_RATIO,
+                                    sparse=DATA_SPARSE) # for image labels
+        modelstore = models.ModelStore(store_base = cfg.model_savedir_lnk)# reps
+        pred_store = prediction.PredStore(cfg.model_savedir_lnk)# for occl pred
 
         # Output
-        targetstore = prediction.get_target_store(cfg.target_base)
+        targetstore = prediction.PredTargetStore(cfg.target_base)
 
         # Pick targets for each experiment's data
         for rep in range(modelstore.repeats):
@@ -88,5 +107,5 @@ def run(cfg) -> None:
         print('Done\n')
 
 if __name__ == '__main__':
-  run(cfg)
+  main(cfg)
   print('Done. Pick targets.')
