@@ -5,15 +5,18 @@ Provides a DatasetBuilder with extra features.
 - Produces and stores an image index randomization for each rep in cfg.
 - 
 
-Usage:
+# Usage
 
 * data2.main.main(cfg) stores randomizations to disk, symlinks. Or run main.py.
 * Later: builder = data2.get_builder(cfg, existing=True)
 
 ```
+builder = data2.get_builder(cfg, existing=True, train_ratio=TRAIN_RATIO,
+                            sparse=DATA_SPARSE)
 info = builder.info
 train_ds = builder.as_dataset(rep=2, augment=False)['train']
 ```
+
 
 This returns a DatasetBuilderSparse.
 
@@ -28,7 +31,7 @@ Otherwise, create one of these based on need:
 	- Datasets of train/validation/test
 
 * DatasetBuilderSave
-  - Also saves/restores permutations
+  - Also saves/restores permutations, but does not care about ratio
 
 * DatasetBuilderSparse
   - Also feeds sparse array with the images
