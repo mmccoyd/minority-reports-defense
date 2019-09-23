@@ -23,7 +23,7 @@ class Config(types.SimpleNamespace):
     self.update()
 
   def update(self):
-    "Update derived configs."""  # TODO make properties
+    "Update derived configs."""  # TODO make properties, except the time now...
 
     # Time
     self.now = datetime.datetime.now().strftime(self.time_format)
