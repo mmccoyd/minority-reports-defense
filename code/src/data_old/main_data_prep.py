@@ -6,6 +6,10 @@
 """
 Pick and store data randomization for use by each experiment repetition.
 
+REPLACED in data2 by notebook that:
+ * data2.mybuildersparse.DatasetBuilderSparse(cfg, train_ratio=train_ratio)
+ * sets symlink
+
 Create data_<dataset>_<now>_trim<t>_r<n>/, with data<foo> files for data store.
 
 Config read from data.cfg, common and data sections:
@@ -22,7 +26,7 @@ import random
 
 import numpy as np
 
-from config import cfg
+from config import cfg  # sets a date-time field for the data store
 import data
 
 def run(cfg) -> None:

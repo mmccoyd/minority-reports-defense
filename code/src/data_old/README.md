@@ -1,10 +1,10 @@
 # Data Module
 
-* Access to image data and labels: original or attack.
-* Gives randomize access to data.
+* Create random data splits via main_data_prep.py
+* Access data and labels, original or attack, via Dataset<Foo>
 * Store how we used same data: trim, ratios, random order used.
 
-Should not import other of our packages.
+Should not import other of our packages, to simplify circular dependencies. 
 
 # External imports
 - dataset_mnist_pred.py:import hinton_predict
@@ -88,6 +88,9 @@ gen, num_batches = gen_fact.gen(from_train=False), gen_fact.valid_batches
 Example test code is also in data.test.api_test.py
 
 ## Modules
+
+main_data_prep.py:
+  Creates randomizations of train/validation for experiments
 
 \__init__.py: top level access via two methods each returning a dataset:
   * get_store('MNIST', 'store_name')

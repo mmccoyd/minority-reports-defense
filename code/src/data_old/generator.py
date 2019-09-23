@@ -5,13 +5,16 @@
 
 """Load and randomize/split train (test), or load already randomized/split."""
 
-from typing import List
+from typing import List, Tuple
 import os.path
 
 import tensorflow as tf
+from tensorflow.data import Dataset
+import tensorflow.data.experimental
 import numpy as np
 
 import data.part # for Part
+import data.util
 
 DEBUG = False
 
@@ -161,6 +164,9 @@ class GenFactory(GenFactoryBase):  # TODO change to RandomSplitSimple
     self.batches = labels.size // self.batch_size
     assert self.batch_size < labels.size, (self.batch_size, labels.size)
 
+    # Sparsity
+    self.ones = np.ones((1,) + self.shape[:-1] + (1,), dtype=np.float32)
+
     self._set_split()
     self._describe()
 
@@ -232,14 +238,60 @@ class GenFactory(GenFactoryBase):  # TODO change to RandomSplitSimple
         yield tup if as_tuple else list(tup)
 
 
-  def get_dataset(self, part_slice: slice) -> tf.data.Dataset:
-    """Create tf.data of slice."""
-    features = self.records.image[part_slice]
-    labels = self.records.trueLab[part_slice]
+  def get_dataset(self, part_slice: slice, occlude_size: int = None,
+                  coord: Tuple[int, int] = None
+                  ) -> Dataset:
+    """Create tf.data.Dataset, possiblily partially occluding images.
 
-    assert features.shape[0] == labels.shape[0]
+    As all models take image + sparsity, we always generate with sparsity mask.
 
-    dataset = tf.data.Dataset.from_tensor_slices((features, labels))
-    dataset = dataset.batch(self.batch_size)
+    Arguments:
+    - part_slice: train, validation, or test data.
+    - occlude_size: None = No occlude, int = size of random or fixed occlude
+    - coord: None = No or random occlude, (row, col) = top left of fixed occlude
 
-    return dataset
+    Return: Dataset of: ((image, sparsity), trueLab), batched
+    """
+    def gen_occlude(cache_size: int = 64):
+      """Yield random sparsity masks."""
+      # Masks with propper occlude size
+      masks = data.util.mask_array(self.shape, occlude_size)
+      rows, cols = masks.shape[:2]
+
+      while True:
+        # Random coords for occlude corner
+        coords = np.random.rand(cache_size, 2)   # 0..1, floats
+        coords = np.floor(coords * np.array([[rows, cols]]))#0..rows-1, floats
+        coords = coords.astype(np.int32)  # 0..rows-1, ints
+
+        # Yield from coords
+        for row, col in coords:
+          yield masks[row, col]
+
+    # Data
+    image = Dataset.from_tensor_slices(self.records.image[part_slice])
+    trueLab = Dataset.from_tensor_slices(self.records.trueLab[part_slice])
+
+    # Sparsity
+    if not occlude_size:
+      sparse = Dataset.from_tensor_slices(self.ones).repeat() # all ones
+    else:
+      # if corner
+      # occlude_mask = ones
+      #    then clear part, repeat, return
+      # else
+      sparse = Dataset.from_generator(
+        gen_occlude,
+        tf.float32,
+        output_shapes = tf.TensorShape(list(self.shape[:2] + (1,)))
+      )
+
+    # Pair image and sparse
+    image_sparse = Dataset.zip((image, sparse))
+
+    # Occlude image, possibly
+    if occlude_size:
+      image_sparse = image_sparse.map(
+        lambda img, spa: (np.multiply(img, spa), spa))
+
+    return (Dataset.zip((image_sparse, trueLab)).batch(self.batch_size))
