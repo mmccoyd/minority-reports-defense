@@ -32,12 +32,43 @@ BATCH_SIZE = 4
 PATCH_SIZE = 16
 PATCH_SHAPE = (PATCH_SIZE, PATCH_SIZE, 1)
 SHIFT = (8, 8)
-EPSILON = 0.01
-EPOCHS = 40
+EPSILON = 0.01 * BATCH_SIZE
+EPOCHS = 1000
 
 DEBUG = True
 
 def main(cfg):
+
+  def run_a_batch(patch, # Tensor ?, of (BATCH x occlude x occlude x channel)
+                  base, # np.ndarray ?, of (BATCH x rows x cols x channel)
+                  target_lab, #  (BATCH,)
+                  ):
+    """Probe a batch of images w/ targets."""
+    for epoch in range(EPOCHS):
+      with tf.compat.v1.GradientTape(watch_accessed_variables=False) as tape:
+        tape.watch(patch)
+
+        # Get logits and loss
+        logits, full = get_logits(patch, base)
+        loss = loss_object(target_lab, logits)
+
+      # Print prediction
+      if epoch % 10 == 0:
+        print(f'epoch {epoch}: predict: {np.argmax(logits, axis=1)}, '
+              f'softmax: \n{softmax_layer(logits)}')
+
+      # Get gradient, adjust patch, clip
+      grads = tape.gradient(loss, patch)
+      patch = tf.clip_by_value(patch - grads * EPSILON, 0, 1)
+
+      # Print full image, every few times
+      if epoch % 100 == 0:
+        print('epoch', epoch)
+        for img in full:
+          print(img_to_str(img))
+
+
+
 
   ###
   # Data: Get batchs of images, labels.
@@ -105,26 +136,8 @@ def main(cfg):
   # Attack
   loss_object = tf.keras.losses.SparseCategoricalCrossentropy(from_logits=True)
   base = zero_base(image, SHIFT, PATCH_SIZE)
-  for epoch in range(EPOCHS):
-    with tf.compat.v1.GradientTape(watch_accessed_variables=False) as tape:
-      tape.watch(patch)
 
-      # Get logits and loss
-      logits, full = get_logits(patch, base)
-      loss = loss_object(target_lab, logits)
-
-    # Print prediction
-    print(f'Predict: {np.argmax(logits, axis=1)}, '
-          f'softmax: {softmax_layer(logits)}')
-
-    # Get gradient, adjust patch, clip
-    grads = tape.gradient(loss, patch)
-    patch = tf.clip_by_value(patch - grads * EPSILON, 0, 1)
-
-    # Print full image, every few times
-    if epoch % 10 == 0:
-      for img in full:
-        print(img_to_str(img))
+  run_a_batch(patch, base, target_lab)
 
 if __name__ == '__main__':
   print('Eager execution:', tf.executing_eagerly())
