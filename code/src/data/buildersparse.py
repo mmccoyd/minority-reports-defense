@@ -107,17 +107,21 @@ class DatasetBuilderSparse(DatasetBuilderSave):
     # Op: to splice in sparse
     splice_spa_in = (  # splice sparse batches in.
       lambda is_ls, sparses: ((is_ls[0], sparses), is_ls[1]))
-    mask_sparse = (
-      lambda i_s, lab: ((np.multiply(i_s[0], i_s[1]), i_s[1]), lab))
+    mask_sparse = (lambda i_s, lab: ((i_s[0] * i_s[1], i_s[1]), lab))
 
     # Splice in sparse
     for name, rand in [('train', train_occlude), ('validation', eval_occlude),
                        ('test', eval_occlude)]:
-      datasets[name] = (
-        Dataset.zip((datasets[name],
-                     sparse_rand if rand else sparse_ones))
-        .map(splice_spa_in)
-        .apply(tensorflow.data.experimental.unbatch())
+      ds = (Dataset.zip((datasets[name],
+                        sparse_rand if rand else sparse_ones))
+            .map(splice_spa_in))
+      # Unbatch (based on tf version)
+      if tf.__version__ == '1.15.0-rc1':
+        ds = ds.unbatch() # v1.15
+      else:
+        ds = ds.apply(tensorflow.data.experimental.unbatch())  # v1.14
+      # Add sparse
+      datasets[name] = (ds
         .map(mask_sparse)
         .batch(batch_size, drop_remainder=True)
       )
