@@ -62,7 +62,7 @@ def main(args) -> None:
                         np.float16)
 
         # Hack, to limit memory leak
-        pred_rows, pred_cols = 4, 4
+        pred_rows, pred_cols = 2, 2
 
         # Grid: predict for each
         for row in range(0, pred_rows):
