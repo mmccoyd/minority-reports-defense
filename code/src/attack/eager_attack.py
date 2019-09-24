@@ -6,15 +6,18 @@
 """Attack model. Simple iterative gradient attacks."""
 
 import tensorflow as tf
+tf.compat.v1.enable_eager_execution()  # Set eager at package before any code
+
 from tensorflow.compat.v1.debugging import assert_equal
 from tensorflow.keras.layers import Dense, Dropout, Activation, Flatten
 import numpy as np
 
 from config import cfg
-import data2
-import model as models
+import data
+from data.util import img_to_str
 from layer.add_patch import AddPatch
-from data2.util import img_to_str
+import model as models
+#import prediction
 
 np.set_printoptions(formatter={'float': '{: 0.2f}'.format})
 
@@ -23,7 +26,7 @@ TRAIN_RATIO = 0.1  # fake
 DATA_SPARSE = False
 NUM_LABELS = 10
 
-BATCH_SIZE = 2
+BATCH_SIZE = 4
 
 # Attack
 PATCH_SIZE = 16
@@ -38,12 +41,10 @@ def main(cfg):
 
   ###
   # Data: Get batchs of images, labels.
-  builder = data2.get_builder(cfg, existing=True, train_ratio=TRAIN_RATIO,
+  builder = data.get_builder(cfg, existing=True, train_ratio=TRAIN_RATIO,
                               sparse=DATA_SPARSE)
   data_sets = builder.as_dataset(rep=0, batch_size=BATCH_SIZE)
   eval_data = data_sets['validation']
-  if DEBUG:
-      pass #print('Data: Builder', builder)
 
   ###
   # Base image
@@ -59,18 +60,14 @@ def main(cfg):
 
   ###
   # Model: on image
-  model_store = models.getmodelstore(store_base = cfg.model_savedir_lnk)
+  model_store = models.ModelStore(store_base = cfg.model_savedir_lnk)
   model_store.getblankmodel()
   model_store.load_weights(rep=0)
   model = model_store.model
-  if DEBUG:
-    pass #model.summary()
 
   ###
   # Patch
-  patch = tf.ones((BATCH_SIZE,) + PATCH_SHAPE, dtype=tf.float32) * 0.01
-  if DEBUG:
-    print('patch:', type(patch), patch.shape)
+  patch = tf.ones((BATCH_SIZE,) + PATCH_SHAPE, dtype=tf.float32) * 0.1
 
   ###
   # Model: on patch
@@ -89,20 +86,13 @@ def main(cfg):
 
   def get_logits(patch, base):
     """Get logit from patch. Using fake sparse."""
-    if False:
-      idx = tf.where(tf.not_equal(patch, 0))
-      stick_on = tf.SparseTensor(idx, tf.gather_nd(patch, idx), out_shape)
-      stick_on = tf.sparse.to_dense(stick_on)
-      stick_on = tf.roll(stick_on, shift=SHIFT, axis=(1, 2))
-      full = tf.add(stick_on, base)
-    else:
-      full = addPatch(patch)
-
+    full = addPatch(patch)
     return model([full, sparse]), full
 
   if DEBUG:
+    print('Predict sanity check')
     logits, full = get_logits(patch, image)
-    print('Predict sanity check', softmax_layer(logits))
+    print(' softmax:', softmax_layer(logits))
     for img in full:
       print(img_to_str(img))
     print()
