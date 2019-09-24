@@ -116,10 +116,10 @@ def _d_print(inputs, name: str = 'Foo'):
   is_list = isinstance(inputs, (list, tuple))
   print('{}:   ({})'.format(name, 'List' if is_list else 'Single'))
   if not is_list:
-    print('   ', inputs.dtype, inputs.shape, inputs.name, flush=True)
+    print('   ', inputs.dtype, inputs.shape, flush=True)
   else:
     for ten in inputs:
-      print('   ', ten.dtype, ten.shape, ten.name, flush=True)
+      print('   ', ten.dtype, ten.shape, flush=True)
   print('', flush=True)
   return inputs
 

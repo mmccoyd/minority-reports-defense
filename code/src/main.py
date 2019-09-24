@@ -10,6 +10,7 @@ import data.main_randomize
 import model.main_train
 import model.main_train_report
 import prediction.main_grid_predict
+import prediction.main_pick_targets
 
 def main(cfg):
 
@@ -23,7 +24,7 @@ def main(cfg):
   # Predictions
   prediction.main_grid_predict.main(cfg)
 
-  # TODO pick targets
+  # Pick targets
   prediction.main_pick_targets.main(cfg)
 
   # Probe for adversarial
