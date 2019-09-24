@@ -22,7 +22,7 @@ import model as models
 np.set_printoptions(formatter={'float': '{: 0.2f}'.format})
 
 # Data
-TRAIN_RATIO = 0.1  # fake
+TRAIN_RATIO = 0.9
 DATA_SPARSE = False
 NUM_LABELS = 10
 
@@ -49,8 +49,12 @@ def main(cfg):
   ###
   # Base image
   image, true_lab = next(iter(eval_data))    # 4D batch of one images
-  target_lab = true_lab + 1 % NUM_LABELS
   image = image.numpy()  # 4D array
+
+  # Targets
+  #target_store = prediction.get_target_store(cfg.target_base)# to try
+  target_lab = (true_lab + 1) % NUM_LABELS
+
   if DEBUG:
     print(f'Image shapes: {image.shape} {true_lab.shape} {target_lab.shape}'
           f'type: {type(image)} \n'
