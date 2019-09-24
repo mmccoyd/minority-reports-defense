@@ -61,10 +61,13 @@ def main(args) -> None:
         grid = np.zeros((pred_rows, pred_cols, num_images, num_labels),
                         np.float16)
 
+        # Hack, to limit memory leak
+        pred_rows, pred_cols = 4, 4
+
         # Grid: predict for each
-        for row in [0, 1]: #range(0, pred_rows):
+        for row in range(0, pred_rows):
           print('\nrow {}: '.format(row), end='', flush=True)
-          for col in [0, 1]: #range(0, pred_cols):
+          for col in range(0, pred_cols):
             valid_ds = builder.as_dataset(rep=rep, batch_size=BATCH_SIZE,
                                           occlude_corner=(row, col),
                                           eval_occlude=True)['validation']
