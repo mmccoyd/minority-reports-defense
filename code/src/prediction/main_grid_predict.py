@@ -61,18 +61,20 @@ def main(args) -> None:
         grid = np.zeros((pred_rows, pred_cols, num_images, num_labels),
                         np.float16)
 
-        # Hack, to limit memory leak
-        pred_rows, pred_cols = 2, 2
 
         # Grid: predict for each
-        for row in range(0, pred_rows):
-          print('\nrow {}: '.format(row), end='', flush=True)
-          for col in range(0, pred_cols):
-            valid_ds = builder.as_dataset(rep=rep, batch_size=BATCH_SIZE,
-                                          occlude_corner=(row, col),
-                                          eval_occlude=True)['validation']
-            grid[row, col, :, :] = tf.nn.softmax(model.predict(valid_ds))
-            print('.', end='', flush=True)
+        if False: # disable
+          # Hack, to limit memory leak
+          pred_rows, pred_cols = 2, 2
+
+          for row in range(0, pred_rows):
+            print('\nrow {}: '.format(row), end='', flush=True)
+            for col in range(0, pred_cols):
+              valid_ds = builder.as_dataset(rep=rep, batch_size=BATCH_SIZE,
+                                            occlude_corner=(row, col),
+                                            eval_occlude=True)['validation']
+              grid[row, col, :, :] = tf.nn.softmax(model.predict(valid_ds))
+              print('.', end='', flush=True)
 
         # Save
         predstore.save_pred(
