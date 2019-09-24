@@ -7,8 +7,11 @@
 
 from contextlib import ExitStack, redirect_stdout
 import os
+import gc
+#import psutil
 
 import tensorflow as tf
+import tensorflow.keras.backend as K
 from tensorflow.keras.callbacks import CSVLogger, LearningRateScheduler
 
 from config import cfg
@@ -89,6 +92,13 @@ def main(cfg):
                     verbose=VERBOSE_TRAIN,
           )
           model_store.save_weights()
+
+      # Cleanup, once out of 'with graph'
+      #print('pre cleanup: ', psutil.virtual_memory().used / 2 ** 30)
+      model_store.model = None
+      del model
+      gc.collect()
+      #print('post cleanup:', psutil.virtual_memory().used / 2 ** 30)
 
 if __name__ == '__main__':
   print('Eager execution:', tf.executing_eagerly())
