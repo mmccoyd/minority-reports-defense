@@ -31,7 +31,6 @@ import numpy as np
 import tensorflow as tf
 from tensorflow.data import Dataset
 from tensorflow.keras.preprocessing.image import ImageDataGenerator # to augment
-import tensorflow_datasets as tfds # for classes used in info
 from tensorflow.compat.v1.data.experimental import cardinality
 
 from . import SETS
@@ -123,10 +122,12 @@ class DatasetBuilder(object):
     if not self._info:
       split_idx = int(self._y_train.size * self.train_ratio)
       self._info = SimpleNamespace(
-        features={
-          'image': tfds.features.Tensor(shape=self._x_train.shape[1:],
-                                        dtype=DTYPE_IMG),
-          'label': tfds.features.ClassLabel(num_classes=self._y_train.max()+1),
+        features={# could be tfds.Tensor and ClassLabel but avoiding depend
+          'image': SimpleNamespace(shape=self._x_train.shape[1:],
+                                   dtype=DTYPE_IMG),
+          'label': SimpleNamespace(shape=(),
+                                   dtype=tf.int64,
+                                   num_classes=self._y_train.max()+1),
           },
         splits={
           'train' : SimpleNamespace(num_examples=split_idx),

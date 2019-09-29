@@ -9,7 +9,7 @@ import configparser
 import os
 
 import numpy as np
-import pandas as pd
+import pandas as pd # read csv or save DataFrame rep file
 
 import data.builder
 

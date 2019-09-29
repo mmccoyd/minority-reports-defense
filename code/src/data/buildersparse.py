@@ -5,13 +5,13 @@
 
 """Datasets provide ((image, sparse), label)."""
 
+from types import SimpleNamespace
 from typing import Tuple
 
 import numpy as np
 import tensorflow as tf
 import tensorflow.data.experimental  # unbatch
 from tensorflow.data import Dataset
-import tensorflow_datasets as tfds # for classes used in info
 
 from . import util # for mask_array
 from . import DEFAULT_BATCH_SZ
@@ -32,11 +32,11 @@ class DatasetBuilderSparse(DatasetBuilderSave):
     """Pass args to super class."""
     super().__init__(cfg, **kwargs)
     shape = self.info.features['image'].shape
-    self._info.features['image'] = (
-      tfds.features.Tensor(shape=self._x_train.shape[1:],
-                           dtype=self._x_train.dtype),
-      tfds.features.Tensor(shape=self._x_train.shape[1:3] + (1,),
-                           dtype=DTYPE_SPARSE),
+    self._info.features['image'] = (# could be tfds.Tensor but avoiding depend
+      SimpleNamespace(shape=self._x_train.shape[1:],
+                      dtype=self._x_train.dtype),
+      SimpleNamespace(shape=self._x_train.shape[1:3] + (1,),
+                      dtype=DTYPE_SPARSE),
       )
 
 
