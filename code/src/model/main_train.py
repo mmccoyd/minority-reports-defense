@@ -37,34 +37,38 @@ loss_object = tf.keras.losses.SparseCategoricalCrossentropy()
 annealer = LearningRateScheduler(lambda ep: 1e-3 * 0.95 ** ep, verbose=0)
 optimizer = tf.keras.optimizers.Adam()
 
-def main(cfg):
+class Trainer(object):
+  def __init__(self, model):
+    self.model = model
+
   @tf.function
-  def train_step(images, labels):
+  def train_step(self, images, labels):
     """Train model on data."""
     with tf.GradientTape() as tape:
       # Get predictions and loss
-      predictions = tf.nn.softmax(model(images))
+      predictions = tf.nn.softmax(self.model(images))
       loss = loss_object(labels, predictions)
 
     # Apply gradients
-    gradients = tape.gradient(loss, model.trainable_variables)
-    optimizer.apply_gradients(zip(gradients, model.trainable_variables))
+    gradients = tape.gradient(loss, self.model.trainable_variables)
+    optimizer.apply_gradients(zip(gradients, self.model.trainable_variables))
 
     # Log
     train_loss(loss)
     train_accuracy(labels, predictions)
 
   @tf.function
-  def test_step(images, labels):
+  def test_step(self, images, labels):
     """Evaluate model on data."""
     # Get predictions and loss
-    predictions = tf.nn.softmax(model(images))
+    predictions = tf.nn.softmax(self.model(images))
     loss = loss_object(labels, predictions)
 
     # Log
     test_loss(loss)
     test_accuracy(labels, predictions)
 
+def main(cfg):
   with ExitStack() as stack:
     os.mkdir(cfg.model_savedir_new)
 
@@ -107,14 +111,16 @@ def main(cfg):
 
         # Model: create new model
         model = model_store.getblankmodel()
+        model_store.plot_model(model, f'model{self.current_rep}_plot_cnn.png')
+        trainer = Trainer(model)
 
         for epoch in range(cfg.epochs):
           # Train
           for _, (images, labels) in zip(range(train_batches), train_ds):
-            train_step(images, labels)
+            trainer.train_step(images, labels)
           # Evaluatate
           for test_images, test_labels in eval_ds:
-            test_step(test_images, test_labels)
+            trainer.test_step(test_images, test_labels)
           # Log
           template = ('Epoch {}, Loss: {}, Accuracy: {},'
                       'Test Loss: {}, Test Accuracy: {}')

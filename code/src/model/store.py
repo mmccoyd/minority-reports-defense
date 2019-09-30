@@ -120,6 +120,8 @@ class ModelStore(object):
                                     store_base=self.store_base)
     # TODO FIX save=False,  causing main_attack to save conf_file in src/
     # TODO FIX conf_file=os.path.join(self.store_base, model._CNN_CONF),
+    if DEBUG:
+      self.model.summary()
     return self.model
 
   @contextmanager
