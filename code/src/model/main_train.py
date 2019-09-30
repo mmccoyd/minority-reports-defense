@@ -8,11 +8,11 @@
 from contextlib import ExitStack, redirect_stdout
 import os
 import gc
-#import psutil
 
 import tensorflow as tf
 import tensorflow.keras.backend as K
 from tensorflow.keras.callbacks import CSVLogger, LearningRateScheduler
+from tensorflow.keras.metrics import SparseCategoricalAccuracy
 
 from config import cfg
 import data
@@ -27,45 +27,43 @@ log_file = True
 
 DATA_SPARSE = True # what data source feeds and model expects
 
-loss_object = tf.keras.losses.SparseCategoricalCrossentropy(from_logits=True)
+# Metrics
+train_loss = tf.keras.metrics.Mean(name='train_loss')
+train_accuracy = SparseCategoricalAccuracy(name='train_accuracy')
+test_loss = tf.keras.metrics.Mean(name='test_loss')
+test_accuracy = SparseCategoricalAccuracy(name='test_accuracy')
+
+loss_object = tf.keras.losses.SparseCategoricalCrossentropy()
 annealer = LearningRateScheduler(lambda ep: 1e-3 * 0.95 ** ep, verbose=0)
+optimizer = tf.keras.optimizers.Adam()
 
 def main(cfg):
+  @tf.function
+  def train_step(images, labels):
+    """Train model on data."""
+    with tf.GradientTape() as tape:
+      # Get predictions and loss
+      predictions = tf.nn.softmax(model(images))
+      loss = loss_object(labels, predictions)
+
+    # Apply gradients
+    gradients = tape.gradient(loss, model.trainable_variables)
+    optimizer.apply_gradients(zip(gradients, model.trainable_variables))
+
+    # Log
+    train_loss(loss)
+    train_accuracy(labels, predictions)
 
   @tf.function
-  def train():
-    # Data: get datasets, and number of batches
-    data_sets = builder.as_dataset(rep=rep, batch_size=BATCH_SZ)
-    train_ds = data_sets['train'].repeat().prefetch(3)
-    eval_ds = data_sets['validation'].prefetch(3)
-    train_batches = builder.info.splits['train'].num_examples // BATCH_SZ
-    eval_batches = builder.info.splits['validation'].num_examples// BATCH_SZ
+  def test_step(images, labels):
+    """Evaluate model on data."""
+    # Get predictions and loss
+    predictions = tf.nn.softmax(model(images))
+    loss = loss_object(labels, predictions)
 
-    # Model: create new model
-    model = model_store.getblankmodel()
-
-    # Log model: plot model, as graphic and text
-    model_store.plot_model(model, f'model{rep}_plot_cnn.png')
-    model.summary()
-
-    # Train
-    model.compile(optimizer='adam',
-                  loss=loss_object,
-                  metrics=['accuracy', confidence])
-    hist_logger = CSVLogger(
-      os.path.join(model_store.models_reps_dir, 'model_occlude.csv'),
-      separator='\t')
-    model.fit(train_ds,
-              steps_per_epoch=train_batches,
-              epochs=cfg.epochs,
-
-              validation_data=eval_ds,
-              validation_steps=eval_batches,
-              callbacks=[annealer, hist_logger],
-              verbose=VERBOSE_TRAIN,
-    )
-    model_store.save_weights()
-
+    # Log
+    test_loss(loss)
+    test_accuracy(labels, predictions)
 
   with ExitStack() as stack:
     os.mkdir(cfg.model_savedir_new)
@@ -91,14 +89,46 @@ def main(cfg):
     if cfg.model_symlink_create:
       link(cfg.results_base, cfg.model_base, cfg.model_subdir)
 
+    #hist_logger = CSVLogger(
+    #  os.path.join(model_store.models_reps_dir, 'model_occlude.csv'),
+    #  separator='\t')
+
     # Train
     print('Train ratio:', TRAIN_RATIO)
     for rep in range(cfg.reps):
       print('\nRep', rep)
       with model_store.create_repetition(rep):
-        train()
+        # Data: get datasets, and number of batches
+        data_sets = builder.as_dataset(rep=rep, batch_size=BATCH_SZ)
+        train_ds = data_sets['train'].repeat().prefetch(3)
+        eval_ds = data_sets['validation'].prefetch(3)
+        train_batches = builder.info.splits['train'].num_examples // BATCH_SZ
+        eval_batches = builder.info.splits['validation'].num_examples// BATCH_SZ
 
-      #print('Mem use: ', psutil.virtual_memory().used / 2 ** 30)
+        # Model: create new model
+        model = model_store.getblankmodel()
+
+        for epoch in range(cfg.epochs):
+          # Train
+          for _, (images, labels) in zip(range(train_batches), train_ds):
+            train_step(images, labels)
+          # Evaluatate
+          for test_images, test_labels in eval_ds:
+            test_step(test_images, test_labels)
+          # Log
+          template = ('Epoch {}, Loss: {}, Accuracy: {},'
+                      'Test Loss: {}, Test Accuracy: {}')
+          print(template.format(epoch+1,
+                                train_loss.result(),
+                                train_accuracy.result()*100,
+                                test_loss.result(),
+                                test_accuracy.result()*100))
+          # Reset metrics for next epoch
+          for met in [train_loss, train_accuracy, test_loss, test_accuracy]:
+            met.reset_states()
+
+        model_store.save_weights()
+        #print('Mem use: ', psutil.virtual_memory().used / 2 ** 30)
 
 if __name__ == '__main__':
   print('Eager execution:', tf.executing_eagerly())
