@@ -2,21 +2,32 @@
 
 # This is what we used, it might not be required.
 
-# Core
-tensorflow  #== 1.13.1  with built in keras  2.2.4
+# Install by:
+# - cd to where this is
+# - enter environment
+# - pip install -r requirements.txt
 
-# Data logs
-pandas     # 0.24.1
+
+# Core
+tensorflow==1.15.0rc1     #== 1.14  with *built in keras*
+pyyaml   # to read config.cfg
+
+scipy      # for softmax 
+pandas     # 0.25.1  # for data logs (repetitions, targets, etc)
+matplotlib  # 3.1.1 # for accuracy plots, prediction grid plots
+
+
 
 # Images 
-pillow  # 5.4.1  used by data.gtsrb load_data as newer PIL
-imageio  # 2.5.0 for reading GTSRB and plots
-pydot   # 1.4.1 for keras.utils.plot_model
-matplotlib  # 3.0.2 used by mods_gtsrb, gave us matplotlib-2.2.3
+#pillow  # 5.4.1  used by data.gtsrb load_data as newer PIL
+#imageio  # 2.5.0 for reading GTSRB and plots
+#pydot   # 1.4.1 for keras.utils.plot_model
+
 
 
 # Testing extras
-pylint
+# psutil this is the issue with tfds
+#pylint
 
 #
 ## How we save images and data
