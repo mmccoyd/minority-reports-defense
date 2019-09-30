@@ -28,10 +28,6 @@ log_file = True
 DATA_SPARSE = True # what data source feeds and model expects
 
 # Metrics
-train_loss = tf.keras.metrics.Mean(name='train_loss')
-train_accuracy = SparseCategoricalAccuracy(name='train_accuracy')
-test_loss = tf.keras.metrics.Mean(name='test_loss')
-test_accuracy = SparseCategoricalAccuracy(name='test_accuracy')
 
 loss_object = tf.keras.losses.SparseCategoricalCrossentropy()
 annealer = LearningRateScheduler(lambda ep: 1e-3 * 0.95 ** ep, verbose=0)
@@ -40,6 +36,18 @@ optimizer = tf.keras.optimizers.Adam()
 class Trainer(object):
   def __init__(self, model):
     self.model = model
+
+    # Metrics
+    self.train_loss = tf.keras.metrics.Mean(name='train_loss')
+    self.train_acc = SparseCategoricalAccuracy(name='train_accuracy')
+    self.test_loss = tf.keras.metrics.Mean(name='test_loss')
+    self.test_acc = SparseCategoricalAccuracy(name='test_accuracy')
+
+    # Logger
+    self.hist_logger = CSVLogger(
+      os.path.join(model_store.models_reps_dir, 'model_occlude.csv'),
+      separator='\t')
+    self.hist_logger.set_model(model)
 
   @tf.function
   def train_step(self, images, labels):
@@ -54,8 +62,8 @@ class Trainer(object):
     optimizer.apply_gradients(zip(gradients, self.model.trainable_variables))
 
     # Log
-    train_loss(loss)
-    train_accuracy(labels, predictions)
+    self.train_loss(loss)
+    self.train_acc(labels, predictions)
 
   @tf.function
   def test_step(self, images, labels):
@@ -65,8 +73,28 @@ class Trainer(object):
     loss = loss_object(labels, predictions)
 
     # Log
-    test_loss(loss)
-    test_accuracy(labels, predictions)
+    self.test_loss(loss)
+    self.test_acc(labels, predictions)
+
+  def log(self, epoch):
+    """Record end of epoch stats."""
+    # Get and reset stats
+    stats = {
+      acc: self.train_acc.result() * 100, loss: self.train_loss.result(),
+      val_acc: self.test_acc.result() * 100, val_loss: self.test_loss.result()}
+    for met in [self.train_loss, self.train_accuracy,
+                self.test_loss, self.test_accuracy]:
+      met.reset_states()
+
+    # Print
+    template = ('Epoch {}, Loss: {}, Accuracy: {},'
+                'Test Loss: {}, Test Accuracy: {}')
+    #print(template.format(epoch+1, )
+    # Reset metrics for next epoch
+
+    # Log
+    self.hist_logger.on_epoch_end(epoch, stats)
+
 
 def main(cfg):
   with ExitStack() as stack:
@@ -93,10 +121,6 @@ def main(cfg):
     if cfg.model_symlink_create:
       link(cfg.results_base, cfg.model_base, cfg.model_subdir)
 
-    #hist_logger = CSVLogger(
-    #  os.path.join(model_store.models_reps_dir, 'model_occlude.csv'),
-    #  separator='\t')
-
     # Train
     print('Train ratio:', TRAIN_RATIO)
     for rep in range(cfg.reps):
@@ -122,16 +146,7 @@ def main(cfg):
           for test_images, test_labels in eval_ds:
             trainer.test_step(test_images, test_labels)
           # Log
-          template = ('Epoch {}, Loss: {}, Accuracy: {},'
-                      'Test Loss: {}, Test Accuracy: {}')
-          print(template.format(epoch+1,
-                                train_loss.result(),
-                                train_accuracy.result()*100,
-                                test_loss.result(),
-                                test_accuracy.result()*100))
-          # Reset metrics for next epoch
-          for met in [train_loss, train_accuracy, test_loss, test_accuracy]:
-            met.reset_states()
+          trainer.log()
 
         model_store.save_weights()
         #print('Mem use: ', psutil.virtual_memory().used / 2 ** 30)

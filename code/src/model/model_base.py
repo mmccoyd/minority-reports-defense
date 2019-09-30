@@ -44,7 +44,7 @@ class OurModel(Model):
 
     # Layers
     logits = self._create(place_image, place_sparsity)
-            
+
     # Model
     super().__init__(inputs=[place_image, place_sparsity], outputs=logits)
 
