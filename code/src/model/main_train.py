@@ -36,9 +36,8 @@ def main(cfg):
     data_sets = builder.as_dataset(rep=rep, batch_size=BATCH_SZ)
     splits = builder.info.splits
 
-    # Model: create new model
+    # Model: get new model
     model = model_store.getblankmodel()
-    model_store.plot_model(model, f'model{rep}_plot_cnn.png')
 
     # Train
     model.compile(optimizer='adam',

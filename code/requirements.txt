@@ -9,19 +9,20 @@
 
 
 # Core
-tensorflow==1.15.0rc1     #== 1.14  with *built in keras*
+tensorflow==1.15.0rc2     #== 1.14  with *built in keras*
 pyyaml   # to read config.cfg
 
 scipy      # for softmax 
 pandas     # 0.25.1  # for data logs (repetitions, targets, etc)
-matplotlib  # 3.1.1 # for accuracy plots, prediction grid plots
 
+matplotlib  # 3.1.1 # for accuracy plots, prediction grid plots
+pydot   # 1.4.1 for keras.utils.plot_model
 
 
 # Images 
 #pillow  # 5.4.1  used by data.gtsrb load_data as newer PIL
 #imageio  # 2.5.0 for reading GTSRB and plots
-#pydot   # 1.4.1 for keras.utils.plot_model
+
 
 
 

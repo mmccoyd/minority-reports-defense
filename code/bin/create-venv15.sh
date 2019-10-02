@@ -5,7 +5,7 @@
 # Venv named as: Minority Reports - foo  (mr_foo)
 
 VENV='mr_tf15'
-TF='1.15.0-rc1'
+TF='1.15.0-rc2'
 
 echo creating $VENV with tf $TF
 
@@ -17,7 +17,8 @@ pip3 install --upgrade pip setuptools
 
 
 # Tensorflow
-pip3 install --upgrade tensorflow==$TF pandas pyyaml scipy pandas matplotlib
+pip3 install --upgrade tensorflow==$TF \
+		 pandas pyyaml scipy pandas matplotlib pydot
 
 exit
 

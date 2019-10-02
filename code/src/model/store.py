@@ -124,6 +124,7 @@ class ModelStore(object):
     # TODO FIX conf_file=os.path.join(self.store_base, model._CNN_CONF),
     if DEBUG:
       self.model.summary()
+      self.plot_model()
     return self.model
 
   @contextmanager
@@ -148,10 +149,13 @@ class ModelStore(object):
     save_name = self.sparse_fmt.format(rep=rep)
     self.model = tf.keras.models.load_model(save_name)
 
-  def plot_model(self, model, file_name):
+  def plot_model(self):
     """Plot model as png to savedir."""
-    plot_model(model, to_file=os.path.join(self.store_base, file_name),
-               show_shapes=True)
+    if self.models_reps_dir:
+      path = os.path.join(self.models_reps_dir,  'model_graph.png')
+    else:
+      path = os.path.join(self.store_base, 'model_graph.png')
+    plot_model(self.model, to_file=path, show_shapes=True)
 
   def __repr__(self):
     return (f'Model store:\n'
