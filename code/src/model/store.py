@@ -10,11 +10,13 @@ from contextlib import contextmanager, redirect_stdout
 import os
 
 import pandas as pd
+import tensorflow as tf
 
 try: # import plot_model if not on server
   import pydot
   from tensorflow.keras.utils import plot_model
 except ImportError: # otherwise define as no-op
+  print('No pydot package, so not model plots.')
   def plot_model(*_args, **_kwargs):
     pass
 
@@ -136,15 +138,15 @@ class ModelStore(object):
       with redirect_stdout(f):
         yield
 
-  def save_weights(self) -> None:
+  def save_model(self) -> None:
     """Save model under current repetition."""
     save_name = self.sparse_fmt.format(rep=self.current_rep)
-    self.model.save_weights(save_name)
+    self.model.save(save_name, save_format='tf')
 
-  def load_weights(self, rep: int) -> None:
+  def load_model(self, rep: int=0) -> None:
     """Load self.model with weights trained with occlude images."""
     save_name = self.sparse_fmt.format(rep=rep)
-    self.model.load_weights(save_name, by_name=True)
+    self.model = tf.keras.models.load_model(save_name)
 
   def plot_model(self, model, file_name):
     """Plot model as png to savedir."""
@@ -170,5 +172,5 @@ _REPS_DIR = 'models{rep}'
    So ../results/models/models_<timestamp>_<args>/models0/"""
 
 # Under Models Rep
-_SPARSE = "model_occlude.h5"  # need .h5 or warns of loss on load
+_SPARSE = "model_occlude"
 """Under models rep: model trained with random areas sparse."""
