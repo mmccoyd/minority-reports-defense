@@ -3,7 +3,7 @@
 ## This program is licenced under the BSD 2-Clause licence,
 ## contained in the LICENCE file in the root code directory.
 
-"""Layer creates true for each input."""
+"""Stream true. From dummy input."""
 
 import tensorflow as tf
 from tensorflow.keras.layers import Layer

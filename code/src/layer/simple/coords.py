@@ -3,7 +3,7 @@
 ## This program is licenced under the BSD 2-Clause licence,
 ## contained in the LICENCE file in the root code directory.
 
-"""Layer creates random coordinate pairs."""
+"""Stream random (or fixed) coordinate pairs. From dummy input."""
 
 from typing import Tuple
 
@@ -17,24 +17,24 @@ from util.tensor import _d_print, debug_build, debug_call, debug_compute
 
 DEBUG = True
 
-class Corner(Layer):
+class Coords(Layer):
   """Create random (or fixed) 2D coordinates, [0..size-1], from dummy input.
 
   If coord is:
   * None: stream random coordinate pairs  (the default)
   * Fixed: stream it
 
-  Input tensor is dummy stream, of images, used to trigger corner production.
+  Input tensor is dummy stream, of images, used to trigger coords production.
 
   # Usage
 
-  - Random corner(s) to train model
-  - Fixed corner(s) to create prediction grid
+  - Random coords(s) to train model
+  - Fixed coord(s) to create prediction grid
 
   # Example
   ```
-    lay_corner = Corner(sess, 21)(dummy_input)
-    lay_sp_masks = SparseLayer((28, 28, 1), 8)(lay_corner)  -> sparse_masks
+    lay_coords = Coords(sess, 21)(dummy_input)
+    lay_sp_masks = SparseLayer((28, 28, 1), 8)(lay_coords)  -> sparse_masks
   ```
   """
   def __init__(self,
@@ -42,9 +42,9 @@ class Corner(Layer):
                size: int,
                **kwargs):
     """Save range of rows, columns."""
-    super(Corner, self).__init__(**kwargs)
+    super(Coords, self).__init__(**kwargs)
     if DEBUG:
-      print('Corner __init__() size:', size)
+      print('Coords __init__() size:', size)
 
     # Save args
     self.size = size
@@ -61,10 +61,10 @@ class Corner(Layer):
   @debug_build(DEBUG)
   def build(self, _dummy_input_shape):
     """Ignore input shape.""" # We have just to add debugging
-    super(Corner, self).build(_dummy_input_shape)
+    super(Coords, self).build(_dummy_input_shape)
 
   def update(self, fixed: bool, coord: Tuple):
-    """Set if corner is fixed, and, if fixed, its location."""
+    """Set if coords is fixed, and, if fixed, its location."""
     self.sess.run([tf.assign(self.var_fixed, self.assign_fixed),
                    tf.assign(self.var_coord, self.assign_coord),],
                   {self.assign_fixed: fixed,
@@ -73,16 +73,16 @@ class Corner(Layer):
   @debug_call(DEBUG)
   def call(self, dummy_inputs):
     def fun(_dummy):
-      """Return a corner for each dummy input."""
-      _d_print(_dummy, 'Corner call fun inputs')
+      """Return a coord set for each dummy input."""
+      _d_print(_dummy, 'Coords call fun inputs')
       return tf.cond(
         self.var_fixed,
         lambda: self.var_coord,
         lambda: tf.random_uniform([2], minval=0, maxval=self.size,
                                   dtype=tf.int32))
 
-    # Sparse map for each input corner
-    return tf.map_fn(fun, dummy_inputs, dtype=tf.int32, name='corner')
+    # Sparse map for each input coords
+    return tf.map_fn(fun, dummy_inputs, dtype=tf.int32, name='coords')
 
   @debug_compute(DEBUG)
   def compute_output_shape(self, _dummy_input_shape):
@@ -90,6 +90,6 @@ class Corner(Layer):
     return (None, 2)
 
   def get_config(self):
-    config = super(Corner, self).get_config()
+    config = super(Coords, self).get_config()
     config.update({'size': self.size})
     return config
