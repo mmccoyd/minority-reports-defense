@@ -1,0 +1,31 @@
+Some passible ways to disable warnings
+
+
+# In the shell
+
+foo.py 2>&1 | grep -v 'From /Users/mmccoyd/venv/mr2019feb' | grep -v 'bar'
+
+
+# In the code
+
+import warnings
+
+#warnings.filterwarnings("ignore", r'The name .+ is deprecated',)
+
+#logging.getLogger("tensorflow").setLevel(logging.ERROR)
+#logging.getLogger("foolbox").setLevel(logging.ERROR)
+
+# Turns off deprication messages within tf
+os.environ['TF_CPP_MIN_LOG_LEVEL'] = '3'  # or any {'0', '1', '2'}
+
+tf.compat.v1.logging.set_verbosity(tf.compat.v1.logging.ERROR)
+
+
+with warnings.catch_warnings():
+  import foo
+
+tf.compat.v1.logging.set_verbosity(tf.compat.v1.logging.WARN)
+
+
+from tensorflow.python.util import deprecation
+deprecation._PRINT_DEPRECATION_WARNINGS = False  # within its but not ours
