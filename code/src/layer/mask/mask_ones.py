@@ -13,16 +13,16 @@ from tensorflow.keras.layers import Layer
 
 from util.tensor import _d_print, debug_build, debug_call, debug_compute
 
-DEBUG = True
+DEBUG = False
 
 class MaskOnes(Layer):
   """Generate mask with all ones.
 
-  Init with mask shape.
+  Init with mask shape so that we can use anything, such as true, as input.
 
   # Example
   ```
-    ones_mask = OnesLayer((28, 28, 1))(fake_tensor_in)  -> ones_mask
+    ones_mask = MaskOnes((28, 28, 1))(fake_tensor_in)  -> ones_mask
   ```
 
   Create masks that mask nothing, for use on all_pixel model.
@@ -47,7 +47,7 @@ class MaskOnes(Layer):
 
     def fun(corner):
       """Return image mask at corner, or all-ones map if map not used."""
-      _d_print(corner, 'OnesLayer call fun inputs')
+      #_d_print(corner, 'MaskOnes call fun inputs')
       return self.all_ones
 
     # All ones map for each (fake) input

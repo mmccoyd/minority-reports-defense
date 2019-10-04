@@ -15,7 +15,7 @@ from tensorflow.keras.models import Model
 import model
 from util.tensor import debug_call, LayerImgToStr
 
-DEBUG = True
+DEBUG = False
 
 class OurModel(Model):
   """Saves parameters."""
