@@ -41,7 +41,6 @@ DATA_SPARSE = True
 START_IMAGE = 0
 NUM_IMAGES = 500
 
-
 _LOG_NAME = 'targets_log.txt'
 
 def main(cfg) -> None:
