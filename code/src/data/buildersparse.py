@@ -116,7 +116,7 @@ class DatasetBuilderSparse(DatasetBuilderSave):
                         sparse_rand if rand else sparse_ones))
             .map(splice_spa_in))
       # Unbatch (based on tf version)
-      if tf.__version__ == '1.15.0-rc2':
+      if tf.__version__ == '1.15.0-rc3':
         ds = ds.unbatch() # v1.15
       else:
         ds = ds.apply(tensorflow.data.experimental.unbatch())  # v1.14
