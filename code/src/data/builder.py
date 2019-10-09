@@ -54,7 +54,7 @@ class DatasetBuilder(object):
   - cfg.dataset : str - Name of dataset e.g. 'mnist'
   - cfg.reps : int - Number of train/validation permutations to create
   - cfg.data_seeds : List[int] - Seed for numpy for each reps permutation
-  - train_ratio : float : Ratio of train/validation used for training
+  - cfg.train_ratio : float : Ratio of train/validation used for training
 
   No re-optimized storage of images to disk. Just loded into RAM numpy array.
 
@@ -64,11 +64,10 @@ class DatasetBuilder(object):
 
   Not *really* sure TFDS splits would not sufice, but solid indexes is cleaner.
   """
-  def __init__(self, cfg: SimpleNamespace,
-               train_ratio=DEFAULT_TRAIN_RATIO):
+  def __init__(self, cfg: SimpleNamespace):
     """cfg defines: data_seeds"""
     self.name: str = cfg.dataset
-    self.train_ratio: float = train_ratio
+    self.train_ratio: float = cfg.train_ratio
     # Data, from download_and_prepare
     self._x_train, self._y_train = None, None
     self._x_test, self._y_test = None, None

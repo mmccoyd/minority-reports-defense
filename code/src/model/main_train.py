@@ -19,7 +19,6 @@ import model as models
 from util.file import link
 
 BATCH_SZ = 64
-TRAIN_RATIO = 0.9
 VERBOSE_TRAIN = 2 # 0: none,  2: time, results,  1: 2 + batches progress
 log_file = True
 
@@ -69,8 +68,7 @@ def main(cfg):
       stack.enter_context(redirect_stdout(log)) # fix: never exit context
 
     # Data: get builder that was saved
-    builder = data.get_builder(cfg, existing=True, train_ratio=TRAIN_RATIO,
-                               sparse=DATA_SPARSE)
+    builder = data.get_builder(cfg, existing=True, sparse=DATA_SPARSE)
     print('Data: Builder\n', builder)
 
     # Model store, new
@@ -84,7 +82,7 @@ def main(cfg):
       link(cfg.results_base, cfg.model_base, cfg.model_subdir)
 
     # Train
-    print('Train ratio:', TRAIN_RATIO)
+    print('Train ratio:', cfg.train_ratio)
     for rep in range(cfg.reps):
       print('\nRep', rep)
       with model_store.create_repetition(rep):

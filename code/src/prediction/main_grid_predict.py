@@ -19,7 +19,6 @@ from functions.functions import AllPixelPredictor, OccludeGridPredictor
 import model as models
 import prediction
 
-TRAIN_RATIO = 0.9 # must match from earlier... TODO put in config.
 BATCH_SIZE = 100  # assuming the validation or test are a multiple of 100
 HACK_GRID_IMG_END = 2
 
@@ -28,8 +27,7 @@ def main(args) -> None:
   #with ExitStack() as stack:
   if True:
     # Data: get builder
-    builder = data.get_builder(cfg, existing=True, train_ratio=TRAIN_RATIO,
-                               sparse=False)
+    builder = data.get_builder(cfg, existing=True, sparse=False)
     image_shape = builder.info.features['image'].shape
     num_labels = builder.info.features['label'].num_classes
     num_images = builder.info.splits['validation'].num_examples

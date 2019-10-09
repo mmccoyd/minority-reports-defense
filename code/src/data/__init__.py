@@ -10,7 +10,6 @@ from .buildersave import DatasetBuilderSave # if we just want images
 from .buildersparse import DatasetBuilderSparse # if we also want sparse
 
 def get_builder(cfg, *,
-                train_ratio: float = 0.9,
                 sparse = True,
                 existing: bool = False):
   """Return our default, sparse, builder.
@@ -24,6 +23,6 @@ def get_builder(cfg, *,
   else:
     class_ = DatasetBuilderSave
 
-  builder = class_(cfg, existing=existing, train_ratio=train_ratio)
+  builder = class_(cfg, existing=existing)
   #print(builder)
   return builder
