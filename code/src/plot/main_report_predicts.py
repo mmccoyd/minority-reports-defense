@@ -33,7 +33,6 @@ from plot.util import grid2str, cross_ent2str
 STORE_BASE = os.path.join(cfg.results_base, 'store_base')
 STORE_BASE_ATTACK = os.path.join(cfg.results_base, 'store_base')
 
-TRAIN_RATIO = 0.9
 PATCH_SIZE = 6
 REP = 0
 HACK_TRIM = 2000
