@@ -39,33 +39,38 @@ class OccludeGridPredictor(object):
                num_labels):
     """Create array of masks (image_rows, image_cols, 1)."""
     self.model = model
-    self.mask_shape = feature_shape[:2] + (1,)
-    self.occlude_sz = occlude_sz
-    self.num_labels = num_labels
 
-    # Grid of masks
+    # Grid of masks (saved as 1D array, not grid)
+    mask_shape = feature_shape[:2] + (1,)
     grid_rows = feature_shape[0] - occlude_sz + 1
     grid_cols = feature_shape[1] - occlude_sz + 1
-    self.masks = np.ones((grid_rows, grid_cols) + self.mask_shape,
-                         dtype=np.float32)
+    masks = np.ones((grid_rows, grid_cols) + mask_shape,
+                    dtype=np.float32)
     for row in range(grid_rows):
       for col in range(grid_cols):
-        self.masks[row, col,
-                   row:row + occlude_sz, col:col + occlude_sz, :] = 0.0
+        masks[row, col, row:row + occlude_sz, col:col + occlude_sz, :] = 0.0
+    self.masks = tf.constant(np.reshape(
+      masks, ((grid_rows * grid_cols,) + mask_shape)))
 
-    # Grid for result
-    self.grid = np.zeros((grid_rows, grid_cols, self.num_labels), np.float16)
+    # To reshape predictons to grid
+    self.grid_rows = grid_rows
+    self.grid_cols = grid_cols
+    self.num_labels = num_labels
 
+  @tf.function
   def predict(self, image):
-    """Match image with each mask, feed to model, reassemble into grid.
+    """Match image with each mask, feed to model, reshape softmax into grid.
 
     args:
     - image - batch of one image (1, img_rows, img_cols, 1)
     """
-    for i, row in enumerate(self.masks):
-      logit = self.model([image, row])
-      self.grid[i] = tf.nn.softmax(logit)
-    return self.grid
+    softmax = tf.nn.softmax(self.model([image, self.masks]))
+    print('softmax:', softmax.shape)
+
+    grid = tf.reshape(softmax,
+                      (self.grid_rows, self.grid_cols, self.num_labels))
+    print('grid:', grid.shape)
+    return grid
 
   def __repr__(self):
     res = 'GridPred\n'
