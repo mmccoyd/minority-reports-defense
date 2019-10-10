@@ -63,9 +63,8 @@ class OccludeGridPredictor(object):
     - image - batch of one image (1, img_rows, img_cols, 1)
     """
     for i, row in enumerate(self.masks):
-      for j, mask in enumerate(row):
-        logit = self.model([image, mask[np.newaxis,:]])
-        self.grid[i, j] = tf.nn.softmax(logit)
+      logit = self.model([image, row])
+      self.grid[i] = tf.nn.softmax(logit)
     return self.grid
 
   def __repr__(self):
