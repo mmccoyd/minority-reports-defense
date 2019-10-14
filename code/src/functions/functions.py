@@ -65,12 +65,14 @@ class OccludeGridPredictor(object):
     - image - batch of one image (1, img_rows, img_cols, 1)
     """
     softmax = tf.nn.softmax(self.model([image, self.masks]))
-    print('softmax:', softmax.shape)
-
     grid = tf.reshape(softmax,
                       (self.grid_rows, self.grid_cols, self.num_labels))
-    print('grid:', grid.shape)
     return grid
+
+  @tf.function
+  def predict_batch(self, batch):
+    """Predict for batch of images."""
+    return tf.map_fn(lambda x: self.predict(x[tf.newaxis]), batch)
 
   def __repr__(self):
     res = 'GridPred\n'
