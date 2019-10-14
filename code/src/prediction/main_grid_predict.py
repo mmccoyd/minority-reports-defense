@@ -13,7 +13,7 @@ tf.compat.v1.enable_eager_execution()
 
 from config import cfg
 import data
-from functions.functions import AllPixelPredictor, OccludeGridPredictor
+from lib.functions.functions import AllPixelPredictor, OccludeGridPredictor
 import model as models
 import prediction
 

@@ -16,7 +16,7 @@ from tensorflow.keras.callbacks import CSVLogger, LearningRateScheduler
 from config import cfg
 import data
 import model as models
-from util.file import link
+from lib.util.file import link
 
 BATCH_SZ = 64
 VERBOSE_TRAIN = 2 # 0: none,  2: time, results,  1: 2 + batches progress

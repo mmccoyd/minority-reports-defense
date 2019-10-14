@@ -15,7 +15,6 @@ from tensorflow.keras.layers import BatchNormalization
 from tensorflow.keras.models import Model
 
 from model.model_base import OurModel
-import util.tensor  # for LayerImgToStr, _d_print
 
 INPUT_SHAPE = (28, 28, 1) #data.set_mnist.SHAPE
 NUM_LABELS = 10 # data.set_mnist.NUM_LABELS,

@@ -14,7 +14,7 @@ import numpy as np
 import tensorflow as tf
 from tensorflow.keras.layers import Layer
 
-from util.tensor import img_to_str, mask_to_str
+from lib.util.tensor import img_to_str, mask_to_str
 
 DEBUG = False
 

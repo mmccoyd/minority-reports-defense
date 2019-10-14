@@ -64,12 +64,12 @@ import numpy as np  # to set seed
 
 from config import cfg
 
-from callbacks.accuracy import Accuracy
+from lib.callbacks.accuracy import Accuracy
 import data
 import model
 from model.make_prog import make_prog_model
 from model.util import confidence  # as logging metric in training
-from util.tensor import _d_print
+from lib.util.tensor import _d_print
 
 VERBOSE_TRAIN = 2 # 0: none,  2: time, results,  1: 2 + batches progress
 

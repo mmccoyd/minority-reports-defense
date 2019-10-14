@@ -21,7 +21,7 @@ import tensorflow as tf
 
 import data.set_mnist_pred # for SHAPE, NUM_LABELS
 import model.model_base  # for OurModel
-import util.tensor  # for LayerImgToStr
+import lib.util.tensor as tensor # for LayerImgToStr
 
 DEBUG = False
 
@@ -74,7 +74,7 @@ class MnistPredCNN(model.model_base.OurModel):
         inputs = Lambda(
           lambda p: tf.Print(
             p[0], [p[1]], 'CNN image rows ', first_n=300,
-            summarize=10))([inputs, util.tensor.LayerImgToStr()(inputs)])
+            summarize=10))([inputs, tensor.LayerImgToStr()(inputs)])
 
       # Conv 1 + pooling
       lay = Conv2D(con1, (2, 2), use_bias=True)(inputs)

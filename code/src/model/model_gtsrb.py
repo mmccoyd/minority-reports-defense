@@ -31,11 +31,11 @@ import tensorflow as tf
 
 #from mods_keras.convolutional import SparseInvConv2D
 
-from layer.spa_conv_v5 import SpaConv2D
+from lib.layer.spa_conv_v5 import SpaConv2D
 import model.model_base  # for OurModel
-import util.tensor  # for LayerImgToStr, _d_print
+import lib.util.tensor  # for LayerImgToStr, _d_print
 
-_d_print = util.tensor._d_print
+_d_print = lib.util.tensor._d_print
 
 DEBUG = False
 
@@ -80,7 +80,7 @@ class GtsrbBase(model.model_base.OurModel):
       place_image = Lambda(
         lambda p: tf.Print(
           p[0], [p[1]], 'CNN image rows ', first_n=300,
-          summarize=10))([place_image, util.tensor.LayerImgToStr()(
+          summarize=10))([place_image, lib.util.tensor.LayerImgToStr()(
             place_image)])
 
     lay_logit = self._create(place_image, place_sparsity)

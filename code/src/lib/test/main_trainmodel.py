@@ -21,11 +21,11 @@ from config import DEFAULT_MODELS
 from config import CNN_CONF_FILE, TRAIN_CONF_FILE, MODELS_REPS_DIR
 from config import DATA_PERMUTE_FILE, MODEL_ALL_PIXELS
 
-from obscure_layer import ObscureLayer
 import config
 import cnn
 from data.generator import GenFactory
 import data.mnist
+from lib.layer.obscure_layer import ObscureLayer
 
 OPTIMIZER = keras.optimizers.Adadelta()  # not really change anymore
 

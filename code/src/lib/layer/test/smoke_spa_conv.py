@@ -13,8 +13,8 @@ import tensorflow.keras.layers as tf_layers
 import tensorflow_datasets as tfds
 from tensorflow.data import Dataset
 
-from layer.eat import EatLayer
-from layer.spa_conv_v5 import SpaConv2D
+from lib.layer.eat import EatLayer
+from lib.layer.spa_conv_v5 import SpaConv2D
 
 DEBUG_WITH_EAT = False
 

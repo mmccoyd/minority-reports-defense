@@ -13,7 +13,7 @@ from tensorflow.keras.layers import Input, Lambda
 from tensorflow.keras.models import Model
 
 import model
-from util.tensor import debug_call, LayerImgToStr
+from lib.util.tensor import debug_call, LayerImgToStr
 
 DEBUG = False
 

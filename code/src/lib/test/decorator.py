@@ -12,7 +12,7 @@ wrapt.decorator does do the whole job.
 
 import inspect
 
-from layer.ones import OnesLayer  # which uses decorators
+from lib.layer.ones import OnesLayer  # which uses decorators
 
 SHAPE = (7, 7, 1)
 

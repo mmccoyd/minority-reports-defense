@@ -25,11 +25,11 @@ from tensorflow.keras.layers import Lambda
 from tensorflow.keras.layers import BatchNormalization
 from tensorflow.keras.models import Model
 
-from layer.spaconv import SpaConv2D
+from lib.layer.spaconv import SpaConv2D
 from model.model_base import OurModel
-import util.tensor  # for LayerImgToStr, _d_print
+import lib.util.tensor as tensor # for LayerImgToStr, _d_print
 
-_d_print = util.tensor._d_print
+_d_print = tensor._d_print
 _d_print = lambda a, b: 0
 
 INPUT_SHAPE = (28, 28, 1) #data.set_mnist.SHAPE
@@ -63,7 +63,7 @@ class LeNet(MnistBase):
       f_ten = Lambda(
         lambda p: tf.Print(
           p[0], [p[1]], 'CNN image rows ', first_n=300,
-          summarize=10))([image, util.tensor.LayerImgToStr()(f_ten)])
+          summarize=10))([image, tensor.LayerImgToStr()(f_ten)])
 
     # Conv 1 + pooling
     f_ten, s_ten = SpaConv2D(con1, (5, 5), use_bias=True)([f_ten, s_ten])
@@ -146,7 +146,7 @@ class Ciresan(MnistBase):
       f_ten = Lambda(
         lambda p: tf.Print(
           p[0], [p[1]], 'CNN image rows ', first_n=300,
-          summarize=10))([image, util.tensor.LayerImgToStr()(f_ten)])
+          summarize=10))([image, tensor.LayerImgToStr()(f_ten)])
 
     # Conv 1 + pooling
     f_ten, s_ten = SpaConv2D(cn1[0], cn1[1], use_bias=True)(
@@ -208,7 +208,7 @@ class DeotteSimple(MnistBase):
       f_ten = Lambda(
         lambda p: tf.Print(
           p[0], [p[1]], 'CNN image rows ', first_n=300,
-          summarize=10))([image, util.tensor.LayerImgToStr()(f_ten)])
+          summarize=10))([image, tensor.LayerImgToStr()(f_ten)])
 
     # Conv 1 + pooling
     f_ten = Conv2D(cn1[0], cn1[1], use_bias=False)(f_ten)
@@ -291,7 +291,7 @@ class DeotteConvPool(MnistBase):
       f_ten = Lambda(
         lambda p: tf.Print(
           p[0], [p[1]], 'CNN image rows ', first_n=300,
-          summarize=10))([image, util.tensor.LayerImgToStr()(f_ten)])
+          summarize=10))([image, tensor.LayerImgToStr()(f_ten)])
 
     # Conv 1.1 and 1.2
     for sub in [1, 2]:
@@ -350,7 +350,7 @@ class DeotteConvPoolSparse(MnistBase):
       f_ten = Lambda(
         lambda p: tf.Print(
           p[0], [p[1]], 'CNN image rows ', first_n=300,
-          summarize=10))([image, util.tensor.LayerImgToStr()(f_ten)])
+          summarize=10))([image, tensor.LayerImgToStr()(f_ten)])
 
     # Conv 1.1 and 1.2
     for sub in [1, 2]:

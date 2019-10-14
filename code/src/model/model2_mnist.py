@@ -22,8 +22,8 @@ from tensorflow.python.keras import initializers
 
 from data.util import img_to_str
 #from layer.spa_conv_v5 import SpaConv2D
-from layer.spaconv import SpaConv2D
-from layer.add_patch import AddPatch
+from lib.layer.spaconv import SpaConv2D
+from lib.layer.add_patch import AddPatch
 
 _d_print = lambda a, b: 0
 

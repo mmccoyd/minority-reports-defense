@@ -12,7 +12,7 @@ from tensorflow.keras.layers import Input, Activation
 #import tensorflow as tf
 
 import data
-from util.tensor import debug_call
+from lib.util.tensor import debug_call
 
 def make_predgrid_model(
     cnn_sparse: Model,

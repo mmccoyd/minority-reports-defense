@@ -21,7 +21,6 @@ from tensorflow.keras.layers import Conv2D
 
 from layer.spaconv import SpaConv2D
 from model.model_base import OurModel
-import util.tensor  # for LayerImgToStr
 
 INPUT_SHAPE = (7, 7, 1) #data.set_mnist_tiny.SHAPE
 NUM_LABELS = 10 # data.set_mnist_tiny.NUM_LABELS,

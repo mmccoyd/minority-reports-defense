@@ -10,7 +10,7 @@ Debugging Layer uses its second input to multiply by first input.
 import tensorflow as tf
 from tensorflow.keras.layers import Layer
 
-from util.tensor import debug_build, debug_call, debug_compute
+from lib.util.tensor import debug_build, debug_call, debug_compute
 
 DEBUG = True
 

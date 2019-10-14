@@ -8,7 +8,7 @@
 import tensorflow as tf
 from tensorflow.keras.layers import Layer
 
-from util.tensor import _d_print, debug_build, debug_call, debug_compute
+from lib.util.tensor import _d_print, debug_build, debug_call, debug_compute
 
 DEBUG = True
 

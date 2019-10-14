@@ -26,11 +26,11 @@ from tensorflow.keras.layers import Lambda
 from tensorflow.keras.layers import BatchNormalization
 from tensorflow.keras.models import Model
 
-from layer.spaconv import SpaConv2D
+from lib.layer.spaconv import SpaConv2D
+import lib.util.tensor # for LayerImgToStr, _d_print
 from model.model_base import OurModel
-import util.tensor  # for LayerImgToStr, _d_print
 
-_d_print = util.tensor._d_print
+_d_print = lib.util.tensor._d_print
 _d_print = lambda a, b: 0
 
 INPUT_SHAPE = (28, 28, 1) #data.set_mnist.SHAPE
