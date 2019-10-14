@@ -35,7 +35,7 @@ STORE_BASE_ATTACK = os.path.join(cfg.results_base, 'store_base')
 
 PATCH_SIZE = 6
 REP = 0
-HACK_TRIM = 2000
+HACK_TRIM = 20
 
 DEBUG = True
 

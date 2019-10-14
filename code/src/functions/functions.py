@@ -24,13 +24,13 @@ class AllPixelPredictor(object):
 
   @tf.function
   def predict_batch(self, image):
-    """Predict on images, returning softmax."""
+    """Predict on images, returning float16 softmax."""
     logit = self.model.predict_on_batch([image, self.mask(image)])
-    return tf.nn.softmax(logit)
+    return tf.dtypes.cast(tf.nn.softmax(logit), tf.float16)
 
 
 class OccludeGridPredictor(object):
-  """Return softmax prediction grid for one image."""
+  """Return float16 softmax prediction grid."""
 
   def __init__(self,
                model,
@@ -63,16 +63,19 @@ class OccludeGridPredictor(object):
 
     args:
     - image - batch of one image (1, img_rows, img_cols, 1)
+
+    Returns: float16 softmax prediction
     """
     softmax = tf.nn.softmax(self.model([image, self.masks]))
     grid = tf.reshape(softmax,
                       (self.grid_rows, self.grid_cols, self.num_labels))
-    return grid
+    return tf.dtypes.cast(grid, tf.float16)
 
   @tf.function
   def predict_batch(self, batch):
-    """Predict for batch of images."""
-    return tf.map_fn(lambda x: self.predict(x[tf.newaxis]), batch)
+    """Predict for batch of images. Returns: float16 softmax prediction grid."""
+    return tf.map_fn(lambda x: self.predict(x[tf.newaxis]), batch,
+                     dtype=tf.float16)
 
   def __repr__(self):
     res = 'GridPred\n'

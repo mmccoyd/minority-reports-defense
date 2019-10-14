@@ -30,7 +30,7 @@ import prediction.config as pred_cnf
 
 # Which images
 START_IMAGE = 0
-NUM_IMAGES = 500
+NUM_IMAGES = 6000
 
 _LOG_NAME = 'targets_log.txt'
 

@@ -8,10 +8,8 @@
 #from contextlib import ExitStack
 import os
 
-import numpy as np
 import tensorflow as tf
 tf.compat.v1.enable_eager_execution()
-from tensorflow.data import Dataset
 
 from config import cfg
 import data
@@ -19,11 +17,29 @@ from functions.functions import AllPixelPredictor, OccludeGridPredictor
 import model as models
 import prediction
 
-ALL_BATCH_SIZE = 100  # assuming the validation or test are a multiple of 100
-GRID_BATCH_SIZE = 10
-
 def main(args) -> None:
-  """Load images. Load saved models, make predictions for each."""
+  """Load images. Load saved models, make all-pixel and grid predictions.
+
+  Softmax prediction is fairly cheap (even the grid),
+    so overwrites any existing work and is stored in
+    same store_base as images it is done on.
+
+  Input:
+    Models in ../../results<foo>/store_base/.
+    Images from either:
+    a) restored validation set from saved ratio and train/validation indexes, or
+    b) directory of attack images.   TODO
+
+  Output:
+    Store, to ../../results/{store_base_foo}/,
+    a .npz file with:
+    - all_pixel<repeat>: float16 shape: (images, labels)
+    - grid<repeat>: float16 shape: (images, predict_cols, predict_rows, labels)
+             might be (rows, cols)... TODO fix doc
+
+  Usage:
+    $ python3 -m main_gridpredict
+  """
   #with ExitStack() as stack:
   if True:
     # Data: get builder
@@ -45,23 +61,24 @@ def main(args) -> None:
         # Model: Weights and predictor: load
         model_store.load_model(rep)
 
-        # All-pixel:
+        ####
+        # All-pixel
         # Data
-        batch_size = cfg.pred_all_batch_sz
         valid_ds = builder.as_dataset(
-          rep=rep, batch_size=batch_size)['validation']
+          rep=rep, batch_size=cfg.pred_all_batch_sz)['validation']
 
         # Predictor
         all_pix_predictor = AllPixelPredictor(model_store.model, image_shape)
 
         # Result
-        all_pix = tf.TensorArray(tf.float16, size=num_images // batch_size)
+        all_pix = tf.TensorArray(tf.float16,
+                                 size=num_images // cfg.pred_all_batch_sz)
         for i, (image, _label) in valid_ds.enumerate():
-          pred_batch = all_pix_predictor.predict_batch(image)
-          all_pix = all_pix.write(i, tf.dtypes.cast(pred_batch, tf.float16))
+          all_pix = all_pix.write(i, all_pix_predictor.predict_batch(image))
         all_pix = all_pix.concat()
 
-        # Grid:
+        ####
+        # Grid
         # Data
         valid_ds = builder.as_dataset(
           rep=rep, batch_size=cfg.pred_grid_batch_sz)['validation']
@@ -78,11 +95,11 @@ def main(args) -> None:
         # Result
         grid = tf.TensorArray(tf.float16, size=num_batches)
         for i, (image, _label) in valid_ds.enumerate():
-          pred_batch = grid_predictor.predict_batch(image)
-          grid = grid.write(i, tf.dtypes.cast(pred_batch, tf.float16))
+          grid = grid.write(i, grid_predictor.predict_batch(image))
         grid = grid.concat()
         print('grid_preds', grid.shape)
 
+        ####
         # Save
         predstore.save_pred(
           rep,
