@@ -22,7 +22,7 @@ dist/
 downloads/
 eggs/
 .eggs/
-lib/
+#lib/   # we use /lib for some code	
 lib64/
 parts/
 sdist/
@@ -106,3 +106,4 @@ ENV/
 
 # mypy
 .mypy_cache/
+/old_code/

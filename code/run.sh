@@ -1,5 +1,7 @@
 #!/bin/bash
 
+# THIS IS OLD
+
 # Train and attack MNIST. For demo purposes.
 
 # Run from code/. Results will go in ../results/
@@ -19,14 +21,14 @@ cd src
 
 ###
 # Prep Data randomization and splits
-python3 -m main_data_prep -repeats 3
+python3 -m data.main_randomize
 
 # ../results/store_base/
 #   dataset[0..n]
 
 ###
 # Train all_pixel and occluded models
-time python3 -m main_trainmodels -repeats 1 -epochs 10
+time python3 -m model.main_train
 # Train models for each repetition [0..n]
 # 20 epochs gives MNIST val acc all_pixel: ~99.2%, obscured: ~98.9%
 # Time: MNIST GPU: 27 min    laptop: 47 min - per repeat
@@ -37,7 +39,7 @@ time python3 -m main_trainmodels -repeats 1 -epochs 10
 
 ###
 # Get benign predictions, all_pixels and grid
-time python3 -m main_gridpredict
+time python3 -m prediction.main_grid_predict
 # Time: MNIST GPU: 26 min. laptop: 26 min.
 # Time: GTSRB GPU: 2hr 10min - per repeat
 
@@ -46,7 +48,7 @@ time python3 -m main_gridpredict
 
 ###
 # Pick attack targets, first n validation images
-time python3 -m attack.main_pick_targets
+time python3 -m prediction.main_pick_targets
 # Time: MNIST one repeat 5 seconds
 
 # ../results/attack_q_<data_time>/    add symlink attack_t
