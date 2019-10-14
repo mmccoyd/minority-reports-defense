@@ -19,8 +19,8 @@ from functions.functions import AllPixelPredictor, OccludeGridPredictor
 import model as models
 import prediction
 
-BATCH_SIZE = 100  # assuming the validation or test are a multiple of 100
-HACK_GRID_IMG_END = 2
+ALL_BATCH_SIZE = 100  # assuming the validation or test are a multiple of 100
+GRID_BATCH_SIZE = 10
 
 def main(args) -> None:
   """Load images. Load saved models, make predictions for each."""
@@ -46,32 +46,37 @@ def main(args) -> None:
         model_store.load_model(rep)
 
         # All-pixel:
-        # Result array. Data.
+        # Result array
         all_pixel_preds = np.zeros((num_images, num_labels), np.float16)
-        valid_ds = builder.as_dataset(rep=rep, batch_size=BATCH_SIZE)[
+
+        # Data
+        valid_ds = builder.as_dataset(rep=rep, batch_size=ALL_BATCH_SIZE)[
           'validation']
         # Predict
         all_pix_predictor = AllPixelPredictor(model_store.model, image_shape)
         for i, (image, _label) in enumerate(valid_ds):
           all_pixel_preds[
-            i * BATCH_SIZE:
-            (i + 1) * BATCH_SIZE] = all_pix_predictor.predict_batch(image)
+            i * ALL_BATCH_SIZE:
+            (i + 1) * ALL_BATCH_SIZE] = all_pix_predictor.predict_batch(image)
 
         # Grid:
-        # Result array
-        pred_rows = image_shape[0] - cfg.occlude + 1
-        pred_cols = image_shape[1] - cfg.occlude + 1
-        grid_preds = np.zeros((num_images, pred_rows, pred_cols, num_labels),
-                              np.float16)
         # Data
-        valid_ds = builder.as_dataset(rep=rep, batch_size=1)['validation']
-        # Predict
+        valid_ds = builder.as_dataset(rep=rep, batch_size=GRID_BATCH_SIZE)[
+          'validation']
+        num_batches = num_images // GRID_BATCH_SIZE
+
+        # Predictor
         grid_predictor = OccludeGridPredictor(model_store.model, image_shape,
                                               cfg.occlude, num_labels)
-        for i, (image, _lab) in enumerate(valid_ds):
-          grid_preds[i] = grid_predictor.predict(image)
-          if i > HACK_GRID_IMG_END:
-            break
+        print(grid_predictor)
+
+        # Result
+        result = tf.TensorArray(tf.float16, size=num_batches)
+        for i, (image, _label) in valid_ds.enumerate():
+          pred_batch = grid_predictor.predict_batch(image)
+          result = result.write(i, tf.dtypes.cast(pred_batch, tf.float16))
+        grid_preds = result.concat()
+        print('grid_preds', grid_preds.shape)
 
         # Save
         predstore.save_pred(
