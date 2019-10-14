@@ -20,22 +20,13 @@ Usage:
 """
 from contextlib import ExitStack, redirect_stdout
 import os
-
 import numpy as np  # to set seed
 
 from config import cfg
-
 import data
 import model as models  # for default store base, and to read for number of reps
 import prediction  # for softmax of base images to pick most/least likely target
 import prediction.config as pred_cnf
-
-DEBUG = 0
-
-HACK_TRIM = 5000
-
-TRAIN_RATIO = 0.9
-DATA_SPARSE = True
 
 # Which images
 START_IMAGE = 0
@@ -51,12 +42,6 @@ def main(cfg) -> None:
     """Pick targets for one repetition."""
     print('\nRepeat', rep)
     # Get validation data for base images and original labels
-    #gen_fact = dataset.get_gen_factory(rep)
-    #base_images = gen_fact.get_data(gen_fact.slice_valid)
-    #labels = base_images.trueLab[START_IMAGE:START_IMAGE + NUM_IMAGES]
-    #ids = base_images.id[START_IMAGE:START_IMAGE + NUM_IMAGES]
-
-    # Get validation data for base images and original labels
     base_images = builder.as_data(rep)
     labels = base_images['validation'][1]
     ids = np.zeros(labels.shape, dtype=np.int8)
@@ -67,8 +52,6 @@ def main(cfg) -> None:
       occlude_trained=True)
 
     print('pred size', pred_soft.shape)
-    pred_soft = pred_soft[:HACK_TRIM]
-    print('pred size', pred_soft.shape, 'post hack trim.')
 
     pred_soft = pred_soft[START_IMAGE:START_IMAGE + NUM_IMAGES]
 
@@ -91,8 +74,7 @@ def main(cfg) -> None:
           START_IMAGE, NUM_IMAGES))
 
         # Inputs: data generator factory, model store, pred_store
-        builder = data.get_builder(cfg, existing=True, train_ratio=TRAIN_RATIO,
-                                    sparse=DATA_SPARSE) # for image labels
+        builder = data.get_builder(cfg, existing=True, sparse=False)#true_labels
         modelstore = models.ModelStore(store_base = cfg.model_savedir_lnk)# reps
         pred_store = prediction.PredStore(cfg.model_savedir_lnk)# for occl pred
 

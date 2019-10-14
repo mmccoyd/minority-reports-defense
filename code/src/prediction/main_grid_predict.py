@@ -46,24 +46,29 @@ def main(args) -> None:
         model_store.load_model(rep)
 
         # All-pixel:
-        # Result array
-        all_pixel_preds = np.zeros((num_images, num_labels), np.float16)
-
         # Data
-        valid_ds = builder.as_dataset(rep=rep, batch_size=ALL_BATCH_SIZE)[
-          'validation']
-        # Predict
+        batch_size = cfg.pred_all_batch_sz
+        valid_ds = builder.as_dataset(
+          rep=rep, batch_size=batch_size)['validation']
+
+        # Predictor
         all_pix_predictor = AllPixelPredictor(model_store.model, image_shape)
-        for i, (image, _label) in enumerate(valid_ds):
-          all_pixel_preds[
-            i * ALL_BATCH_SIZE:
-            (i + 1) * ALL_BATCH_SIZE] = all_pix_predictor.predict_batch(image)
+
+        # Result
+        all_pix = tf.TensorArray(tf.float16, size=num_images // batch_size)
+        for i, (image, _label) in valid_ds.enumerate():
+          pred_batch = all_pix_predictor.predict_batch(image)
+          all_pix = all_pix.write(i, tf.dtypes.cast(pred_batch, tf.float16))
+        all_pix = all_pix.concat()
 
         # Grid:
         # Data
-        valid_ds = builder.as_dataset(rep=rep, batch_size=GRID_BATCH_SIZE)[
-          'validation']
-        num_batches = num_images // GRID_BATCH_SIZE
+        valid_ds = builder.as_dataset(
+          rep=rep, batch_size=cfg.pred_grid_batch_sz)['validation']
+        num_batches = num_images // cfg.pred_grid_batch_sz
+        if cfg.pred_grid_cnt != -1:
+          num_batches = cfg.pred_grid_cnt // cfg.pred_grid_batch_sz
+          valid_ds = valid_ds.take(num_batches)
 
         # Predictor
         grid_predictor = OccludeGridPredictor(model_store.model, image_shape,
@@ -71,19 +76,19 @@ def main(args) -> None:
         print(grid_predictor)
 
         # Result
-        result = tf.TensorArray(tf.float16, size=num_batches)
+        grid = tf.TensorArray(tf.float16, size=num_batches)
         for i, (image, _label) in valid_ds.enumerate():
           pred_batch = grid_predictor.predict_batch(image)
-          result = result.write(i, tf.dtypes.cast(pred_batch, tf.float16))
-        grid_preds = result.concat()
-        print('grid_preds', grid_preds.shape)
+          grid = grid.write(i, tf.dtypes.cast(pred_batch, tf.float16))
+        grid = grid.concat()
+        print('grid_preds', grid.shape)
 
         # Save
         predstore.save_pred(
           rep,
           #names=gen_fact.get_names(slice_eval)[:num_images],
-          occlude_trained=all_pixel_preds,
-          grid=grid_preds
+          occlude_trained=all_pix,
+          grid=grid
           )
 
 if __name__ == '__main__':

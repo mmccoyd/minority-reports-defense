@@ -44,6 +44,11 @@ class Config(types.SimpleNamespace):
     # Link to for future use
     self.model_savedir_lnk = os.path.join(self.results_base, self.model_base)
 
+    # Plots
+    self.plots_benign = os.path.join(
+      self.results_base, self.store_base, self.model_subdir, self._plots_benign)
+    self.plots_attack = os.path.join(
+      self.results_base, self.store_base, self.model_subdir, self._plots_attack)
 
     # Target sub dir (w/o time as just one random choice based on model)
     self.target_base = os.path.join(self.model_savedir_lnk, self.target_subdir)
@@ -81,17 +86,12 @@ DEFAULT_CROSS_ATTACK = 'grids_attacks_cross.npz'
 
 
 # Vote stuff
-
-VOTE_SIZE = 3
-
 def vote_start_end(attack_pos: int, vote_size) -> Tuple[int, int]:
   """(start, end) of vote top/left that cover attack at pos top/left."""
   return attack_pos - vote_size + 1, attack_pos + 1
 
 
 # Plot/Report stuff
-#PLOTS_BENIGN = os.path.join(RESULTS_BASE, 'plots/benign')
-#PLOTS_ATTACK = os.path.join(RESULTS_BASE, 'plots/attack')
 
 
 ######  GTSRB Dataset Configurations.  #####
