@@ -3,7 +3,7 @@
 ## This program is licenced under the BSD 2-Clause licence,
 ## contained in the LICENCE file in the root code directory.
 
-"""Layer adds input patch image into fixed base image at fixed location."""
+"""Add patch(s) at fixed location to fixed image(s), that were pre-zeroed."""
 
 import numpy as np
 import tensorflow as tf
@@ -14,8 +14,8 @@ from lib.util.tensor import _d_print, debug_build, debug_call, debug_compute
 
 DEBUG = False
 
-class AddPatch(Layer):
-  """Adds a patch/sticker into a full base image at fixed location.
+class AddPatchFixed(Layer):
+  """Add a patch/sticker into a full base image at fixed location.
 
   Args:
     - base_image: batch of one image (1, row, col, chan) pre-zeroed for sticker
@@ -23,7 +23,7 @@ class AddPatch(Layer):
 
   # Example
   ```
-    ten_full = AddPatch()(sticker_placeholder)
+    ten_full = AddPatchFixed()(sticker_placeholder)
     pred = FullModel()(ten_full)  -> prediction
   ```
   # TODO set full image and paste location
@@ -31,9 +31,9 @@ class AddPatch(Layer):
 
   def __init__(self, base_image: np.ndarray, shift=(0, 0), **kwargs):
     """Pass args to parent."""
-    super(AddPatch, self).__init__(**kwargs)
+    super(AddPatchFixed, self).__init__(**kwargs)
     if DEBUG:
-      print('AddPatch __init__()')
+      print('AddPatchFixed __init__()')
     assert base_image.ndim == 4, base_image.ndim
 
     # How much to shift sticker over
@@ -51,7 +51,7 @@ class AddPatch(Layer):
   @debug_build(DEBUG)
   def build(self, _dummy_input_shape):
     """Ignore input shape.""" # We have just to add debugging
-    super(AddPatch, self).build(_dummy_input_shape) # TODO assert not too big
+    super(AddPatchFixed, self).build(_dummy_input_shape) # TODO assert not big
 
   @debug_call(DEBUG)
   def call(self, patch):
