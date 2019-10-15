@@ -5,12 +5,14 @@
 
 """Simple train and probe test."""
 
+THIS IS BROKEN. Some old work as of ~Sept on foolbox + updates other own code...
+
 import os
 import logging
 
 import foolbox
 import foolbox.attacks as attacks
-from foolbox.models import TensorFlowModel, KerasModel
+from foolbox.models import TensorFlowModel, TensorFlowEagerModel, KerasModel
 import numpy as np
 import pandas as pd
 from pandas import DataFrame
@@ -20,11 +22,11 @@ from tensorflow.keras.layers import Input
 from tensorflow.keras.models import Model
 
 from config import cfg
-import data2
-from data2.util import img_to_str
+import data
+from data.util import img_to_str
 import model
 from model.util import print_pred
-from layer.add_patch import AddPatchLayer
+from lib.layer.add_patch import AddPatch
 
 pd.set_option('precision', 3)
 
@@ -46,15 +48,13 @@ _EDGE_IGNORE = 0
 COL_RANGE = range(0 + _EDGE_IGNORE, _IMG_SIZE - _PATCH_SIZE + 1 - _EDGE_IGNORE)
 ROW_RANGE = range(0 + _EDGE_IGNORE, _IMG_SIZE - _PATCH_SIZE + 1 - _EDGE_IGNORE)
 
-
-
 PATCH_ATTACK = False
 
 def main(cfg):
-  model_store = model.getmodelstore(store_base = cfg.model_savedir_lnk)
+  model_store = model.ModelStore(store_base = cfg.model_savedir_lnk)
 
   # Get image, and true label
-  _builder = data2.get_builder(cfg, existing=True, sparse=True, train_ratio=0.1)
+  _builder = data.get_builder(cfg, existing=True, sparse=True)
   _imgs, _trueLabs = _builder.as_data()['validation']
   _imgs, _trueLabs = _imgs[IMAGE_SLICE], _trueLabs[IMAGE_SLICE]
   print('Images', _imgs.shape, _trueLabs.shape, 'trueLabel:', _trueLabs[0])
@@ -70,15 +70,15 @@ def main(cfg):
     base_image=base_image if PATCH_ATTACK else None,
     input_shape=STICKER_SHAPE if PATCH_ATTACK else INPUT_SHAPE,
   )
-  model_store.load_weights(rep=0)
+  model_store.load_model(rep=0)
   model_ = model_store.model
-  model_store.plot_model(model_, f'model_probe.png')
+  #model_store.plot_model()
   model_.summary()
 
   # Start image
   if not PATCH_ATTACK:
      start_sticker = base_image
-  #_check_predict(model_, start_sticker)
+  _check_predict(model_, start_sticker)
 
   # Attack
   adversarial = attack(model_,
@@ -96,10 +96,12 @@ def main(cfg):
 
 def attack(model_logit, start_sticker: np.ndarray, target_class):
   """Attack the sticker logit model."""
-  foolbox_model = TensorFlowModel.from_keras(model_logit, bounds=(0, 255))
+  #foolbox_model = TensorFlowModel.from_keras(model_logit, bounds=(0, 255))
   #foolbox_model = TensorFlowModel(model_logit.layers[0].input,
   #                                model_logit.layers[-1].output,
   #                                bounds=(0, 255))
+  foolbox_model = TensorFlowEagerModel(model_logit, bounds=(0, 255))
+
 
   criterion = foolbox.criteria.TargetClassProbability(target_class, p=ATT_CONF)
   attack = attacks.ProjectedGradientDescent(
@@ -123,4 +125,5 @@ def _check_predict(model_, image, name='sticker'):
   print(f'Model {name}: label: {pred_lab}, conf: {soft_max[pred_lab]}')
 
 if __name__ == '__main__':
+  print('Eager execution:', tf.executing_eagerly())
   main(cfg)

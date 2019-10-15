@@ -7,7 +7,7 @@ Predictions go in the same directory but use the prediction package API.
 # Input
 - External data radomizations, models, predictions set is in logs
 
-# Terms
+# Terminology
 - Base image: Benign image used as start point for attack, correctly labeled.
 - Target: one of the least predicted labels for a base image.
 - Probe: Trying a base image for attack, that might not succeed even undefended.
