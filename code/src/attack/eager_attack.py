@@ -3,7 +3,7 @@
 ## This program is licensed under the BSD 2-Clause license,
 ## contained in the LICENSE file in the root code directory.
 
-"""Attack model. Simple iterative gradient attacks."""
+"""Attack model. Simple iterative gradient. A few images at fixed spot."""
 
 import tensorflow as tf
 tf.compat.v1.enable_eager_execution()  # Set eager at package before any code
@@ -15,7 +15,7 @@ import numpy as np
 from config import cfg
 import data
 from data.util import img_to_str
-from lib.layer.add_patch import AddPatch
+from lib.layer.add_patch_fixed import AddPatchFixed
 import model as models
 #import prediction
 
@@ -26,7 +26,7 @@ TRAIN_RATIO = 0.9
 DATA_SPARSE = False
 NUM_LABELS = 10
 
-BATCH_SIZE = 4
+BATCH_SIZE = 2
 
 # Attack
 PATCH_SIZE = 16
@@ -40,7 +40,7 @@ DEBUG = True
 def main(cfg):
 
   def run_a_batch(patch, # Tensor ?, of (BATCH x occlude x occlude x channel)
-                  base, # np.ndarray ?, of (BATCH x rows x cols x channel)
+                  _base, # np.ndarray ?, of (BATCH x rows x cols x channel)
                   target_lab, #  (BATCH,)
                   ):
     """Probe a batch of images w/ targets."""
@@ -49,7 +49,7 @@ def main(cfg):
         tape.watch(patch)
 
         # Get logits and loss
-        logits, full = get_logits(patch, base)
+        logits, full = get_logits(patch, _base)
         loss = loss_object(target_lab, logits)
 
       # Print prediction
@@ -107,16 +107,17 @@ def main(cfg):
   sparse = np.ones_like(image, dtype=np.float32)
   out_shape = (BATCH_SIZE,) + image.shape[1:]
 
+  # Prep addPatch layer, with images zeroed for patch
   def zero_base(base, shift, size):
     """Return image zeroed at shift for size."""
     row, col = shift
     ret = base.copy()
     ret[:, row:row + size, col:col + size, :] = 0
     return ret
+  addPatch = AddPatchFixed(zero_base(image, SHIFT, PATCH_SIZE), shift=SHIFT)
 
-  addPatch = AddPatch(zero_base(image, SHIFT, PATCH_SIZE), shift=SHIFT)
-
-  def get_logits(patch, base):
+  # Function for patches -> logits
+  def get_logits(patch, _base):
     """Get logit from patch. Using fake sparse."""
     full = addPatch(patch)
     return model([full, sparse]), full
@@ -132,9 +133,9 @@ def main(cfg):
   ###
   # Attack
   loss_object = tf.keras.losses.SparseCategoricalCrossentropy(from_logits=True)
-  base = zero_base(image, SHIFT, PATCH_SIZE)
+  _base = zero_base(image, SHIFT, PATCH_SIZE)
 
-  run_a_batch(patch, base, target_lab)
+  run_a_batch(patch, _base, target_lab)
 
 if __name__ == '__main__':
   print('Eager execution:', tf.executing_eagerly())
