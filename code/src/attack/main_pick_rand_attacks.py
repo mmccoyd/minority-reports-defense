@@ -20,12 +20,12 @@ import re
 
 import pandas as pd
 
-from config import RESULTS_BASE
+from config import cfg
 import attack.config as att_cnf
 import attack.store_attack as att_store
 
 REPS = 3
-ATTACK_BASE = os.path.join(RESULTS_BASE, 'attack_t')  # attack run dirs parent
+ATTACK_BASE = os.path.join(cfg.results_base, 'attack_t')# attack run dirs parent
 META_FILE = 'attack_meta'  # Gives success positions
 PICKED_FILE = os.path.join(ATTACK_BASE, 'picked_attacks{rep}.txt')
 
