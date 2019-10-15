@@ -1,4 +1,4 @@
-## Copyright (C) 2109 Michael McCoyd <mmccoyd@cs.berkeley.edu>.
+## Copyright (C) 2019 Michael McCoyd <mmccoyd@cs.berkeley.edu>.
 ##
 ## This program is licensed under the BSD 2-Clause license,
 ## contained in the LICENSE file in the root code directory.
@@ -15,7 +15,7 @@ import numpy as np
 from config import cfg
 import data
 from data.util import img_to_str
-from layer.add_patch import AddPatch
+from lib.layer.add_patch import AddPatch
 import model as models
 #import prediction
 
@@ -68,12 +68,9 @@ def main(cfg):
           print(img_to_str(img))
 
 
-
-
   ###
   # Data: Get batchs of images, labels.
-  builder = data.get_builder(cfg, existing=True, train_ratio=TRAIN_RATIO,
-                              sparse=DATA_SPARSE)
+  builder = data.get_builder(cfg, existing=True, sparse=DATA_SPARSE)
   data_sets = builder.as_dataset(rep=0, batch_size=BATCH_SIZE)
   eval_data = data_sets['validation']
 
@@ -97,7 +94,7 @@ def main(cfg):
   # Model: on image
   model_store = models.ModelStore(store_base = cfg.model_savedir_lnk)
   model_store.getblankmodel()
-  model_store.load_weights(rep=0)
+  model_store.load_model(rep=0)
   model = model_store.model
 
   ###
