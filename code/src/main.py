@@ -14,6 +14,7 @@ import model.main_train_report
 import prediction.main_grid_predict
 import prediction.main_pick_targets
 import plot.main_report_predicts
+import attack.eager_attack2
 
 def main(cfg):
 
@@ -32,6 +33,7 @@ def main(cfg):
   prediction.main_pick_targets.main(cfg)
 
   # Probe for adversarial
+  attack.eager_attack2.main(cfg)
 
 
 if __name__ == '__main__':
