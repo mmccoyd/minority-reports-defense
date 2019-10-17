@@ -203,7 +203,7 @@ def box_graph_gtsrb_split(data_train, data_valid):
 def mask_array(feature_shape: Tuple[int, int, int], occlude_size: int,
                dtype=np.uint8
                ) -> np.ndarray:
-  """Create mask for each occlude location.
+  """Mask for each occlude location: occlude: 0, rest: 1. -> 5D array.
 
   Args: dtype: works with ints, floats, bool
   Returns: array with shape (rows-size+1, cols-size+1, rows, cols, chanels)

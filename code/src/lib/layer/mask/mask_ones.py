@@ -3,7 +3,7 @@
 ## This program is licenced under the BSD 2-Clause licence,
 ## contained in the LICENCE file in the root code directory.
 
-"""Stream masks of all ones. From dummy input."""
+"""Stream mask of all ones. From dummy input."""
 
 from typing import Tuple
 

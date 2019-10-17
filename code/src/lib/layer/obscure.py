@@ -4,9 +4,7 @@
 ## This program is licenced under the BSD 2-Clause licence,
 ## contained in the LICENCE file in the root code directory.
 
-"""
-Layer obscures part of the image, set in python.
-"""
+"""Obscures part of the image, set in python."""
 
 from typing import Tuple
 

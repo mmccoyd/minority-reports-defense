@@ -21,7 +21,7 @@ import os
 import tensorflow as tf
 tf.compat.v1.enable_eager_execution()  # Set eager at package before any code
 
-from model.store import ModelStore
+from .store import ModelStore
 
 
 ###
