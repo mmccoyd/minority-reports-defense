@@ -62,18 +62,20 @@ class OccludeGridPredictor(object):
     """Match image with each mask, feed to model, reshape softmax into grid.
 
     args:
-    - image - batch of one image (1, img_rows, img_cols, 1)
+    - image - batch of one image (1, img_rows, img_cols, channels)
 
-    Returns: float16 softmax prediction
+    Returns: float16 softmax.  Shape (pred_rows, pred_cols, num_labels)
     """
-    softmax = tf.nn.softmax(self.model([image, self.masks]))
+    assert image.shape[0] == 1
+
+    softmax = tf.nn.softmax(self.model([image, self.masks])) #image is broadcast
     grid = tf.reshape(softmax,
                       (self.grid_rows, self.grid_cols, self.num_labels))
     return tf.dtypes.cast(grid, tf.float16)
 
   @tf.function
   def predict_batch(self, batch):
-    """Predict for batch of images. Returns: float16 softmax prediction grid."""
+    """Predict for batch of images. Return: float16 softmax prediction grids."""
     return tf.map_fn(lambda x: self.predict(x[tf.newaxis]), batch,
                      dtype=tf.float16)
 

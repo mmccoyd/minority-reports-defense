@@ -5,7 +5,7 @@
 # Venv named as: Minority Reports - foo  (mr_foo)
 
 VENV='mr_tf15'
-TF='1.15.0-rc3'
+TF='1.15.0'
 
 echo creating $VENV with tf $TF
 

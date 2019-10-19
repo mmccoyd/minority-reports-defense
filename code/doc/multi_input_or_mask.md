@@ -1,7 +1,7 @@
 
 
 
-# Similar multi input code
+# Similar Masking / multi input code
     RNN
 
     # Keras mask code

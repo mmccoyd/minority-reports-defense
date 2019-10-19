@@ -3,8 +3,7 @@
 ## This program is licensed under the BSD 2-Clause license,
 ## contained in the LICENSE file in the root code directory.
 
-"""Randomize data, train, predict benign, pick targets, TODO: attack, """
-
+"""Randomize data, train, predict benign, pick targets, probe."""
 
 from config import cfg
 
@@ -17,8 +16,9 @@ import plot.main_report_predicts
 import attack.eager_attack2
 
 def main(cfg):
+  """Performs all currents steps. From dataprep, training, through attacking."""
 
-  # Choose data randomization
+  # Randomize the data order, for each repetition
   data.main_randomize.main(cfg)
 
   # Train models

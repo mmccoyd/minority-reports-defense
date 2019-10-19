@@ -43,7 +43,7 @@ def main():
   full = paster([patches, images, rows, cols])
 
   # Print results
-  print('Result type', type(full))
+  print('Result: type', type(full))
   _print_imgs(full.numpy())
 
 
