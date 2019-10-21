@@ -63,9 +63,21 @@ class Probe(object):
     self.grid_side = self.image_shape[1] - self.patch_size + 1
     self.row_epsilon = self.epsilon * self.grid_side
 
+    # Grid of patches
+    self.patches_start = tf.constant(
+      tf.ones(
+        (self.grid_side, self.grid_side,
+         self.patch_size, self.patch_size, self.image_shape[-1]),
+        dtype=tf.float32) * 0.5,
+      name='patches')
+
+    # Grid of target confidence starts (assuming zero...)
+    self.conf_start = tf.zeros((self.grid_side, self.grid_side))
+
+    self.col_nums = tf.range(self.grid_side, dtype=np.int32) # cols of every row
 
   #@debug_call(DEBUG)
-  #@tf.function
+  @tf.function
   def call(self, inputs):
     """For image, return probes of all patch locations, with target confidences.
 
@@ -77,36 +89,30 @@ class Probe(object):
       - patches grid: (1, g_row, g_col, im_row, im_col, chan)
       - confidences grid: (1, g_row, g_col)
     """
-    # Reset patch and conf grids (TODO move creation to build)
-    # Grid of patches
-    self.grid_patches = tf.Variable(
-      tf.ones(
-        (self.grid_side, self.grid_side,
-         self.patch_size, self.patch_size, self.image_shape[-1]),
-        dtype=tf.float32) * 0.5,
-      name='patches')
-    # Grid of target confidences (assume zero at start)
-    self.grid_conf = tf.Variable(
-      tf.zeros((self.grid_side, self.grid_side), dtype=tf.float32),
-      name='confidence')
-
     # Inputs
     image, target = inputs # batches of 1
 
     # Probe
-    cols = np.arange(self.grid_side, dtype=np.int32) # the cols of every rowX
     image = tf.broadcast_to(image, (self.grid_side,) + image.shape[1:])# one img
+
+    # Array to accumalate patch rows, we read/write each row each step
+    grid_patches = tf.TensorArray(tf.float32, size=self.grid_side, name='patch')
+    grid_patches = grid_patches.unstack(self.patches_start)
+
+    # Result confidence grid. Within a step, it some rows still from last step
+    grid_conf = tf.TensorArray(tf.float32, size=self.grid_side, name='conf')
+    grid_conf = grid_conf.unstack(self.conf_start)
 
     for step in tf.range(self.steps):
       for row_num in tf.range(self.grid_side):
         row = tf.broadcast_to(row_num[tf.newaxis], (self.grid_side,)) # one rowX
-        patches = self.grid_patches[row_num] # a batch of grid_side
+        patches = grid_patches.read(row_num) # a batch of grid_side
 
         # Gradient attack, one step
         with tf.GradientTape(watch_accessed_variables=False) as tape:
           # Loss
           tape.watch(patches)
-          loss, logits = self._loss(patches, row, cols, image, target)
+          loss, logits = self._loss(patches, row, self.col_nums, image, target)
 
           # Gradient, adjust patch, clip to valid
           grads = tape.gradient(loss, patches)
@@ -114,18 +120,30 @@ class Probe(object):
           patches = tf.clip_by_value(patches,  0, 1)
 
         # Update row in patch_grid and conf_grid
-        self.grid_patches = self.grid_patches.scatter_update(
-          tf.IndexedSlices(patches, row_num[tf.newaxis]))
-        confidence = tf.gather(self.softmax(logits), target, axis=1)
-        self.grid_conf =  self.grid_conf.scatter_update(
-          tf.IndexedSlices(confidence, row_num[tf.newaxis]))
+        grid_patches = grid_patches.write(row_num, patches)
+        grid_conf = grid_conf.write(row_num, self.softmax(logits)[:, target[0]])
 
-      if DEBUG:
+      ###
+      # Sumarize step
+      if False: #DEBUG:
         # Print prediction grid
         print(f'step {step}:  '
-              f' target conf: \n{DataFrame(self.grid_conf.numpy()[:, :])}')
+              f' target conf: \n{DataFrame(grid_conf_cur.numpy())}')
 
-    return (self.grid_patches[:], self.grid_conf[:])
+      # Print highest confidence
+      if True:
+        highest = tf.math.reduce_max(grid_conf.gather(self.col_nums))
+        #tf.print('{0:.3f} '.format(highest), end='')
+        tf.print(((highest * 1000) // 1) / 1000, end=' ')
+
+      # Print new line every 20
+      #mod = step % tf.constant(2)
+      #tf.print(mod)
+      #zero = tf.constant(0)
+      #tf.cond(mod  == zero, lambda: tf.print('next'), lambda: 3)
+
+    return (grid_patches,
+            grid_conf.gather(self.col_nums)[tf.newaxis])
 
   @tf.function
   def _loss(self, patches, rows, cols, # batches of n

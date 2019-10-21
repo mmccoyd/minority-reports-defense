@@ -5,9 +5,10 @@
 
 """Attack model. Simple iterative gradient. Range of images. All locations."""
 
+import time
+
 import tensorflow as tf
 tf.compat.v1.enable_eager_execution()  # Set eager at package before any code
-
 from tensorflow.compat.v1.debugging import assert_equal
 import numpy as np
 import pandas as pd
@@ -28,12 +29,20 @@ NUM_LABELS = 10
 DEBUG = False
 
 def main(cfg):
+  """
+  Maybe: save random attacks in different confidence ranges
+  """
+
 
   ### Data: one base image
   # Data: Get batchs of images, labels.
   builder = data.get_builder(cfg, existing=True, sparse=False)
   data_sets = builder.as_dataset(rep=0, batch_size=1)
   eval_data = data_sets['validation']
+
+  image_shape = (1, 28, 28, 1)    # HACK
+  target_shape = (1,)
+
   data_iter = iter(eval_data)    # 4D batch of one images
 
   # Target
@@ -50,7 +59,12 @@ def main(cfg):
 
   ###
   # Attack
+  probe = Probe(model_store.model, cfg.probe_patch_size, cfg.probe_steps,
+                epsilon=cfg.probe_epsilon)
+  probe.build([image_shape, target_shape])
+
   for _ in range(cfg.probe_start, cfg.probe_start + cfg.probe_cnt):
+    elapsed_logger('', start=True)
     # Get image
     image, true_lab = next(data_iter)
     image = image.numpy()  # Shape: (1, rows, cols, chans)
@@ -66,13 +80,23 @@ def main(cfg):
         print(img_to_str(img))
 
     # Probe
-    probe = Probe(model_store.model, cfg.probe_patch_size, cfg.probe_steps,
-                  epsilon=cfg.probe_epsilon)
-    probe.build([image.shape, target.shape])
     grid_patches, grid_conf = probe.call([image, target])
 
     # Print prediction   (filtered by pandas to remove < threashold )
-    print(f'{DataFrame(grid_conf.numpy()[:, :])}')
+    print(f'/n{DataFrame(grid_conf.numpy()[0])}')
+    elapsed_logger('Probed')
+
+ELAPSED_FMT = '{:d}:{:0>2d}'
+def elapsed_logger(msg, start: bool = False):
+  """Print elapsed time with message. Start timer if passed True."""
+  if start:
+    elapsed_logger.start = time.time()
+    return
+  now = time.time()
+  elapsed = now - elapsed_logger.start
+  print('Time: ' + ELAPSED_FMT.format(
+    int(elapsed // 60), int(elapsed % 60)) + ' ' + msg, flush=True)
+  elapsed_logger.start = now
 
 if __name__ == '__main__':
   print('Eager execution:', tf.executing_eagerly())
