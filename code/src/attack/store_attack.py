@@ -16,7 +16,7 @@ from typing import Tuple
 import pandas as pd
 
 import data.util
-import attack.generatordir
+# import attack.generatordir  HACK removed
 import attack.config as att_cnf
 
 # Sceme for own storage of meta data.
