@@ -42,16 +42,9 @@ def main(cfg):
 
   data_iter = iter(eval_data)    # 4D batch of one images
 
-  # Target
-  #target_store = prediction.get_target_store(cfg.target_base)# to try
-  if False: # DEBUG:
-    print(f'Target shape: {target.shape}'
-          f'  Target: {target}')
-
-  ###
-  # Model: on image
   model_store = models.ModelStore(store_base = cfg.model_savedir_lnk)
   model_store.getblankmodel()
+  target_store = prediction.PredTargetStore(cfg.target_base)
   model_store.load_model(rep=0)
 
   ###
@@ -62,14 +55,15 @@ def main(cfg):
 
   # Rep
   for rep in cfg.probe_reps:
-    for _ in range(cfg.probe_start, cfg.probe_start + cfg.probe_cnt):
+    targets = target_store.get_rep(rep=rep).aLowPred
+
+    # Image
+    for img_num in range(cfg.probe_start, cfg.probe_start + cfg.probe_cnt):
       elapsed_logger('', start=True)
-      # Get image
+      # Image and target
       image, true_lab = next(data_iter)
       image = image.numpy()  # Shape: (1, rows, cols, chans)
-
-      # Pick target
-      target = (true_lab + 1) % NUM_LABELS
+      target = targets[img_num][np.newaxis]
 
       print(f'\nTrue label: {true_lab}, target {target}, target confidences:')
       if DEBUG:
