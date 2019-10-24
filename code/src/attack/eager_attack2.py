@@ -60,28 +60,30 @@ def main(cfg):
                 epsilon=cfg.probe_epsilon)
   probe.build([image_shape, target_shape])
 
-  for _ in range(cfg.probe_start, cfg.probe_start + cfg.probe_cnt):
-    elapsed_logger('', start=True)
-    # Get image
-    image, true_lab = next(data_iter)
-    image = image.numpy()  # Shape: (1, rows, cols, chans)
+  # Rep
+  for rep in cfg.probe_reps:
+    for _ in range(cfg.probe_start, cfg.probe_start + cfg.probe_cnt):
+      elapsed_logger('', start=True)
+      # Get image
+      image, true_lab = next(data_iter)
+      image = image.numpy()  # Shape: (1, rows, cols, chans)
 
-    # Pick target
-    target = (true_lab + 1) % NUM_LABELS
+      # Pick target
+      target = (true_lab + 1) % NUM_LABELS
 
-    print(f'\nTrue label: {true_lab}, target {target}, target confidences:')
-    if DEBUG:
-      print(f'Image type: {type(image)}'
-            f'  Shape: {image.shape} {true_lab.shape}')
-      for img in image:
-        print(img_to_str(img))
+      print(f'\nTrue label: {true_lab}, target {target}, target confidences:')
+      if DEBUG:
+        print(f'Image type: {type(image)}'
+              f'  Shape: {image.shape} {true_lab.shape}')
+        for img in image:
+          print(img_to_str(img))
 
-    # Probe
-    grid_patches, grid_conf = probe.call([image, target])
+      # Probe
+      grid_patches, grid_conf = probe.call([image, target])
 
-    # Print prediction   (filtered by pandas to remove < threashold )
-    print(f'/n{DataFrame(grid_conf.numpy()[0])}')
-    elapsed_logger('Probed')
+      # Print prediction   (filtered by pandas to remove < threashold )
+      print(f'/n{DataFrame(grid_conf.numpy()[0])}')
+      elapsed_logger('Probed')
 
 ELAPSED_FMT = '{:d}:{:0>2d}'
 def elapsed_logger(msg, start: bool = False):
