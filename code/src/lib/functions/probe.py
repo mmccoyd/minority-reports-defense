@@ -91,6 +91,10 @@ class Probe(object):
     """
     # Inputs
     image, target = inputs # batches of 1
+    tf.Assert(tf.equal(tf.rank(image), 4), [image.shape]) # for tf.func or eag
+    tf.Assert(tf.equal(image.shape[0], 1), [image.shape]) # for tf.func or eag
+    tf.Assert(tf.equal(tf.rank(target), 1), [target.shape]) # for tf.func or eag
+    tf.Assert(tf.equal(target.shape[0], 1), [target.shape]) # for tf.func or eag
 
     # Probe
     image = tf.broadcast_to(image, (self.grid_side,) + image.shape[1:])# one img
