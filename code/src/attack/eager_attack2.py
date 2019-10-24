@@ -39,20 +39,19 @@ def main(cfg):
   model_store = models.ModelStore(store_base = cfg.model_savedir_lnk)
   model_store.getblankmodel()
   target_store = prediction.PredTargetStore(cfg.target_base)
-  model_store.load_model(rep=0)
-
-  ###
-  # Attack
-  probe = Probe(model_store.model, cfg.probe_patch_size, cfg.probe_steps,
-                epsilon=cfg.probe_epsilon)
-  probe.build([image_shape, target_shape])
 
   # Rep
   for rep in cfg.probe_reps:
-    # Data, Model, Targets
+    # Data, Targets
     eval_data = builder.as_dataset(rep=rep, batch_size=1)['validation']
     data_iter = iter(eval_data) # gives batches of (1, rows, cols, chan)
     targets = target_store.get_rep(rep=rep).aLowPred
+
+    # Model, Probe
+    model_store.load_model(rep=rep)
+    probe = Probe(model_store.model, cfg.probe_patch_size, cfg.probe_steps,
+                  epsilon=cfg.probe_epsilon)
+    probe.build([image_shape, target_shape])
 
     # Image
     for img_num in range(cfg.probe_start, cfg.probe_start + cfg.probe_cnt):
