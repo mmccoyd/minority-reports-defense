@@ -19,7 +19,7 @@ import data
 from data.util import img_to_str
 from lib.functions.probe import Probe
 import model as models
-#import prediction
+import prediction
 
 pd.options.display.float_format = lambda x: f'{x:,.2f}' if x > 0.5 else ' '
 
@@ -30,12 +30,9 @@ DEBUG = False
 
 def main(cfg):
   """
-  Maybe: save random attacks in different confidence ranges
+  TODO Maybe: save random attacks in different confidence ranges
   """
-
-
-  ### Data: one base image
-  # Data: Get batchs of images, labels.
+  # Data, Model, Target stores
   builder = data.get_builder(cfg, existing=True, sparse=False)
   data_sets = builder.as_dataset(rep=0, batch_size=1)
   eval_data = data_sets['validation']

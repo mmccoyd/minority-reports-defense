@@ -99,11 +99,12 @@ class Probe(object):
     grid_patches = tf.TensorArray(tf.float32, size=self.grid_side, name='patch')
     grid_patches = grid_patches.unstack(self.patches_start)
 
-    # Result confidence grid. Within a step, it some rows still from last step
+    # Result confidence grid. Within a step: some rows hold old, some new
     grid_conf = tf.TensorArray(tf.float32, size=self.grid_side, name='conf')
     grid_conf = grid_conf.unstack(self.conf_start)
 
     for step in tf.range(self.steps):
+      # Update patches, and target confidence grid
       for row_num in tf.range(self.grid_side):
         row = tf.broadcast_to(row_num[tf.newaxis], (self.grid_side,)) # one rowX
         patches = grid_patches.read(row_num) # a batch of grid_side

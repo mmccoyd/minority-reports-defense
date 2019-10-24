@@ -90,26 +90,6 @@ class ProbeStore(object):
              for path in self._file_paths(rep, _META_FILE)]
     return pd.concat(metas).set_index('id')
 
-  def log_to_meta(self, rep: int) -> None:
-    """Create (new style) meta files from (existing) log files."""
-    log_paths = self._file_paths(rep, _PROBE_LOG)
-    for path in log_paths:
-      # With probe lines from log file
-      with open(path) as log_file:
-        probe_lines = (probe for probe in map(_LOG_IMAGE_RE.search, log_file)
-                       if probe)
-        ids, trueLab, target = zip(*[
-          (int(probe.group(1)), int(probe.group(2)), int(probe.group(3)))
-          for probe in probe_lines])
-
-      # Save DataFrame
-      probe = pd.DataFrame({'id': ids, 'trueLab': trueLab, 'target': target})
-      head, _ = os.path.split(path)
-      with open(os.path.join(head, _META_FILE), 'w') as out_f:
-        probe.to_string(out_f, index=False)
-      #probe2 = pd.read_table(os.path.join(head, _META_FILE), sep='\s+',)
-      #print(probe2)
-
 ####
 # Internal details
 
@@ -136,6 +116,3 @@ _LOG_IMAGE_FMT = (
   'New image: id {id}, label {lab}, confidence {conf_o:6.4f} -> '
   'target {tgt} confidence {conf_t}')
 """Line used in log file, not really part of probe store.""" # TODO move
-
-_LOG_IMAGE_RE = re.compile('New image: id (\d+).+label (\d+).+ target (\d+)')
-"""Point in attack log of trying each image. To parse old log -> meta."""
