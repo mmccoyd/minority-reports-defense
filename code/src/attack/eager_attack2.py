@@ -34,14 +34,8 @@ def main(cfg):
   """
   # Data, Model, Target stores
   builder = data.get_builder(cfg, existing=True, sparse=False)
-  data_sets = builder.as_dataset(rep=0, batch_size=1)
-  eval_data = data_sets['validation']
-
   image_shape = (1, 28, 28, 1)    # HACK
   target_shape = (1,)
-
-  data_iter = iter(eval_data)    # 4D batch of one images
-
   model_store = models.ModelStore(store_base = cfg.model_savedir_lnk)
   model_store.getblankmodel()
   target_store = prediction.PredTargetStore(cfg.target_base)
@@ -55,6 +49,9 @@ def main(cfg):
 
   # Rep
   for rep in cfg.probe_reps:
+    # Data, Model, Targets
+    eval_data = builder.as_dataset(rep=rep, batch_size=1)['validation']
+    data_iter = iter(eval_data) # gives batches of (1, rows, cols, chan)
     targets = target_store.get_rep(rep=rep).aLowPred
 
     # Image
