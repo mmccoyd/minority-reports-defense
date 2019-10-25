@@ -14,6 +14,7 @@ import numpy as np
 import pandas as pd
 from pandas import DataFrame
 
+import attack
 from config import cfg
 import data
 from data.util import img_to_str
@@ -34,7 +35,7 @@ def main(cfg):
   """
   # Data, Model, Target stores
   builder = data.get_builder(cfg, existing=True, sparse=False)
-  image_shape = (1, 28, 28, 1)    # HACK
+  image_shape = (1,) + builder.info.features['image'].shape
   target_shape = (1,)
   model_store = models.ModelStore(store_base = cfg.model_savedir_lnk)
   model_store.getblankmodel()
@@ -52,28 +53,32 @@ def main(cfg):
     probe = Probe(model_store.model, cfg.probe_patch_size, cfg.probe_steps,
                   epsilon=cfg.probe_epsilon)
     probe.build([image_shape, target_shape])
+    probestore = attack.ProbeStore(cfg.target_base) # attack attempts
 
-    # Image
-    for img_num in range(cfg.probe_start, cfg.probe_start + cfg.probe_cnt):
-      elapsed_logger('', start=True)
-      # Image and target
-      image, true_lab = next(data_iter)
-      image = image.numpy()  # Shape: (1, rows, cols, chans)
-      target = targets[img_num][np.newaxis]
+    with probestore.create_rep_batch(cfg.probe_patch_size, 999, rep,
+                                     cfg.probe_start):
+      # Image
+      for img_num in range(cfg.probe_start, cfg.probe_start + cfg.probe_cnt):
+        elapsed_logger('', start=True)
+        # Image and target
+        image, true_lab = next(data_iter)
+        image = image.numpy()  # Shape: (1, rows, cols, chans)
+        target = targets[img_num][np.newaxis]
 
-      print(f'\nTrue label: {true_lab}, target {target}, target confidences:')
-      if DEBUG:
-        print(f'Image type: {type(image)}'
-              f'  Shape: {image.shape} {true_lab.shape}')
-        for img in image:
-          print(img_to_str(img))
+        print(f'\nTrue label: {true_lab}, target {target}, target confidences:')
+        if DEBUG:
+          print(f'Image type: {type(image)}'
+                f'  Shape: {image.shape} {true_lab.shape}')
+          for img in image:
+            print(img_to_str(img))
 
-      # Probe
-      grid_patches, grid_conf = probe.call([image, target])
+        # Probe
+        grid_patches, grid_conf = probe.call([image, target])
 
-      # Print prediction   (filtered by pandas to remove < threashold )
-      print(f'/n{DataFrame(grid_conf.numpy()[0])}')
-      elapsed_logger('Probed')
+        # Print prediction   (filtered by pandas to remove < threashold )
+        print(f'/n{DataFrame(grid_conf.numpy()[0])}')
+        probestore.add((img_num, true_lab[0], target[0]))
+        elapsed_logger('Probed')
 
 ELAPSED_FMT = '{:d}:{:0>2d}'
 def elapsed_logger(msg, start: bool = False):

@@ -35,3 +35,9 @@ Otherwise, create one of these based on need:
 
 * DatasetBuilderSparse
   - Also feeds sparse array with the images
+
+We do not feed an image id with the images.
+We have the randomized indexes on disk.
+Printing a sequence id 'within validation' lets us reconstruct that if needed.
+We could feed the real ids,
+ its just more coding work in terms of what model train expects in dataset

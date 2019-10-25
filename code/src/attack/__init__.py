@@ -7,15 +7,12 @@
 Access to probe, attack stores.
 """
 
-import attack.store_probe
 import attack.store_attack
+
+from .store_probe import ProbeStore
 
 DEFAULT_STORE_BASE_ATTACK = 'store_base_attack'
 """Default store name where attacks are stored. Should be under RESULTS_BASE."""
-
-def get_probe_store(store_base: str):
-  """Factory for probe store."""
-  return attack.store_probe.ProbeStore(store_base)
 
 def get_store(store_base: str):
   """Factory for attack store."""
