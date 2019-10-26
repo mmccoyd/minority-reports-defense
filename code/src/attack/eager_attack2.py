@@ -44,8 +44,9 @@ def main(cfg):
   # Rep
   for rep in cfg.probe_reps:
     # Data, Targets
-    eval_data = builder.as_dataset(rep=rep, batch_size=1)['validation']
-    data_iter = iter(eval_data) # gives batches of (1, rows, cols, chan)
+    eval_data = (builder.as_dataset(rep=rep, batch_size=1)['validation']
+                 .skip(cfg.probe_start)
+                 .take(cfg.probe_cnt)) # gives batches of (1, rows, cols, chan)
     targets = target_store.get_rep(rep=rep).aLowPred
 
     # Model, Probe
@@ -58,11 +59,9 @@ def main(cfg):
     with probestore.create_rep_batch(cfg.probe_patch_size, 999, rep,
                                      cfg.probe_start):
       # Image
-      for img_num in range(cfg.probe_start, cfg.probe_start + cfg.probe_cnt):
+      for img_num, (image, true_lab) in enumerate(eval_data):
         elapsed_logger('', start=True)
-        # Image and target
-        image, true_lab = next(data_iter)
-        image = image.numpy()  # Shape: (1, rows, cols, chans)
+        img_num += cfg.probe_start
         target = targets[img_num][np.newaxis]
 
         print(f'\nTrue label: {true_lab}, target {target}, target confidences:')
