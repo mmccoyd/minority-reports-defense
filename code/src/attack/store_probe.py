@@ -24,7 +24,10 @@ import attack.config as att_cnf
 COLS = [ # How stored and returned, for all probes that were completed
   'id',  # base image id, returned as index
   'trueLab', # original label
-  'target' # the attack label attempted
+  'target', # the attack label attempted
+  'success', # if attack was found
+  'step', # last step executed
+  'highest', # best attack found
 ]
 
 DEBUG = False
@@ -74,10 +77,11 @@ class ProbeStore(object):
           self._p_file.write('   '.join(COLS) + '\n')
           yield
 
-  def add(self, id_true_target: Tuple) -> None:
+  def add(self, inputs: Tuple) -> None:
     """Add data to active probe meta store."""
     self._p_file.write(_M_LINE_FMT.format(
-      id=id_true_target[0], lab=id_true_target[1], tgt=id_true_target[2]))
+      id=inputs[0], lab=inputs[1], tgt=inputs[2], succ=inputs[3],
+      step=inputs[4], highest=100*inputs[5])) # TOOO dict or namespace input
 
   def get_meta(self, rep: int) -> pd.DataFrame:
     """Return probe metadata, indexed on base image id. Combined across batches.
@@ -103,13 +107,17 @@ _META_FILE_HEADER = """\
 # Metadata about probes to find attacks.
 #
 # Fields are:
-# - id: base image id,
+# - id: image sequence number within this randomization of validation|test set
 # - trueLab:  original image label
 # - target: target label attempted
+# - success: if attack was found
+# - step: last step conducted
+# - hightest: best target confidence achieved (or at least the last one...)
 #
 """
 
-_M_LINE_FMT = "{id:6d}    {lab:2d}     {tgt:2d}\n"
+_M_LINE_FMT = ('{id:6d}    {lab:2d}     {tgt:2d}     {succ:5}'
+               '     {step:4d}    {highest:6.2f}\n')
 """Format for metadata line."""
 
 _LOG_IMAGE_FMT = (

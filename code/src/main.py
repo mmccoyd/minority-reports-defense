@@ -19,18 +19,18 @@ def main(cfg):
   """Performs all currents steps. From dataprep, training, through attacking."""
 
   # Randomize the data order, for each repetition
-  data.main_randomize.main(cfg)
+  data.main_randomize.main(cfg) # -> train
 
   # Train models
-  model.main_train.main(cfg)
-  model.main_train_report.main(cfg)
+  model.main_train.main(cfg) # -> predictions
+  model.main_train_report.main(cfg) # Optional
 
   # Predictions
-  prediction.main_grid_predict.main(cfg)
-  plot.main_report_predicts.main(cfg)
+  prediction.main_grid_predict.main(cfg) # -> targets
+  plot.main_report_predicts.main(cfg) # Optional
 
   # Pick targets
-  prediction.main_pick_targets.main(cfg)
+  prediction.main_pick_targets.main(cfg) # -> probes
 
   # Probe for adversarial
   attack.eager_attack2.main(cfg)

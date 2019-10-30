@@ -22,7 +22,7 @@ except ImportError: # otherwise define as no-op
 
 import model.factory
 
-DEBUG = True
+DEBUG = False
 
 """
 # Internal

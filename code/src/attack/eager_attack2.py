@@ -51,8 +51,7 @@ def main(cfg):
 
     # Model, Probe
     model_store.load_model(rep=rep)
-    probe = Probe(model_store.model, cfg.probe_patch_size, cfg.probe_steps,
-                  epsilon=cfg.probe_epsilon)
+    probe = Probe(model_store.model, cfg)
     probe.build([image_shape, target_shape])
     probestore = attack.ProbeStore(cfg.target_base) # attack attempts
 
@@ -64,19 +63,22 @@ def main(cfg):
         img_num += cfg.probe_start
         target = targets[img_num][np.newaxis]
 
-        print(f'\nTrue label: {true_lab}, target {target}, target confidences:')
+        print(f'\nImage: {img_num}, True label: {true_lab}, '
+              f'target {target}, target confidences:')
         if DEBUG:
           print(f'Image type: {type(image)}'
                 f'  Shape: {image.shape} {true_lab.shape}')
           for img in image:
             print(img_to_str(img))
 
-        # Probe
-        grid_patches, grid_conf = probe.call([image, target])
+        # Probe # TODO run probe in loop cycling through restart patches if fail
+        highest, step, grid_patches, grid_conf = (
+          probe.call([image, target]))  # TODO add restart index in arg array
 
         # Print prediction   (filtered by pandas to remove < threashold )
-        print(f'/n{DataFrame(grid_conf.numpy()[0])}')
-        probestore.add((img_num, true_lab[0], target[0]))
+        print(f'\n{DataFrame(grid_conf.numpy()[0])}')
+        probestore.add((img_num, true_lab[0], target[0], highest > 0.5,
+                        step, highest))
         elapsed_logger('Probed')
 
 ELAPSED_FMT = '{:d}:{:0>2d}'
