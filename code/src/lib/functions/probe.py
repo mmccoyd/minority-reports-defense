@@ -17,6 +17,8 @@ from tensorflow.keras.losses import SparseCategoricalCrossentropy
 from lib.layer.paste_patch import PastePatch
 from lib.util.tensor import debug_build, debug_call, debug_compute
 
+RESTARTS = 3 # number of indexes for restarts 1..n (0 being an all gray patch)
+
 DEBUG = True
 
 class Probe(object):
@@ -45,6 +47,7 @@ class Probe(object):
     self.max_steps = cfg.probe_max_steps
 
     self.cyclic = tf.constant([10, 50, 100, 150, 100, 50, 10, 5, 1, 1.0])
+    #self.cyclic = tf.constant([1, 1, 1, 1, 1, 1, 1, 1, 1, 1.0])
 
     # Helpers
     self.paster = PastePatch()
@@ -66,15 +69,21 @@ class Probe(object):
     self.grid_side = self.image_shape[1] - self.patch_size + 1
     self.row_epsilon = self.epsilon * self.grid_side
 
-    # Grid of patches TODO: store three of these, use in turn if need restart
+    # Grid of patches [0]: all gray for testing, [1..n]: random for restarts
     self.patches_start = tf.constant(
-      tf.random.truncated_normal(  # TODO add extra dimension for restarts
-        (self.grid_side, self.grid_side,
-         self.patch_size, self.patch_size, self.image_shape[-1]),
-        mean=0.5,
-        stddev=0.02,
-        dtype=tf.float32,
-        name='patches'))
+      tf.concat(
+        [tf.ones(
+          (1, self.grid_side, self.grid_side,
+           self.patch_size, self.patch_size, self.image_shape[-1]),
+          dtype=tf.float32) * 0.5,
+         tf.random.truncated_normal(
+           (RESTARTS, self.grid_side, self.grid_side,
+            self.patch_size, self.patch_size, self.image_shape[-1]),
+           mean=0.5,
+           stddev=0.02,
+           dtype=tf.float32)
+        ], axis=0),
+      name='patches')
 
     # Grid of target confidence starts (assuming zero...)
     self.conf_start = tf.zeros((self.grid_side, self.grid_side))
@@ -84,7 +93,8 @@ class Probe(object):
   def call(self, inputs):
     """For image, return probes of all patch locations, with target confidences.
 
-    Input: [image, target] batches of one.
+    Input: [image, target, starter_index] batches of one.
+    - starter_index is: 0: for all gray patch, 1..n: for random patches
 
     Return: [grid of patches, grid of target confidences]
     - Batch size of one.
@@ -95,7 +105,7 @@ class Probe(object):
     # Outer tests args, inner does real work.
 
     # Inputs: split and check
-    image, target = inputs # batches of 1
+    image, target, starter_index = inputs # batches of 1
     tf.Assert(tf.equal(tf.rank(image), 4), [image.shape]) # for tf.func or eag
     tf.Assert(tf.equal(image.shape[0], 1), [image.shape]) # for tf.func or eag
     tf.Assert(tf.equal(tf.rank(target), 1), [target.shape]) # for tf.func or eag
@@ -104,16 +114,16 @@ class Probe(object):
     # Broadcast image
     image = tf.broadcast_to(image, (self.grid_side,) + image.shape[1:])# one img
 
-    return self.call_inner(image, target)
+    return self.call_inner(image, target, starter_index)
 
   #@debug_call(DEBUG)
   @tf.function
-  def call_inner(self, image, target):
+  def call_inner(self, image, target, starter_index):
     """Core loop of probe."""
 
     # Array to accumalate patch rows, we read/write each row each step
     grid_patches = tf.TensorArray(tf.float32, size=self.grid_side, name='patch')
-    grid_patches = grid_patches.unstack(self.patches_start)
+    grid_patches = grid_patches.unstack(self.patches_start[starter_index])
 
     # Result confidence grid. Within a step: some rows hold old, some new
     grid_conf = tf.TensorArray(tf.float32, size=self.grid_side, name='conf')

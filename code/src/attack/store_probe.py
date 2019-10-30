@@ -117,7 +117,7 @@ _META_FILE_HEADER = """\
 """
 
 _M_LINE_FMT = ('{id:6d}    {lab:2d}     {tgt:2d}     {succ:5}'
-               '     {step:4d}    {highest:6.2f}\n')
+               '     {step:4d}    {highest:4.1f}\n')
 """Format for metadata line."""
 
 _LOG_IMAGE_FMT = (

@@ -73,7 +73,7 @@ def main(cfg):
 
         # Probe # TODO run probe in loop cycling through restart patches if fail
         highest, step, grid_patches, grid_conf = (
-          probe.call([image, target]))  # TODO add restart index in arg array
+          probe.call([image, target, [1]]))# Hack 0: all gray, 1..n: random
 
         # Print prediction   (filtered by pandas to remove < threashold )
         print(f'\n{DataFrame(grid_conf.numpy()[0])}')
