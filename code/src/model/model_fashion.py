@@ -226,6 +226,11 @@ class ResNet(FashionBase):
 
 class ResNetSparse(FashionBase):
   def _create(self, f_ten: tf.Tensor, s_ten: tf.Tensor) -> tf.Tensor:
+    repetitions = [2, 2, 2, 2] # ResNet 18
+    repetitions = [3, 4, 6, 3] # ResNet 50
+    repetitions = [3, 4, 23, 3] # ResNet 101
+    repetitions = [3, 8, 36, 3] # ResNet 152
+    
     con1 = 64
     pl1 = (3,3)
     res1 = 256
@@ -249,10 +254,10 @@ class ResNetSparse(FashionBase):
     ten = ResidualSparseBlock(res1, res1)(ten)
 
     ten = SpaConv2D(con2, kernel_size = (1, 1), strides=(2, 2))(ten)
-    ten = ResidualBlock(con2, con2)(ten)
-    ten = ResidualBlock(con2, con2)(ten)
-    ten = ResidualBlock(con2, con2)(ten)
-    ten = ResidualBlock(con2, con2)(ten)
+    ten = ResidualSparseBlock(con2, con2)(ten)
+    ten = ResidualSparseBlock(con2, con2)(ten)
+    ten = ResidualSparseBlock(con2, con2)(ten)
+    ten = ResidualSparseBlock(con2, con2)(ten)
 
     ten = SpaConv2D(con3, kernel_size = (1, 1), strides=(2, 2))(ten)
     ten = ResidualSparseBlock(con3, con3)(ten)
