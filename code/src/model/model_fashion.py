@@ -38,6 +38,47 @@ NUM_LABELS = 10 # data.set_mnist.NUM_LABELS,
 
 DEBUG = False
 
+class ResidualBlock(Model):
+    def __init__(self, channel_in = 64, channel_out = 256):
+        super().__init__()
+        
+        channel = channel_out // 4
+        
+        self.conv1 = Conv2D(channel, kernel_size = (1, 1), padding = "same")
+        self.bn1 = BatchNormalization()
+        self.av1 = Activation(tf.nn.relu)
+        self.conv2 = Conv2D(channel, kernel_size = (3, 3), padding = "same")
+        self.bn2 = BatchNormalization()
+        self.av2 = Activation(tf.nn.relu)
+        self.conv3 = Conv2D(channel_out, kernel_size = (1, 1), padding = "same")
+        self.bn3 = BatchNormalization()
+        self.shortcut = self._shortcut(channel_in, channel_out)
+        self.add = Add()
+        self.av3 = Activation(tf.nn.relu)
+        
+    def call(self, x):
+        h = self.conv1(x)
+        h = self.bn1(h)
+        h = self.av1(h)
+        h = self.conv2(h)
+        h = self.bn2(h)
+        h = self.av2(h)
+        h = self.conv3(h)
+        h = self.bn3(h)
+        shortcut = self.shortcut(x)
+        h = self.add([h, shortcut])
+        y = self.av3(h)
+        return y
+    
+    def _shortcut(self, channel_in, channel_out):
+        if channel_in == channel_out:
+            return lambda x : x
+        else:
+            return self._projection(channel_out)
+        
+    def _projection(self, channel_out):
+        return Conv2D(channel_out, kernel_size = (1, 1), padding = "same")
+
 class FashionBase(OurModel):
   """Base for fashion CNNs. Defines input_shape. Children define layer logic."""
   # pylint: disable=too-few-public-methods
@@ -90,6 +131,57 @@ class Deotte(FashionBase):
 
     return lay_logit
 
+class ResNet(FashionBase):
+  def _create(self, f_ten: tf.Tensor, s_ten: tf.Tensor) -> tf.Tensor:
+    con1 = 64
+    pl1 = (3,3)
+    res1 = 256
+    con2 = 512
+    con3 = 1024
+    con4 = 2048
+    den1 = 1000
+
+    print('CNN {}: con:{} BN con:{} BN dense:{} BN BN'.format(
+      type(self).__name__, con1, con2, den1))
+
+    ten = Conv2D(con1, (3, 3), use_bias=False)(f_ten)
+    ten = BatchNormalization()(ten)
+    ten = Activation('relu', name='relu-1')(ten)
+
+    ten = MaxPooling2D(pool_size=pl1, strides=(2, 2), padding="same")(ten)
+
+    # res
+    ten = ResidualBlock(con1, res1)(ten)
+    ten = ResidualBlock(res1, res1)(ten)
+    ten = ResidualBlock(res1, res1)(ten)
+
+    ten = Conv2D(con2, kernel_size = (1, 1), strides=(2, 2))(ten)
+    ten = ResidualBlock(con2, con2)(ten)
+    ten = ResidualBlock(con2, con2)(ten)
+    ten = ResidualBlock(con2, con2)(ten)
+    ten = ResidualBlock(con2, con2)(ten)
+
+    ten = Conv2D(con3, kernel_size = (1, 1), strides=(2, 2))(ten)
+    ten = ResidualBlock(con3, con3)(ten)
+    ten = ResidualBlock(con3, con3)(ten)
+    ten = ResidualBlock(con3, con3)(ten)
+    ten = ResidualBlock(con3, con3)(ten)
+    ten = ResidualBlock(con3, con3)(ten)
+    ten = ResidualBlock(con3, con3)(ten)
+
+    ten = Conv2D(con4, kernel_size = (1, 1), strides=(2, 2))(ten)
+    ten = ResidualBlock(con4, con4)(ten)
+    ten = ResidualBlock(con4, con4)(ten)
+    ten = ResidualBlock(con4, con4)(ten)
+
+    ten = Flatten()(ten)
+
+    ten = Dense(den1, use_bias=False)(ten)
+    ten = Activation('relu', name='relu-3')(ten)
+
+    ten = Dense(NUM_LABELS, use_bias=False)(ten)
+
+    return ten
 
 class DeotteSparse(FashionBase):
   """Deotte + sparsity."""
