@@ -2,8 +2,9 @@
 /data
 /results*
 /bin
-/old
 
+/old
+/code_old/
 
 # Byte-compiled / optimized / DLL files
 __pycache__/
@@ -106,4 +107,3 @@ ENV/
 
 # mypy
 .mypy_cache/
-/old_code/

@@ -73,17 +73,17 @@ class PastePatch(Layer):
       dtype=patches.dtype)
     if DEBUG:
       print('stick ons')
-      for item in stick_on.numpy():
-        print(DataFrame(item[:, :, 0]))
+      #for item in stick_on.numpy():
+      #  print(DataFrame(item[:, :, 0]))
 
     # Gather needed masks
     indices = tf.stack([rows, cols], axis=-1)
     if DEBUG:
       print('indices', indices)
     masks_need = gather_nd(self.masks, indices)
-    if DEBUG:
-      for item in masks_need.numpy().astype(np.uint):
-        print(DataFrame(item[:, :, 0]))
+    #if DEBUG:
+    #  for item in masks_need.numpy().astype(np.uint):
+    #    print(DataFrame(item[:, :, 0]))
 
     # Stick patches onto images
     return tf.add(stick_on,

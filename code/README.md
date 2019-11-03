@@ -1,37 +1,49 @@
 # Minority Reports Defense
 
+# Running
+
+- Run from ./src, with tensorflow (1.15)
+- Datasets will be downloaded to ../data
+- Results will be created in ../resultsxxx
+
+
+```
+$ cd src
+$ source ~/venv/tf-env/bin/activate  # if you've created an isolated venv
+
+<edit config.cfg as needed>
+
+(tf-env)$ python3 -m main.py
+```
+
+
 Using an ensemble of CNNs that each see a different obscured view of an image
 to detect an adversaial sticker attack.
 
 
-# Running
-
-- Run from ./src, with tensorflow and keras.
-- Datasets will be downloaded to ../data
-- Results will be created in ../results
-
-```
-$ cd src
-$ source ~/venv/tf19-env/bin/activate  # if you've created an isolated venv
-(tf19-env)$ python3 -m test.main_versions
-(tf19-env)$ python3 -m main -epochs 10 -repeats 3 -trim 6000 -log True
-```
 
 # Use
 
-Run the following commands in sequence as needed.
-See individual command --help for more information. 
+Running main.py runs separate mains in sub packages for:
+* data prep
+* model training and reporting,
+ - Which saves to ../results/models/models input paremeters and trained models.
+* benign validation image predictions,
+* target label selection
+* attack
 
 
-## Train
+# Results
 
-```
-$ python3 -m main_trainmodels  -trim 20000  -repeats 3  -epochs 10 -doall
-```
+Get saved based under, for example:
+../../results_19_09_22/
+  data_mnist_date_time/
+	  ...
 
-Which saves to ../results/models/models input paremeters and trained models.
-If you do all the obscure areas, each repeat saves about 2GB of models.
 
+WARN
+WARNING MUCH OF BELOW IS OLD
+WARN
 
 ## Attack
 
