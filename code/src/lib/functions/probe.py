@@ -62,10 +62,6 @@ class Probe(object):
     assert isinstance(input_shape, list), 'Expect [image, target], batch of one'
     self.image_shape, _target = input_shape
 
-    # Array to fake sparse, batch of one
-    self.sparse_all_ones = tf.Variable(
-      tf.ones((1,) + self.image_shape[1:3] + (1,), dtype=tf.float32))
-
     self.grid_side = self.image_shape[1] - self.patch_size + 1
     self.row_epsilon = self.epsilon * self.grid_side
 
@@ -175,7 +171,7 @@ class Probe(object):
 
     # Paste patches in, get logit, get loss
     full = self.paster([patches, image, rows, cols])
-    logits = self.model([full, self.sparse_all_ones])
+    logits = self.model(full)
     loss = self.loss_object(target, logits)
     return (loss, logits)
 

@@ -37,8 +37,7 @@ def main(cfg):
   builder = data.get_builder(cfg, existing=True, sparse=False)
   image_shape = (1,) + builder.info.features['image'].shape
   target_shape = (1,)
-  model_store = models.ModelStore(store_base = cfg.model_savedir_lnk)
-  model_store.getblankmodel()
+  model_store = models.DefStore(store_base = cfg.model_savedir_lnk)
   target_store = prediction.PredTargetStore(cfg.target_base)
 
   # Rep
@@ -51,7 +50,7 @@ def main(cfg):
 
     # Model, Probe
     model_store.load_model(rep=rep)
-    probe = Probe(model_store.model, cfg)
+    probe = Probe(model_store.get_model(), cfg)
     probe.build([image_shape, target_shape])
     probestore = attack.ProbeStore(cfg.target_base) # attack attempts
 
