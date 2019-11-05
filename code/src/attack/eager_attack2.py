@@ -37,7 +37,7 @@ def main(cfg):
   builder = data.get_builder(cfg, existing=True, sparse=False)
   image_shape = (1,) + builder.info.features['image'].shape
   target_shape = (1,)
-  model_store = models.DefStore(store_base = cfg.model_savedir_lnk)
+  model_store = models.DefStore(cfg)
   target_store = prediction.PredTargetStore(cfg.target_base)
 
   # Rep

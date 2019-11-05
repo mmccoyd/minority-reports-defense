@@ -171,8 +171,9 @@ class Probe(object):
 
     # Paste patches in, get logit, get loss
     full = self.paster([patches, image, rows, cols])
-    logits = self.model(full)
-    loss = self.loss_object(target, logits)
+    logits, grid_metrics = self.model(full)
+    loss = (self.loss_object(target, logits) +
+            tf.dtypes.cast(grid_metrics, tf.float32))
     return (loss, logits)
 
 
