@@ -69,23 +69,19 @@ class UnanimousVoteMetric(MetricBase):
     return image_decision
 
   def rolling_score_single_image(self, size, grid, max_threshold=9):
-    """
-    Calculates the "score" of every prediction.
+    """Score of image prediction grid is threashold at which it is an attack.
 
     The score is the lowest threshold at which the image is predicted
     to be an attack
 
-    Note:
-    When we set the threshold highr, more and more images will be output
-    as attacks.
-    The higher the threhold, the more likely it is that an image will be
-    output as an attack
+    A higher threhold means more images are seen as attacks.
 
-    Inputs:
-      size: size of voting window
-      grid: numpy array of the argmax labels for one image
-    Returns:
-      An array of length equal to the number of predictions.
+    Input:
+    - size: size of voting window
+    - grid: numpy array of the argmax labels for one image
+
+    Return:
+      Array of length equal to the number of predictions.
       Each element in the array is equal to the score.
     """
     for threshold in range(0, max_threshold + 1):
@@ -101,8 +97,6 @@ class UnanimousVoteMetric(MetricBase):
 
   def get_metrics(self):
     metrics = np.empty((self.num_images, 1), dtype=np.float16)
-    if DEBUG:
-      print('unan vote')
 
     # For each image
     for image_num in range(self.num_images):
