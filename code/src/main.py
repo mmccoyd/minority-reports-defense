@@ -15,20 +15,36 @@ import prediction.main_pick_targets
 import plot.main_report_predicts
 import attack.eager_attack2
 
+def OPTION = True # Optional parts to report intermediate results
+
 def main(cfg):
   """Performs all currents steps. From dataprep, training, through attacking."""
 
+  ###
+  # DATA
   # Randomize the data order, for each repetition
-  data.main_randomize.main(cfg) # -> train
+  data.main_randomize.main(cfg) # Result -> Train
 
+  ###
+  # Train
   # Train models
-  model.main_train.main(cfg) # -> predictions
-  model.main_train_report.main(cfg) # Optional
+  model.main_train.main(cfg) # Result -> Predictions, Lower bound, Attack
+  if OPTION:
+    # Report accuracy
+    model.main_train_report.main(cfg)
 
-  # Predictions
-  prediction.main_grid_predict.main(cfg) # -> targets
-  plot.main_report_predicts.main(cfg) # Optional
+  # Predictions on validation/test images
+  prediction.main_grid_predict.main(cfg) # Result -> Lower bound, Pick targets
+  if OPTION:
+    # Report some prediction grids.
+    plot.main_report_predicts.main(cfg)
 
+  # Lower bound accuracy
+  # Which validation images are vulnerable to attack
+
+
+  ###
+  # Attack: Upper bound accuracy
   # Pick targets
   prediction.main_pick_targets.main(cfg) # -> probes
 
