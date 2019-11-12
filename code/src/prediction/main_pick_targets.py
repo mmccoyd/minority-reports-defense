@@ -49,7 +49,7 @@ def main(cfg) -> None:
     # Find and save predictions, miss labels, a random low prediction as target
     pred_soft, _ids = pred_store.get_pred( # Get full image softmax
       rep, prediction.Part.whole,
-      occlude_trained=True)
+      all_pixel=True)
 
     print('pred size', pred_soft.shape)
 

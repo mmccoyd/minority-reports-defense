@@ -104,7 +104,7 @@ def main(args) -> None:
         predstore.save_pred(
           rep,
           #names=gen_fact.get_names(slice_eval)[:num_images],
-          occlude_trained=all_pix,
+          all_pixel=all_pix,
           grid=grid
           )
 

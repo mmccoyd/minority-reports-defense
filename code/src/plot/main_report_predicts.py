@@ -54,7 +54,7 @@ def main(cfg):
 
   # Prediction all_pixel, for simplicity of checking...
   all_pixel_softmax, _names = pred_store.get_pred(REP, prediction.Part.whole,
-                                                  occlude_trained=True)
+                                                  all_pixel=True)
   all_pixel_softmax = all_pixel_softmax[:HACK_TRIM]
   if DEBUG:
     print('all_pixel shape: ', all_pixel_softmax.shape)

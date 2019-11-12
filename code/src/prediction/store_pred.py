@@ -28,13 +28,13 @@ class PredStore(object):
         yield
 
   def save_pred(self, rep: int, names=None,
-                occlude_trained=None, grid=None):
+                all_pixel=None, grid=None):
     """Save all pixel, grid prediction, and name arrays."""
     res_dict = {}
     if names is not None:
       res_dict[_NAME] = names
-    if occlude_trained is not None:
-      res_dict[_OCCLUDE_TRAINED] = occlude_trained
+    if all_pixel is not None:
+      res_dict[_ALL_PIXEL] = all_pixel
     if grid is not None:
       res_dict[_GRID] = grid
     np.savez_compressed(os.path.join(self._store_base, _FILE.format(rep)),
@@ -46,7 +46,7 @@ class PredStore(object):
     self._data = np.load(os.path.join(self._store_base, _FILE.format(rep)))
     # Find its length
     self._whole_start = 0
-    self._whole_end = self._data[_OCCLUDE_TRAINED].shape[0]
+    self._whole_end = self._data[_ALL_PIXEL].shape[0]
     #print('name shape', self._data[_NAME].shape)
 
   def _get_part_slice(self, rep: int, part: int) -> slice:
@@ -69,14 +69,14 @@ class PredStore(object):
     return slice(start, end)
 
   def get_pred(self, rep: int, part_enum: int,
-               occlude_trained: bool = False) -> Tuple[np.ndarray, np.ndarray]:
-    """Return tuple (prediction array, names)"""
+               all_pixel: bool = False) -> Tuple[np.ndarray, np.ndarray]:
+    """Return tuple (prediction array, names). Either grid or all_pixel."""
     # Load rep if not on it
     if self._rep != rep:
       self._load_rep(rep)
 
     # Find which array and slice
-    pred = _OCCLUDE_TRAINED if occlude_trained else _GRID
+    pred = _ALL_PIXEL if all_pixel else _GRID
     part_slice = self._get_part_slice(rep, part_enum)
 
     # Return data
@@ -89,6 +89,6 @@ class PredStore(object):
 # Internal storage details
 
 _FILE = 'preds{}.npz'
-_OCCLUDE_TRAINED = 'occlude_trained'
+_ALL_PIXEL = 'occlude_trained'
 _GRID = 'grid'
 _NAME = 'name'
