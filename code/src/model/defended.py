@@ -42,6 +42,7 @@ class DefModel(object):
   def __init__(self, cfg, model):
     self.cfg = cfg
     self.model = model
+    self.window = 3
 
   def build(self, input_shape):
     """Create spares input."""
@@ -53,9 +54,38 @@ class DefModel(object):
 
 
   def __call__(self, image):
-    """Return logits of images + all-present-sparse."""
+    """Return logits of images + all-present-sparse.
+
+    for each nxn (3x3) window:
+    - find most common
+    - filter those out those specific logits
+    - find highest of those remaining (might be a predicted or a < highest)
+    -
+
+    """
+
+
 
     grids = self.predictor.predict_batch(image)
+    argmax = tf.math.argmax(grids, axis=3)   # shape (batch, rows, cols)
+
+    # argmax gives index
+
+    # Take grid of argmax
+    # pass to convolution
+    # in each window
+    # highest count argmax is what to zero
+    # zero that logit value across all of window
+    # highest remaining is how close we came to having non unanimous
+    # It might be :
+    # - already be predicted in the window (just not the most common), or
+    # - the highest non predicted label
+
+    # Across windows, remember the highest such non-most common confidence
+
+
+
+
     grid_slices = grids[:, 0, 0, 0]# HACK: some metric from the grid. Conf of 0
 
     logits = self.model([image, self.sparse_all_ones])
