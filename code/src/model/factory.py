@@ -20,7 +20,7 @@ CLASS = {
     #'mnist_tiny': model.model_mnist_tiny.LeNet,
     #'mnist': model.model_mnist_single.BatchNormSingle, # for debugging
     'mnist': model.model_mnist.DeotteConvPoolSparse,
-    'fashion_mnist': model.model_fashion.ResNetSparse,
+    'fashion_mnist': model.model_fashion.VGGSparse,
 
     #'gtsrb': model.model_gtsrb.GtsrbSparse,
 

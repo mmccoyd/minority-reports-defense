@@ -1,0 +1,24 @@
+VGG implementation taken from here: https://github.com/QuantumLiu/fashion-mnist-demo-by-Keras
+
+Information about the original model:
+(All pooling is 2x2 max-pool with stride length of 2)
+(For convolutions, format is (channels, convolution dimensions)
+
+2 x 2DConv(64, (3x3))
+Max Pool
+2 x 2DConv(128, (3x3))
+Max Pool
+3 x 2DConv(256, (3x3))
+Max Pool
+3 x 2DConv(512, (3x3))
+Max Pool
+Flatten
+2 x Dense(4096) w/ Relu 
+Dropout(0.5)
+Dense(10)
+Softmax
+
+Training:
+Cross Entropy Loss
+ADAM optimizer
+100 epochs
