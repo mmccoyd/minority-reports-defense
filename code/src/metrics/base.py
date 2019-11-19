@@ -17,7 +17,9 @@ class MetricBase(object):
   """
   Base class for all metrics.
   """
-  def __init__(self, full_net_predictions: np.array, grid_predictions: np.array,
+  def __init__(self,
+               full_net_predictions: np.array,
+               grid_predictions: np.array,
                configs: Dict = None):
     """
     Store data for use by subclass metrics.

@@ -1,0 +1,74 @@
+## Copyright (C) 2019 Michael McCoyd <mmccoyd@cs.berkeley.edu>.
+##
+## This program is licensed under the BSD 2-Clause license,
+## contained in the LICENSE file in the root code directory.
+
+"""
+Find which images are vulnerable to attack.
+
+Input:  Prediction grids
+
+Output: ../results/data_store/model_store/targets
+  targets_predict_range[n].gz             w/ target choice per validation image
+
+"""
+from contextlib import ExitStack, redirect_stdout
+import os
+import numpy as np  # to set seed
+
+from config import cfg
+import prediction  # for softmax of base images to pick most/least likely target
+import prediction.config as pred_cnf
+
+from metrics.m_unanimous_vote_2 import UnanimousVoteMetric
+
+np.set_printoptions(
+  formatter={'int_kind': lambda x: ' ' if x == -1 else str(x)})
+
+# Which images
+START_IMAGE = 0
+NUM_IMAGES = 500
+
+_LOG_NAME = 'lower_log.txt'
+
+def run(cfg) -> None:
+  """Pick and store attack targets."""
+
+  def one_experiment(rep):
+    """Pick targets for one repetition."""
+    print('\nRepeat', rep)
+
+    # Get preds
+    pred_grid, _ids = pred_store.get_pred(rep, prediction.Part.whole)
+    pred_all_pix, _ids = pred_store.get_pred(rep, prediction.Part.whole,
+                                             all_pixel=True)
+
+    # Trim to smaller number
+    pred_grid = pred_grid[START_IMAGE:START_IMAGE + NUM_IMAGES]
+    pred_all_pix = pred_all_pix[START_IMAGE:START_IMAGE + NUM_IMAGES]
+
+    voter = UnanimousVoteMetric(pred_all_pix, pred_grid)
+
+    voter.get_metrics()
+
+
+  with ExitStack() as stack:
+    # With our log file
+    with open(os.path.join(cfg.model_savedir_lnk, _LOG_NAME), 'w') as f_out:
+      with redirect_stdout(f_out):
+
+        # Inputs: pred_store
+        pred_store = prediction.PredStore(cfg.model_savedir_lnk)# for occl pred
+
+        # Output
+        #targetstore = prediction.PredTargetStore(cfg.target_base)
+
+        # Check each rep
+        for rep in range(1):
+          one_experiment(rep)
+
+        print('Done\n')
+
+if __name__ == '__main__':
+  run(cfg)
+  print('Done. Lower bound.')
