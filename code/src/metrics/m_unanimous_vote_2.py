@@ -8,8 +8,10 @@
 """
 
 """
+import os
 
 import numpy as np
+import pandas as pd
 
 from .base import MetricBase
 
@@ -79,6 +81,7 @@ class UnanimousVoteMetric(MetricBase):
     print(f'\nThres: {threshold}, ' +
           f'vote set: {vote_set},  are blanks: {are_blanks}')
     print(f'{vote_grid}')
+
     return vote_set, are_blanks
 
   def rolling_score_single_image(self, size, grid, max_threshold=9):
@@ -101,8 +104,6 @@ class UnanimousVoteMetric(MetricBase):
     no_blank_at = None
 
     for threshold in range(0, -(max_threshold + 1), -1):
-
-
       v_set, are_blanks = self.output_decision(size, grid, threshold)
       num_vote_hist.append(len(v_set))
       if (no_blank_at is None) and (not are_blanks):
@@ -114,20 +115,74 @@ class UnanimousVoteMetric(MetricBase):
   def get_metric_names(self):
     return ["unanimous_vote"]
 
-  def get_metrics(self):
-    metrics = np.empty((self.num_images, 1), dtype=np.float16)
-    total_vul = 0
+  def get_metrics(self, cfg):
+    hist_path = os.path.join(cfg.model_savedir_lnk, _VOTE_HIST)
 
-    # For each image
-    for image_num in range(self.num_images):
-      print('\nImage', image_num)
+    with open(hist_path, 'w') as f_out:
+      f_out.write(_VOTE_HIST_HDR)
 
-      # Get 2D grid of argmax labels
-      grid = np.argmax(self.grid_predictions[image_num], 2)
+      metrics = np.empty((self.num_images, 1), dtype=np.float16)
+      total_vul = 0
 
-      num_vote_hist, no_blank_at = self.rolling_score_single_image(
-        MINI_GRID, grid, MINI_GRID**2)
+      # For each image
+      for image_num in range(self.num_images):
+        print('\nImage', image_num)
 
-      print('num vote hist:', num_vote_hist, 'no blank at:', no_blank_at, '\n')
+        # Get 2D grid of argmax labels
+        grid = np.argmax(self.grid_predictions[image_num], 2)
 
-    print(self.num_images)
+        num_vote_hist, no_blank_at = self.rolling_score_single_image(
+          MINI_GRID, grid, MINI_GRID**2)
+
+        print('vote hist:', num_vote_hist, 'no blank at:', no_blank_at, '\n\n')
+        f_out.write(' '.join(str(x) for x in num_vote_hist) +
+                    f' {no_blank_at} \n')
+
+      print(self.num_images)
+
+    # file gets closed
+
+    # Read back file as pandas
+    hist_tab = pd.read_table(hist_path, sep='\s+', comment='#')
+    print(hist_tab)
+    print()
+    votes = hist_tab[['0', '1', '2', '3', '4', '5', '6', '7', '8', '9']]
+    print(votes)
+
+    # Extra votes by threashold
+    extra_votes = votes - 1
+    print('Extra votes\n', extra_votes)
+
+    # False pos by threshold  (how many have more than one vote)
+    more_votes = extra_votes > 0
+    print('more votes\n', more_votes)
+    more_votes_sum = more_votes.sum()
+    print('more votes sum\n', more_votes_sum)
+    false_pos = more_votes_sum / self.num_images
+    print('False pos\n', false_pos * 100)
+
+
+    # Vulterable rate ( 9 * num vul)
+    no_vul_start = hist_tab['blank'].to_numpy()
+    print('vul start', no_vul_start)
+
+    idx = np.arange(10)
+    #print('a range', idx)
+    vul_at = np.zeros((self.num_images, 10), dtype=np.int8)
+    for i in range(self.num_images):
+      vals = (idx < no_vul_start[i]).astype(np.int8)
+      vul_at[i, :] = vals
+
+    vul_at = pd.DataFrame(vul_at)
+    print('blanks at\n', vul_at)
+    vul_at_sum = vul_at.sum()
+    print('blanks sum\n', vul_at_sum)
+    vul_rate = vul_at_sum / self.num_images
+    print('vul images rate\n', vul_rate * 100)
+
+
+
+
+
+_VOTE_HIST = 'vote_hist.txt'
+_VOTE_HIST_HDR = "0 1 2 3 4 5 6 7 8 9 blank\n"

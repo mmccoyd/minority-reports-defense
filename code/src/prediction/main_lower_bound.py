@@ -27,11 +27,10 @@ np.set_printoptions(
 
 # Which images
 START_IMAGE = 0
-NUM_IMAGES = 500
 
 _LOG_NAME = 'lower_log.txt'
 
-def run(cfg) -> None:
+def main(cfg) -> None:
   """Pick and store attack targets."""
 
   def one_experiment(rep):
@@ -44,12 +43,12 @@ def run(cfg) -> None:
                                              all_pixel=True)
 
     # Trim to smaller number
-    pred_grid = pred_grid[START_IMAGE:START_IMAGE + NUM_IMAGES]
-    pred_all_pix = pred_all_pix[START_IMAGE:START_IMAGE + NUM_IMAGES]
+    pred_grid = pred_grid[START_IMAGE:START_IMAGE + cfg.lower_num_images]
+    pred_all_pix = pred_all_pix[START_IMAGE:START_IMAGE + cfg.lower_num_images]
 
     voter = UnanimousVoteMetric(pred_all_pix, pred_grid)
 
-    voter.get_metrics()
+    voter.get_metrics(cfg)
 
 
   with ExitStack() as stack:
@@ -70,5 +69,5 @@ def run(cfg) -> None:
         print('Done\n')
 
 if __name__ == '__main__':
-  run(cfg)
+  main(cfg)
   print('Done. Lower bound.')
