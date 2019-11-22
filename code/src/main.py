@@ -11,11 +11,12 @@ import data.main_randomize
 import model.main_train
 import model.main_train_report
 import prediction.main_grid_predict
+import prediction.main_lower_bound
 import prediction.main_pick_targets
 import plot.main_report_predicts
 import attack.eager_attack2
 
-def OPTION = True # Optional parts to report intermediate results
+OPTION = True # Optional parts to report intermediate results
 
 def main(cfg):
   """Performs all currents steps. From dataprep, training, through attacking."""
@@ -41,7 +42,7 @@ def main(cfg):
 
   # Lower bound accuracy
   # Which validation images are vulnerable to attack
-
+  prediction.main_lower_bound.main(cfg)
 
   ###
   # Attack: Upper bound accuracy

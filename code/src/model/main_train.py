@@ -22,8 +22,6 @@ BATCH_SZ = 64
 VERBOSE_TRAIN = 2 # 0: none,  2: time, results,  1: 2 + batches progress
 log_file = True
 
-DATA_SPARSE = True # what data source feeds and model expects
-
 loss_object = tf.keras.losses.SparseCategoricalCrossentropy(from_logits=True)
 annealer = LearningRateScheduler(lambda ep: 1e-3 * 0.95 ** ep, verbose=0)
 
@@ -32,7 +30,8 @@ def main(cfg):
   def train():
     """Train model on one randomization of data."""
     # Data: get datasets, and number of batches
-    data_sets = builder.as_dataset(rep=rep, batch_size=BATCH_SZ)
+    data_sets = builder.as_dataset(rep=rep, batch_size=BATCH_SZ,
+                                   train_occlude=cfg.train_occlude)
     splits = builder.info.splits
 
     # Model: get new model
@@ -68,7 +67,7 @@ def main(cfg):
       stack.enter_context(redirect_stdout(log)) # fix: never exit context
 
     # Data: get builder that was saved
-    builder = data.get_builder(cfg, existing=True, sparse=DATA_SPARSE)
+    builder = data.get_builder(cfg, existing=True)
     print('Data: Builder\n', builder)
 
     # Model store, new
