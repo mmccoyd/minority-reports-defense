@@ -338,9 +338,9 @@ class DeotteConvPoolSparse(MnistBase):
   def _create(self, f_ten: tf.Tensor, s_ten: tf.Tensor) -> tf.Tensor:
     """Build layer chain."""
     cn1 = 32, (3, 3)
-    pl1 = 32, (2, 2)
+    pl1 = 32, (5, 5)
     cn2 = 64, (3, 3)
-    pl2 = 64, (2, 2)
+    pl2 = 64, (5, 5)
     den1 = 128
     drop = 0.4
     print('CNN {}: con:{} pl: {} con:{} pl:{} dense:{} drop:{:4.2f}'.format(
@@ -368,9 +368,10 @@ class DeotteConvPoolSparse(MnistBase):
     f_ten = Activation('relu', name='F-Pool1-Relu')(f_ten)
     f_ten = BatchNormalization(name='F-Pool1-Batnorm')(f_ten)
 
-    f_ten = Dropout(drop, name='F-Drop1')(f_ten)
     s_ten = MaxPooling2D(pool_size=(2, 2), name='S-Pool1')(s_ten)
     _d_print(s_ten, 'FASHION first pool conv out REAL')
+
+    f_ten = Dropout(drop, name='F-Drop1')(f_ten)
 
     # Conv 2.1 and 2.2
     for sub in [1, 2]:
@@ -388,8 +389,9 @@ class DeotteConvPoolSparse(MnistBase):
     f_ten = Activation('relu', name='F-Pool2-Relu')(f_ten)
     f_ten = BatchNormalization(name='F-Pool2-Batnorm')(f_ten)
 
-    f_ten = Dropout(drop, name='F-Drop2')(f_ten)
     #s_ten = MaxPooling2D(pool_size=(2, 2))(s_ten)
+
+    f_ten = Dropout(drop, name='F-Drop2')(f_ten)
 
     # Flatten
     f_ten = Flatten()(f_ten)
