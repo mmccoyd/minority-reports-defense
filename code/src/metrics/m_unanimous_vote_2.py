@@ -17,6 +17,7 @@ from .base import MetricBase
 
 MINI_GRID = 3
 
+INFO = False
 DEBUG = True
 
 class UnanimousVoteMetric(MetricBase):
@@ -137,34 +138,34 @@ class UnanimousVoteMetric(MetricBase):
         print('vote hist:', num_vote_hist, 'no blank at:', no_blank_at, '\n\n')
         f_out.write(' '.join(str(x) for x in num_vote_hist) +
                     f' {no_blank_at} \n')
+    # hist file gets closed
 
-      print(self.num_images)
-
-    # file gets closed
+    print('num images', self.num_images)
 
     # Read back file as pandas
     hist_tab = pd.read_table(hist_path, sep='\s+', comment='#')
     print(hist_tab)
-    print()
     votes = hist_tab[['0', '1', '2', '3', '4', '5', '6', '7', '8', '9']]
-    print(votes)
+    #print()
+    #print(votes)
 
     # Extra votes by threashold
     extra_votes = votes - 1
-    print('Extra votes\n', extra_votes)
+    #print('Extra votes\n', extra_votes)
+
 
     # False pos by threshold  (how many have more than one vote)
     more_votes = extra_votes > 0
-    print('more votes\n', more_votes)
+    #print('more votes\n', more_votes)
     more_votes_sum = more_votes.sum()
-    print('more votes sum\n', more_votes_sum)
+    print('more votes sum\n', more_votes_sum.to_frame().T)
     false_pos = more_votes_sum / self.num_images
     print('False pos\n', false_pos * 100)
 
 
-    # Vulterable rate ( 9 * num vul)
+    # Vulnerable rate ( 9 * num vul)
     no_vul_start = hist_tab['blank'].to_numpy()
-    print('vul start', no_vul_start)
+    #print('vul start', no_vul_start)
 
     idx = np.arange(10)
     #print('a range', idx)
@@ -174,11 +175,21 @@ class UnanimousVoteMetric(MetricBase):
       vul_at[i, :] = vals
 
     vul_at = pd.DataFrame(vul_at)
-    print('blanks at\n', vul_at)
+    if INFO:
+      print('blanks at\n', vul_at)
     vul_at_sum = vul_at.sum()
-    print('blanks sum\n', vul_at_sum)
+    print('blanks sum\n', vul_at_sum.to_frame().T)
     vul_rate = vul_at_sum / self.num_images
     print('vul images rate\n', vul_rate * 100)
+
+    # Combine
+    if False:
+      to_print = pd.DataFrame({'fp': false_pos, 'vul': vul_rate})
+
+      to_print = false_pos.to_frame()
+      print(to_print)
+      #to_print = to_print.join(vul_rate)
+      print(pd.concat([false_pos, vul_rate], axis=0))
 
 
 
