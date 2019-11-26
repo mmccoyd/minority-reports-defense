@@ -9,6 +9,7 @@
 
 """
 import os
+from collections import defaultdict
 
 import numpy as np
 import pandas as pd
@@ -25,65 +26,49 @@ class UnanimousVoteMetric(MetricBase):
   Returns metric defined under unanimous_vote.py
   """
 
-  def output_decision(self, size, grid, threshold):
+  def vote_set(self, size: int, grid: np.ndarray, allowed_dissent: int):
     """
-    Method that outputs decision.
+    Set of window votes, for allowed_dissent. If non-votes remain. Vote grid.
 
-    Checks to see if there exists any voting grids with majority element
-    meeting some threshod.
-    Size is determined by input.
-    Inputs: size: size of voting grid
-            grid: a 2D numpy array of classifications for an image
-    Returns: A set of all majority elements found.
+    Each 3x3 window must be unanimous to vote, accounting for allowed_dissent.
+
+    Arguments:
+    - size: size of voting grid, 3 is the expected
+    - grid: a 2D numpy array of classifications for an image
+    - allowed_dissent: [0..n] of non-unanimous votes allowed in window
+
+    Return:
+    - Set of all majority elements found, if non-votes remain, vote_grid
     """
-    vote_set = set()
-
-    #Convert threshold to disagreeing values
-    if threshold <= 0:
-      allowed_disagreeing_values = abs(threshold)
-    else:
-      allowed_disagreeing_values = size * size * (1 - threshold)
-
-    # Empty grid for votes
-    rows = len(grid) - size + 1
-    cols = len(grid[0]) - size + 1
+    # Empty grid for votes. Required count.
+    rows, cols = np.subtract(grid.shape, (size - 1))
     vote_grid = np.empty((rows, cols), dtype=np.int8)
+    required_count = (size * size) - allowed_dissent
 
-    # Loop through all the windows of predicted labels
+    # Get vote for each window
     for row in range(rows):
       for col in range(cols):
-
-        # Create dict of votes and their counts
-        voting_window_results = dict()
-        for i in range(size):
+        # For window, create dict of votes and their counts
+        vote_counts = defaultdict(int)
+        for i in range(size):  # 2x faster than np.unique, or scipy..mode
           for j in range(size):
-            val = grid[row + i][col + j]
+            vote_counts[grid[row + i][col + j]] += 1
+        vote_major = max(vote_counts, key=vote_counts.get)
+        count = vote_counts[vote_major]
 
-            if val not in voting_window_results: # use default dict
-              voting_window_results[val] = 0
-            voting_window_results[val] += 1
+        #if DEBUG:
+        #  print(grid[row:row+size, col:col+size], vote_major, count)
 
-        #Check threshold is met
-        majority_decision = max(voting_window_results,
-                                key=voting_window_results.get)
-        count = voting_window_results[majority_decision]
+        # Mark window for majority or not voting
+        vote_grid[row, col] = vote_major if count >= required_count else -1
 
-        if size * size - count <= allowed_disagreeing_values:
-          vote_set.add(majority_decision)
-          vote_grid[row, col] = majority_decision
-        else:
-          vote_grid[row, col] = -1
+    # Summarize grid
+    votes, counts = np.unique(vote_grid, return_counts=True)
+    vote_set = set(votes)
+    are_blanks = -1 in vote_set
+    vote_set.discard(-1)
 
-        #print(majority_decision, end=' ')
-      #print()
-
-    are_blanks = np.any(np.isin(vote_grid, -1))
-
-    print(f'\nThres: {threshold}, ' +
-          f'vote set: {vote_set},  are blanks: {are_blanks}')
-    print(f'{vote_grid}')
-
-    return vote_set, are_blanks
+    return vote_set, are_blanks, vote_grid
 
   def rolling_score_single_image(self, size, grid, max_threshold=9):
     """Score of image prediction grid is threashold at which it is an attack.
@@ -104,9 +89,14 @@ class UnanimousVoteMetric(MetricBase):
     num_vote_hist = []
     no_blank_at = None
 
-    for threshold in range(0, -(max_threshold + 1), -1):
-      v_set, are_blanks = self.output_decision(size, grid, threshold)
-      num_vote_hist.append(len(v_set))
+    for threshold in range(0, max_threshold + 1):
+      vote_set, are_blanks, vote_grid = self.vote_set(size, grid, threshold)
+      print(f'\nThres: {threshold}, ' +
+            f'vote set: {vote_set},  are blanks: {are_blanks}')
+      print(f'{vote_set}')
+      print(f'{vote_grid}')
+
+      num_vote_hist.append(len(vote_set))
       if (no_blank_at is None) and (not are_blanks):
         no_blank_at = - threshold
 
@@ -139,6 +129,7 @@ class UnanimousVoteMetric(MetricBase):
         f_out.write(' '.join(str(x) for x in num_vote_hist) +
                     f' {no_blank_at} \n')
     # hist file gets closed
+
 
     print('num images', self.num_images)
 
