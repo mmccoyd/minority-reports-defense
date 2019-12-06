@@ -20,7 +20,7 @@ import os
 
 import tensorflow as tf
 from tensorflow.keras.layers import Input
-from tensorflow.keras.layers import Dense, Dropout, Activation, Flatten
+from tensorflow.keras.layers import Dense, Dropout, Activation, Flatten, Add
 from tensorflow.keras.layers import Conv2D, MaxPooling2D, GlobalAveragePooling2D
 from tensorflow.keras.layers import Lambda
 from tensorflow.keras.layers import BatchNormalization
