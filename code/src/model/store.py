@@ -142,8 +142,11 @@ class ModelStore(object):
   def save_model(self) -> None:
     """Save model under current repetition."""
     save_name = self.sparse_fmt.format(rep=self.current_rep)
+
+    # manually create folders so tensorflow saves properly on Windows
     os.mkdir(save_name)
     os.mkdir(os.path.join(save_name, "variables"))
+    
     self.model.save(save_name, save_format='tf')
 
   def load_model(self, rep: int=0) -> None:
