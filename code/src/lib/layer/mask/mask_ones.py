@@ -16,29 +16,29 @@ from lib.util.tensor import _d_print, debug_build, debug_call, debug_compute
 DEBUG = False
 
 class MaskOnes(Layer):
-  """Generate mask with all ones.
+  """Generate mask with all ones. Shape is (rows, cols, 1).
 
-  Init with mask shape so that we can use anything, such as true, as input.
+  Init with image shape, less channels, so can use anything as input, like bool.
 
   # Example
   ```
-    ones_mask = MaskOnes((28, 28, 1))(fake_tensor_in)  -> ones_mask
+    one_mask = MaskOnes((32, 32)))(fake_tensor_in) -> ones_mask  (32, 32, 1)
   ```
 
   Create masks that mask nothing, for use on all_pixel model.
   """
   def __init__(self,
-               feature_shape: Tuple[int, int, int], # image size
+               mask_shape: Tuple[int, int], # image size
                **kwargs):
     """Save feature shape."""
     super(MaskOnes, self).__init__(**kwargs)
-    self.feature_shape = feature_shape  # needed to compute output shape
+    self.mask_shape = mask_shape + (1,)  # needed to compute output shape
 
   @debug_build(DEBUG)
   def build(self, input_shape) -> None:
     """Create all ones mask."""
     self.all_ones = tf.constant(
-      np.ones(self.feature_shape, dtype=np.float32), dtype=tf.float32,
+      np.ones(self.mask_shape, dtype=np.float32), dtype=tf.float32,
       name='all-ones')
     super(MaskOnes, self).build(input_shape)
 
@@ -56,9 +56,9 @@ class MaskOnes(Layer):
   @debug_compute(DEBUG)
   def compute_output_shape(self, input_shape):
     # Ignore corner shape, take shape of masks after two index dimentions.
-    return (None,) + self.feature_shape
+    return (None,) + self.mask_shape
 
   def get_config(self):
-    config = {'feature_shape': self.masks.shape[2:],}
+    config = {'mask_shape': self.masks.shape[2:],}
     base_config = super(MaskOnes, self).get_config()
     return dict(list(base_config.items()) + list(config.items()))

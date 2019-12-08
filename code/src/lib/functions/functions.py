@@ -20,7 +20,7 @@ class AllPixelPredictor(object):
   def __init__(self, model, image_shape : Tuple[int, int, int]):
     """Store model. Create mask."""
     self.model = model
-    self.mask = mask_ones.MaskOnes(image_shape)
+    self.mask = mask_ones.MaskOnes(image_shape[:2])
 
   @tf.function
   def predict_batch(self, image):
