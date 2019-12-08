@@ -7,6 +7,7 @@
 Create model from dataset name; a dispatch function, isolates imports.
 """
 
+import model.model_cifar10
 import model.model_fashion
 import model.model_mnist
 import model.model_mnist_single
@@ -21,6 +22,7 @@ CLASS = {
     #'mnist': model.model_mnist_single.BatchNormSingle, # for debugging
     'mnist': model.model_mnist.DeotteConvPoolSparse,
     'fashion_mnist': model.model_fashion.ResNetSparse,
+    'cifar10': model.model_cifar10.Simple,
 
     #'gtsrb': model.model_gtsrb.GtsrbSparse,
 
