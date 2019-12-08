@@ -34,7 +34,7 @@ class OurModel(Model):
 
     # Inputs
     place_image = Input(shape=self.input_shape, name='Image',)
-    place_sparsity = Input(shape=self.input_shape, name='Sparsity',)
+    place_sparsity = Input(shape=self.input_shape[:2] + (1,), name='Sparsity',)
 
     if False: #DEBUG: # print first 10 rows of first image in each batch# BUGGY
       place_image = Lambda(
