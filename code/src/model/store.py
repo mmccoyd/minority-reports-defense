@@ -148,11 +148,15 @@ class ModelStore(object):
     os.mkdir(os.path.join(save_name, "variables"))
     
     self.model.save(save_name, save_format='tf')
+    if DEBUG:
+      self.model.summary()
+      self.plot_model()
 
   def load_model(self, rep: int=0) -> None:
     """Load self.model with weights trained with occlude images."""
     save_name = self.sparse_fmt.format(rep=rep)
     self.model = tf.keras.models.load_model(save_name)
+    # Can't debug print summary as  need to give it an image first so it builds.
 
   def plot_model(self):
     """Plot model as png to savedir."""
