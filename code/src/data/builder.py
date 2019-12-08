@@ -11,8 +11,9 @@ Constructor runs:
 
 Usage:
 ```
-reps = 2
-builder = DatsetBuilder('mnist', train_ratio = 0.8, reps=reps)
+builder = DatsetBuilder(
+  SimpleNamespace(dataset='mnist', data_reps=5, data_seeds=[0, 1, 2, 3, 4],
+                  train_ratio: 0.9))
 info = builder.info
 for rep in range(reps):
   dsets = builder.as_dataset(rep=rep, batch_size=16, augmunt=False)
@@ -52,7 +53,7 @@ class DatasetBuilder(object):
 
   Args:
   - cfg.dataset : str - Name of dataset e.g. 'mnist'
-  - cfg.reps : int - Number of train/validation permutations to create
+  - cfg.data_reps : int - Number of train/validation permutations to create
   - cfg.data_seeds : List[int] - Seed for numpy for each reps permutation
   - cfg.train_ratio : float : Ratio of train/validation used for training
 
@@ -77,7 +78,7 @@ class DatasetBuilder(object):
     self.rep_idxs = None
 
     self._download_and_prepare()
-    self._random_reps(cfg.reps, cfg.data_seeds)
+    self._random_reps(cfg.data_reps, cfg.data_seeds)
 
   def _download_and_prepare(self):
     """Load images from keras.datasets, fix up shapes, keep as numpy arrays."""
