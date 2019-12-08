@@ -23,7 +23,8 @@ def main(cfg):
 
   ###
   # DATA
-  # Randomize the data order, for each repetition
+  # Create randomizations of the train/validation indexes
+  # To do n=foo replications of the train, predict, attack experiment.
   data.main_randomize.main(cfg) # Result -> Train
 
   ###
@@ -34,24 +35,25 @@ def main(cfg):
     # Report accuracy
     model.main_train_report.main(cfg)
 
-  # Predictions on validation/test images
+  ###
+  # Predict on benign images, validation/test
+  # Creating occluded prediction grid
   prediction.main_grid_predict.main(cfg) # Result -> Lower bound, Pick targets
   if OPTION:
     # Report some prediction grids.
     plot.main_report_predicts.main(cfg)
 
-  # Lower bound accuracy
-  # Which validation images are vulnerable to attack
+  ###
+  # Certified Accuracy
+  # Which images are vulnerable to attack
   prediction.main_lower_bound.main(cfg)
 
   ###
-  # Attack: Upper bound accuracy
+  # Attack: adaptive robust accuracy
   # Pick targets
   prediction.main_pick_targets.main(cfg) # -> probes
-
   # Probe for adversarial
   attack.eager_attack2.main(cfg)
-
 
 if __name__ == '__main__':
   main(cfg)

@@ -22,7 +22,7 @@ except ImportError: # otherwise define as no-op
 
 import model.factory
 
-DEBUG = True # more logging of the model used. TODO move to a log config.
+LOG = 0  # 0-none, 1-info, 2-debug TODO move to a log config.
 
 """
 # Internal
@@ -69,7 +69,7 @@ class ModelStore(object):
     """
     # pylint: disable=too-many-arguments
 
-    if DEBUG:
+    if LOG >= 1:
       print('Model store store_base:', store_base, flush=True)
 
     # Where stored
@@ -93,7 +93,7 @@ class ModelStore(object):
     self.model = None
     self.models_reps_dir = None
 
-    if DEBUG:
+    if LOG >= 1:
       print(f'Model store {self.dataset_name} reps: {self.repeats}', flush=True)
 
   def _saveparams(self) -> None:
@@ -122,7 +122,7 @@ class ModelStore(object):
                                     store_base=self.store_base)
     # TODO FIX save=False,  causing main_attack to save conf_file in src/
     # TODO FIX conf_file=os.path.join(self.store_base, model._CNN_CONF),
-    if DEBUG:
+    if LOG >= 1:
       self.model.summary()
       self.plot_model()
     return self.model
@@ -148,7 +148,7 @@ class ModelStore(object):
     os.mkdir(os.path.join(save_name, "variables"))
     
     self.model.save(save_name, save_format='tf')
-    if DEBUG:
+    if LOG >= 2:
       self.model.summary()
       self.plot_model()
 

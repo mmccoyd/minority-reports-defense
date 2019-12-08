@@ -129,7 +129,8 @@ _TARGETS_FILE = 'targets{rep}.gz'
 """File to store repetition in."""
 
 _HEADER = """\
-# Original, predictions, selected low target for this repetition of image order
+# Original label, predicted label, a low confifence label selected as the target
+# For this repetitions ordering of the images.
 #
 # Fields are:
 # image id, orig label, isCorrect,

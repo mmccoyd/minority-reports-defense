@@ -44,6 +44,7 @@ def main(cfg):
     hist_logger = CSVLogger(
       os.path.join(model_store.models_reps_dir, 'model_occlude.csv'),
       separator='\t')
+    print(flush=True)
     model.fit(data_sets['train'].repeat().prefetch(3),
               steps_per_epoch=splits['train'].num_examples // BATCH_SZ,
               epochs=cfg.epochs,
@@ -55,6 +56,10 @@ def main(cfg):
               verbose=VERBOSE_TRAIN,
     )
     model_store.save_model()
+
+    # Debug
+    #print('\nDEBUG:')
+    #model_store.load_model(rep) # check we can load
 
 
   with ExitStack() as stack:
@@ -68,7 +73,7 @@ def main(cfg):
 
     # Data: get builder that was saved
     builder = data.get_builder(cfg, existing=True)
-    print('Data: Builder\n', builder)
+    print('Data: Builder\n', builder, '\n')
 
     # Model store, new
     model_store = models.ModelStore(store_base = cfg.model_savedir_new,
@@ -83,7 +88,7 @@ def main(cfg):
     # Train
     print('Train ratio:', cfg.train_ratio)
     for rep in range(cfg.reps):
-      print('\nRep', rep)
+      print('\nRep', rep, flush=True)
       with model_store.create_repetition(rep):
         train()
 
