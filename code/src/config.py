@@ -28,6 +28,9 @@ class Config(types.SimpleNamespace):
     # Time
     self.now = datetime.datetime.now().strftime(self.time_format)
 
+    # Results base to include model
+    self.results_base = self.results_base_fmt.format(self)
+
     # Data
     # Subdir with datatime
     self.data_savedir = os.path.join(
