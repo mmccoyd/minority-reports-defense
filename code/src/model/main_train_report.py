@@ -50,35 +50,39 @@ class Stats(dict):
 
   def report(self, store_base):
     legend = []
-    for frame_name in self.frame_names:
+    with open(os.path.join(store_base, _LOG_FILE), 'w') as log:
 
-      dict_ = self[frame_name]
-      reps = len(dict_)
-      epochs = dict_[0].size
-      frame = pd.DataFrame(dict_) * 100
+      for frame_name in self.frame_names: # a bit broke as we only have one...
 
-      # Plot accuracy for each epoch of each rep
-      for _, ser in frame.iteritems():
-        plt.scatter(ser.index[START_EP:], ser[START_EP:], s=10)
+        dict_ = self[frame_name]
+        reps = len(dict_)
+        epochs = dict_[0].size
+        frame = pd.DataFrame(dict_) * 100
 
-      # Add mean/std
-      frame = frame.assign(mean=frame.mean(axis=1),
-                           median=frame.median(axis=1),
-                           std=frame.std(axis=1))
-      print(frame[-1:][['mean', 'median', 'std']])
+        # Plot accuracy for each epoch of each rep
+        for _, ser in frame.iteritems():
+          plt.scatter(ser.index[START_EP:], ser[START_EP:], s=10)
 
-      # Rolling std within each rep
-      #for rep in range(reps):
-      #  frame['{}_r_mean'.format(rep)] = frame[rep].rolling(3).mean()
-      #  frame['{}_r_std'.format(rep)] = frame[rep].rolling(3).std()
-      #print(frame)
+        # Add mean/std
+        frame = frame.assign(mean=frame.mean(axis=1),
+                             median=frame.median(axis=1),
+                             std=frame.std(axis=1))
 
-      # Plot validation accuracy values
-      plt.errorbar(frame.index[START_EP:], 'mean', yerr='std',
-                   data=frame[START_EP:],
-                   capsize=4, # error bar properties
-      )
-      legend.append(frame_name)
+        # Log final accuracy stats
+        log.write(str(frame[-1:][['mean', 'median', 'std']]))
+
+        # Rolling std within each rep
+        #for rep in range(reps):
+        #  frame['{}_r_mean'.format(rep)] = frame[rep].rolling(3).mean()
+        #  frame['{}_r_std'.format(rep)] = frame[rep].rolling(3).std()
+        #print(frame)
+
+        # Plot validation accuracy values
+        plt.errorbar(frame.index[START_EP:], 'mean', yerr='std',
+                     data=frame[START_EP:],
+                     capsize=4, # error bar properties
+        )
+        legend.append(frame_name)
 
 
     ax = plt.gca()
@@ -110,6 +114,7 @@ def main(cfg):
 
 
 _PLOT_FILE = 'model_acc.png'
+_LOG_FILE = 'model_acc.txt'
 
 if __name__ == '__main__':
   main(cfg)
