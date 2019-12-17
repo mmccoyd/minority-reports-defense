@@ -13,7 +13,9 @@ from typing import Tuple
 
 import yaml
 
+CFG_BASE_FILE = 'config_base.cfg'
 CFG_FILE = 'config.cfg'
+
 
 class Config(types.SimpleNamespace):
   """Config settings from file, plus data-time, with some path construction."""
@@ -70,9 +72,15 @@ class Config(types.SimpleNamespace):
             f'  Target: {self.target_base}\n'
             f'  Attack: {self.attack_base}')
 
-# Config from cfg file
-with open(CFG_FILE) as ymlfile:  # gives dict of strings, ints, bools
+
+# Read base config file
+with open(CFG_BASE_FILE) as ymlfile:  # gives dict of strings, ints, bools
   cfg = yaml.safe_load(ymlfile)
+# Read higher level config file
+with open(CFG_FILE) as ymlfile:  # gives dict of strings, ints, bools
+  cfg_add = yaml.safe_load(ymlfile)
+  cfg.update(cfg_add)
+# Create config object
 cfg = Config(**cfg)
 
 
