@@ -5,12 +5,15 @@
 
 """Prediction functions on image tensors."""
 
+import sys
 from typing import Tuple
 
 import numpy as np
 import tensorflow as tf
 
 import lib.layer.mask.mask_ones as mask_ones
+
+DEBUG = False
 
 class AllPixelPredictor(object):
   """Predicts softmax on batch of [image].
@@ -67,17 +70,25 @@ class OccludeGridPredictor(object):
     Returns: float16 softmax.  Shape (pred_rows, pred_cols, num_labels)
     """
     assert image.shape[0] == 1
+    if DEBUG:
+      print('p Image shape:', image.shape, file=sys.stderr)
+      tf.print('t Image shape:', image.shape)
 
     softmax = tf.nn.softmax(self.model([image, self.masks])) #image is broadcast
-    grid = tf.reshape(softmax,
+    if DEBUG:
+      print('p Softmax shape:', softmax.shape, file=sys.stdout)
+      tf.print('t Softmax shape:', softmax.shape)
+
+    grid = tf.reshape(softmax, # softmax is (441, 10) for Fashion
                       (self.grid_rows, self.grid_cols, self.num_labels))
     return tf.dtypes.cast(grid, tf.float16)
 
   @tf.function
   def predict_batch(self, batch):
     """Predict for batch of images. Return: float16 softmax prediction grids."""
-    return tf.map_fn(lambda x: self.predict(x[tf.newaxis]), batch,
-                     dtype=tf.float16)
+    return tf.map_fn(
+      lambda x: self.predict(x[tf.newaxis]),
+      batch, dtype=tf.float16)
 
   def __repr__(self):
     res = 'GridPred\n'
