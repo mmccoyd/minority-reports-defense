@@ -65,14 +65,14 @@ def main(args) -> None:
         # All-pixel
         # Data
         valid_ds = builder.as_dataset(
-          rep=rep, batch_size=cfg.pred_all_batch_sz)['validation']
+          rep=rep, batch_size=cfg.pred_batch_sz_all)['validation']
 
         # Predictor
         all_pix_predictor = AllPixelPredictor(model_store.model, image_shape)
 
         # Result
         all_pix = tf.TensorArray(tf.float16,
-                                 size=num_images // cfg.pred_all_batch_sz)
+                                 size=num_images // cfg.pred_batch_sz_all)
         for i, (image, _label) in valid_ds.enumerate():
           all_pix = all_pix.write(i, all_pix_predictor.predict_batch(image))
         all_pix = all_pix.concat()
@@ -81,10 +81,10 @@ def main(args) -> None:
         # Grid
         # Data
         valid_ds = builder.as_dataset(
-          rep=rep, batch_size=cfg.pred_grid_batch_sz)['validation']
-        num_batches = num_images // cfg.pred_grid_batch_sz
+          rep=rep, batch_size=cfg.pred_batch_sz_grid)['validation']
+        num_batches = num_images // cfg.pred_batch_sz_grid
         if cfg.pred_grid_cnt != -1:
-          num_batches = cfg.pred_grid_cnt // cfg.pred_grid_batch_sz
+          num_batches = cfg.pred_grid_cnt // cfg.pred_batch_sz_grid
           valid_ds = valid_ds.take(num_batches)
 
         # Predictor

@@ -22,7 +22,7 @@ except ImportError: # otherwise define as no-op
 
 import model.factory
 
-LOG = 0  # 0-none, 1-info, 2-debug TODO move to a log config.
+LOG = 1  # 0-none, 1-info, 2-debug TODO move to a log config.
 
 """
 # Internal
