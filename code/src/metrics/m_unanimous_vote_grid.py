@@ -11,9 +11,6 @@ import os
 from collections import defaultdict
 
 import numpy as np
-import pandas as pd
-
-MINI_GRID = 3
 
 INFO = False
 DEBUG = True
@@ -74,6 +71,3 @@ class VoteGrid(object):
 
     return vote_grid
           
-
-_VOTE_GRID_HIST = 'certified_grid_vote_hist.txt'
-    

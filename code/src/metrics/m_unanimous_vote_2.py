@@ -21,170 +21,118 @@ MINI_GRID = 3
 INFO = False
 DEBUG = True
 
-class UnanimousVoteMetric(MetricBase):
+class UnanimousVoteMetric(object):
   """
   Returns metric defined under unanimous_vote.py
   """
 
-  def vote_set(self, size: int, grid: np.ndarray, allowed_dissent: int):
-    """
-    Set of window votes, for allowed_dissent. If non-votes remain. Vote grid.
-
-    Each 3x3 window must be unanimous to vote, accounting for allowed_dissent.
+  def get_tally(self, vote_grid):
+    """Turn grid into tallies by dissent, and when loose blanks.
 
     Arguments:
-    - size: size of voting grid, 3 is the expected
-    - grid: a 2D numpy array of classifications for an image
-    - allowed_dissent: [0..n] of non-unanimous votes allowed in window
+    - vote_grid: label or -1, shape (num_images, rows, cols, num_levels)
 
-    Return:
-    - Set of all majority elements found, if non-votes remain, vote_grid
-    """
-    # Empty grid for votes. Required count.
-    rows, cols = np.subtract(grid.shape, (size - 1))
-    vote_grid = np.empty((rows, cols), dtype=np.int8)
-    required_count = (size * size) - allowed_dissent
-
-    # Get vote for each window
-    for row in range(rows):
-      for col in range(cols):
-        # For window, create dict of votes and their counts
-        vote_counts = defaultdict(int)
-        for i in range(size):  # 2x faster than np.unique, or scipy..mode
-          for j in range(size):
-            vote_counts[grid[row + i][col + j]] += 1
-        vote_major = max(vote_counts, key=vote_counts.get)
-        count = vote_counts[vote_major]
-
-        #if DEBUG:
-        #  print(grid[row:row+size, col:col+size], vote_major, count)
-
-        # Mark window for majority or not voting
-        vote_grid[row, col] = vote_major if count >= required_count else -1
-
-    # Summarize grid
-    votes, counts = np.unique(vote_grid, return_counts=True)
-    vote_set = set(votes)
-    are_blanks = -1 in vote_set
-    vote_set.discard(-1)
-
-    return vote_set, are_blanks, vote_grid
-
-  def rolling_score_single_image(self, size, grid, max_threshold=9):
-    """Score of image prediction grid is threashold at which it is an attack.
-
-    The score is the lowest threshold at which the image is predicted
-    to be an attack
-
-    A higher threhold means more images are seen as attacks.
-
-    Input:
-    - size: size of voting window
-    - grid: numpy array of the argmax labels for one image
 
     Return:
       Array of length equal to the number of predictions.
       Each element in the array is equal to the score.
     """
-    num_vote_hist = []
-    no_blank_at = None
+    # Get sizes
+    num_images, vote_rows, vote_cols, num_levels = vote_grid.shape
 
-    for threshold in range(0, max_threshold + 1):
-      vote_set, are_blanks, vote_grid = self.vote_set(size, grid, threshold)
-      print(f'\nThres: {threshold}, ' +
-            f'vote set: {vote_set},  are blanks: {are_blanks}')
-      print(f'{vote_set}')
-      print(f'{vote_grid}')
+    # Tally num voted for at each dissent level, and when no blank
+    tally = np.empty((num_images, num_levels), dtype=np.uint8)
+    no_blank_at = np.empty((num_images), dtype=np.uint8)
 
-      num_vote_hist.append(len(vote_set))
-      if (no_blank_at is None) and (not are_blanks):
-        no_blank_at = - threshold
+    for image_num in range(num_images):
+      no_blank_at_found = None  # dissent when no more blank votes
+      for dissent in range(0, num_levels):
+        grid = vote_grid[image_num, :, :, dissent]
 
-    return num_vote_hist, no_blank_at
+        # Summarize grid
+        vote_set = set(np.unique(grid))
+        are_blanks = -1 in vote_set
+        vote_set.discard(-1)
 
+        # Debug
+        print(f'\nDissent: {dissent}, ' +
+              f'vote set: {vote_set},  are blanks: {are_blanks}')
+        print(f'{vote_set}')
+        print(f'{grid}')
 
-  def get_metric_names(self):
-    return ["unanimous_vote"]
+        # Record
+        tally[image_num, dissent] = len(vote_set)
+        if (no_blank_at_found is None) and (not are_blanks):
+          no_blank_at_found = dissent
 
-  def get_metrics(self, cfg):
-    hist_path = os.path.join(cfg.model_savedir_lnk, _VOTE_HIST)
-
-    with open(hist_path, 'w') as f_out:
-      f_out.write(_VOTE_HIST_HDR)
-
-      metrics = np.empty((self.num_images, 1), dtype=np.float16)
-      total_vul = 0
-
-      # For each image
-      for image_num in range(self.num_images):
-        print('\nImage', image_num)
-
-        # Get 2D grid of argmax labels
-        grid = np.argmax(self.grid_predictions[image_num], 2)
-
-        num_vote_hist, no_blank_at = self.rolling_score_single_image(
-          MINI_GRID, grid, MINI_GRID**2)
-
-        print('vote hist:', num_vote_hist, 'no blank at:', no_blank_at, '\n\n')
-        f_out.write(' '.join(str(x) for x in num_vote_hist) +
-                    f' {no_blank_at} \n')
-    # hist file gets closed
+      no_blank_at[image_num] = no_blank_at_found
+      print('tally', tally[image_num], 'no_blank_at', no_blank_at[image_num])
+    return tally, no_blank_at
 
 
-    print('num images', self.num_images)
+  def get_metrics_old(self, tally):
+    #hist_path = os.path.join(cfg.model_savedir_lnk, _VOTE_HIST)
+    #with open(hist_path, 'w') as f_out:
+    #  f_out.write(_VOTE_HIST_HDR)
+    #f_out.write(' '.join(str(x) for x in num_vote_hist) +
+    #            f' {no_blank_at} \n')
 
     # Read back file as pandas
-    hist_tab = pd.read_table(hist_path, sep='\s+', comment='#')
-    print(hist_tab)
-    votes = hist_tab[['0', '1', '2', '3', '4', '5', '6', '7', '8', '9']]
+    #hist_tab = pd.read_table(hist_path, sep='\s+', comment='#')
+    #print(hist_tab)
+    #votes = hist_tab[['0', '1', '2', '3', '4', '5', '6', '7', '8', '9']]
     #print()
     #print(votes)
+    34
 
-    # Extra votes by threashold
-    extra_votes = votes - 1
-    #print('Extra votes\n', extra_votes)
+  def get_rates(self, votes: np.ndarray, no_blank_at: np.ndarray):
+    """Compute false positive rate and vulnerable rate.
 
+    Arguments:
+    - votes: number of votes or -1 for each dissent. shape (num_img, dissents
+    - no_blank_at: first dissent that has not blanks. shape (num_img)
+    """
+    num_images, max_dissent = votes.shape
 
-    # False pos by threshold  (how many have more than one vote)
-    more_votes = extra_votes > 0
-    #print('more votes\n', more_votes)
-    more_votes_sum = more_votes.sum()
-    print('more votes sum\n', more_votes_sum.to_frame().T)
-    false_pos = more_votes_sum / self.num_images
+    #### False Pos
+
+    # If extra votes
+    extra_votes = votes > 1
+    print('If extra votes\n', extra_votes)
+
+    extra_votes_sum = extra_votes.sum(axis=0)
+    print('If extra votes sum\n', extra_votes_sum)#.to_frame().T)
+
+    # False pos by threshold  (how many have extra votes)
+    false_pos = extra_votes_sum / num_images
     print('False pos\n', false_pos * 100)
+    print('\n\n')
+
+    #### Vulnerable
+    # Extra votes by threashold
+    num_extra_votes = votes - 1
+    print('Extra votes\n', extra_votes)
+
+    vulnerable = np.zeros(votes.shape, np.uint)
+    for image_num in range(num_images):
+      for dissent in range(max_dissent):
+        if dissent < no_blank_at[image_num]:
+          vulnerable[image_num, dissent] = 9
+        elif extra_votes[image_num, dissent]:
+          vulnerable[image_num, dissent] = num_extra_votes[image_num, dissent]
+
+    print(f'Vulnerable \n{vulnerable}')
+
+    vul_rate = vulnerable / 9
+    print(f'Vulrates \n{vul_rate}')
+
+    vul_avg = np.average(vul_rate, axis=0)
+    print(f'Vul average \n{vul_avg}')
+
+    rates = pd.DataFrame({'falsepos': false_pos * 100,
+                          'vul': vul_avg * 100})
+    print(rates)
 
 
-    # Vulnerable rate ( 9 * num vul)
-    no_vul_start = hist_tab['blank'].to_numpy()
-    #print('vul start', no_vul_start)
-
-    idx = np.arange(10)
-    #print('a range', idx)
-    vul_at = np.zeros((self.num_images, 10), dtype=np.int8)
-    for i in range(self.num_images):
-      vals = (idx < no_vul_start[i]).astype(np.int8)
-      vul_at[i, :] = vals
-
-    vul_at = pd.DataFrame(vul_at)
-    if INFO:
-      print('blanks at\n', vul_at)
-    vul_at_sum = vul_at.sum()
-    print('blanks sum\n', vul_at_sum.to_frame().T)
-    vul_rate = vul_at_sum / self.num_images
-    print('vul images rate\n', vul_rate * 100)
-
-    # Combine
-    if False:
-      to_print = pd.DataFrame({'fp': false_pos, 'vul': vul_rate})
-
-      to_print = false_pos.to_frame()
-      print(to_print)
-      #to_print = to_print.join(vul_rate)
-      print(pd.concat([false_pos, vul_rate], axis=0))
-
-
-
-
-
-_VOTE_HIST = 'vote_hist.txt'
+_VOTE_HIST = 'certified_vote_hist.txt'
 _VOTE_HIST_HDR = "0 1 2 3 4 5 6 7 8 9 blank\n"

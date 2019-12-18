@@ -21,6 +21,7 @@ import prediction  # for softmax of base images to pick most/least likely target
 import prediction.config as pred_cnf
 
 from metrics.m_unanimous_vote_2 import UnanimousVoteMetric
+from metrics.m_unanimous_vote_grid import VoteGrid
 
 np.set_printoptions(
   formatter={'int_kind': lambda x: ' ' if x == -1 else str(x)})
@@ -28,7 +29,7 @@ np.set_printoptions(
 # Which images
 START_IMAGE = 0
 
-_LOG_NAME = 'lower_log.txt'
+_LOG_NAME = 'certified_log.txt'
 
 def main(cfg) -> None:
   """Pick and store attack targets."""
@@ -37,7 +38,7 @@ def main(cfg) -> None:
     """Pick targets for one repetition."""
     print('\nRepeat', rep)
 
-    # Get preds
+    # Get prediction grids
     pred_grid, _ids = pred_store.get_pred(rep, prediction.Part.whole)
     pred_all_pix, _ids = pred_store.get_pred(rep, prediction.Part.whole,
                                              all_pixel=True)
@@ -46,10 +47,18 @@ def main(cfg) -> None:
     pred_grid = pred_grid[START_IMAGE:START_IMAGE + cfg.lower_num_images]
     pred_all_pix = pred_all_pix[START_IMAGE:START_IMAGE + cfg.lower_num_images]
 
-    voter = UnanimousVoteMetric(pred_all_pix, pred_grid)
+    # Create vote grid
+    grid_builder = VoteGrid()
+    vote_grid = grid_builder.make_grid(pred_grid, cfg.vote_size)
 
-    voter.get_metrics(cfg)
+    # Tally votes per grid
+    voter = UnanimousVoteMetric()
+    tally, no_blank_at = voter.get_tally(vote_grid)
+    print(f'\nTally \n{tally}')
+    print(f'\nNo blank at:\n{no_blank_at.transpose()}')
 
+    # Get False positive rate
+    fal_pos = voter.get_rates(tally, no_blank_at)
 
   with ExitStack() as stack:
     # With our log file
