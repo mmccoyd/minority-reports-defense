@@ -22,6 +22,7 @@ import prediction.config as pred_cnf
 
 from metrics.m_unanimous_vote_2 import UnanimousVoteMetric
 from metrics.m_unanimous_vote_grid import VoteGrid
+from metrics.m_unanimous_vote_grid_soft import VoteGridSoft
 
 np.set_printoptions(
   formatter={'int_kind': lambda x: ' ' if x == -1 else str(x)})
@@ -48,8 +49,8 @@ def main(cfg) -> None:
     pred_all_pix = pred_all_pix[START_IMAGE:START_IMAGE + cfg.lower_num_images]
 
     # Create vote grid
-    grid_builder = VoteGrid(pred_grid, cfg.vote_size)
-    vote_grid = grid_builder.make_grid_batch(pred_grid, cfg.vote_size)
+    grid_builder = VoteGridSoft(pred_grid, cfg.vote_size)
+    vote_grid = grid_builder.make_grid_batch(pred_grid)
 
     # Tally votes per grid
     voter = UnanimousVoteMetric()
