@@ -27,6 +27,7 @@ import data # id, trueLab, image (from Data store)
 import metrics # for a metric value and maybe metric grid
 import prediction  # all_pixel and grid predictions
 import prediction.hinton # to make hinton
+from plot_grid.grid import Grid
 
 from plot.util import grid2str, cross_ent2str
 
@@ -142,6 +143,9 @@ def main(cfg):
 
     # Metric grid
     kern_str = ''
+
+    plotgrid = Grid(grid_softmax)
+    plotgrid.draw()
 
     # Show some pictures
     if False: #i < 100:
