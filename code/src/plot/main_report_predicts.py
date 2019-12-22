@@ -36,7 +36,7 @@ STORE_BASE_ATTACK = os.path.join(cfg.results_base, 'store_base')
 
 PATCH_SIZE = 6
 REP = 0
-HACK_TRIM = 20
+REP_SLICE = slice(2, 3)
 
 DEBUG = True
 
@@ -56,14 +56,14 @@ def main(cfg):
   # Prediction all_pixel, for simplicity of checking...
   all_pixel_softmax, _names = pred_store.get_pred(REP, prediction.Part.whole,
                                                   all_pixel=True)
-  all_pixel_softmax = all_pixel_softmax[:HACK_TRIM]
+  all_pixel_softmax = all_pixel_softmax[REP_SLICE]
   if DEBUG:
     print('all_pixel shape: ', all_pixel_softmax.shape)
     #print('all_pixel first all_pixels \n', all_pixel_softmax[0:10])
 
   # Prediction grid
   grid_softmax, _names= pred_store.get_pred(REP, prediction.Part.whole)
-  grid_softmax = grid_softmax[:HACK_TRIM]
+  grid_softmax = grid_softmax[REP_SLICE]
   num_preds, rows, cols, _ = grid_softmax.shape
   if DEBUG:
     print('pred grid shape: ', grid_softmax.shape)
@@ -72,10 +72,8 @@ def main(cfg):
   # Data store: .id, .trueLab, .image (orig)
   builder = data.get_builder(cfg, existing=True, sparse=False)
   data_records = builder.as_data(REP)['validation'][1]
-
-  # Trim
-  data_records = data_records[:grid_softmax.shape[0]] # trim to pred size
-  data_records = data_records[:HACK_TRIM]  # Hack down and to label
+  data_records = data_records[REP_SLICE]
+  print('data records', data_records.shape, type(data_records))
   if DEBUG:
     print('\nreport_predicts data_records shape ', data_records.shape)
     print('report_predicts first few images:\n'

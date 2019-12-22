@@ -96,10 +96,9 @@ class Grid(object):
 
     self._make_prediction_grid(argmax_grid, conf_grid, lab2grid_color, None)
 
-    # Set Hinton by itself plot size
+    # Set plot size  TODO cleanup
     self.axi.set_xlim(left=-0.5 -MARG, right=self.cols - 1 + 0.5 + MARG)
     self.axi.set_ylim(top=-2.5, bottom=self.rows + 1) #row_free + 1)
-
 
     plt.draw()
     plt.show()
