@@ -1,0 +1,95 @@
+## Copyright (C) 2017-2019 Michael McCoyd <mmccoyd@cs.berkeley.edu>.
+##
+## This program is licensed under the BSD 2-Clause license,
+## contained in the LICENSE file in the root code directory.
+
+"""Prediciton grid plot."""
+
+import numpy as np
+import matplotlib.pyplot as plt
+
+from plot_grid.grid import Grid
+from plot_grid.grid import _get_lab_freq, _get_lab2grid_color, _color
+from plot_grid.grid import FON_SZ, MARG, INDENT, DIGIT_COLORS
+
+class Pred(Grid):
+
+  def __init__(self, pred_grid: np.ndarray):
+    """Save args."""
+    self.pred_grid = pred_grid
+    super(Pred, self).__init__(pred_grid.shape)
+
+  def _header(self) -> None:
+    """Create title header."""
+    self.axi.text(-0.5, self.row_start, 'Prediction and confidence:',
+                  color='white', fontsize=FON_SZ)
+    self.row_start -= 1
+
+  def _foot_header(self) -> None:
+    """Show header for footer."""
+    self.row_end += 1.5  # used as baseline
+    self.axi.text(-0.5, self.row_end, 'Prediction labels and frequencies:',
+                  color='white', fontsize=FON_SZ)
+
+  def _show_key(self, lab_freqs) -> None: # use: grid_picture
+    """Show key of label colors and frequencies."""
+    base_spacing = 3.5 # label -> label
+    inner_space = 1.2  # label -> freq
+    for place, (lab, freq) in enumerate(lab_freqs[:5]):
+      color, dig_color = _color(place), DIGIT_COLORS[place]
+      loc = [INDENT + place * base_spacing - 0.5, self.row_end]
+      self.axi.text(loc[0], loc[1], '{}'.format(lab),
+                    color=dig_color, va='top', fontsize=FON_SZ,
+                    bbox=dict(facecolor=color, edgecolor=color, pad=0))
+      self.axi.text(loc[0] + inner_space, loc[1], # TODO label might be 2 digits
+                    '{:.2f}'.format(freq).lstrip('0'), color='white', va='top',
+                    fontsize=FON_SZ, )
+    self.row_end += 1
+
+
+  def draw(self):
+    """Draw the Grid based on its preds."""
+    argmax_grid = self.pred_grid.argmax(axis=2)
+    conf_grid = np.amax(self.pred_grid, axis=2)
+
+    # Get labels frequency list
+    lab_freqs = _get_lab_freq(argmax_grid)
+    lab2grid_color = _get_lab2grid_color(self.num_labels, lab_freqs)
+
+    self._make_prediction_grid(argmax_grid, conf_grid, lab2grid_color, None)
+
+    self._header()
+    self._foot_header()
+    self._show_key(lab_freqs)
+
+    # Set plot size  TODO cleanup
+    self.axi.set_xlim(left=-0.5 -MARG, right=self.cols - 1 + 0.5 + MARG)
+    self.axi.set_ylim(top=self.row_start - MARG, bottom=self.row_end + MARG)
+
+    plt.draw()
+
+  def _make_prediction_grid(self,
+                            argmax_grid: np.ndarray,
+                            conf_grid: np.ndarray,
+                            lab2grid_color: np.ndarray,#lookup array lab->place
+                            metric_grid: np.ndarray) -> None: #use: grid_picture
+    """Plot array of confidences."""
+    for (row, col) in np.ndindex(conf_grid.shape):
+      lab, con = argmax_grid[row, col], conf_grid[row, col]
+      lab_place = lab2grid_color[lab]
+      #print('lab {}, con {}, place {}'.format(lab, con, lab_place))
+      color = _color(lab_place)
+      size = np.sqrt(con)
+      rect = plt.Rectangle([col - size / 2, row - size / 2],
+                           size, size, color=color,
+                           linewidth=0.001,#using 0 creates gaps between squares
+                           zorder=2,
+                           alpha=.5)
+      self.axi.add_patch(rect)
+      if False: #metric_grid is not None:
+        met = metric_grid[row, col]
+        if met != 0:
+          arrow = patches.FancyArrow(col, row, met/10, 0, width=0.05,
+                                     head_width=0, head_length=0,
+                                     color='orange')
+          self.axi.add_patch(arrow)

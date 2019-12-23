@@ -26,7 +26,7 @@ import attack # id, trueLab, target, row/col, image (from Attack store)
 import data # id, trueLab, image (from Data store)
 import metrics # for a metric value and maybe metric grid
 import prediction  # all_pixel and grid predictions
-from plot_grid.grid import Grid  # to make hinton
+from plot_grid.pred import Pred  # to make hinton
 
 from plot.util import grid2str, cross_ent2str
 
@@ -143,7 +143,7 @@ def main(cfg):
 
     outdir = cfg.plots_benign
 
-    plotgrid = Grid(grid_softmax)
+    plotgrid = Pred(grid_softmax)
     plotgrid.draw()
     plotgrid.save(outdir, i)
     plotgrid.clear_figure()
