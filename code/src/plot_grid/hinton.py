@@ -390,9 +390,9 @@ def grid_picture(data, # data record
   print('auto view lims', axi.viewLim)
 
   # Set Hinton by itself plot size
-  if True:
-    axi.set_xlim(left=-0.5 -MARG, right=cols - 1 + 0.5 + MARG)
-    axi.set_ylim(top=-2.5, bottom=row_free + 1)
+  #if True:
+  #  axi.set_xlim(left=-0.5 -MARG, right=cols - 1 + 0.5 + MARG)
+  #  axi.set_ylim(top=-2.5, bottom=row_free + 1)
 
   # Set Hinton and images
   if False:

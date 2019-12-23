@@ -26,8 +26,7 @@ import attack # id, trueLab, target, row/col, image (from Attack store)
 import data # id, trueLab, image (from Data store)
 import metrics # for a metric value and maybe metric grid
 import prediction  # all_pixel and grid predictions
-import prediction.hinton # to make hinton
-from plot_grid.grid import Grid
+from plot_grid.grid import Grid  # to make hinton
 
 from plot.util import grid2str, cross_ent2str
 
@@ -36,7 +35,7 @@ STORE_BASE_ATTACK = os.path.join(cfg.results_base, 'store_base')
 
 PATCH_SIZE = 6
 REP = 0
-REP_SLICE = slice(2, 5)
+REP_SLICE = slice(0, 50)
 
 DEBUG = True
 
@@ -142,8 +141,12 @@ def main(cfg):
     # Metric grid
     kern_str = ''
 
+    outdir = cfg.plots_benign
+
     plotgrid = Grid(grid_softmax)
     plotgrid.draw()
+    plotgrid.save(outdir, i)
+    plotgrid.clear_figure()
 
     # Show some pictures
     if False: #i < 100:

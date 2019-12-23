@@ -51,7 +51,7 @@ class Config(types.SimpleNamespace):
 
     # Plots
     self.plots_benign = os.path.join(
-      self.results_base, self.store_base, self.model_subdir, self._plots_benign)
+      self.model_savedir_lnk, self._plots_benign.format(self))
     self.plots_attack = os.path.join(
       self.results_base, self.store_base, self.model_subdir, self._plots_attack)
 
