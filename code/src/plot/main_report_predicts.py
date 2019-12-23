@@ -36,7 +36,7 @@ STORE_BASE_ATTACK = os.path.join(cfg.results_base, 'store_base')
 
 PATCH_SIZE = 6
 REP = 0
-REP_SLICE = slice(2, 3)
+REP_SLICE = slice(2, 5)
 
 DEBUG = True
 

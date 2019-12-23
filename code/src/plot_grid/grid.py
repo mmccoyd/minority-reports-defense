@@ -13,6 +13,7 @@ import matplotlib.pyplot as plt
 CM = plt.get_cmap('magma', 100)
 
 HINTON_COLORS = [CM(0.0), CM(1.0), CM(0.85), CM(0.70), CM(0.55), CM(0.40)]
+DIGIT_COLORS = ['white', 'black', 'black', 'white', 'white', 'white']
 FON_SZ = 10
 
 # Layout
@@ -83,6 +84,35 @@ class Grid(object):
     _setup_plot_axes(self.axi)
     _remove_axes_lines(self.axi)
 
+    self.row_start = -0.5 # Top most point of any content; after create grid.
+    self.row_end = self.rows - 0.5
+
+  def _header(self) -> None:
+    """Create title header."""
+    self.axi.text(-0.5, self.row_start, 'Prediction and confidence:',
+                  color='white', fontsize=FON_SZ)
+    self.row_start -= 1
+
+  def _foot_header(self) -> None:
+    """Show header for footer."""
+    self.row_end += 1.5  # used as baseline
+    self.axi.text(-0.5, self.row_end, 'Prediction labels and frequencies:',
+                  color='white', fontsize=FON_SZ)
+
+  def _show_key(self, lab_freqs) -> None: # use: grid_picture
+    """Show key of label colors and frequencies."""
+    base_spacing = 3.5 # label -> label
+    inner_space = 1.2  # label -> freq
+    for place, (lab, freq) in enumerate(lab_freqs[:5]):
+      color, dig_color = _color(place), DIGIT_COLORS[place]
+      loc = [INDENT + place * base_spacing - 0.5, self.row_end]
+      self.axi.text(loc[0], loc[1], '{}'.format(lab),
+                    color=dig_color, va='top', fontsize=FON_SZ,
+                    bbox=dict(facecolor=color, edgecolor=color, pad=0))
+      self.axi.text(loc[0] + inner_space, loc[1], # TODO label might be 2 digits
+                    '{:.2f}'.format(freq).lstrip('0'), color='white', va='top',
+                    fontsize=FON_SZ, )
+    self.row_end += 1
 
   def draw(self):
     """Draw the Grid based on its preds."""
@@ -93,12 +123,16 @@ class Grid(object):
     lab_freqs = _get_lab_freq(argmax_grid)
     lab2grid_color = _get_lab2grid_color(self.num_labels, lab_freqs)
 
-
     self._make_prediction_grid(argmax_grid, conf_grid, lab2grid_color, None)
+
+    self._header()
+    self._foot_header()
+    self._show_key(lab_freqs)
 
     # Set plot size  TODO cleanup
     self.axi.set_xlim(left=-0.5 -MARG, right=self.cols - 1 + 0.5 + MARG)
-    self.axi.set_ylim(top=-2.5, bottom=self.rows + 1) #row_free + 1)
+    self.axi.set_ylim(top=self.row_start - MARG, bottom=self.row_end + MARG)
+
 
     plt.draw()
     plt.show()
