@@ -4,6 +4,10 @@
 ## contained in the LICENSE file in the root code directory.
 
 """
+THIS IS OLD. Moving it into plot_grid/grid in pieces.
+What is here is what has not been moved yet
+
+
 Create and save graphical display of prediction grid of one image.
 
 Hinton diagram showing grid of labels and confidences,
@@ -86,47 +90,13 @@ TRUE_BACKGROUND = '0.42'  # shade darker
 # Layout
 MARG = 0.2  # Extra gray margin around data/labels
 INDENT = 0.2  # Indent for prediction labels row
-FON_SZ = 10
 
 DEBUG = True
 
-###
-# Decorators
-def _debug_get_lab_freq(debug):
-  """Decorator logs I/O. `@debug_build(DEBUG)`"""
-  def decorator(func):
-    @wraps(func)
-    def wrapped_func(*args, **kwargs):
-      if debug:
-        print('\nGrid argmax:\n' +
-              np.array2string(args[0], max_line_width=300, threshold=5000))
-      ret = func(*args, **kwargs)
-      if debug:
-        assert math.isclose(1, ret.freq.sum(), rel_tol=0.0001), ret[:, 1].sum()
-        print('labs and freqs:\n', np.array2string(ret, max_line_width=300))
-      return ret
-    return wrapped_func
-  return decorator
 
 ###
 # Functions
-def _color(place):
-  """Color based on place of label in frequency list."""
-  return HINTON_COLORS[min(place, len(HINTON_COLORS) - 1)]
 
-def _setup_plot_axes(axi):
-  """Invert y, face gray"""
-  axi.invert_yaxis()
-  axi.patch.set_facecolor('gray')
-  axi.set_aspect('equal', 'box') # axis equal size units
-  axi.margins(x=0.0, y=0.0)
-
-def _remove_axes_lines(axi):
-  """Turn off axis ticks and lines."""
-  axi.xaxis.set_major_locator(plt.NullLocator())
-  axi.yaxis.set_major_locator(plt.NullLocator())
-  for side in ['top', 'right', 'bottom', 'left']:
-    axi.spines[side].set_visible(False)
 
 def _mark_attack_in_grid(axi, attack_row: int, attack_col: int, grid_size: int,
                          vote_size: int, patch_size: int) -> None:
@@ -175,70 +145,8 @@ def _mark_attack_in_grid(axi, attack_row: int, attack_col: int, grid_size: int,
     linewidth=0))
 
 
-@_debug_get_lab_freq(DEBUG)
-def _get_lab_freq(argmax_grid) -> np.rec.array:
-  """Get sorted record array of used labels with frequency: .lab, .freq"""
-  # Get counts for each label, and number > 0
-  count_by_lab = np.bincount(argmax_grid.flat)
-  num_non_zero = count_by_lab[count_by_lab > 0].size
-  # Get total
-  total = argmax_grid.shape[0] * argmax_grid.shape[1]
-  assert total == count_by_lab.sum()
-  # Repeatedly find most common, record its freq, erase its count
-  lab_freqs = np.rec.array(np.zeros(
-    (num_non_zero,), dtype=[('lab', 'int8'), ('freq', 'float16')]))
-  for i in range(num_non_zero):
-    top = count_by_lab.argmax()
-    lab_freqs[i] = top, count_by_lab[top]/total
-    count_by_lab[top] = 0
-  return lab_freqs
 
-def _make_prediction_grid(axi,
-                          argmax_grid: np.ndarray,
-                          conf_grid: np.ndarray,
-                          lab2grid_color: np.ndarray,#lookup array lab->place
-                          metric_grid: np.ndarray) -> None: # use: grid_picture
-  """Plot array of confidences."""
-  for (row, col) in np.ndindex(conf_grid.shape):
-    lab, con = argmax_grid[row, col], conf_grid[row, col]
-    lab_place = lab2grid_color[lab]
-    #print('lab {}, con {}, place {}'.format(lab, con, lab_place))
-    color = _color(lab_place)
-    size = np.sqrt(con)
-    rect = plt.Rectangle([col - size / 2, row - size / 2],
-                         size, size, color=color,
-                         linewidth=0.001,# using 0 creates gaps between squares
-                         zorder=2,
-                         alpha=.5)
-    axi.add_patch(rect)
-    if False: #metric_grid is not None:
-      met = metric_grid[row, col]
-      if met != 0:
-        arrow = patches.FancyArrow(col, row, met/10, 0, width=0.05,
-                                   head_width=0, head_length=0, color='orange')
-        axi.add_patch(arrow)
 
-def _show_foot_header(axi, row) -> int:
-  """Show header for footer."""
-  row += 1.5  # used as baseline
-  axi.text(-0.5, row, 'Prediction labels and frequencies:', color='white',
-           fontsize=FON_SZ)
-  return row
-
-def _show_key(axi, row, lab_freqs) -> int: # use: grid_picture
-  """Show key of label colors and frequencies."""
-  row += .5  # row is used as baseline
-  spacing = 7.5
-  for place, (lab, freq) in enumerate(lab_freqs[:5]):
-    color, dig_color = _color(place), DIGIT_COLORS[place]
-    loc = [INDENT + place * spacing - 0.5, row]
-    axi.text(loc[0], loc[1], '{}'.format(lab),
-             color=dig_color, va='top', fontsize=FON_SZ,
-             bbox=dict(facecolor=color, edgecolor=color, pad=0))
-    axi.text(loc[0] + 2.6, loc[1], # label might have been 2 digits
-             '{:.2f}'.format(freq).lstrip('0'), color='white', va='top',
-             fontsize=FON_SZ, )
-  return row
 
 def _show_soft_max(axi, col, row, soft_max, lab2grid_color, msg) -> int:
   """Show all_pixel label(s) with conf in diagram footer."""
@@ -432,21 +340,21 @@ def grid_picture(data, # data record
         flush=True)
 
   # Get grid shape, argmax and confidence grids
-  rows, cols, num_labels = grid_softmax.shape
-  argmax_grid = grid_softmax.argmax(axis=2)
-  conf_grid = np.amax(grid_softmax, axis=2)
+  ##rows, cols, num_labels = grid_softmax.shape
+  ##argmax_grid = grid_softmax.argmax(axis=2)
+  ##conf_grid = np.amax(grid_softmax, axis=2)
   assert argmax_grid.ndim == 2
   assert argmax_grid.shape == conf_grid.shape
 
   # Get labels frequency list
-  lab_freqs = _get_lab_freq(argmax_grid)
+  ##lab_freqs = _get_lab_freq(argmax_grid)
 
   # Create mapping from label to place colors, for plot
-  max_color_idx = len(HINTON_COLORS) - 1
-  lab2grid_color = np.full(num_labels, max_color_idx, dtype=np.int8)
-  lab2grid_color[lab_freqs.lab] = np.minimum(np.arange(lab_freqs.size),
-                                             max_color_idx)
-  _debug_print_lab2grid_color_mapping(lab2grid_color)
+  ##max_color_idx = len(HINTON_COLORS) - 1
+  ##lab2grid_color = np.full(num_labels, max_color_idx, dtype=np.int8)
+  ##lab2grid_color[lab_freqs.lab] = np.minimum(np.arange(lab_freqs.size),
+  ##                                           max_color_idx)
+  ##_debug_print_lab2grid_color_mapping(lab2grid_color)
 
   # Use Latex, in final version
   # mpl.verbose.level = 'debug-annoying'
@@ -455,15 +363,15 @@ def grid_picture(data, # data record
 
   # Axes setup
   # Three sub parts of plot
-  axi = plt.gca()
+  ##axi = plt.gca()
   #ax1 = plt.subplot(131)
   #ax2 = plt.subplot(132)
   #ax3 = plt.subplot(133)
 
   # Setup axes
   #for axi in [ax1, ax2, ax3]:
-  _setup_plot_axes(axi)
-  _remove_axes_lines(axi)
+  ##_setup_plot_axes(axi)
+  ##_remove_axes_lines(axi)
 
   # Hinton
   row_free = _draw_hinton(axi, data,
@@ -529,19 +437,16 @@ def grid_picture(data, # data record
 
   plt.clf()
 
+def _show_foot_header(self, row) -> int:
+  """Show header for footer."""
+  row += 1.5  # used as baseline
+  self.axi.text(-0.5, row, 'Prediction labels and frequencies:',
+                color='white', fontsize=FON_SZ)
+  return row
 
 ###
 # Debug helpers
 
-def _debug_print_lab2grid_color_mapping(lab2grid_color) -> None:
-  """Print used labs with freqs, row of 1..n, and lab2grid_color."""
-  print('Label to grid freqency mapping:\n'
-        '  labs:       {}\n'
-        '  grid_place: {}'.format(
-    np.array2string(np.arange(lab2grid_color.size), separator='   ',
-                    max_line_width=250),
-    np.array2string(lab2grid_color, separator='    ', max_line_width=250)),
-    flush=True)
 
 def _debug_dot(axi, col, row, color) -> None:
   """Show a dot for debug."""
