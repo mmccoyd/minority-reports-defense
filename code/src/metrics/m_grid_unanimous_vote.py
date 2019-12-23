@@ -17,9 +17,7 @@ INFO = False
 DEBUG = True
 
 class VoteGrid(object):
-  """
-  Returns majority vote (if exists) for each window of argmax.
-  """
+  """Returns majority vote grid for each window of argmax, if exists."""
 
   def __init__(self, pred_grid: np.ndarray, size):
     """Save shape of input and size of vote grid.
@@ -54,7 +52,7 @@ class VoteGrid(object):
     return vote_grid
 
   def make_grid_batch(self, pred_grid: np.ndarray,
-                      max_dissent: int = 9):
+                      max_dissent: int = 9) -> np.ndarray:
     """Grid of votes, by window, for each level of dissent, for each image.
 
     Each 3x3 window must be unanimous to vote, accounting for allowed_dissent.
@@ -64,7 +62,7 @@ class VoteGrid(object):
     - allowed_dissent: [0..n] of non-unanimous votes allowed in window
 
     Return:
-    - Vote grid with label or -1. Shape (num_images, vote_rows, vote_cols).
+    - Vote grid with label or -1. (num_imgs, vote_rows, vote_cols, max_dissent).
     """
     # Empty grid for votes
     num_images, _, _, _ = pred_grid.shape
