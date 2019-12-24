@@ -3,7 +3,7 @@
 ## This program is licensed under the BSD 2-Clause license,
 ## contained in the LICENSE file in the root code directory.
 
-"""Base class: sets up how we do grid plots."""
+"""Base class: Sets up how we do grid plots."""
 
 import math
 import os
@@ -71,12 +71,12 @@ def _color(place):
   return HINTON_COLORS[min(place, len(HINTON_COLORS) - 1)]
 
 class Grid(object):
-  """Core to plot grid. Methods, with args, plot extra data.
+  """Base class to plot grids."""
 
-  """
-  def __init__(self, grid_shape : Tuple):
+  def __init__(self, grid_row_col_shape : Tuple, num_labels : int):
     """Store args."""
-    self.rows, self.cols, self.num_labels = grid_shape
+    self.rows, self.cols = grid_row_col_shape
+    self.num_labels = num_labels
 
     # Axes setup
     self.axi = plt.gca()
@@ -84,7 +84,13 @@ class Grid(object):
     _remove_axes_lines(self.axi)
 
     self.row_start = -0.5 # Top most point of any content; after create grid.
-    self.row_end = self.rows - 0.5
+    self.row_end = - 0.5
+
+  def _header(self) -> None:
+    """Create title header."""
+    self.axi.text(-0.5, self.row_start, self.header,
+                  color='white', fontsize=FON_SZ)
+    self.row_start -= 1
 
   def show(self):
     plt.show()
@@ -104,3 +110,9 @@ class Grid(object):
 
   def clear_figure(self):
     plt.clf()
+
+  def __repr__(self):
+    rep = f'{self.__class__.__qualname__}\n'
+    rep += f'Data rows, cols: ({self.rows}, {self.cols})\n'
+    rep += f'Plot size = x: {self.axi.get_xlim()}, y: {self.axi.get_ylim()}\n'
+    return rep

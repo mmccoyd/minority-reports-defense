@@ -5,9 +5,8 @@
 ## This program is licensed under the BSD 2-Clause license,
 ## contained in the LICENSE file in the root code directory.
 
-"""
+"""The new unan vote, reporting if not metric. Feed from separate grid."""
 
-"""
 import os
 from collections import defaultdict
 
@@ -31,7 +30,6 @@ class UnanimousVoteMetric(object):
 
     Arguments:
     - vote_grid: label or -1, shape (num_images, rows, cols, num_levels)
-
 
     Return:
       Array of length equal to the number of predictions.

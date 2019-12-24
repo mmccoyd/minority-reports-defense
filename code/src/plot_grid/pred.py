@@ -13,17 +13,15 @@ from plot_grid.grid import _get_lab_freq, _get_lab2grid_color, _color
 from plot_grid.grid import FON_SZ, MARG, INDENT, DIGIT_COLORS
 
 class Pred(Grid):
+  """Plot prediction grid."""
+
+  header = 'Prediction and confidence:'
 
   def __init__(self, pred_grid: np.ndarray):
     """Save args."""
     self.pred_grid = pred_grid
-    super(Pred, self).__init__(pred_grid.shape)
 
-  def _header(self) -> None:
-    """Create title header."""
-    self.axi.text(-0.5, self.row_start, 'Prediction and confidence:',
-                  color='white', fontsize=FON_SZ)
-    self.row_start -= 1
+    super(Pred, self).__init__(pred_grid.shape[:2], pred_grid.shape[2])
 
   def _foot_header(self) -> None:
     """Show header for footer."""
@@ -45,7 +43,6 @@ class Pred(Grid):
                     '{:.2f}'.format(freq).lstrip('0'), color='white', va='top',
                     fontsize=FON_SZ, )
     self.row_end += 1
-
 
   def draw(self):
     """Draw the Grid based on its preds."""
@@ -82,9 +79,9 @@ class Pred(Grid):
       size = np.sqrt(con)
       rect = plt.Rectangle([col - size / 2, row - size / 2],
                            size, size, color=color,
-                           linewidth=0.001,#using 0 creates gaps between squares
+                           linewidth=0.001,# if 0 creates gaps between squares
                            zorder=2,
-                           alpha=.5)
+                           alpha=1)
       self.axi.add_patch(rect)
       if False: #metric_grid is not None:
         met = metric_grid[row, col]
@@ -93,3 +90,4 @@ class Pred(Grid):
                                      head_width=0, head_length=0,
                                      color='orange')
           self.axi.add_patch(arrow)
+    self.row_end += self.rows

@@ -14,6 +14,8 @@ Output: ../results/data_store/model_store/targets
 """
 from contextlib import ExitStack, redirect_stdout
 import os
+import sys
+
 import numpy as np  # to set seed
 
 from config import cfg
@@ -21,8 +23,9 @@ import prediction  # for softmax of base images to pick most/least likely target
 import prediction.config as pred_cnf
 
 from metrics.m_unanimous_vote_2 import UnanimousVoteMetric
-from metrics.m_unanimous_vote_grid import VoteGrid
-from metrics.m_unanimous_vote_grid_soft import VoteGridSoft
+from metrics.m_grid_unanimous_vote import VoteGrid
+from metrics.m_grid_unanimous_vote_soft import VoteGridSoft
+from plot_grid.vote import Vote
 
 np.set_printoptions(
   formatter={'int_kind': lambda x: ' ' if x == -1 else str(x)})
@@ -49,7 +52,7 @@ def main(cfg) -> None:
     pred_all_pix = pred_all_pix[START_IMAGE:START_IMAGE + cfg.lower_num_images]
 
     # Create vote grid
-    grid_builder = VoteGridSoft(pred_grid, cfg.vote_size)
+    grid_builder = VoteGrid(pred_grid, cfg.vote_size)
     vote_grid = grid_builder.make_grid_batch(pred_grid)
 
     # Tally votes per grid
