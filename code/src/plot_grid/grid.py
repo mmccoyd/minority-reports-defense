@@ -77,14 +77,7 @@ class Grid(object):
     """Store args."""
     self.rows, self.cols = grid_row_col_shape
     self.num_labels = num_labels
-
-    # Axes setup
-    self.axi = plt.gca()
-    _setup_plot_axes(self.axi)
-    _remove_axes_lines(self.axi)
-
-    self.row_start = -0.5 # Top most point of any content; after create grid.
-    self.row_end = - 0.5
+    self.reset_figure()
 
   def _header(self) -> None:
     """Create title header."""
@@ -95,21 +88,21 @@ class Grid(object):
   def show(self):
     plt.show()
 
-  def save(self, outdir: str, img_id: str):
-    """Save image and add to html"""
-    #save_fmt = 'unan{unan:4.2f}_2nd{second:6.4f}_num{img_id:}.{fmt}'
-    save_fmt = 'img_{img_id:}.{fmt}'
-
-    svg_name = save_fmt.format(
-      #unan=metric_vals[3], second=metric_vals[1], img_id=data.id, fmt='png')
-      img_id=img_id, fmt='png')
-    plt.savefig(os.path.join(outdir, svg_name),
+  def save(self, outdir: str, name: str):
+    """Save image."""
+    plt.savefig(os.path.join(outdir, name),
                 bbox_inches='tight', pad_inches=0, dpi=900)
-    with open(os.path.join(outdir, 'include.html'), 'a') as out:
-      out.write(f'<p>{svg_name} <img src="{svg_name}" width="200"></p>\n')
 
-  def clear_figure(self):
+  def reset_figure(self):
     plt.clf()
+    # Axes setup
+    self.axi = plt.gca()
+    _setup_plot_axes(self.axi)
+    _remove_axes_lines(self.axi)
+
+    self.row_start = -0.5 # Top most point of any content; after create grid.
+    self.row_end = - 0.5
+
 
   def __repr__(self):
     rep = f'{self.__class__.__qualname__}\n'

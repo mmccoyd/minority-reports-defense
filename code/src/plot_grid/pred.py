@@ -5,6 +5,8 @@
 
 """Prediciton grid plot."""
 
+from typing import Tuple
+
 import numpy as np
 import matplotlib.pyplot as plt
 
@@ -16,12 +18,12 @@ class Pred(Grid):
   """Plot prediction grid."""
 
   header = 'Prediction and confidence:'
+  save_fmt = 'img_{img_id:}_pred.{fmt}'
 
-  def __init__(self, pred_grid: np.ndarray):
-    """Save args."""
-    self.pred_grid = pred_grid
-
-    super(Pred, self).__init__(pred_grid.shape[:2], pred_grid.shape[2])
+  def __init__(self, rows_cols_labels: Tuple):
+    """Pass args to parent."""
+    rows, cols, labels = rows_cols_labels
+    super(Pred, self).__init__((rows, cols), labels)
 
   def _foot_header(self) -> None:
     """Show header for footer."""
@@ -44,10 +46,10 @@ class Pred(Grid):
                     fontsize=FON_SZ, )
     self.row_end += 1
 
-  def draw(self):
+  def draw(self, pred_grid: np.ndarray):
     """Draw the Grid based on its preds."""
-    argmax_grid = self.pred_grid.argmax(axis=2)
-    conf_grid = np.amax(self.pred_grid, axis=2)
+    argmax_grid = pred_grid.argmax(axis=2)
+    conf_grid = np.amax(pred_grid, axis=2)
 
     # Get labels frequency list
     lab_freqs = _get_lab_freq(argmax_grid)
@@ -91,3 +93,8 @@ class Pred(Grid):
                                      color='orange')
           self.axi.add_patch(arrow)
     self.row_end += self.rows
+
+  def save(self, outdir: str, img_id: int):
+    """Save plot to file. With img_id."""
+    name = self.save_fmt.format(img_id=img_id, fmt='png')
+    super(Pred, self).save(outdir, name)

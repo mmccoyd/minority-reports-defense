@@ -88,9 +88,14 @@ def main(cfg):
   assert kernel.shape[0] == num_preds, (
     'pred:', num_preds, 'kernel:', kernel.shape)
 
+  # Plot object
+  plotpred = Pred(grid_softmax[0].shape)
+
+  outdir = cfg.plots_attack if cfg.use_attacks else cfg.plots_benign
 
   #metric_grid = np.zeros(grid_softmax.shape[1:3], dtype=np.int8) #for one image
   for i, (
+
       data_record, # Really now just the trueLabel
 
       all_softmax,
@@ -113,7 +118,6 @@ def main(cfg):
 
     # Header
     header = f'\nTrue Label: {data_record}\n'  #, Id: {0.id}\n'
-    #header += '  Track: {0.track}\n'.format(data_record)
     if cfg.use_attacks:
       header += ('  Target {0.target}, row {0.row}, col {0.col}'
                  ', patch {0.patch}\n'.format(data_record))
@@ -141,35 +145,29 @@ def main(cfg):
     # Metric grid
     kern_str = ''
 
-    outdir = cfg.plots_benign
-
-    plotgrid = Pred(grid_softmax)
-    plotgrid.draw()
-    plotgrid.save(outdir, i)
-    plotgrid.clear_figure()
-
     # Show some pictures
-    if False: #i < 100:
+    if i < 100:
       #metric_grid[1:1 + rows - 2, 1:1 + cols - 2] = (
       #  np.clip(np.floor(kern), 0, 5))
-      outdir = cfg.plots_attack if cfg.use_attacks else cfg.plots_benign
-      prediction.hinton.grid_picture(
-        data_record,
 
-        all_softmax,
-        grid_softmax,
+      plotpred.draw(grid_softmax)
+      plotpred.save(outdir, i)
+      plotpred.reset_figure()
 
-        (header +
-         '\nPrediction grid\n' + pred_str +
-         'Metric grid\n' + kern_str + '\n' +
-         'Cross entropy details \n' + kern_det),
-        outdir,
-        data_record.image,
+      if False:
+        prediction.hinton.grid_picture(
+          data_record,
 
-        #m_vals,
+          all_softmax,
+          grid_softmax,
 
-        vote_size=cfg.vote_size,
-      )
+          (header +
+           '\nPrediction grid\n' + pred_str +
+           'Metric grid\n' + kern_str + '\n' +
+           'Cross entropy details \n' + kern_det),
+          outdir,
+          data_record.image,
+        )
 
 if __name__ == '__main__':
   main(cfg)
