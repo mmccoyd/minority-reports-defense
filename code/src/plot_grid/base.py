@@ -70,7 +70,7 @@ def _color(place):
   """Color based on place of label in frequency list."""
   return HINTON_COLORS[min(place, len(HINTON_COLORS) - 1)]
 
-class Grid(object):
+class Base(object):
   """Base class to plot grids."""
 
   def __init__(self, grid_row_col_shape : Tuple, num_labels : int):

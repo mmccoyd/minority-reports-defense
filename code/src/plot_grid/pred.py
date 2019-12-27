@@ -10,15 +10,15 @@ from typing import Tuple
 import numpy as np
 import matplotlib.pyplot as plt
 
-from plot_grid.grid import Grid
-from plot_grid.grid import _get_lab_freq, _get_lab2grid_color, _color
-from plot_grid.grid import FON_SZ, MARG, INDENT, DIGIT_COLORS
+from plot_grid.base import Base
+from plot_grid.base import _get_lab_freq, _get_lab2grid_color, _color
+from plot_grid.base import FON_SZ, MARG, INDENT, DIGIT_COLORS
 
-class Pred(Grid):
+class Pred(Base):
   """Plot prediction grid."""
 
   header = 'Prediction and confidence:'
-  save_fmt = 'img_{img_id:}_pred.{fmt}'
+  save_fmt = 'img{img_id:}_pred.{fmt}'
 
   def __init__(self, rows_cols_labels: Tuple):
     """Pass args to parent."""
