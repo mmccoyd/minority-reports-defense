@@ -30,11 +30,12 @@ class VoteGrid(object):
     self.size = size
 
   def make_grid(self, arg_max_grid: np.ndarray, allowed_dissent: int):
-    """Vote grid for one dissent."""
+    """Vote grid for one image arg_max_grid and one dissent."""
     required_count = (self.size * self.size) - allowed_dissent
     vote_grid = np.empty((self.rows, self.cols), dtype=np.int8)
     for row in range(self.rows):
       for col in range(self.cols):
+
         # For window, create dict of votes and their counts
         vote_counts = defaultdict(int)
         for i in range(self.size):  # 2x faster than np.unique, or scipy.mode
@@ -58,7 +59,7 @@ class VoteGrid(object):
     Each 3x3 window must be unanimous to vote, accounting for allowed_dissent.
 
     Arguments:
-    - pred_grid: numpy array of softmax predictions for all images (i, r, c, c)
+    - pred_grid: numpy array of softmax predictions for all images (i, r, c, l)
     - allowed_dissent: [0..n] of non-unanimous votes allowed in window
 
     Return:

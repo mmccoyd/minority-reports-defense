@@ -24,7 +24,6 @@ import prediction.config as pred_cnf
 
 from metrics.m_unanimous_vote_2 import UnanimousVoteMetric
 from metrics.m_grid_unanimous_vote import VoteGrid
-from metrics.m_grid_unanimous_vote_soft import VoteGridSoft
 from plot_grid.vote import Vote
 
 np.set_printoptions(
