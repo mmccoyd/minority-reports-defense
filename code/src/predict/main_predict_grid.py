@@ -15,7 +15,7 @@ from config import cfg
 import data
 from lib.functions.functions import AllPixelPredictor, OccludeGridPredictor
 import model as models
-import prediction
+from . import PredStore
 
 def main(args) -> None:
   """Load images. Load saved models, make all-pixel and grid predictions.
@@ -52,7 +52,7 @@ def main(args) -> None:
     model_store = models.ModelStore(store_base = cfg.model_savedir_lnk)
 
     # Pred store:
-    predstore = prediction.PredStore(cfg.model_savedir_lnk)
+    predstore = PredStore(cfg.model_savedir_lnk)
 
     # For each rep
     for rep in range(cfg.reps):

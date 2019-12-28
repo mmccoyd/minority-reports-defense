@@ -38,20 +38,20 @@ def main(cfg):
   ###
   # Predict on benign images, validation/test
   # Creating occluded prediction grid
-  prediction.main_predict_grid.main(cfg)
+  predict.main_predict_grid.main(cfg)
   if OPTION:
     # Plot some prediction grids
-    prediction.main_predict_plot.main(cfg)
+    predict.main_predict_plot.main(cfg)
 
   ###
   # Certified Accuracy
   # Which images are vulnerable to attack
-  prediction.main_lower_bound.main(cfg)
+  predict.main_lower_bound.main(cfg)
 
   ###
   # Attack: adaptive robust accuracy
   # Pick targets
-  prediction.main_pick_targets.main(cfg) # -> probes
+  predict.main_pick_targets.main(cfg) # -> probes
   # Probe for adversarial
   attack.eager_attack2.main(cfg)
 

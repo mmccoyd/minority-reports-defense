@@ -15,7 +15,7 @@ Output: ../results/data_store/model_store/targets
 
 Usage:
   ```
-  src$ python3 -m prediction.main_pick_targets
+  src$ python3 -m predict.main_pick_targets
   ```
 """
 from contextlib import ExitStack, redirect_stdout
@@ -25,8 +25,8 @@ import numpy as np  # to set seed
 from config import cfg
 import data
 import model as models  # for default store base, and to read for number of reps
-import prediction  # for softmax of base images to pick most/least likely target
-import prediction.config as pred_cnf
+import predict  # for softmax of base images to pick most/least likely target
+import .config as pred_cnf
 
 # Which images
 START_IMAGE = 0
@@ -48,7 +48,7 @@ def main(cfg) -> None:
 
     # Find and save predictions, miss labels, a random low prediction as target
     pred_soft, _ids = pred_store.get_pred( # Get full image softmax
-      rep, prediction.Part.whole,
+      rep, predict.Part.whole,
       all_pixel=True)
 
     print('pred size', pred_soft.shape)
@@ -76,10 +76,10 @@ def main(cfg) -> None:
         # Inputs: data generator factory, model store, pred_store
         builder = data.get_builder(cfg, existing=True, sparse=False)#true_labels
         modelstore = models.ModelStore(store_base = cfg.model_savedir_lnk)# reps
-        pred_store = prediction.PredStore(cfg.model_savedir_lnk)# for occl pred
+        pred_store = predict.PredStore(cfg.model_savedir_lnk)# for occl pred
 
         # Output
-        targetstore = prediction.PredTargetStore(cfg.target_base)
+        targetstore = predict.PredTargetStore(cfg.target_base)
 
         # Pick targets for each experiment's data
         for rep in range(modelstore.repeats):

@@ -9,7 +9,7 @@ import os.path
 
 import numpy as np  # for typing
 
-import prediction
+import predict
 
 class PredStore(object):
   """Access point returned to user."""
@@ -57,11 +57,11 @@ class PredStore(object):
     half1_end = int((self._whole_end - 0) // 2)
 
     # Choose start and end by part
-    if part == prediction.Part.whole:
+    if part == predict.Part.whole:
       start, end = self._whole_start, self._whole_end
-    elif part == prediction.Part.half1:
+    elif part == predict.Part.half1:
       start, end = self._whole_start, half1_end
-    elif part == prediction.Part.half2:
+    elif part == predict.Part.half2:
       start, end = half1_end, self._whole_end
     else:
       raise ValueError("Bad part: {}".format(part))

@@ -12,8 +12,8 @@ from typing import Tuple
 
 import numpy as np
 import matplotlib.pyplot as plt
-CM = plt.get_cmap('magma', 100)
 
+CM = plt.get_cmap('magma', 100)
 HINTON_COLORS = [CM(0.0), CM(1.0), CM(0.85), CM(0.70), CM(0.55), CM(0.40)]
 DIGIT_COLORS = ['white', 'black', 'black', 'white', 'white', 'white']
 FON_SZ = 10

@@ -25,7 +25,7 @@ from config import cfg
 import attack # id, trueLab, target, row/col, image (from Attack store)
 import data # id, trueLab, image (from Data store)
 import metrics # for a metric value and maybe metric grid
-import prediction  # all_pixel and grid predictions
+import predict  # all_pixel and grid predictions
 from plot_grid.pred import Pred  # to make hinton
 
 from plot.util import grid2str, cross_ent2str
@@ -48,12 +48,12 @@ def main(cfg):
 
   ### Predictions
   # Prediction store, with all_pixel and grid predictions
-  pred_store = prediction.PredStore(cfg.model_savedir_lnk)# for occl pred
+  pred_store = predict.PredStore(cfg.model_savedir_lnk)# for occl pred
   if DEBUG:
     print('Pred store: ', os.path.realpath(pred_store._store_base))
 
   # Prediction all_pixel, for simplicity of checking...
-  all_pixel_softmax, _names = pred_store.get_pred(REP, prediction.Part.whole,
+  all_pixel_softmax, _names = pred_store.get_pred(REP, predict.Part.whole,
                                                   all_pixel=True)
   all_pixel_softmax = all_pixel_softmax[REP_SLICE]
   if DEBUG:
@@ -61,7 +61,7 @@ def main(cfg):
     #print('all_pixel first all_pixels \n', all_pixel_softmax[0:10])
 
   # Prediction grid
-  grid_softmax, _names= pred_store.get_pred(REP, prediction.Part.whole)
+  grid_softmax, _names= pred_store.get_pred(REP, predict.Part.whole)
   grid_softmax = grid_softmax[REP_SLICE]
   num_preds, rows, cols, _ = grid_softmax.shape
   if DEBUG:
@@ -155,7 +155,7 @@ def main(cfg):
       plotpred.reset_figure()
 
       if False:
-        prediction.hinton.grid_picture(
+        predict.hinton.grid_picture(
           data_record,
 
           all_softmax,

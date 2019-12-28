@@ -20,7 +20,7 @@ import numpy as np  # to set seed
 
 from config import cfg
 import prediction  # for softmax of base images to pick most/least likely target
-import prediction.config as pred_cnf
+import predict.config as pred_cnf
 
 from metrics.m_unan_vote.m_unanimous_vote_2 import UnanimousVoteMetric
 from metrics.m_unan_vote.m_grid_unanimous_vote import VoteGrid
@@ -42,8 +42,8 @@ def main(cfg) -> None:
     print('\nRepeat', rep)
 
     # Get prediction grids
-    pred_grid, _ids = pred_store.get_pred(rep, prediction.Part.whole)
-    pred_all_pix, _ids = pred_store.get_pred(rep, prediction.Part.whole,
+    pred_grid, _ids = pred_store.get_pred(rep, predict.Part.whole)
+    pred_all_pix, _ids = pred_store.get_pred(rep, predict.Part.whole,
                                              all_pixel=True)
 
     # Trim to smaller number of grids
@@ -69,10 +69,10 @@ def main(cfg) -> None:
       with redirect_stdout(f_out):
 
         # Inputs: pred_store
-        pred_store = prediction.PredStore(cfg.model_savedir_lnk)# for occl pred
+        pred_store = predict.PredStore(cfg.model_savedir_lnk)# for occl pred
 
         # Output
-        #targetstore = prediction.PredTargetStore(cfg.target_base)
+        #targetstore = predict.PredTargetStore(cfg.target_base)
 
         # Check each rep
         for rep in range(1):

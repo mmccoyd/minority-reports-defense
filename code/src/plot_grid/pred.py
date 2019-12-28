@@ -10,9 +10,9 @@ from typing import Tuple
 import numpy as np
 import matplotlib.pyplot as plt
 
-from plot_grid.base import Base
-from plot_grid.base import _get_lab_freq, _get_lab2grid_color, _color
-from plot_grid.base import FON_SZ, MARG, INDENT, DIGIT_COLORS
+from .base import Base
+from .base import _get_lab_freq, _get_lab2grid_color, _color
+from .base import FON_SZ, MARG, INDENT, DIGIT_COLORS
 
 class Pred(Base):
   """Plot prediction grid."""
