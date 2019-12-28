@@ -13,8 +13,6 @@ from collections import defaultdict
 import numpy as np
 import pandas as pd
 
-from .base import MetricBase
-
 MINI_GRID = 3
 
 INFO = False

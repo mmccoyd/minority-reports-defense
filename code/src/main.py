@@ -38,10 +38,10 @@ def main(cfg):
   ###
   # Predict on benign images, validation/test
   # Creating occluded prediction grid
-  prediction.main_grid_predict.main(cfg) # Result -> Lower bound, Pick targets
+  prediction.main_predict_grid.main(cfg)
   if OPTION:
-    # Report some prediction grids.
-    plot.main_report_predicts.main(cfg)
+    # Plot some prediction grids
+    prediction.main_predict_plot.main(cfg)
 
   ###
   # Certified Accuracy

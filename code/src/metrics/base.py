@@ -3,12 +3,7 @@
 ## This program is licensed under the BSD 2-Clause license,
 ## contained in the LICENSE file in the root code directory.
 
-"""
-Base class for metrics.
-
-Derived classes create the metrics, in separate files in this directory.
-Return vector(s) of metrics of shape (num_images, num_features_from_metric)
-"""
+"""Base class for metrics. Derived classes return vector(s) of metrics."""
 
 from typing import List, Dict
 import numpy as np
@@ -16,6 +11,9 @@ import numpy as np
 class MetricBase(object):
   """
   Base class for all metrics.
+
+  Derived classes create the metrics, in separate files in this directory.
+  Return vector(s) of metrics of shape (num_images, num_features_from_metric)
   """
   def __init__(self,
                full_net_predictions: np.array,
