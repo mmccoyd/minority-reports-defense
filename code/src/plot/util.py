@@ -19,27 +19,6 @@ EPSILON = 1e-10 # use: taking log
 STAT = ma.median
 STAT_NAME = '_median'
 
-def grid2str(vals: np.ndarray, labels: np.ndarray=None,
-             attack_row: int = None, attack_col: int = None,
-             vote_size: int = 3) -> str:
-  """Lines with floats and labels, separating out any attack area."""
-  # Parse input
-  rows, cols = vals.shape
-  if labels is None:
-    labels = np.array([[' '] * cols for _ in range(rows)])
-
-  # Print in grid
-  buf = StringIO()
-  for row in range(rows):
-    if attack_row and row in vote_start_end(attack_row, vote_size):
-      buf.write('\n')
-    for col in range(cols):
-      if attack_col and col in vote_start_end(attack_col, vote_size):
-        buf.write('  ')
-      buf.write('{lab:s} {val:3.2f}  '.format(lab=labels[row, col],
-                                              val=vals[row, col]))
-    buf.write('\n')
-  return buf.getvalue()
 
 
 def softmax2str(softmax: np.ndarray) -> None: # shape (num_labels,)

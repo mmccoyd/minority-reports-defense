@@ -28,7 +28,7 @@ import metrics # for a metric value and maybe metric grid
 import predict  # all_pixel and grid predictions
 from plot_grid.pred import Pred  # to make hinton
 
-from plot.util import grid2str, cross_ent2str
+from plot.util import cross_ent2str
 
 STORE_BASE = os.path.join(cfg.results_base, 'store_base')
 STORE_BASE_ATTACK = os.path.join(cfg.results_base, 'store_base')
@@ -129,15 +129,7 @@ def main(cfg):
 
     # Prediction grid
     print('Predictions grid')
-    labels = grid_softmax.argmax(axis=2)
-    labels = np.array([['{: >2}'.format(l) for l in r] for r in labels])
-    if cfg.use_attacks:
-      row, col = data_record.row, data_record.col
-    else:
-      row, col = None, None
-    pred_str = grid2str(np.amax(grid_softmax, axis=2),
-                        labels, row, col, cfg.vote_size)
-    print(pred_str)
+    print(plotpred.tostr(grid_softmax))
 
     # Metric
     kern_det = ''

@@ -5,6 +5,7 @@
 
 """Prediciton grid plot."""
 
+from io import StringIO
 from typing import Tuple
 
 import numpy as np
@@ -45,6 +46,29 @@ class Pred(Base):
                     '{:.2f}'.format(freq).lstrip('0'), color='white', va='top',
                     fontsize=FON_SZ, )
     self.row_end += 1
+
+  def tostr(self,
+            pred_grid: np.ndarray,
+            attack_row: int = None, attack_col: int = None,
+            vote_size: int = 3) -> str:
+    """String grid of argmax w/ conf. If attack, add lines/space around it."""
+    # Parse input
+    rows, cols = pred_grid.shape[:2]
+    labels = pred_grid.argmax(axis=2)
+    confs = np.amax(pred_grid, axis=2)
+
+    # Print in grid
+    buf = StringIO()
+    for row in range(rows):
+      if attack_row and row in vote_start_end(attack_row, vote_size):
+        buf.write('\n')
+      for col in range(cols):
+        if attack_col and col in vote_start_end(attack_col, vote_size):
+          buf.write('  ')
+        buf.write(f'{labels[row, col]: >2} {confs[row, col]: 3.2f} ')
+      buf.write('\n')
+    return buf.getvalue()
+
 
   def draw(self, pred_grid: np.ndarray):
     """Draw the Grid based on its preds."""
