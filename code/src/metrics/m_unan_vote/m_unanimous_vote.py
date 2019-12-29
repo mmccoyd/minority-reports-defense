@@ -66,21 +66,6 @@ class UnanimousVoteMetric(object):
     return tally, no_blank_at
 
 
-  def get_metrics_old(self, tally):
-    #hist_path = os.path.join(cfg.model_savedir_lnk, _VOTE_HIST)
-    #with open(hist_path, 'w') as f_out:
-    #  f_out.write(_VOTE_HIST_HDR)
-    #f_out.write(' '.join(str(x) for x in num_vote_hist) +
-    #            f' {no_blank_at} \n')
-
-    # Read back file as pandas
-    #hist_tab = pd.read_table(hist_path, sep='\s+', comment='#')
-    #print(hist_tab)
-    #votes = hist_tab[['0', '1', '2', '3', '4', '5', '6', '7', '8', '9']]
-    #print()
-    #print(votes)
-    34
-
   def get_rates(self, votes: np.ndarray, no_blank_at: np.ndarray):
     """Compute false positive rate and vulnerable rate.
 

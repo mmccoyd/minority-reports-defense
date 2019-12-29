@@ -5,7 +5,7 @@
 ## This program is licensed under the BSD 2-Clause license,
 ## contained in the LICENSE file in the root code directory.
 
-"""Create vote grid. Not a metric, but feeds into unanimous vote."""
+"""Create vote grid. Feeds into unanimous vote."""
 
 import os
 import sys
@@ -17,7 +17,9 @@ INFO = False
 DEBUG = True
 
 class VoteGrid(object):
-  """Returns majority vote grid for each window of argmax, if exists."""
+  """Returns majority vote grid for each window of argmax, if exists.
+
+    Each 3x3 window must be unanimous to vote, based on allowed_dissent."""
 
   def __init__(self, pred_grid: np.ndarray, size):
     """Save shape of input and size of vote grid.
@@ -29,7 +31,8 @@ class VoteGrid(object):
     self.rows, self.cols = pred_rows - (size - 1), pred_cols - (size - 1)
     self.size = size
 
-  def make_grid(self, arg_max_grid: np.ndarray, allowed_dissent: int):
+  def make_grid(self, arg_max_grid: np.ndarray, allowed_dissent: int)
+  -> np.ndarray:
     """Vote grid for one image arg_max_grid and one dissent."""
     required_count = (self.size * self.size) - allowed_dissent
     vote_grid = np.empty((self.rows, self.cols), dtype=np.int8)
@@ -55,8 +58,6 @@ class VoteGrid(object):
   def make_grid_batch(self, pred_grid: np.ndarray,
                       max_dissent: int = 9) -> np.ndarray:
     """Grid of votes, by window, for each level of dissent, for each image.
-
-    Each 3x3 window must be unanimous to vote, accounting for allowed_dissent.
 
     Arguments:
     - pred_grid: numpy array of softmax predictions for all images (i, r, c, l)

@@ -22,7 +22,7 @@ from config import cfg
 import prediction  # for softmax of base images to pick most/least likely target
 import predict.config as pred_cnf
 
-from metrics.m_unan_vote.m_unanimous_vote_2 import UnanimousVoteMetric
+from metrics.m_unan_vote.m_unanimous_vote import UnanimousVoteMetric
 from metrics.m_unan_vote.m_grid_unanimous_vote import VoteGrid
 from plot_grid.vote import Vote
 
