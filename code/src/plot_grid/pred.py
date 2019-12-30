@@ -51,13 +51,13 @@ class Pred(Base):
             pred_grid: np.ndarray,
             attack_row: int = None, attack_col: int = None,
             vote_size: int = 3) -> str:
-    """String grid of argmax w/ conf. If attack, add lines/space around it."""
+    """Grid of argmax w/ conf as string. If attack, add line/space around it."""
     # Parse input
     rows, cols = pred_grid.shape[:2]
     labels = pred_grid.argmax(axis=2)
     confs = np.amax(pred_grid, axis=2)
 
-    # Print in grid
+    # Print in grid, with space around any attack patch
     buf = StringIO()
     for row in range(rows):
       if attack_row and row in vote_start_end(attack_row, vote_size):
@@ -71,7 +71,7 @@ class Pred(Base):
 
 
   def draw(self, pred_grid: np.ndarray):
-    """Draw the Grid based on its preds."""
+    """Grid of argmax w/ conf as plot."""
     argmax_grid = pred_grid.argmax(axis=2)
     conf_grid = np.amax(pred_grid, axis=2)
 

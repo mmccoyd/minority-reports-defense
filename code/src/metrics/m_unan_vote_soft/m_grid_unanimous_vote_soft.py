@@ -89,4 +89,4 @@ class VoteGridSoft(object):
       vote_grid[image_num, :, :] = vote
       conf_grid[image_num, :, :] = conf
 
-    return vote_grid
+    return vote_grid, conf_grid
