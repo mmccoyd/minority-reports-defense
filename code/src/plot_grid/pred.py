@@ -95,16 +95,27 @@ class Pred(Base):
                             argmax_grid: np.ndarray,
                             conf_grid: np.ndarray,
                             lab2grid_color: np.ndarray,#lookup array lab->place
-                            metric_grid: np.ndarray) -> None: #use: grid_picture
-    """Plot array of confidences."""
+                            metric_grid: np.ndarray,
+                            ) -> None: #use: grid_picture
+    """Plot array of confidences. """
     for (row, col) in np.ndindex(conf_grid.shape):
+      # Extract info
       lab, con = argmax_grid[row, col], conf_grid[row, col]
       lab_place = lab2grid_color[lab]
-      #print('lab {}, con {}, place {}'.format(lab, con, lab_place))
       color = _color(lab_place)
-      size = np.sqrt(con)
-      rect = plt.Rectangle([col - size / 2, row - size / 2],
-                           size, size, color=color,
+
+      # Set spot shape and size
+      if self.show_like_hinton:
+        size = np.sqrt(con)
+        start_x, start_y = col - size / 2, row - size / 2
+        width, height = size, size
+      else:
+        start_x, start_y = col - 0.5, row + 0.5 - con
+        width, height = 1, con
+
+      # Add spot
+      rect = plt.Rectangle([start_x, start_y],
+                           width, height, color=color,
                            linewidth=0.001,# if 0 creates gaps between squares
                            zorder=2,
                            alpha=1)

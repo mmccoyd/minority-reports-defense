@@ -73,10 +73,16 @@ def _color(place):
 class Base(object):
   """Base class to plot grids."""
 
-  def __init__(self, grid_row_col_shape : Tuple, num_labels : int):
-    """Store args."""
+  def __init__(self, grid_row_col_shape : Tuple, num_labels : int,
+               show_like_hinton = True):
+    """Store args.
+
+    Arguments:
+    - Hinton uses squares that aid big picture; false varies rectangle height.
+    """
     self.rows, self.cols = grid_row_col_shape
     self.num_labels = num_labels
+    self.show_like_hinton = show_like_hinton
     self.reset_figure()
 
   def _header(self) -> None:
