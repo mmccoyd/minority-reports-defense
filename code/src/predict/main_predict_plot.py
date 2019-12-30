@@ -7,8 +7,7 @@
 Create hinton diagram of several image predictions.
 
 * Load data and predictions, for true and predicted labels
-* calculate some metric, as a numeric summary
-* print a few prediction grid and metric arrays, as a check
+* print a few prediction grid, as a check
 * plot some image grids, as a human visualization
 
 Usage:
@@ -24,7 +23,6 @@ import numpy as np
 from config import cfg
 import attack # id, trueLab, target, row/col, image (from Attack store)
 import data # id, trueLab, image (from Data store)
-import metrics # for a metric value and maybe metric grid
 import predict  # all_pixel and grid predictions
 from plot_grid.pred import Pred  # to make hinton
 
@@ -79,7 +77,6 @@ def main(cfg):
           #f'  id: {data_records.id[:10]}\n'
           f'  trueLab: {data_records[:10]}\n\n') #.trueLab[:10]
 
-  # Use metrics API to get a kernel of your choice (grid of values of kernel)
   #kernel = np.ones((grid_softmax.shape[0], 19, 19), np.float16)  # HACK all 1s
   kernel = np.ones((grid_softmax.shape[0], 35, 35), np.float16)  # HACK all 1s
   if DEBUG:
@@ -93,7 +90,6 @@ def main(cfg):
 
   outdir = cfg.plots_attack if cfg.use_attacks else cfg.plots_benign
 
-  #metric_grid = np.zeros(grid_softmax.shape[1:3], dtype=np.int8) #for one image
   for i, (
 
       data_record, # Really now just the trueLabel
@@ -123,19 +119,12 @@ def main(cfg):
                  ', patch {0.patch}\n'.format(data_record))
     header += ('  Pred Label: {}, conf: {:3.2f} for all_pixel\n'.format(
                all_softmax.argmax(), all_softmax.max()))
-    #          '  Metric {}').format(
     header += '\n'
     print(header)
 
     # Prediction grid
     print('Predictions grid')
     print(plotpred.tostr(grid_softmax))
-
-    # Metric
-    kern_det = ''
-
-    # Metric grid
-    kern_str = ''
 
     # Show some pictures
     if i < 100:
@@ -153,10 +142,7 @@ def main(cfg):
           all_softmax,
           grid_softmax,
 
-          (header +
-           '\nPrediction grid\n' + pred_str +
-           'Metric grid\n' + kern_str + '\n' +
-           'Cross entropy details \n' + kern_det),
+          (header + '\nPrediction grid\n' + pred_str),
           outdir,
           data_record.image,
         )

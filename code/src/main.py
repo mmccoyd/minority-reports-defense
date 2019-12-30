@@ -10,10 +10,11 @@ from config import cfg
 import data.main_randomize
 import model.main_train
 import model.main_train_report
-import prediction.main_grid_predict
-import prediction.main_lower_bound
-import prediction.main_pick_targets
-import plot.main_report_predicts
+import predict.main_predict_grid
+import predict.main_predict_plot
+import metric.m_unan_vote.main_lower_bound
+import metric.m_unan_vote_soft.main_lower_bound
+import predict.main_pick_targets
 import attack.eager_attack2
 
 OPTION = True # Optional parts to report intermediate results
@@ -46,7 +47,10 @@ def main(cfg):
   ###
   # Certified Accuracy
   # Which images are vulnerable to attack
-  predict.main_lower_bound.main(cfg)
+  metric.m_unan_vote.main_lower_bound.main(cfg)
+  metric.m_unan_vote_soft.main_lower_bound.main(cfg)
+
+
 
   ###
   # Attack: adaptive robust accuracy
