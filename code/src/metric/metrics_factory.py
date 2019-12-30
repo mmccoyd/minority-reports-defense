@@ -93,9 +93,9 @@ class MetricsFactory():
     # For each existing metric class
     for _metric_type, metric_class in all_metrics.METRICS.items():
       # Create an instance of that metric class with the inputted predictions
-      metric = metric_class(all_pixel_preds, grid_preds)
-      metric_names = metric.get_metric_names()
-      metric_data = metric.get_metrics()
+      metrics = metric_class(all_pixel_preds, grid_preds)
+      metric_names = metrics.get_metric_names()
+      metric_data = metrics.get_metrics()
 
       # Reshape each metric from the metric class into a column vector and
       # concatenate

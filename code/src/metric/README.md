@@ -9,7 +9,7 @@ Calculates float metrics on predictions.
 
 # Demo
 ```python
-met_factory = metrics.create_factory()
+met_factory = metric.create_factory()
 met_data, met_names = met_factory.get_metrics(all_pixel_preds, grid_preds)
 ```
 

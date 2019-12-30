@@ -3,9 +3,7 @@
 ## This program is licensed under the BSD 2-Clause license,
 ## contained in the LICENSE file in the root code directory.
 
-"""
-Store metric results from predictions. Allow retrieve through API.
-"""
+"""Store metric results from predictions. Allow retrieve through API."""
 
 import gzip
 import os.path

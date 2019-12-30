@@ -30,7 +30,7 @@ import numpy as np
 from config import RESULTS_BASE
 
 import data
-import metrics
+import metric
 import prediction
 
 SLICE = slice(0, None)  # Just play with first few predictions
@@ -88,11 +88,11 @@ def main(args) -> None:
     metrics_data, metrics_names = factory.get_metrics(all_pixel_preds[SLICE],
                                                       grid_preds[SLICE])
     # Save metrics to store
-    metric_store = metrics.get_store(pred_store)
+    metric_store = metric.get_store(pred_store)
     metric_store.save_metrics(metrics_names, metrics_data, 0)
 
   # Create metrics factory
-  factory = metrics.create_factory()
+  factory = metric.create_factory()
 
   # Find metrics: benign and attack
   do('validation', os.path.join(RESULTS_BASE, 'store_base'),
