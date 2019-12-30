@@ -31,8 +31,8 @@ class VoteGrid(object):
     self.rows, self.cols = pred_rows - (size - 1), pred_cols - (size - 1)
     self.size = size
 
-  def make_grid(self, arg_max_grid: np.ndarray, allowed_dissent: int)
-  -> np.ndarray:
+  def make_grid(self, arg_max_grid: np.ndarray, allowed_dissent: int
+               ) -> np.ndarray:
     """Vote grid for one image arg_max_grid and one dissent."""
     required_count = (self.size * self.size) - allowed_dissent
     vote_grid = np.empty((self.rows, self.cols), dtype=np.int8)

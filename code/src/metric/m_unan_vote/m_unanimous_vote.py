@@ -23,7 +23,7 @@ class UnanimousVoteMetric(object):
   Returns metric defined under unanimous_vote.py
   """
 
-  def get_tally(self, vote_grid):
+  def get_counts(self, vote_grid):
     """Turn grid into tallies by dissent, and when loose blanks.
 
     Arguments:
@@ -36,8 +36,8 @@ class UnanimousVoteMetric(object):
     # Get sizes
     num_images, vote_rows, vote_cols, num_levels = vote_grid.shape
 
-    # Tally num voted for at each dissent level, and when no blank
-    tally = np.empty((num_images, num_levels), dtype=np.uint8)
+    # Count num voted for at each dissent level, and when no blank
+    counts = np.empty((num_images, num_levels), dtype=np.uint8)
     no_blank_at = np.empty((num_images), dtype=np.uint8)
 
     for image_num in range(num_images):
@@ -57,13 +57,13 @@ class UnanimousVoteMetric(object):
         print(f'{grid}')
 
         # Record
-        tally[image_num, dissent] = len(vote_set)
+        counts[image_num, dissent] = len(vote_set)
         if (no_blank_at_found is None) and (not are_blanks):
           no_blank_at_found = dissent
 
       no_blank_at[image_num] = no_blank_at_found
-      print('tally', tally[image_num], 'no_blank_at', no_blank_at[image_num])
-    return tally, no_blank_at
+      print('counts', counts[image_num], 'no_blank_at', no_blank_at[image_num])
+    return counts, no_blank_at
 
 
   def get_rates(self, votes: np.ndarray, no_blank_at: np.ndarray):

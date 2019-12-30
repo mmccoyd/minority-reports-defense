@@ -10,8 +10,8 @@ features for the Forest module.
 
 __all__ = ["base", "example", "all_metrics"]
 
-import .metrics_factory as m
-import .metrics_store as m_store
+from . import metrics_factory as m
+from . import metrics_store as m_store
 
 def create_factory():
   """

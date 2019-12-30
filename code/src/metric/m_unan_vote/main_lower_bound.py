@@ -19,14 +19,14 @@ import sys
 import numpy as np  # to set seed
 
 from config import cfg
-import prediction  # for softmax of base images to pick most/least likely target
+import predict  # for softmax of base images to pick most/least likely target
 import predict.config as pred_cnf
 
 from .m_unanimous_vote import UnanimousVoteMetric
 from .m_grid_unanimous_vote import VoteGrid
 from plot_grid.vote import Vote
 
-np.set_printoptions(
+np.set_printoptions( # In vote grid, -1 prints as ' '   TODO put in plot_grid
   formatter={'int_kind': lambda x: ' ' if x == -1 else str(x)})
 
 # Which images
@@ -43,25 +43,25 @@ def main(cfg) -> None:
 
     # Get prediction grids
     pred_grid, _ids = pred_store.get_pred(rep, predict.Part.whole)
-    pred_all_pix, _ids = pred_store.get_pred(rep, predict.Part.whole,
-                                             all_pixel=True)
+    #pred_all_pix, _ids = pred_store.get_pred(rep, predict.Part.whole,
+    #                                         all_pixel=True)
 
     # Trim to smaller number of grids
     pred_grid = pred_grid[START_IMAGE:START_IMAGE + cfg.lower_num_images]
-    pred_all_pix = pred_all_pix[START_IMAGE:START_IMAGE + cfg.lower_num_images]
+    #pred_all_pix = pred_all_pix[START_IMAGE:START_IMAGE + cfg.lower_num_images]
 
     # Create vote grid
     grid_builder = VoteGrid(pred_grid, cfg.vote_size)
     vote_grid = grid_builder.make_grid_batch(pred_grid)
 
-    # Tally votes per grid
+    # Counts of votes per grid, by dissent
     voter = UnanimousVoteMetric()
-    tally, no_blank_at = voter.get_tally(vote_grid)
-    print(f'\nTally \n{tally}')
+    counts, no_blank_at = voter.get_counts(vote_grid)
+    print(f'\nCounts of votes \n{counts}')
     print(f'\nNo blank at:\n{no_blank_at.transpose()}')
 
     # Get False positive rate
-    fal_pos = voter.get_rates(tally, no_blank_at)
+    fal_pos = voter.get_rates(counts, no_blank_at)
 
   with ExitStack() as stack:
     # With our log file
