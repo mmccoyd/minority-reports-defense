@@ -20,7 +20,7 @@ class Vote(Base):
   _window_offset = 1 # how much window center is in. -1 for 3x3 window.
 
   header = 'Unanimous votes:'
-  save_fmt = 'img_{img_id}_vote{dissent}.{fmt}'
+  save_fmt = 'img{img_id}_vote{dissent}.{fmt}'
 
   def __init__(self, rows_cols_labels: Tuple):
     """Pass args to parent."""
@@ -28,13 +28,14 @@ class Vote(Base):
     super(Vote, self).__init__((rows, cols), labels)
 
   def draw(self, pred_grid: np.ndarray, vote_grid: np.ndarray, dissent: int):
-    """Draw the Grid based on its votes."""
-    argmax_grid = pred_grid.argmax(axis=2)
+    """Draw vote grid, for dissent, in colors for pred_grid."""
 
     # Get labels frequency list
+    argmax_grid = pred_grid.argmax(axis=2)
     lab_freqs = _get_lab_freq(argmax_grid)
     lab2grid_color = _get_lab2grid_color(self.num_labels, lab_freqs)
 
+    # Plot
     self._make_unan_vote_grid(vote_grid, lab2grid_color, dissent)
     self._header()
 

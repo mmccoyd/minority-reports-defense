@@ -54,6 +54,15 @@ def main(cfg) -> None:
     grid_builder = VoteGrid(pred_grid, cfg.vote_size)
     vote_grid = grid_builder.make_grid_batch(pred_grid)
 
+    # Plot grids    # TODO not always
+    vote_plot = Vote((vote_grid.shape[1:3] + (pred_grid.shape[3],)))
+    for img_num in range(0, 4):
+      for dissent in range(0, 3):
+        vote_plot.draw(pred_grid[img_num], vote_grid[img_num], dissent=dissent)
+        print(vote_plot, file=sys.stderr)
+        vote_plot.save(cfg.plots_benign, img_num, dissent)
+        vote_plot.reset_figure()
+
     # Counts of votes per grid, by dissent
     voter = UnanimousVoteMetric()
     counts, no_blank_at = voter.get_counts(vote_grid)
