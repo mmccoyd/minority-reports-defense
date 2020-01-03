@@ -22,19 +22,15 @@ from config import cfg
 import predict  # for softmax of base images to pick most/least likely target
 import predict.config as pred_cnf
 
-from .m_unan_vote_soft.m_grid_unanimous_vote_soft import VoteGridSoft
+from .m_grid_unanimous_vote_soft import VoteGridSoft
 #from metrics.m_unan_vote_soft.m_unanimous_vote_2 import UnanimousVoteMetric
 from plot_grid.vote_soft import VoteSoft
 
 np.set_printoptions(
   formatter={'int_kind': lambda x: ' ' if x == -1 else str(x)})
 
-# Which images
 LABELS = 10
-START_IMAGE = 0
-
-
-_LOG_NAME = 'certified_log.txt'
+_LOG_NAME = 'certified_log_soft.txt'
 
 def main(cfg) -> None:
   """Pick and store attack targets."""
@@ -45,32 +41,19 @@ def main(cfg) -> None:
 
     # Get prediction grids
     pred_grid, _ids = pred_store.get_pred(rep, predict.Part.whole)
-    pred_all_pix, _ids = pred_store.get_pred(rep, predict.Part.whole,
-                                             all_pixel=True)
 
     # Trim to smaller number of grids
-    pred_grid = pred_grid[START_IMAGE:START_IMAGE + cfg.lower_num_images]
-    pred_all_pix = pred_all_pix[START_IMAGE:START_IMAGE + cfg.lower_num_images]
+    pred_grid = pred_grid[cfg.lower_start:
+                          cfg.lower_start + cfg.lower_num_images]
 
     # Create vote grid
     grid_builder = VoteGridSoft(pred_grid, cfg.vote_size)
     vote_grid, conf_grid = grid_builder.make_grid_batch(pred_grid)
 
-    # Plot object
-    soft_plot = VoteSoft((vote_grid[0].shape[:2] + (LABELS,)))
-
-    #    for vote, conf in zip(vote_grid, conf_grid):
-    print(soft_plot.tostr(vote_grid[0], conf_grid[0]), file=sys.stderr)
-    print(soft_plot.tostr(vote_grid[1], conf_grid[1]), file=sys.stderr)
-    print(soft_plot.tostr(vote_grid[2], conf_grid[2]), file=sys.stderr)
-
-    # Show/save one vote grid
-    img_num = 2
-    dissent = 0
-    vote_plot.draw(pred_grid[img_num], vote_grid[img_num], dissent)
-    print(vote_plot, file=sys.stderr)
-    vote_plot.save(cfg.plots_benign, img_num, dissent)
-    #vote_plot.show()
+    # Plot grids
+    shape = vote_grid[0].shape
+    soft_plot = VoteSoft((shape[:2] + (LABELS,)))
+    soft_plot.draw_batch(pred_grid, vote_grid, conf_grid, cfg.plots_benign)
 
     # Tally votes per grid
     voter = UnanimousVoteMetric()

@@ -82,7 +82,7 @@ class VoteGridSoft(object):
     conf_grid = np.empty((num_images, self.rows, self.cols), dtype=np.float32)
 
     # Get grid for each image
-    for image_num in range(3): #num_images):
+    for image_num in range(num_images):
 
       #print('\nImage', image_num, file=sys.stderr)
       vote, conf = self.make_grid(pred_grid[image_num])
