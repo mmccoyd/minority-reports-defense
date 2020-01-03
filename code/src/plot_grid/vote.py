@@ -27,6 +27,16 @@ class Vote(Base):
     rows, cols, labels = rows_cols_labels
     super(Vote, self).__init__((rows, cols), labels)
 
+  def draw_batch(self, pred_grid: np.ndarray, vote_grid: np.ndarray,
+                 dissent_range, plots_dir):
+    """Draw each in batch, for range of dissents."""
+    num_imgs = pred_grid.shape[0]
+    for img_num in range(num_imgs):
+      for dissent in dissent_range:
+        self.draw(pred_grid[img_num], vote_grid[img_num], dissent=dissent)
+        self.save(plots_dir, img_num, dissent)
+        self.reset_figure()
+
   def draw(self, pred_grid: np.ndarray, vote_grid: np.ndarray, dissent: int):
     """Draw vote grid, for dissent, in colors for pred_grid."""
 

@@ -29,9 +29,6 @@ from plot_grid.vote import Vote
 np.set_printoptions( # In vote grid, -1 prints as ' '   TODO put in plot_grid
   formatter={'int_kind': lambda x: ' ' if x == -1 else str(x)})
 
-# Which images
-START_IMAGE = 0
-
 _LOG_NAME = 'certified_log.txt'
 
 def main(cfg) -> None:
@@ -47,21 +44,18 @@ def main(cfg) -> None:
     #                                         all_pixel=True)
 
     # Trim to smaller number of grids
-    pred_grid = pred_grid[START_IMAGE:START_IMAGE + cfg.lower_num_images]
-    #pred_all_pix = pred_all_pix[START_IMAGE:START_IMAGE + cfg.lower_num_images]
+    pred_grid = pred_grid[cfg.lower_start:
+                          cfg.lower_start + cfg.lower_num_images]
 
     # Create vote grid
     grid_builder = VoteGrid(pred_grid, cfg.vote_size)
     vote_grid = grid_builder.make_grid_batch(pred_grid)
 
     # Plot grids    # TODO not always
-    vote_plot = Vote((vote_grid.shape[1:3] + (pred_grid.shape[3],)))
-    for img_num in range(0, 4):
-      for dissent in range(0, 3):
-        vote_plot.draw(pred_grid[img_num], vote_grid[img_num], dissent=dissent)
-        print(vote_plot, file=sys.stderr)
-        vote_plot.save(cfg.plots_benign, img_num, dissent)
-        vote_plot.reset_figure()
+    shape = vote_grid.shape
+    vote_plot = Vote((shape[1:3] + (shape[3],)))
+    vote_plot.draw_batch(pred_grid, vote_grid,
+                         range(cfg.lower_max_dissent), cfg.plots_benign)
 
     # Counts of votes per grid, by dissent
     voter = UnanimousVoteMetric()
