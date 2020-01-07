@@ -19,12 +19,7 @@ class Pred(Base):
   """Plot prediction grid."""
 
   header = 'Prediction and confidence:'
-  save_fmt = 'img{img_id:}_pred.{fmt}'
-
-  def __init__(self, rows_cols_labels: Tuple):
-    """Pass args to parent."""
-    rows, cols, labels = rows_cols_labels
-    super(Pred, self).__init__((rows, cols), labels)
+  save_fmt = 'img{0.img_id:}_pred.{0.file_fmt}'
 
   def _foot_header(self) -> None:
     """Show header for footer."""
@@ -47,31 +42,9 @@ class Pred(Base):
                     fontsize=FON_SZ, )
     self.row_end += 1
 
-  def tostr(self,
-            pred_grid: np.ndarray,
-            attack_row: int = None, attack_col: int = None,
-            vote_size: int = 3) -> str:
-    """Grid of argmax w/ conf as string. If attack, add line/space around it."""
-    # Parse input
-    rows, cols = pred_grid.shape[:2]
-    labels = pred_grid.argmax(axis=2)
-    confs = np.amax(pred_grid, axis=2)
-
-    # Print in grid, with space around any attack patch
-    buf = StringIO()
-    for row in range(rows):
-      if attack_row and row in vote_start_end(attack_row, vote_size):
-        buf.write('\n')
-      for col in range(cols):
-        if attack_col and col in vote_start_end(attack_col, vote_size):
-          buf.write('  ')
-        buf.write(f'{labels[row, col]: >2} {confs[row, col]: 3.2f} ')
-      buf.write('\n')
-    return buf.getvalue()
-
-
-  def draw(self, pred_grid: np.ndarray):
-    """Grid of argmax w/ conf as plot."""
+  def save(self, pred_grid: np.ndarray, img_id: int):
+    """Grid of argmax w/ conf as plot. Save to file. Reset figure."""
+    self.img_id = img_id
     argmax_grid = pred_grid.argmax(axis=2)
     conf_grid = np.amax(pred_grid, axis=2)
 
@@ -90,6 +63,8 @@ class Pred(Base):
     self.axi.set_ylim(top=self.row_start - MARG, bottom=self.row_end + MARG)
 
     plt.draw()
+    self.save_to_file()
+    self.reset_figure()
 
   def _make_prediction_grid(self,
                             argmax_grid: np.ndarray,
@@ -128,8 +103,3 @@ class Pred(Base):
                                      color='orange')
           self.axi.add_patch(arrow)
     self.row_end += self.rows
-
-  def save(self, outdir: str, img_id: int):
-    """Save plot to file. With img_id."""
-    name = self.save_fmt.format(img_id=img_id, fmt='png')
-    super(Pred, self).save(outdir, name)

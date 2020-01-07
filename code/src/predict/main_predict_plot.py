@@ -24,7 +24,7 @@ from config import cfg
 import attack # id, trueLab, target, row/col, image (from Attack store)
 import data # id, trueLab, image (from Data store)
 import predict  # all_pixel and grid predictions
-from plot_grid.pred import Pred  # to make hinton
+from plot_grid import tostr, Pred
 
 from plot.util import cross_ent2str
 
@@ -86,9 +86,10 @@ def main(cfg):
     'pred:', num_preds, 'kernel:', kernel.shape)
 
   # Plot object
-  plotpred = Pred(grid_softmax[0].shape)
-
   outdir = cfg.plots_attack if cfg.use_attacks else cfg.plots_benign
+  shape = grid_softmax[0].shape
+  plotpred = Pred(shape[0:2], num_labels = shape[2], out_dir=outdir)
+
 
   for i, (
 
@@ -124,16 +125,14 @@ def main(cfg):
 
     # Prediction grid
     print('Predictions grid')
-    print(plotpred.tostr(grid_softmax))
+    print(tostr(grid_softmax.argmax(axis=2), np.amax(grid_softmax, axis=2)))
 
     # Show some pictures
     if i < 100:
       #metric_grid[1:1 + rows - 2, 1:1 + cols - 2] = (
       #  np.clip(np.floor(kern), 0, 5))
 
-      plotpred.draw(grid_softmax)
-      plotpred.save(outdir, i)
-      plotpred.reset_figure()
+      plotpred.save(grid_softmax, img_id=i)
 
       if False:
         predict.hinton.grid_picture(

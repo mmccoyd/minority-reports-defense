@@ -5,6 +5,7 @@
 
 """Base class: Sets up how we do grid plots."""
 
+from io import StringIO
 import math
 import os
 import sys
@@ -70,19 +71,49 @@ def _color(place):
   """Color based on place of label in frequency list."""
   return HINTON_COLORS[min(place, len(HINTON_COLORS) - 1)]
 
+
+def tostr(label_grid: np.ndarray,
+          conf_grid: np.ndarray,
+          attack_row: int = None, attack_col: int = None,
+          vote_size: int = 3) -> str:
+  """Grid of labels and confidences as string. Add space around any attack."""
+  # Parse input
+  rows, cols = label_grid.shape[:2]
+
+  # Print in grid
+  buf = StringIO()
+  for row in range(rows):
+    if attack_row and row in vote_start_end(attack_row, vote_size):
+      buf.write('\n')
+    for col in range(cols):
+      if attack_col and col in vote_start_end(attack_col, vote_size):
+        buf.write('  ')
+      buf.write(f'{label_grid[row, col]: >2} {conf_grid[row, col]: 3.2f} ')
+    buf.write('\n')
+  return buf.getvalue()
+
+
 class Base(object):
   """Base class to plot grids."""
+  file_fmt = 'png'
 
-  def __init__(self, grid_row_col_shape : Tuple, num_labels : int,
+  def __init__(self, rows_cols: Tuple,
+               num_labels : int = 10,
+               out_dir: str = None,
                show_like_hinton = True):
     """Store args.
 
     Arguments:
+    - rows_cols of the data
+    - out_dir for saving images
     - Hinton uses squares that aid big picture; false varies rectangle height.
+
     """
-    self.rows, self.cols = grid_row_col_shape
+    self.rows, self.cols = rows_cols
     self.num_labels = num_labels
+    self.out_dir = out_dir
     self.show_like_hinton = show_like_hinton
+
     self.reset_figure()
 
   def _header(self) -> None:
@@ -94,9 +125,10 @@ class Base(object):
   def show(self):
     plt.show()
 
-  def save(self, outdir: str, name: str):
-    """Save image."""
-    plt.savefig(os.path.join(outdir, name),
+  def save_to_file(self):
+    """Save image based on self out_dir, img_id, etc."""
+    name = self.save_fmt.format(self)
+    plt.savefig(os.path.join(self.out_dir, name),
                 bbox_inches='tight', pad_inches=0, dpi=900)
 
   def reset_figure(self):

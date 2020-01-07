@@ -24,7 +24,7 @@ import predict.config as pred_cnf
 
 from .m_grid_unanimous_vote_soft import VoteGridSoft
 #from metrics.m_unan_vote_soft.m_unanimous_vote_2 import UnanimousVoteMetric
-from plot_grid.vote_soft import VoteSoft
+from plot_grid import VoteSoft
 
 np.set_printoptions(
   formatter={'int_kind': lambda x: ' ' if x == -1 else str(x)})
@@ -52,8 +52,8 @@ def main(cfg) -> None:
 
     # Plot grids
     shape = vote_grid[0].shape
-    soft_plot = VoteSoft((shape[:2] + (LABELS,)))
-    soft_plot.draw_batch(pred_grid, vote_grid, conf_grid, cfg.plots_benign)
+    soft_plot = VoteSoft(shape[:2], num_labels=LABELS, out_dir=cfg.plots_benign)
+    soft_plot.draw_batch(pred_grid, vote_grid, conf_grid)
 
     # Tally votes per grid
     voter = UnanimousVoteMetric()

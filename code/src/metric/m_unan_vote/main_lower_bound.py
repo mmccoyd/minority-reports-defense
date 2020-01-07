@@ -24,7 +24,7 @@ import predict.config as pred_cnf
 
 from .m_unanimous_vote import UnanimousVoteMetric
 from .m_grid_unanimous_vote import VoteGrid
-from plot_grid.vote import Vote
+from plot_grid import Vote
 
 np.set_printoptions( # In vote grid, -1 prints as ' '   TODO put in plot_grid
   formatter={'int_kind': lambda x: ' ' if x == -1 else str(x)})
@@ -53,9 +53,9 @@ def main(cfg) -> None:
 
     # Plot grids    # TODO not always
     shape = vote_grid.shape
-    vote_plot = Vote((shape[1:3] + (shape[3],)))
+    vote_plot = Vote(shape[1:3], num_labels=shape[3], out_dir=cfg.plots_benign)
     vote_plot.draw_batch(pred_grid, vote_grid,
-                         range(cfg.lower_max_dissent), cfg.plots_benign)
+                         range(cfg.lower_max_dissent))
 
     # Counts of votes per grid, by dissent
     voter = UnanimousVoteMetric()

@@ -20,25 +20,22 @@ class Vote(Base):
   _window_offset = 1 # how much window center is in. -1 for 3x3 window.
 
   header = 'Unanimous votes:'
-  save_fmt = 'img{img_id}_vote{dissent}.{fmt}'
-
-  def __init__(self, rows_cols_labels: Tuple):
-    """Pass args to parent."""
-    rows, cols, labels = rows_cols_labels
-    super(Vote, self).__init__((rows, cols), labels)
+  save_fmt = 'img{0.img_id}_vote{0.dissent}.{0.file_fmt}'
 
   def draw_batch(self, pred_grid: np.ndarray, vote_grid: np.ndarray,
-                 dissent_range, plots_dir):
+                 dissent_range):
     """Draw each in batch, for range of dissents."""
     num_imgs = pred_grid.shape[0]
     for img_num in range(num_imgs):
       for dissent in dissent_range:
-        self.draw(pred_grid[img_num], vote_grid[img_num], dissent=dissent)
-        self.save(plots_dir, img_num, dissent)
-        self.reset_figure()
+        self.save(pred_grid[img_num], vote_grid[img_num], dissent=dissent,
+                  img_id=img_num)
 
-  def draw(self, pred_grid: np.ndarray, vote_grid: np.ndarray, dissent: int):
+  def save(self, pred_grid: np.ndarray, vote_grid: np.ndarray, dissent: int,
+           img_id: int):
     """Draw vote grid, for dissent, in colors for pred_grid."""
+    self.img_id = img_id
+    self.dissent = dissent
 
     # Get labels frequency list
     argmax_grid = pred_grid.argmax(axis=2)
@@ -46,7 +43,7 @@ class Vote(Base):
     lab2grid_color = _get_lab2grid_color(self.num_labels, lab_freqs)
 
     # Plot
-    self._make_unan_vote_grid(vote_grid, lab2grid_color, dissent)
+    self._make_unan_vote_grid(vote_grid, lab2grid_color)
     self._header()
 
     # Set plot size
@@ -58,15 +55,16 @@ class Vote(Base):
       bottom=self.row_end + MARG)
 
     plt.draw()
+    self.save_to_file()
+    self.reset_figure()
 
   def _make_unan_vote_grid(self,
                            vote_grid: np.ndarray,
                            lab2grid_color: np.ndarray,#lookup array lab->place
-                           dissent: int,
                             ) -> None: #use: grid_picture
     """Plot array of confidences."""
     for (row, col) in np.ndindex((self.rows, self.cols)):
-      lab = vote_grid[row, col, dissent]
+      lab = vote_grid[row, col, self.dissent]
       #print('lab {}, con {}, place {}'.format(lab, con, lab_place))
       if lab != -1:
         lab_place = lab2grid_color[lab]
@@ -80,8 +78,3 @@ class Vote(Base):
                              alpha=1)
         self.axi.add_patch(rect)
     self.row_end += self.rows + (self._window_offset * 2)
-
-  def save(self, outdir: str, img_id: int, dissent: int):
-    """Save plot to file. With img_id, dissent."""
-    name = self.save_fmt.format(img_id=img_id, dissent=dissent, fmt='png')
-    super(Vote, self).save(outdir, name)
