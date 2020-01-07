@@ -51,10 +51,11 @@ def main(cfg) -> None:
     grid_builder = VoteGrid(pred_grid, cfg.vote_size)
     vote_grid = grid_builder.make_grid_batch(pred_grid)
 
-    # Plot grids    # TODO not always
+    # Plot some of the grids
     shape = vote_grid.shape
     vote_plot = Vote(shape[1:3], num_labels=shape[3], out_dir=cfg.plots_benign)
-    vote_plot.draw_batch(pred_grid, vote_grid,
+    vote_plot.draw_batch(pred_grid[:cfg.lower_plot_num],
+                         vote_grid[:cfg.lower_plot_num],
                          range(cfg.lower_max_dissent))
 
     # Counts of votes per grid, by dissent
