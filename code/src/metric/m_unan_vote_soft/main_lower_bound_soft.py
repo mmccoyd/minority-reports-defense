@@ -23,7 +23,7 @@ import predict  # for softmax of base images to pick most/least likely target
 import predict.config as pred_cnf
 
 from .m_grid_unanimous_vote_soft import VoteGridSoft
-#from metrics.m_unan_vote_soft.m_unanimous_vote_2 import UnanimousVoteMetric
+from metric.m_unan_vote_soft.m_soft_vote import SoftVoteMetric
 from plot_grid import VoteSoft
 
 np.set_printoptions(
@@ -50,14 +50,16 @@ def main(cfg) -> None:
     grid_builder = VoteGridSoft(pred_grid, cfg.vote_size)
     vote_grid, conf_grid = grid_builder.make_grid_batch(pred_grid)
 
-    # Plot grids
+    # Plot some grids
     shape = vote_grid[0].shape
     soft_plot = VoteSoft(shape[:2], num_labels=LABELS, out_dir=cfg.plots_benign)
-    soft_plot.draw_batch(pred_grid, vote_grid, conf_grid)
+    soft_plot.draw_batch(pred_grid[:cfg.lower_plot_num],
+                         vote_grid[:cfg.lower_plot_num],
+                         conf_grid[:cfg.lower_plot_num])
 
     # Tally votes per grid
-    voter = UnanimousVoteMetric()
-    tally, no_blank_at = voter.get_tally(vote_grid)
+    voter = SoftVoteMetric()
+    tally, no_blank_at = voter.get_counts(vote_grid, conf_grid)
     print(f'\nTally \n{tally}')
     print(f'\nNo blank at:\n{no_blank_at.transpose()}')
 

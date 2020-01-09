@@ -30,7 +30,7 @@ class VoteGridSoft(object):
     self.size = size
 
   def make_grid(self, pred_grid: np.ndarray):
-    """Grid of confidence sums, of majority prediction, for each window."""
+    """Grid majority label and confidence sum, for each window."""
     vote_grid = np.empty((self.rows, self.cols), dtype=np.int8)
     conf_grid = np.empty((self.rows, self.cols), dtype=np.float32)
     for row in range(self.rows):
@@ -39,21 +39,21 @@ class VoteGridSoft(object):
         window = pred_grid[row:row+self.size, col:col+self.size]
 
         #print('win shape', window.shape, file=sys.stderr)
-        print('')
+        #print('')
 
         arg_max_grid = np.argmax(window, axis=2)
         most_common = np.bincount(arg_max_grid.flatten()).argmax()
-        print(f'top preds\n{arg_max_grid} {most_common}')
+        #print(f'top preds\n{arg_max_grid} {most_common}')
 
         common_mask = arg_max_grid == most_common  # locations w/ most common
-        print(f'common is max\n{common_mask}')
+        #print(f'common is max\n{common_mask}')
 
         common_slice = window[:, :, most_common]
 
         conf_if_top = common_slice[common_mask]
         conf_sum = np.sum(conf_if_top)
-        print(f'conf of globol common\n{common_slice}, if top: {conf_if_top}'
-              f', sum: {conf_sum}')
+        #print(f'conf of globol common\n{common_slice}, if top: {conf_if_top}'
+        #      f', sum: {conf_sum}')
 
         #if DEBUG:
         #  print(grid[row:row+size, col:col+size], vote_major, count)
@@ -61,8 +61,8 @@ class VoteGridSoft(object):
         # Mark window for majority or not voting
         vote_grid[row, col] = most_common
         conf_grid[row, col] = conf_sum
-    print(f'\nGrid vote:\n{vote_grid}')
-    print(f'\nGrid conf:\n{conf_grid}')
+    #print(f'\nGrid vote:\n{vote_grid}')
+    #print(f'\nGrid conf:\n{conf_grid}')
     return vote_grid, conf_grid
 
   def make_grid_batch(self, pred_grid: np.ndarray):

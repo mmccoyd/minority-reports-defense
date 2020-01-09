@@ -12,6 +12,7 @@ from typing import Tuple
 import numpy as np
 import matplotlib.pyplot as plt
 
+from config import cfg
 from .base import Base, tostr
 from .base import _get_lab_freq, _get_lab2grid_color, _color
 from .base import FON_SZ, MARG, INDENT, DIGIT_COLORS
@@ -85,10 +86,11 @@ class VoteSoft(Base):
       start_y += self._window_offset
 
       # Add spot
+      alpha = 1 if con > cfg.lower_soft_avg_threshold else 0.5
       rect = plt.Rectangle([start_x, start_y],
                            width, height, color=color,
                            linewidth=0.001,# if 0 creates gaps between squares
                            zorder=2,
-                           alpha=1)
+                           alpha=alpha)
       self.axi.add_patch(rect)
     self.row_end += self.rows + (self._window_offset * 2)
