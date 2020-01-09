@@ -76,7 +76,8 @@ class DatasetBuilderSave(data.builder.DatasetBuilder):
     """Save basic configuration details {name, train_ratio}."""
     cfg = configparser.ConfigParser()
     cfg['Data'] = {'dataset': self.name,
-                   'ratio': str(self.train_ratio),}
+                   'ratio': str(self.train_ratio),
+                   'seeds': self.data_seeds}
     with open(os.path.join(self.save_dir, _CONF_FILE), 'w') as configfile:
       cfg.write(configfile)
 

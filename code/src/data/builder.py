@@ -69,6 +69,7 @@ class DatasetBuilder(object):
     """cfg defines: data_seeds"""
     self.name: str = cfg.dataset
     self.train_ratio: float = cfg.train_ratio
+    self.data_seeds = cfg.data_seeds   # to print with config details for record
     # Data, from download_and_prepare
     self._x_train, self._y_train = None, None
     self._x_test, self._y_test = None, None
@@ -78,7 +79,7 @@ class DatasetBuilder(object):
     self.rep_idxs = None
 
     self._download_and_prepare()
-    self._random_reps(cfg.data_reps, cfg.data_seeds)
+    self._random_reps(cfg.data_reps)
 
   def _download_and_prepare(self):
     """Load images from keras.datasets, fix up shapes, keep as numpy arrays."""
@@ -109,10 +110,10 @@ class DatasetBuilder(object):
                                          height_shift_range=0.1,
                                          dtype=self._x_train.dtype)
 
-  def _random_reps(self, reps: int, data_seeds: List[int]):
+  def _random_reps(self, reps: int):
     """Create random index permutations for each rep."""
     def permute_indexes(rep):
-      np.random.seed(data_seeds[rep])
+      np.random.seed(self.data_seeds[rep])
       return np.random.permutation(self._x_train.shape[0])
     self.rep_idxs = [permute_indexes(rep) for rep in range(reps)]
 
