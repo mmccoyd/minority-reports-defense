@@ -16,10 +16,13 @@ import numpy as np
 INFO = False
 DEBUG = True
 
+
+
+
 class VoteGridSoft(object):
   """ Returns sum of confidences for majority prediction. """
 
-  def __init__(self, pred_grid: np.ndarray, size):
+  def __init__(self, pred_grid: np.ndarray, size: int = 3):
     """Save shape of input and size of vote grid.
 
     Arguments:
@@ -28,41 +31,48 @@ class VoteGridSoft(object):
     _num_images, pred_rows, pred_cols, _num_labels = pred_grid.shape
     self.rows, self.cols = pred_rows - (size - 1), pred_cols - (size - 1)
     self.size = size
+    self.window_size = self.size * self.size
+
+  def kern_most_common(self, window: np.ndarray): #-> label grid, 0..1 grid
+    """Avg conf of most common in window."""
+    # Most common, and their conf     (TODO? do strongest, thogh often same)
+    arg_max_grid = np.argmax(window, axis=2)  # 3x3 of highest labels
+    most_common = np.bincount(arg_max_grid.flatten()).argmax() # most common
+    common_slice = window[:, :, most_common]
+
+    avg_conf = np.sum(common_slice) / self.window_size
+
+    return most_common, avg_conf
+
+  def kern_most_common_exc_one(self, window: np.ndarray): #label grid, 0..1 grid
+    """Avg conf of most common in window of softmax predictions."""
+    # Most common, and their confidences
+    arg_max_grid = np.argmax(window, axis=2)  # 3x3 of highest labels
+    most_common = np.bincount(arg_max_grid.flatten()).argmax() # most common
+    common_slice = window[:, :, most_common]  # 3x3 slice of label's confs
+
+    # Sum of confs, excluding the lowest
+    lowest_conf = common_slice.flatten()[np.argmin(common_slice)]
+    sum_conf = np.sum(common_slice)
+    sum_less = sum_conf - lowest_conf
+
+    # Avg of confs, excluding the lowest
+    avg_conf = sum_less / (self.window_size - 1)
+
+    return most_common, avg_conf
 
   def make_grid(self, pred_grid: np.ndarray):
-    """Grid majority label and confidence sum, for each window."""
+    """Grid of majority label and confidence sum, for each window."""
     vote_grid = np.empty((self.rows, self.cols), dtype=np.int8)
     conf_grid = np.empty((self.rows, self.cols), dtype=np.float32)
     for row in range(self.rows):
       for col in range(self.cols):
-
         window = pred_grid[row:row+self.size, col:col+self.size]
+        #label, conf = self.kern_most_common_exc_one(window)
+        label, conf = self.kern_most_common(window)
+        vote_grid[row, col] = label
+        conf_grid[row, col] = conf
 
-        #print('win shape', window.shape, file=sys.stderr)
-        #print('')
-
-        arg_max_grid = np.argmax(window, axis=2)
-        most_common = np.bincount(arg_max_grid.flatten()).argmax()
-        #print(f'top preds\n{arg_max_grid} {most_common}')
-
-        common_mask = arg_max_grid == most_common  # locations w/ most common
-        #print(f'common is max\n{common_mask}')
-
-        common_slice = window[:, :, most_common]
-
-        conf_if_top = common_slice[common_mask]
-        conf_sum = np.sum(conf_if_top)
-        #print(f'conf of globol common\n{common_slice}, if top: {conf_if_top}'
-        #      f', sum: {conf_sum}')
-
-        #if DEBUG:
-        #  print(grid[row:row+size, col:col+size], vote_major, count)
-
-        # Mark window for majority or not voting
-        vote_grid[row, col] = most_common
-        conf_grid[row, col] = conf_sum
-    #print(f'\nGrid vote:\n{vote_grid}')
-    #print(f'\nGrid conf:\n{conf_grid}')
     return vote_grid, conf_grid
 
   def make_grid_batch(self, pred_grid: np.ndarray):
@@ -83,8 +93,6 @@ class VoteGridSoft(object):
 
     # Get grid for each image
     for image_num in range(num_images):
-
-      #print('\nImage', image_num, file=sys.stderr)
       vote, conf = self.make_grid(pred_grid[image_num])
       vote_grid[image_num, :, :] = vote
       conf_grid[image_num, :, :] = conf

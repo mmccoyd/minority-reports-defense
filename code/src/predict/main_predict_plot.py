@@ -31,7 +31,6 @@ from plot.util import cross_ent2str
 STORE_BASE = os.path.join(cfg.results_base, 'store_base')
 STORE_BASE_ATTACK = os.path.join(cfg.results_base, 'store_base')
 
-PATCH_SIZE = 6
 REP = 0
 REP_SLICE = slice(0, 50)
 

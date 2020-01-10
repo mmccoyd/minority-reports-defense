@@ -17,6 +17,7 @@ import os
 import sys
 
 import numpy as np  # to set seed
+import pandas as pd
 
 from config import cfg
 import predict  # for softmax of base images to pick most/least likely target
@@ -51,20 +52,26 @@ def main(cfg) -> None:
     vote_grid, conf_grid = grid_builder.make_grid_batch(pred_grid)
 
     # Plot some grids
-    shape = vote_grid[0].shape
-    soft_plot = VoteSoft(shape[:2], num_labels=LABELS, out_dir=cfg.plots_benign)
-    soft_plot.draw_batch(pred_grid[:cfg.lower_plot_num],
-                         vote_grid[:cfg.lower_plot_num],
-                         conf_grid[:cfg.lower_plot_num])
+    if False:
+      shape = vote_grid[0].shape
+      soft_plot = VoteSoft(shape[:2], num_labels=LABELS,
+                           out_dir=cfg.plots_benign)
+      soft_plot.draw_batch(pred_grid[:cfg.lower_plot_num],
+                           vote_grid[:cfg.lower_plot_num],
+                           conf_grid[:cfg.lower_plot_num])
 
-    # Tally votes per grid
+    # Score grids
     voter = SoftVoteMetric()
-    tally, no_blank_at = voter.get_counts(vote_grid, conf_grid)
-    print(f'\nTally \n{tally}')
-    print(f'\nNo blank at:\n{no_blank_at.transpose()}')
+    df = pd.DataFrame(columns=['threshold', 'fp', 'safe'])
 
-    # Get False positive rate
-    fal_pos = voter.get_rates(tally, no_blank_at)
+    for threshold in [.5, .8, .9, .95, .98, .99]:
+      print(threshold)
+      voter.set_threshold(threshold)
+      fp_rate, safe_rate = voter.get_rates(vote_grid, conf_grid)
+      df = df.append({'threshold': threshold, 'fp': fp_rate, 'safe': safe_rate},
+                     ignore_index=True)
+    print(df)
+
 
   with ExitStack() as stack:
     # With our log file

@@ -3,7 +3,7 @@
 ## This program is licensed under the BSD 2-Clause license,
 ## contained in the LICENSE file in the root code directory.
 
-"""Vote (soft) grid plot."""
+"""Plot the vote soft grid."""
 
 from io import StringIO
 import sys
@@ -46,7 +46,7 @@ class VoteSoft(Base):
     lab2grid_color = _get_lab2grid_color(self.num_labels, lab_freqs)
 
     # Plot
-    self._make_soft_vote_grid(vote_grid, conf_sum_grid / 9, lab2grid_color)
+    self._make_soft_vote_grid(vote_grid, conf_sum_grid, lab2grid_color)
     self._header()
 
     # Set plot size
