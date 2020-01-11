@@ -16,9 +16,6 @@ import numpy as np
 INFO = False
 DEBUG = True
 
-
-
-
 class VoteGridSoft(object):
   """ Returns sum of confidences for majority prediction. """
 

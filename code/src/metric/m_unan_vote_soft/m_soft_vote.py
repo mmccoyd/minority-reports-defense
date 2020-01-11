@@ -19,7 +19,7 @@ from config import cfg
 MINI_GRID = 3
 
 INFO = False
-DEBUG = True
+DEBUG = False
 
 class SoftVoteMetric(object):
   """

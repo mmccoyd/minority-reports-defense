@@ -63,15 +63,13 @@ def main(cfg) -> None:
     # Score grids
     voter = SoftVoteMetric()
     df = pd.DataFrame(columns=['threshold', 'fp', 'safe'])
-
     for threshold in [.5, .8, .9, .95, .98, .99]:
-      print(threshold)
       voter.set_threshold(threshold)
       fp_rate, safe_rate = voter.get_rates(vote_grid, conf_grid)
-      df = df.append({'threshold': threshold, 'fp': fp_rate, 'safe': safe_rate},
-                     ignore_index=True)
-    print(df)
-
+      df = df.append(
+        {'threshold': threshold, 'fp': fp_rate * 100, 'safe': safe_rate * 100},
+        ignore_index=True)
+    print(df, flush=True)
 
   with ExitStack() as stack:
     # With our log file
@@ -85,7 +83,7 @@ def main(cfg) -> None:
         #targetstore = predict.PredTargetStore(cfg.target_base)
 
         # Check each rep
-        for rep in range(1):
+        for rep in range(3):
           one_experiment(rep)
 
         print('Done\n')
