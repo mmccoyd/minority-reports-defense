@@ -7,7 +7,7 @@
 
 from io import StringIO
 import sys
-from typing import Tuple
+from typing import Tuple, List
 
 import numpy as np
 import matplotlib.pyplot as plt
@@ -24,16 +24,17 @@ class VoteSoft(Base):
   header = 'Unanimous votes:'
   save_fmt = 'img{0.img_id}_vote_soft.{0.file_fmt}'
 
-  def draw_batch(self, pred_grid: np.ndarray, vote_grid: np.ndarray,
+  def draw_batch(self, img_ids: List,
+                 pred_grid: np.ndarray, vote_grid: np.ndarray,
                  conf_grid: np.ndarray):
     """Draw each in batch, for range of dissents.
 
     Args: conf_grid is sum of conf within window. Likely 0..9."""
-    num_imgs = pred_grid.shape[0]
-    for img_num in range(num_imgs):
-      print(tostr(vote_grid[img_num], conf_grid[img_num]), file=sys.stderr)
-      self.save(pred_grid[img_num], vote_grid[img_num], conf_grid[img_num],
-                img_num)
+    for img_id, pred, vote, conf in zip(
+        img_ids, pred_grid, vote_grid, conf_grid):
+      if False:
+        print(tostr(vote, conf), file=sys.stderr)
+      self.save(pred, vote, conf, img_id)
 
   def save(self, pred_grid: np.ndarray, vote_grid: np.ndarray,
            conf_sum_grid: np.ndarray, img_id: int):

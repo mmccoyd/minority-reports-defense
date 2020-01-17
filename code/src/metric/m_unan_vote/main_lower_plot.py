@@ -6,9 +6,8 @@
 """Plot some grids from existing data file, for rep=0."""
 
 import os
-import sys
 
-import numpy as np  # to set seed
+import numpy as np  # to load
 
 from config import cfg
 import predict  # for softmax of base images to get colors

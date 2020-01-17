@@ -23,6 +23,7 @@ from config import cfg
 import predict  # for softmax of base images to pick most/least likely target
 import predict.config as pred_cnf
 
+from . import _GRID_FILE, _LOG_NAME
 from .m_grid_unanimous_vote_soft import VoteGridSoft
 from metric.m_unan_vote_soft.m_soft_vote import SoftVoteMetric
 from plot_grid import VoteSoft
@@ -31,7 +32,6 @@ np.set_printoptions(
   formatter={'int_kind': lambda x: ' ' if x == -1 else str(x)})
 
 LABELS = 10
-_LOG_NAME = 'certified_log_soft.txt'
 
 def main(cfg) -> None:
   """Pick and store attack targets."""
@@ -51,14 +51,12 @@ def main(cfg) -> None:
     grid_builder = VoteGridSoft(pred_grid, cfg.vote_size)
     vote_grid, conf_grid = grid_builder.make_grid_batch(pred_grid)
 
-    # Plot some grids
-    if False:
-      shape = vote_grid[0].shape
-      soft_plot = VoteSoft(shape[:2], num_labels=LABELS,
-                           out_dir=cfg.plots_benign)
-      soft_plot.draw_batch(pred_grid[:cfg.lower_plot_num],
-                           vote_grid[:cfg.lower_plot_num],
-                           conf_grid[:cfg.lower_plot_num])
+    res_dict = {
+      'vote_grid': vote_grid,
+      'conf_grid': conf_grid}
+    np.savez_compressed(
+      os.path.join(cfg.model_savedir_lnk, _GRID_FILE.format(rep=rep)),
+      **res_dict)
 
     # Score grids
     voter = SoftVoteMetric()
