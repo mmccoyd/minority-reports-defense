@@ -29,7 +29,6 @@ from .m_grid_unanimous_vote import VoteGrid
 np.set_printoptions( # In vote grid, -1 prints as ' '   TODO put in plot_grid
   formatter={'int_kind': lambda x: ' ' if x == -1 else str(x)})
 
-
 def main(cfg) -> None:
   """Pick and store attack targets."""
 

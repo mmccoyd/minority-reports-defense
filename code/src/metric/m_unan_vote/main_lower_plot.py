@@ -3,7 +3,7 @@
 ## This program is licensed under the BSD 2-Clause license,
 ## contained in the LICENSE file in the root code directory.
 
-"""Plot some grids from existing data file."""
+"""Plot some grids from existing data file, for rep=0."""
 
 import os
 import sys
@@ -18,7 +18,7 @@ from plot_grid import Vote
 PLOT_IDS = [0, 8, 9, 18, 20, 36, 41, 43, 49]   # TODO get in a config.
 
 def main(cfg) -> None:
-  """Plot to files first several vote grids."""
+  """Plot selected vote grids to file."""
   rep = 0
 
   # Get prediction grids
