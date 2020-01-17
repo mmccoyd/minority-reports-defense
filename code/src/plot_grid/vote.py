@@ -6,7 +6,7 @@
 """Vote grid plot."""
 
 import sys
-from typing import Tuple
+from typing import Tuple, List
 
 import numpy as np
 import matplotlib.pyplot as plt
@@ -22,14 +22,13 @@ class Vote(Base):
   header = 'Unanimous votes:'
   save_fmt = 'img{0.img_id}_vote{0.dissent}.{0.file_fmt}'
 
-  def draw_batch(self, pred_grid: np.ndarray, vote_grid: np.ndarray,
+  def draw_batch(self, img_ids: List,
+                 pred_grid: np.ndarray, vote_grid: np.ndarray,
                  dissent_range):
     """Draw each in batch, for range of dissents."""
-    num_imgs = pred_grid.shape[0]
-    for img_num in range(num_imgs):
+    for img_id, pred, vote in zip(img_ids, pred_grid, vote_grid):
       for dissent in dissent_range:
-        self.save(pred_grid[img_num], vote_grid[img_num], dissent=dissent,
-                  img_id=img_num)
+        self.save(pred, vote, dissent=dissent, img_id=img_id)
 
   def save(self, pred_grid: np.ndarray, vote_grid: np.ndarray, dissent: int,
            img_id: int):
