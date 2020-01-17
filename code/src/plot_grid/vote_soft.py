@@ -87,7 +87,7 @@ class VoteSoft(Base):
       start_y += self._window_offset
 
       # Add spot
-      alpha = 1 if con > cfg.lower_soft_avg_threshold else 0.5
+      alpha = 1 if con > cfg.lower_plot_threshold else cfg.lower_plot_low_alpha
       rect = plt.Rectangle([start_x, start_y],
                            width, height, color=color,
                            linewidth=0.001,# if 0 creates gaps between squares
