@@ -87,7 +87,7 @@ def main(cfg):
 
     # Train
     print('Train ratio:', cfg.train_ratio)
-    for rep in range(cfg.reps):
+    for rep in cfg.reps:
       print('\nRep', rep, flush=True)
       with model_store.create_repetition(rep):
         train()

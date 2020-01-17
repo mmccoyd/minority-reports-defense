@@ -55,7 +55,7 @@ def main(args) -> None:
     predstore = PredStore(cfg.model_savedir_lnk)
 
     # For each rep
-    for rep in range(cfg.reps):
+    for rep in cfg.reps:
       with predstore.create_repetition(rep):
 
         # Model: Weights and predictor: load
