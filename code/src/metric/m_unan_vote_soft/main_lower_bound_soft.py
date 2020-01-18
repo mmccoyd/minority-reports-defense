@@ -18,6 +18,7 @@ import sys
 
 import numpy as np  # to set seed
 import pandas as pd
+import xarray as xr
 
 from config import cfg
 import predict  # for softmax of base images to pick most/least likely target
@@ -67,7 +68,9 @@ def main(cfg) -> None:
       df = df.append(
         {'threshold': threshold, 'fp': fp_rate * 100, 'safe': safe_rate * 100},
         ignore_index=True)
-    print(df, flush=True)
+
+    #print(df, flush=True)
+    return df
 
   with ExitStack() as stack:
     # With our log file
@@ -81,8 +84,25 @@ def main(cfg) -> None:
         #targetstore = predict.PredTargetStore(cfg.target_base)
 
         # Check each rep
-        for rep in range(3):
-          one_experiment(rep)
+        data = None
+        for rep in cfg.reps:
+          df = one_experiment(rep)
+          if data is None:
+            data = xr.DataArray(df)
+            #data.set_coords(['threshold'])
+          else:
+            data = xr.concat([data, xr.DataArray(df)], 'rep')
+
+        print(f'\n{data}')
+
+        mean = data.mean(axis=0, keep_attrs=True)
+        median = data.median(axis=0, keep_attrs=True)
+        std = data.std(axis=0, keep_attrs=True)
+
+        print(f"\nMean:\n{mean}")
+        print(f"\nmedian:\n{median}")
+        print(f"\nSTD:\n{std}")
+        print('', flush=True)
 
         print('Done\n')
 
