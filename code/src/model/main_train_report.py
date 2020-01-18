@@ -50,7 +50,7 @@ class Stats(dict):
 
   def report(self, store_base):
     legend = []
-    with open(os.path.join(store_base, _LOG_FILE), 'w') as log:
+    with open(os.path.join(store_base, _STAT_FILE), 'w') as stat:
 
       for frame_name in self.frame_names: # a bit broke as we only have one...
 
@@ -58,6 +58,10 @@ class Stats(dict):
         reps = len(dict_)
         epochs = dict_[0].size
         frame = pd.DataFrame(dict_) * 100
+
+        # Save accuracies to file. Per epoch, rep
+        frame.to_string(open(os.path.join(store_base, _LOG_FILE), 'w'))
+        #frame.to_latex(open(os.path.join(store_base, 'model_lat.txt'), 'w'))
 
         # Plot accuracy for each epoch of each rep
         for _, ser in frame.iteritems():
@@ -69,7 +73,7 @@ class Stats(dict):
                              std=frame.std(axis=1))
 
         # Log final accuracy stats
-        log.write(str(frame[-1:][['mean', 'median', 'std']]))
+        stat.write(str(frame[-1:][['mean', 'median', 'std']]))
 
         # Rolling std within each rep
         #for rep in range(reps):
@@ -84,20 +88,21 @@ class Stats(dict):
         )
         legend.append(frame_name)
 
-
+    # Axis setup
     ax = plt.gca()
     #ax.yaxis.set_major_locator(MultipleLocator(1))
     #ax.yaxis.set_major_formatter(FormatStrFormatter('%u'))
     #ax.yaxis.set_minor_locator(MultipleLocator(.25))
-
     ax.xaxis.set_major_locator(MultipleLocator(1))
     ax.xaxis.set_major_formatter(FormatStrFormatter('%u'))
 
+    # Titles
     plt.title('Validation Accuracy and Std dev (n={})'.format(reps))
     plt.ylabel('Accuracy')
     plt.xlabel('Epoch')
-
     plt.legend(legend, loc='upper left')
+
+    # Save
     plt.savefig(os.path.join(store_base, _PLOT_FILE))
     #plt.show()
 
@@ -105,16 +110,18 @@ class Stats(dict):
 def main(cfg):
   stats = Stats()
 
+  # Collect accuracy progress for each rep
   for file in glob.glob(os.path.join(cfg.model_savedir_lnk, 'models*',
                                      'model_occlude.csv')):
     frame = pd.read_csv(file, sep='\s+', comment='#')
     stats.add('occlude', frame['val_acc'])
 
+  # Summarize
   stats.report(cfg.model_savedir_lnk)
 
-
 _PLOT_FILE = 'model_acc.png'
-_LOG_FILE = 'model_acc.txt'
+_LOG_FILE = 'model_acc_log.txt'
+_STAT_FILE = 'model_acc_stat.txt'
 
 if __name__ == '__main__':
   main(cfg)
