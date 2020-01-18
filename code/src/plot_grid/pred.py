@@ -23,9 +23,10 @@ class Pred(Base):
 
   def _foot_header(self) -> None:
     """Show header for footer."""
-    self.row_end += 1.5  # used as baseline
+    self.row_end += 1.0  # used as baseline
     self.axi.text(-0.5, self.row_end, 'Prediction labels and frequencies:',
                   color='white', fontsize=FON_SZ)
+    self.row_end += 0.4  # used as baseline
 
   def _show_key(self, lab_freqs) -> None: # use: grid_picture
     """Show key of label colors and frequencies."""

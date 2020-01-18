@@ -19,8 +19,16 @@ class Vote(Base):
   """Plot vote grid."""
   _window_offset = 1 # how much window center is in. -1 for 3x3 window.
 
-  header = 'Unanimous votes:'
+  header = 'Unanimous vote:'
   save_fmt = 'img{0.img_id}_vote{0.dissent}.{0.file_fmt}'
+
+  def _footer(self):
+    """Show header for footer."""
+    self.row_end += 1.0  # used as baseline
+    self.axi.text(-0.5, self.row_end, 'Vote labels:',
+                  color='white', fontsize=FON_SZ)
+    self.row_end += 0.4  # used as baseline
+    self.row_end += 1  # for later and to align with pred grid
 
   def draw_batch(self, img_ids: List,
                  pred_grid: np.ndarray, vote_grid: np.ndarray,
@@ -44,6 +52,7 @@ class Vote(Base):
     # Plot
     self._make_unan_vote_grid(vote_grid, lab2grid_color)
     self._header()
+    self._footer()
 
     # Set plot size
     self.axi.set_xlim(

@@ -118,9 +118,10 @@ class Base(object):
 
   def _header(self) -> None:
     """Create title header."""
-    self.axi.text(-0.5, self.row_start, self.header,
+    self.row_start -= 0.2  # move our baseline up a bit
+    self.axi.text(-0.5, self.row_start, self.header.format(self),
                   color='white', fontsize=FON_SZ)
-    self.row_start -= 1
+    self.row_start -= .8
 
   def show(self):
     plt.show()
