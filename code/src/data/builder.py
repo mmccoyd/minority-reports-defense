@@ -166,6 +166,7 @@ class DatasetBuilder(object):
       * If augment=False, we shuffle and repeat to make API consistent.
     * Any partial last batch is dropped.
     """
+    print('DatasetBuilder: as_dataset: augment = ', augment)
     raw = self.as_data(rep=rep)
     ret = {}
 
