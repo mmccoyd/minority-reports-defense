@@ -28,7 +28,17 @@ class Vote(Base):
     self.axi.text(-0.5, self.row_end, 'Vote labels:',
                   color='white', fontsize=FON_SZ)
     self.row_end += 0.4  # used as baseline
-    self.row_end += 1  # for later and to align with pred grid
+
+  def _show_key(self, votes) -> None: # use: grid_picture
+    """Show key of label colors and frequencies."""
+    base_spacing = 2.0 # label -> label
+    for place, (lab) in enumerate(votes):
+      color, dig_color = _color(place), DIGIT_COLORS[place]
+      loc = [INDENT + place * base_spacing - 0.5, self.row_end]
+      self.axi.text(loc[0], loc[1], '{}'.format(lab),
+                    color=dig_color, va='top', fontsize=FON_SZ,
+                    bbox=dict(facecolor=color, edgecolor=color, pad=0))
+    self.row_end += 1
 
   def draw_batch(self, img_ids: List,
                  pred_grid: np.ndarray, vote_grid: np.ndarray,
@@ -50,9 +60,11 @@ class Vote(Base):
     lab2grid_color = _get_lab2grid_color(self.num_labels, lab_freqs)
 
     # Plot
+    HACK_VOTES = [7]
     self._make_unan_vote_grid(vote_grid, lab2grid_color)
     self._header()
     self._footer()
+    self._show_key(HACK_VOTES)
 
     # Set plot size
     self.axi.set_xlim(
