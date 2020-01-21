@@ -32,6 +32,7 @@ from plot_grid import VoteSoft
 np.set_printoptions(
   formatter={'int_kind': lambda x: ' ' if x == -1 else str(x)})
 
+THRESHOLDS = [.5, .8, .9, .95, .98, .99, .995, .998]
 LABELS = 10
 
 def main(cfg) -> None:
@@ -50,11 +51,12 @@ def main(cfg) -> None:
 
     # Create vote grid
     grid_builder = VoteGridSoft(pred_grid, cfg.vote_size)
-    vote_grid, conf_grid = grid_builder.make_grid_batch(pred_grid)
+    vote_grid, conf_grid, minor_conf = grid_builder.make_grid_batch(pred_grid)
 
     res_dict = {
       'vote_grid': vote_grid,
-      'conf_grid': conf_grid}
+      'conf_grid': conf_grid,
+      'minor_conf': minor_conf}
     np.savez_compressed(
       os.path.join(cfg.model_savedir_lnk, _GRID_FILE.format(rep=rep)),
       **res_dict)
@@ -62,7 +64,7 @@ def main(cfg) -> None:
     # Score grids
     voter = SoftVoteMetric()
     df = pd.DataFrame(columns=['threshold', 'fp', 'safe'])
-    for threshold in [.5, .8, .9, .95, .98, .99]:
+    for threshold in THRESHOLDS:
       voter.set_threshold(threshold)
       fp_rate, safe_rate = voter.get_rates(vote_grid, conf_grid)
       df = df.append(

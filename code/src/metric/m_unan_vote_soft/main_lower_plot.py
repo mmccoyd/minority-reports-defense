@@ -30,6 +30,7 @@ def main(cfg) -> None:
                               _GRID_FILE.format(rep=rep) + '.npz'))
   vote_grid = data['vote_grid']
   conf_grid = data['conf_grid']
+  minor_conf = data['minor_conf']
 
   # Plot some grids
   rows_cols = vote_grid.shape[1:3]
@@ -38,7 +39,7 @@ def main(cfg) -> None:
 
   vote_plot.draw_batch(PLOT_IDS,
                        pred_grid[PLOT_IDS], vote_grid[PLOT_IDS],
-                       conf_grid[PLOT_IDS])
+                       conf_grid[PLOT_IDS], minor_conf[PLOT_IDS])
 
 if __name__ == '__main__':
   main(cfg)
