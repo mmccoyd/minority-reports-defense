@@ -66,8 +66,8 @@ class VoteGridSoft(object):
     for row in range(self.rows):
       for col in range(self.cols):
         window = pred_grid[row:row+self.size, col:col+self.size]
-        #label, conf = self.kern_most_common_exc_one(window)
-        label, conf = self.kern_most_common(window)
+        label, conf = self.kern_most_common_exc_one(window)
+        #label, conf = self.kern_most_common(window)
         vote_grid[row, col] = label
         conf_grid[row, col] = conf
 
