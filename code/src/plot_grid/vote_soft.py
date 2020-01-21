@@ -21,7 +21,7 @@ class VoteSoft(Base):
   """Plot vote grid."""
   _window_offset = 1 # how much window center is in. 1 for 3x3 window.
 
-  header = r'Soft vote grid (filtered for $\tau = {0.vote_threshold}$)'
+  header = r'Soft vote grid (grayed below $\tau = {0.vote_threshold}$)'
   save_fmt = 'img{0.img_id}_vote_soft.{0.file_fmt}'
 
   def _footer(self, minority_conf: float):

@@ -35,8 +35,13 @@ class SoftVoteMetric(object):
     # Which windows are high enough to count
     high_enough = conf_grid > self.threshold
 
-    # See if multiple votes
-    vote_set = set(np.unique(vote_grid[high_enough]))
+    # See if multiple votes, get majority
+    labels, counts = np.unique(vote_grid[high_enough], return_counts=True)
+    if len(labels) > 0:
+      majority = labels[np.argmax(counts)]
+    else:
+      majority = None
+    vote_set = set(labels)
     num_different_votes = len(vote_set)
 
     # See if non-vote areas
@@ -49,9 +54,9 @@ class SoftVoteMetric(object):
       print(f'Different votes: {num_different_votes}')
       print(f'Non vote areas: {are_non_vote_areas}')
 
-    return num_different_votes, are_non_vote_areas
+    return num_different_votes, are_non_vote_areas, majority
 
-  def get_rates(self, vote_grid, conf_grid):
+  def get_rates(self, vote_grid, conf_grid, val_labels):
     """Turn grid into fp_rate and cert_safe rate.
 
     Arguments:
@@ -71,10 +76,11 @@ class SoftVoteMetric(object):
 
     false_pos = 0
     cert_safe = 0
+    accurate = 0
     for image_num in range(num_images):
       if DEBUG:
         print(f'\nNum: {image_num}')
-      num_different_votes, are_non_vote_areas = (
+      num_different_votes, are_non_vote_areas, majority = (
         self.votes_and_non_votes(vote_grid[image_num], conf_grid[image_num]))
 
       if num_different_votes > 1:
@@ -82,8 +88,11 @@ class SoftVoteMetric(object):
 
       if (not are_non_vote_areas) and (num_different_votes == 1):
         cert_safe += 1
+        if majority == val_labels[image_num]:
+          accurate += 1
 
     fp_rate = false_pos / num_images
     safe_rate = cert_safe / num_images
+    cert_acc_rate = accurate / num_images
 
-    return fp_rate, safe_rate
+    return fp_rate, safe_rate, cert_acc_rate
