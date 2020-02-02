@@ -16,13 +16,7 @@ def get_builder(cfg, *,
 
   Args:
   - sparse: whether to feed sparse arrays as well as images
-  -
 """
-  if sparse:
-    class_ = DatasetBuilderSparse
-  else:
-    class_ = DatasetBuilderSave
-
+  class_ = DatasetBuilderSparse if sparse else DatasetBuilderSave
   builder = class_(cfg, existing=existing)
-  #print(builder)
   return builder
