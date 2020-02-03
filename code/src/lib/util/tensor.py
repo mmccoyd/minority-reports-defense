@@ -29,7 +29,7 @@ def img_to_str(inputs: tf.Tensor) -> tf.Tensor:
   sumr = 90
 
   # Average channels
-  mean = tf.reduce_mean(input_tensor=inputs, axis=-1, keepdims=False)
+  mean = tf.reduce_mean(inputs, axis=-1, keepdims=False)
   if debug:
     mean = tf.compat.v1.Print(
       mean, [K.shape(mean), mean], 'I mean ', first_n=first, summarize=sumr)
@@ -54,14 +54,14 @@ def img_to_str(inputs: tf.Tensor) -> tf.Tensor:
       first_n=first, summarize=sumr)
 
   # Condense rows
-  joi = tf.strings.reduce_join(inputs=cha, axis=-1, separator='')
+  joi = tf.strings.reduce_join(cha, axis=-1, separator='')
   if debug:
     joi = tf.compat.v1.Print(
       joi, [K.shape(joi), joi], 'I join inside row',
       first_n=first, summarize=sumr)
 
   # Separate rows by '|'
-  joi2 = tf.strings.reduce_join(inputs=joi, axis=-1, separator='|')
+  joi2 = tf.strings.reduce_join(joi, axis=-1, separator='|')
   if debug:
     joi2 = tf.compat.v1.Print(
       joi2, [K.shape(joi2), joi2], 'I join cross rows',
@@ -76,7 +76,7 @@ def mask_to_str(inputs: tf.Tensor) -> tf.Tensor:
   sumr = 60
 
   # Average channels
-  mean = tf.reduce_mean(input_tensor=inputs, axis=-1, keepdims=False)
+  mean = tf.reduce_mean(inputs, axis=-1, keepdims=False)
   if debug:
     mean = tf.compat.v1.Print(
       mean, [K.shape(mean), mean], 'M mean ', first_n=first, summarize=sumr)
@@ -101,7 +101,7 @@ def mask_to_str(inputs: tf.Tensor) -> tf.Tensor:
       first_n=first, summarize=sumr)
 
   # Condense rows
-  joi = tf.strings.reduce_join(inputs=cha, axis=-1, separator='')
+  joi = tf.strings.reduce_join(cha, axis=-1, separator='')
   if debug:
     joi = tf.compat.v1.Print(
       joi, [K.shape(joi), joi], 'M join inside row',
