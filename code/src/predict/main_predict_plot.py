@@ -21,7 +21,7 @@ import os
 import numpy as np
 
 from config import cfg
-import attack # id, trueLab, target, row/col, image (from Attack store)
+#import attack # id, trueLab, target, row/col, image (from Attack store)
 import data # id, trueLab, image (from Data store)
 import predict  # all_pixel and grid predictions
 from plot_grid import tostr, Pred
