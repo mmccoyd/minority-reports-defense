@@ -10,8 +10,7 @@ from typing import Tuple
 
 import numpy as np
 import tensorflow as tf
-import tensorflow.data.experimental  # unbatch
-from tensorflow.data import Dataset
+from tensorflow import data
 
 from . import util # for mask_array
 from . import DEFAULT_BATCH_SZ
@@ -93,7 +92,7 @@ class DatasetBuilderSparse(DatasetBuilderSave):
     datasets = super().as_dataset(rep, batch_size, augment)
 
     # Sparse random, dataset
-    sparse_rand = (Dataset.from_generator(
+    sparse_rand = (data.Dataset.from_generator(
       gen_occlude,
       DTYPE_SPARSE,
       output_shapes=tf.TensorShape(list(shape_sparse)))
@@ -101,7 +100,7 @@ class DatasetBuilderSparse(DatasetBuilderSave):
 
     # Sparse ones, dataset
     ones = np.ones((1,) + shape_sparse, dtype=DTYPE_SPARSE)
-    sparse_ones = (Dataset.from_tensor_slices(ones)
+    sparse_ones = (data.Dataset.from_tensor_slices(ones)
                    .repeat()
                    .batch(batch_size, drop_remainder=True))
 
@@ -113,7 +112,7 @@ class DatasetBuilderSparse(DatasetBuilderSave):
     # Splice in sparse
     for name, rand in [('train', train_occlude), ('validation', eval_occlude),
                        ('test', eval_occlude)]:
-      ds = (Dataset.zip((datasets[name],
+      ds = (data.Dataset.zip((datasets[name],
                         sparse_rand if rand else sparse_ones))
             .map(splice_spa_in))
       ds = ds.unbatch()

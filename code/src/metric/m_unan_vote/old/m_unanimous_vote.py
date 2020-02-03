@@ -15,6 +15,7 @@ MINI_GRID = 3
 
 DEBUG = True
 
+if False:
   def get_metrics_old(self, tally):
     #hist_path = os.path.join(cfg.model_savedir_lnk, _VOTE_HIST)
     #with open(hist_path, 'w') as f_out:

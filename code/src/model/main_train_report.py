@@ -114,7 +114,7 @@ def main(cfg):
   for file in glob.glob(os.path.join(cfg.model_savedir_lnk, 'models*',
                                      'model_occlude.csv')):
     frame = pd.read_csv(file, sep='\s+', comment='#')
-    stats.add('occlude', frame['val_acc'])
+    stats.add('occlude', frame['val_accuracy'])
 
   # Summarize
   stats.report(cfg.model_savedir_lnk)

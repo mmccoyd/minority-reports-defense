@@ -85,7 +85,7 @@ def test_builder_sparse(sess):
 
   # Get some (img, spa), labs
   train_ds = builder.as_dataset(batch_size=20)['train']
-  iter = train_ds.make_initializable_iterator()
+  iter = tf.compat.v1.data.make_initializable_iterator(train_ds)
   sess.run(iter.initializer)
   next_element = iter.get_next()
   (imgs, spas), labs = sess.run(next_element)
@@ -103,7 +103,7 @@ def main():
 
   return
 
-  sess = tf.keras.backend.get_session()
+  sess = tf.compat.v1.keras.backend.get_session()
 
   print(mybuildersave.DatasetBuilderSave(
     name=cfg.dataset, save_dir=cfg.data_savedir))
@@ -136,8 +136,8 @@ def main():
   EPOCHS = 2
 
   # Iterator
-  train_iter = train.make_initializable_iterator()
-  test_iter = test.make_initializable_iterator()
+  train_iter = tf.compat.v1.data.make_initializable_iterator(train)
+  test_iter = tf.compat.v1.data.make_initializable_iterator(test)
   sess.run([train_iter.initializer, test_iter.initializer])
 
   model = make_model(builder.info.features['image'].shape)

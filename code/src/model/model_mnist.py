@@ -61,7 +61,7 @@ class LeNet(MnistBase):
 
     if DEBUG: # print first 10 rows of first image in each batch
       f_ten = Lambda(
-        lambda p: tf.Print(
+        lambda p: tf.compat.v1.Print(
           p[0], [p[1]], 'CNN image rows ', first_n=300,
           summarize=10))([image, tensor.LayerImgToStr()(f_ten)])
 
@@ -144,7 +144,7 @@ class Ciresan(MnistBase):
 
     if DEBUG: # print first 10 rows of first image in each batch
       f_ten = Lambda(
-        lambda p: tf.Print(
+        lambda p: tf.compat.v1.Print(
           p[0], [p[1]], 'CNN image rows ', first_n=300,
           summarize=10))([image, tensor.LayerImgToStr()(f_ten)])
 
@@ -206,7 +206,7 @@ class DeotteSimple(MnistBase):
 
     if DEBUG: # print first 10 rows of first image in each batch
       f_ten = Lambda(
-        lambda p: tf.Print(
+        lambda p: tf.compat.v1.Print(
           p[0], [p[1]], 'CNN image rows ', first_n=300,
           summarize=10))([image, tensor.LayerImgToStr()(f_ten)])
 
@@ -289,7 +289,7 @@ class DeotteConvPool(MnistBase):
 
     if DEBUG: # print first 10 rows of first image in each batch
       f_ten = Lambda(
-        lambda p: tf.Print(
+        lambda p: tf.compat.v1.Print(
           p[0], [p[1]], 'CNN image rows ', first_n=300,
           summarize=10))([image, tensor.LayerImgToStr()(f_ten)])
 
@@ -348,7 +348,7 @@ class DeotteConvPoolSparse(MnistBase):
 
     if DEBUG: # print first 10 rows of first image in each batch
       f_ten = Lambda(
-        lambda p: tf.Print(
+        lambda p: tf.compat.v1.Print(
           p[0], [p[1]], 'CNN image rows ', first_n=300,
           summarize=10))([image, tensor.LayerImgToStr()(f_ten)])
 

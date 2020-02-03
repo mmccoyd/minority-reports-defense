@@ -73,8 +73,8 @@ def main(cfg):
   if DEBUG:
     print('\nreport_predicts data_records shape ', data_records.shape)
     print('report_predicts first few images:\n'
-          #f'  id: {data_records.id[:10]}\n'
           f'  trueLab: {data_records[:10]}\n\n') #.trueLab[:10]
+    #f'  id: {data_records.id[:10]}\n'
 
   #kernel = np.ones((grid_softmax.shape[0], 19, 19), np.float16)  # HACK all 1s
   kernel = np.ones((grid_softmax.shape[0], 35, 35), np.float16)  # HACK all 1s

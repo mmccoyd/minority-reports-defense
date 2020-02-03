@@ -14,7 +14,7 @@ def show_images(sess, dataset,
                 rows=3, cols=5):
   """Show some images from dataset to verify using correct ones."""
   # Iter
-  iter = dataset.make_initializable_iterator()
+  iter = tf.compat.v1.data.make_initializable_iterator(dataset)
   sess.run(iter.initializer)
   next_element = iter.get_next()
   # Display labels and images
@@ -34,7 +34,7 @@ def dataset_details(dataset, sess, show_images=False):
   """Show details"""
 
   # Iters
-  iter_ = dataset.make_initializable_iterator()
+  iter_ = tf.compat.v1.data.make_initializable_iterator(dataset)
   sess.run(iter_.initializer)
 
   print()

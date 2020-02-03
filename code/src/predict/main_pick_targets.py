@@ -26,7 +26,7 @@ from config import cfg
 import data
 import model as models  # for default store base, and to read for number of reps
 import predict  # for softmax of base images to pick most/least likely target
-import .config as pred_cnf
+import predict.config as pred_cnf
 
 # Which images
 START_IMAGE = 0

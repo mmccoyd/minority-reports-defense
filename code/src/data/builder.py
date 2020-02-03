@@ -30,7 +30,7 @@ from typing import Dict, List, Tuple
 
 import numpy as np
 import tensorflow as tf
-from tensorflow.data import Dataset
+from tensorflow import data
 from tensorflow.keras.preprocessing.image import ImageDataGenerator # to augment
 from tensorflow.compat.v1.data.experimental import cardinality
 
@@ -180,7 +180,7 @@ class DatasetBuilder(object):
         feat_img = feat['image']
       # Create dataset
       end_full_batches = (raw['train'][1].size // batch_size) * batch_size
-      ret['train'] = Dataset.from_generator(
+      ret['train'] = data.Dataset.from_generator(
         lambda: self._train_gen.flow(raw['train'].image[:end_full_batches],
                                      raw['train'].trueLab[:end_full_batches],
                                      batch_size=batch_size),
@@ -188,7 +188,7 @@ class DatasetBuilder(object):
         ((batch_size,) + feat_img.shape, (batch_size,) + feat['label'].shape)
         )
     else:
-      ret['train'] = (Dataset.from_tensor_slices(
+      ret['train'] = (data.Dataset.from_tensor_slices(
         (raw['train'].image, raw['train'].trueLab))
                       .shuffle(raw['train'][1].size)
                       .repeat()
@@ -196,7 +196,7 @@ class DatasetBuilder(object):
 
     # Validation/Test from tensor slices
     for split in ['validation', 'test']:
-      ret[split] = Dataset.from_tensor_slices(
+      ret[split] = data.Dataset.from_tensor_slices(
         (raw[split].image, raw[split].trueLab)).batch(batch_size,
                                                       drop_remainder=True)
     return ret

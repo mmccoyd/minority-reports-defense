@@ -38,7 +38,7 @@ class OurModel(Model):
 
     if False: #DEBUG: # print first 10 rows of first image in each batch# BUGGY
       place_image = Lambda(
-        lambda p: tf.Print(
+        lambda p: tf.compat.v1.Print(
           p[0], [p[1]], 'CNN image rows ', first_n=300,
           summarize=10))([place_image, LayerImgToStr()(place_image)])
 

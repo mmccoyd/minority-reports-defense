@@ -18,7 +18,7 @@ BATCH_SZ = 32
 
 def main(cfg):
   """Setup builder. Call others."""
-  sess = tf.keras.backend.get_session()  # The one KERAS.fit uses !!!
+  sess = tf.compat.v1.keras.backend.get_session()  # The one KERAS.fit uses !!!
 
   # Builder: Create, get data, set up repetitions
   builder = data.builder.DatasetBuilder(cfg)
@@ -50,7 +50,7 @@ def augment(builder, sess):
   # Dataset
   train_dss = builder.as_dataset(rep=0, batch_size=BATCH_SZ)['train']
   # Iterator
-  trn_iter = train_dss.make_initializable_iterator()
+  trn_iter = tf.compat.v1.data.make_initializable_iterator(train_dss)
   sess.run([trn_iter.initializer],
            feed_dict={train_dss.x_place: train_np.image,
                       train_dss.y_place: train_np.trueLab,
@@ -73,7 +73,7 @@ def augment(builder, sess):
   train_aug_ds = train_dss.dataset.map(null_op)
   print(train_aug_ds)
   # Iterator
-  trn_iter = train_aug_ds.make_initializable_iterator()
+  trn_iter = tf.compat.v1.data.make_initializable_iterator(train_aug_ds)
   sess.run([trn_iter.initializer],
            feed_dict={train_dss.x_place: train_np.image,
                       train_dss.y_place: train_np.trueLab,
@@ -99,7 +99,7 @@ def augment(builder, sess):
   print('Augmented dataset', train_aug_ds)
 
   # Iterator
-  trn_iter = train_aug_ds.make_initializable_iterator()
+  trn_iter = tf.compat.v1.data.make_initializable_iterator(train_aug_ds)
   sess.run([trn_iter.initializer],
            feed_dict={train_dss.x_place: train_np['image'],
                       train_dss.y_place: train_np['label'],
@@ -139,8 +139,8 @@ def show_data(builder, sess):
                     for i in data_np['validation']['label'][:20]]))
 
     # Iterators: init
-    trn_iter = train.dataset.make_initializable_iterator()
-    val_iter = valid.dataset.make_initializable_iterator()
+    trn_iter = tf.compat.v1.data.make_initializable_iterator(train.dataset)
+    val_iter = tf.compat.v1.data.make_initializable_iterator(valid.dataset)
     sess.run([trn_iter.initializer, val_iter.initializer],
              feed_dict={train.x_place: data_np['train']['image'],
                         train.y_place: data_np['train']['label'],
@@ -165,14 +165,14 @@ def show_data(builder, sess):
   test = ds_data['test'].batch(BATCH_SZ, drop_remainder=True).cache().repeat()
 
 
-  sess = tf.keras.backend.get_session()
+  sess = tf.compat.v1.keras.backend.get_session()
 
   print('Dataset:')
   print(train)
 
   # Iterator
   print('Iterators')
-  demo_iter = train.make_initializable_iterator()
+  demo_iter = tf.compat.v1.data.make_initializable_iterator(train)
   sess.run(demo_iter.initializer)
 
   # Show labels

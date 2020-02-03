@@ -29,41 +29,41 @@ def img_to_str(inputs: tf.Tensor) -> tf.Tensor:
   sumr = 90
 
   # Average channels
-  mean = tf.reduce_mean(inputs, axis=-1, keep_dims=False)
+  mean = tf.reduce_mean(input_tensor=inputs, axis=-1, keepdims=False)
   if debug:
-    mean = tf.Print(
+    mean = tf.compat.v1.Print(
       mean, [K.shape(mean), mean], 'I mean ', first_n=first, summarize=sumr)
 
   # Discrete
   steps = tf.floor((mean + 0.5) * 3.9)
   if debug:
-    steps = tf.Print(
+    steps = tf.compat.v1.Print(
       steps, [K.shape(steps), steps], 'I steps ', first_n=first, summarize=sumr)
 
   # Integers for indexes
   ind = tf.cast(steps, dtype=tf.int32)
   if debug:
-    ind = tf.Print(
+    ind = tf.compat.v1.Print(
       ind, [K.shape(ind), ind], 'I ind ', first_n=first, summarize=sumr)
 
   # Density chars from above
   cha = tf.gather(CONS, ind)
   if debug:
-    cha = tf.Print(
+    cha = tf.compat.v1.Print(
       cha, [K.shape(cha), cha], 'I cha ' + cha.dtype.name,
       first_n=first, summarize=sumr)
 
   # Condense rows
-  joi = tf.reduce_join(cha, -1, separator='')
+  joi = tf.strings.reduce_join(inputs=cha, axis=-1, separator='')
   if debug:
-    joi = tf.Print(
+    joi = tf.compat.v1.Print(
       joi, [K.shape(joi), joi], 'I join inside row',
       first_n=first, summarize=sumr)
 
   # Separate rows by '|'
-  joi2 = tf.reduce_join(joi, -1, separator='|')
+  joi2 = tf.strings.reduce_join(inputs=joi, axis=-1, separator='|')
   if debug:
-    joi2 = tf.Print(
+    joi2 = tf.compat.v1.Print(
       joi2, [K.shape(joi2), joi2], 'I join cross rows',
       first_n=first, summarize=1)
 
@@ -76,34 +76,34 @@ def mask_to_str(inputs: tf.Tensor) -> tf.Tensor:
   sumr = 60
 
   # Average channels
-  mean = tf.reduce_mean(inputs, axis=-1, keep_dims=False)
+  mean = tf.reduce_mean(input_tensor=inputs, axis=-1, keepdims=False)
   if debug:
-    mean = tf.Print(
+    mean = tf.compat.v1.Print(
       mean, [K.shape(mean), mean], 'M mean ', first_n=first, summarize=sumr)
 
   # Discrete
   steps = tf.floor(mean * 3.9)
   if debug:
-    steps = tf.Print(
+    steps = tf.compat.v1.Print(
       steps, [K.shape(steps), steps], 'M steps ', first_n=first, summarize=sumr)
 
   # Integers for indexes
   ind = tf.cast(steps, dtype=tf.int32)
   if debug:
-    ind = tf.Print(
+    ind = tf.compat.v1.Print(
       ind, [K.shape(ind), ind], 'M ind ', first_n=first, summarize=sumr)
 
   # Density chars from above
   cha = tf.gather(CONS, ind)
   if debug:
-    cha = tf.Print(
+    cha = tf.compat.v1.Print(
       cha, [K.shape(cha), cha], 'M cha ' + cha.dtype.name,
       first_n=first, summarize=sumr)
 
   # Condense rows
-  joi = tf.reduce_join(cha, -1, separator='')
+  joi = tf.strings.reduce_join(inputs=cha, axis=-1, separator='')
   if debug:
-    joi = tf.Print(
+    joi = tf.compat.v1.Print(
       joi, [K.shape(joi), joi], 'M join inside row',
       first_n=first, summarize=sumr)
 
