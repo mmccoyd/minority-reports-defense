@@ -8,7 +8,6 @@
 from types import SimpleNamespace
 
 import tensorflow as tf
-tf.compat.v1.enable_eager_execution()  # Set eager at package before any code
 
 from ..builder import DatasetBuilder
 
@@ -41,6 +40,4 @@ def main(cfg):
   print('  val', tf.data.experimental.cardinality(data_sets['validation']))
 
 if __name__ == '__main__':
-  print('Eager execution:', tf.executing_eagerly())
-  assert tf.executing_eagerly()
   main(cfg)

@@ -93,6 +93,5 @@ def main(cfg):
         train()
 
 if __name__ == '__main__':
-  print('Eager execution:', tf.executing_eagerly())
   main(cfg)
   print('Done train models.')

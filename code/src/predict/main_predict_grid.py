@@ -9,7 +9,6 @@
 import os
 
 import tensorflow as tf
-tf.compat.v1.enable_eager_execution()
 
 from config import cfg
 import data
@@ -110,6 +109,5 @@ def main(args) -> None:
 
 if __name__ == '__main__':
   # Run with loaded cfg
-  print('Eager execution:', tf.executing_eagerly())
   main(cfg)
   print('Done grid predict.')

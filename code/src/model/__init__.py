@@ -19,7 +19,6 @@ ModelStore API so client does not need to know internals. See model/README.md.
 import os
 
 import tensorflow as tf
-tf.compat.v1.enable_eager_execution()  # Set eager at package before any code
 
 from .store import ModelStore
 #from .defended import DefStore
