@@ -12,7 +12,7 @@ import os
 import pandas as pd
 import tensorflow as tf
 
-try: # import plot_model if not on server
+try: # import plot_model if have pydot and graphviz packages, and graphviz exe
   import pydot
   from tensorflow.keras.utils import plot_model
 except ImportError: # otherwise define as no-op
@@ -146,7 +146,7 @@ class ModelStore(object):
     # manually create folders so tensorflow saves properly on Windows
     os.mkdir(save_name)
     os.mkdir(os.path.join(save_name, "variables"))
-    
+
     self.model.save(save_name, save_format='tf')
     if LOG >= 2:
       self.model.summary()
@@ -160,10 +160,9 @@ class ModelStore(object):
 
   def plot_model(self):
     """Plot model as png to savedir."""
-    if self.models_reps_dir:
-      path = os.path.join(self.models_reps_dir,  'model_graph.png')
-    else:
-      path = os.path.join(self.store_base, 'model_graph.png')
+    path = os.path.join(
+      self.models_reps_dir if self.models_reps_dir else self.store_base,
+      'model_graph.png')
     plot_model(self.model, to_file=path, show_shapes=True)
 
   def __repr__(self):
