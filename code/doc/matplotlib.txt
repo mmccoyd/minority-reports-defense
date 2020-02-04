@@ -1,0 +1,10 @@
+Notes on Matplotlib.
+
+https://dev.to/skotaro/artist-in-matplotlib---something-i-wanted-to-know-before-spending-tremendous-hours-on-googling-how-tos--31oo
+
+https://matplotlib.org/tutorials/introductory/lifecycle.html
+
+https://matplotlib.org/tutorials/introductory/usage.html
+
+Transformations:
+https://www.aosabook.org/en/matplotlib.html

@@ -1,0 +1,11 @@
+
+
+(env) tf_upgrade_v2 --intree ./data --inplace
+(env) tf_upgrade_v2 --intree ./model --inplace
+(env) tf_upgrade_v2 --intree ./lib --inplace
+
+predict
+metric
+plot
+plot_grid
+
