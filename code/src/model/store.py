@@ -100,7 +100,7 @@ class ModelStore(object):
     """Save parameters of experiment."""
     cfg = configparser.ConfigParser()
     cfg['Train'] = {'dataset': self.dataset_name,
-                    'repeats': str(self.repeats),
+                    'repeats': str(len(self.repeats)),
                     'epochs': str(self.epochs),
                     'occlude': str(self.occlude),}
     with open(os.path.join(self.store_base, _CONF), 'w') as configfile:
