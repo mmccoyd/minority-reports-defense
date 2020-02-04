@@ -1,4 +1,4 @@
-## Copyright (C) 2018 Michael McCoyd <mmccoyd@cs.berkeley.edu>.
+## Copyright (C) 2018-2020 Michael McCoyd <mmccoyd@cs.berkeley.edu>.
 ##
 ## This program is licensed under the BSD 2-Clause license,
 ## contained in the LICENSE file in the root code directory.
@@ -7,26 +7,32 @@
 Create model from dataset name; a dispatch function, isolates imports.
 """
 
-import model.model_cifar10
-import model.model_fashion
-import model.model_mnist
-import model.model_mnist_single
-#import model.model_mnist_tiny
-#import model.model_mnist_pred
-#import model.model_gtsrb
+import model.models.cifar10.simple
+
+import model.models.fashion_mnist.deotte
+import model.models.fashion_mnist.vgg
+
+import model.models.mnist.dense
+import model.models.mnist.deotte
+import model.models.mnist.sparse
+
 
 # TODO change from_config_file to from_config dict??
 
 CLASS = {
-    #'mnist_tiny': model.model_mnist_tiny.LeNet,
-    #'mnist': model.model_mnist_single.BatchNormSingle, # for debugging
-    'mnist': model.model_mnist.DeotteConvPoolSparse,
-    'fashion_mnist': model.model_fashion.VGGSparse,
-    'cifar10': model.model_cifar10.Simple,
+    #'mnist_tiny': model.models.model_mnist_tiny.LeNet,
 
-    #'gtsrb': model.model_gtsrb.GtsrbSparse,
+    #'mnist': model.models.mnist.single.BatchNormSingle, # for debugging
+    'mnist': model.models.mnist.deotte.DeotteConvPoolSparse,
 
-    #'mnist_pred': model.model_mnist_pred.MnistPredCNN,
+    #'fashion_mnist': model.models.fashion_mnist.deotte.DeotteSparse,
+    'fashion_mnist': model.models.fashion_mnist.vgg.VGGSparse,
+
+    'cifar10': model.models.cifar10.simple.Simple,
+
+    #'gtsrb': model.models.model_gtsrb.GtsrbSparse,
+
+    #'mnist_pred': model.models.model_mnist_pred.MnistPredCNN,
 }
 
 def make(dataset: str, save=True, store_base: str = None, conf_file=None,
