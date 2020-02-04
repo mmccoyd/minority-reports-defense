@@ -3,21 +3,25 @@
 # This is what we used, it might not be required.
 
 # Install by:
+# apt install graphviz
+
 # - cd to where this is
 # - enter environment
 # - pip install -r requirements.txt
 
 
 # Core
-tensorflow==1.15.0    #== 1.14  with *built in keras*
+tensorflow==2.1
+
 pyyaml   # to read config.cfg
 
 scipy      # for softmax 
-pandas     # 0.25.1  # for data logs (repetitions, targets, etc)
+pandas     # for data logs (repetitions, targets, etc)
+xarray     # for metrics over repetitions
 
 matplotlib  # 3.1.1 # for accuracy plots, prediction grid plots
 pydot   # 1.4.1 for keras.utils.plot_model
-
+graphviz  # for pydot. You also need the OS package for graphviz
 
 # Images 
 #pillow  # 5.4.1  used by data.gtsrb load_data as newer PIL
@@ -38,7 +42,7 @@ pydot   # 1.4.1 for keras.utils.plot_model
 
 #
 
-##graphviz  # for pydot
+
 #
 #sklearn # for forest
 #
