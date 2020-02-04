@@ -15,7 +15,7 @@ from tensorflow.keras.callbacks import CSVLogger, LearningRateScheduler
 
 from config import cfg
 import data
-import model as models
+import model
 from lib.util.file import link
 
 BATCH_SZ = 64
@@ -76,7 +76,7 @@ def main(cfg):
     print('Data: Builder\n', builder, '\n')
 
     # Model store, new
-    model_store = models.ModelStore(store_base = cfg.model_savedir_new,
+    model_store = model.ModelStore(store_base = cfg.model_savedir_new,
                                     dataset_name = cfg.dataset,
                                     repeats = cfg.reps,
                                     occlude = cfg.occlude,
