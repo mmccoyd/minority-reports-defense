@@ -5,32 +5,20 @@
 
 """Base class for our models. Calls layer creation. Weight reinitialization."""
 
-import os
-import types
-
 from tensorflow.keras import backend as K
 from tensorflow.keras.layers import Input, Lambda
 from tensorflow.keras.models import Model
 
-import model
 from lib.util.tensor import debug_call, LayerImgToStr
 
 DEBUG = False
 
-class OurModel(Model):
-  """Saves parameters."""
+class Base(Model):
+  """Base class of client models we defend. Creates a two input model."""
 
-  def __init__(self,
-               save: bool = False, # save a config file
-               store_base: str = None, # to save config file
-               ):
-    """Save parameters. Get layers from child. Pass input/output to parent."""
+  def __init__(self):
+    """Get layers from child. Pass input/output to parent."""
     print('{}.{}'.format(type(self).__module__, type(self).__name__))
-
-    # Save parameters to file
-    if save:
-      with open(os.path.join(store_base, model._CNN_CONF), 'w') as conf_file:
-        conf_file.write(f'{self.input_shape} {type(self).__name__}')
 
     # Inputs
     place_image = Input(shape=self.input_shape, name='Image',)
@@ -65,4 +53,4 @@ class OurModel(Model):
   @debug_call(DEBUG)
   def call(self, inputs, *args, **kwargs):
     """Debug wrap of call so we can log its I/O shapes."""
-    return super(OurModel, self).call(inputs, *args, **kwargs)
+    return super().call(inputs, *args, **kwargs)

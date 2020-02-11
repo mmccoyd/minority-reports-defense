@@ -8,9 +8,9 @@
 import tensorflow as tf
 from tensorflow.keras import layers
 
-import model.models.mnist
+import client_model.mnist
 
-class BatchNorm(model.models.mnist.MnistBase):
+class BatchNorm(client_model.mnist.MnistBase):
   """Keras MNIST CNN + BatchNormal   not 2x Dropout
 
   Ignores sparse input."""
@@ -39,7 +39,7 @@ class BatchNorm(model.models.mnist.MnistBase):
     ten = layers.BatchNormalization(axis=1)(ten)
     ten = layers.Activation('relu', name='relu-3')(ten)
 
-    ten = layers.Dense(model.models.mnist.NUM_LABELS, use_bias=False)(ten)
+    ten = layers.Dense(client_model.mnist.NUM_LABELS, use_bias=False)(ten)
     ten = layers.BatchNormalization(axis=1, name='logit')(ten)
 
     return ten

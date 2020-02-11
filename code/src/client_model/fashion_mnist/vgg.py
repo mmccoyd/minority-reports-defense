@@ -6,13 +6,13 @@
 import tensorflow as tf
 from tensorflow.keras import layers
 
+import client_model.fashion_mnist
 from lib.layer.spaconv import SpaConv2D
 import lib.util.tensor as tensor # for LayerImgToStr, _d_print
-import model.models.fashion_mnist
 
 _d_print = tensor._d_print
 
-class VGGSparse(model.models.fashion_mnist.FashionBase):
+class VGGSparse(client_model.fashion_mnist.FashionBase):
   """Deotte + sparsity."""
 
   def _create(self, f_ten: tf.Tensor, s_ten: tf.Tensor) -> tf.Tensor:
@@ -94,7 +94,7 @@ class VGGSparse(model.models.fashion_mnist.FashionBase):
     f_ten = layers.Dense(den1, activation='relu', name="fc2")(f_ten)
     f_ten = layers.Dropout(drop)(f_ten)
     # Dense 3 (final output, no softmax yet?)
-    lay_logit = layers.Dense(model.models.fashion_mnist.NUM_LABELS,
+    lay_logit = layers.Dense(client_model.fashion_mnist.NUM_LABELS,
                              use_bias=True, name='logit')(f_ten)
 
     return lay_logit

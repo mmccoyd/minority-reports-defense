@@ -8,9 +8,9 @@
 import tensorflow as tf
 from tensorflow.keras import layers
 
-import model.models.cifar10
+import client_model.cifar10
 
-class Simple(model.models.cifar10.Cifar10Base):
+class Simple(client_model.cifar10.Cifar10Base):
   """75% accuracy from Kearas
 
   https://keras.io/examples/cifar10_cnn/
@@ -63,7 +63,7 @@ class Simple(model.models.cifar10.Cifar10Base):
     ten = layers.Activation('relu', name='relu-d')(ten)
     ten = layers.Dropout(drop3, name='F-Drop3')(ten)
 
-    ten = layers.Dense(model.models.cifar10.NUM_LABELS, use_bias=False,
+    ten = layers.Dense(client_model.cifar10.NUM_LABELS, use_bias=False,
                        name='logit')(ten)
 
     return ten

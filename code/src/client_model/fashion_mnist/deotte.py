@@ -8,13 +8,13 @@
 import tensorflow as tf
 from tensorflow.keras import layers
 
+import client_model.fashion_mnist
 from lib.layer.spaconv import SpaConv2D
 import lib.util.tensor as tensor # for LayerImgToStr, _d_print
-import model.models.fashion_mnist
 
 _d_print = tensor._d_print
 
-class Deotte(model.models.fashion_mnist.FashionBase):
+class Deotte(client_model.fashion_mnist.FashionBase):
   """Two double-convs, conv-pooling, batch norm, drop out. No sparsity.
 
   From: www.kaggle.com/cdeotte/how-to-choose-cnn-architecture-mnist
@@ -62,12 +62,12 @@ class Deotte(model.models.fashion_mnist.FashionBase):
     f_ten = layers.BatchNormalization()(f_ten)
     f_ten = layers.Dropout(drop)(f_ten)
     # Dense 2
-    lay_logit = layers.Dense(model.models.fashion_mnist.NUM_LABELS,
+    lay_logit = layers.Dense(client_model.fashion_mnist.NUM_LABELS,
                              use_bias=True, name='logit')(f_ten)
 
     return lay_logit
 
-class DeotteSparse(model.models.fashion_mnist.FashionBase):
+class DeotteSparse(client_model.fashion_mnist.FashionBase):
   """Deotte + sparsity."""
 
   def _create(self, f_ten: tf.Tensor, s_ten: tf.Tensor) -> tf.Tensor:
@@ -131,7 +131,7 @@ class DeotteSparse(model.models.fashion_mnist.FashionBase):
     f_ten = layers.BatchNormalization()(f_ten)
     f_ten = layers.Dropout(drop)(f_ten)
     # Dense 2
-    lay_logit = layers.Dense(model.models.fashion_mnist.NUM_LABELS,
+    lay_logit = layers.Dense(client_model.fashion_mnist.NUM_LABELS,
                              use_bias=True, name='logit')(f_ten)
 
     return lay_logit

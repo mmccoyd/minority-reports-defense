@@ -6,15 +6,15 @@
 import tensorflow as tf
 from tensorflow.keras import layers
 
+import client_model.mnist
 from lib.layer.spaconv import SpaConv2D
 import lib.util.tensor as tensor # for LayerImgToStr, _d_print
-import model.models.mnist
 
 _d_print = tensor._d_print
 
 DEBUG = False
 
-class LeNet(model.models.mnist.MnistBase):
+class LeNet(client_model.mnist.MnistBase):
   """Tensorflow tutorial MNIST CNN aka LeNet-5.
 
   LeNet5 was:
@@ -63,13 +63,13 @@ class LeNet(model.models.mnist.MnistBase):
     f_ten = layers.Activation('relu')(f_ten)
 
     f_ten = layers.Dropout(drop)(f_ten)
-    f_ten = layers.Dense(model.models.mnist.NUM_LABELS, use_bias=True,
+    f_ten = layers.Dense(client_model.mnist.NUM_LABELS, use_bias=True,
                          name='logit')(f_ten)
 
     return f_ten
 
 
-class Ciresan(model.models.mnist.MnistBase):
+class Ciresan(client_model.mnist.MnistBase):
   """Ciresan': # 2012 Multi-column deep neural networks for im."""
   def _create(self, f_ten: tf.Tensor, s_ten: tf.Tensor) -> tf.Tensor:
     """Build layer chain."""
@@ -117,7 +117,7 @@ class Ciresan(model.models.mnist.MnistBase):
 
     f_ten = layers.Dropout(drop)(f_ten)
 
-    f_ten = layers.Dense(model.models.mnist.NUM_LABELS, use_bias=True,
+    f_ten = layers.Dense(client_model.mnist.NUM_LABELS, use_bias=True,
                          name='logit')(f_ten)
 
     return f_ten

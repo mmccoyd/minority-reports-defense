@@ -6,15 +6,15 @@
 import tensorflow as tf
 from tensorflow.keras import layers
 
+import client_model.mnist
 from lib.layer.spaconv import SpaConv2D
 import lib.util.tensor as tensor # for LayerImgToStr, _d_print
-import model.models.mnist
 
 _d_print = tensor._d_print
 
 DEBUG = False
 
-class DeotteSimple(model.models.mnist.MnistBase):
+class DeotteSimple(client_model.mnist.MnistBase):
   """Deotte simple. Fast training as ~47K weights.
 
   With: Double convolutions, BN
@@ -71,13 +71,13 @@ class DeotteSimple(model.models.mnist.MnistBase):
 
     f_ten = layers.Dropout(drop)(f_ten)
 
-    f_ten = layers.Dense(model.models.mnist.NUM_LABELS, use_bias=True,
+    f_ten = layers.Dense(client_model.mnist.NUM_LABELS, use_bias=True,
                          name='logit')(f_ten)
 
     return f_ten
 
 
-class DeotteConvPool(model.models.mnist.MnistBase):
+class DeotteConvPool(client_model.mnist.MnistBase):
   """Deotte with double conv, conv pool, BN, Dropout as per Deotte chosen arch.
 
   Their chosen arch uses
@@ -163,13 +163,13 @@ class DeotteConvPool(model.models.mnist.MnistBase):
     f_ten = layers.Dropout(drop)(f_ten)
 
     # Dense 2
-    logit_tensor = layers.Dense(model.models.mnist.NUM_LABELS, use_bias=True,
+    logit_tensor = layers.Dense(client_model.mnist.NUM_LABELS, use_bias=True,
                                 name='logit')(f_ten)
 
     return logit_tensor
 
 
-class DeotteConvPoolSparse(model.models.mnist.MnistBase):
+class DeotteConvPoolSparse(client_model.mnist.MnistBase):
   """Deotte with conv pool and sparsity for each convolution
 
   https://www.kaggle.com/cdeotte/how-to-choose-cnn-architecture-mnist"""
@@ -238,7 +238,7 @@ class DeotteConvPoolSparse(model.models.mnist.MnistBase):
     f_ten = layers.BatchNormalization()(f_ten)
     f_ten = layers.Dropout(drop)(f_ten)
     # Dense 2
-    logit_tensor = layers.Dense(model.models.mnist.NUM_LABELS, use_bias=True,
+    logit_tensor = layers.Dense(client_model.mnist.NUM_LABELS, use_bias=True,
                                 name='logit')(f_ten)
 
     return logit_tensor

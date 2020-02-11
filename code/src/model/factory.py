@@ -6,33 +6,35 @@
 """
 Create model from dataset name; a dispatch function, isolates imports.
 """
+import os
 
-import model.models.cifar10.simple
+import client_model.cifar10.simple
 
-import model.models.fashion_mnist.deotte
-import model.models.fashion_mnist.vgg
+import client_model.fashion_mnist.deotte
+import client_model.fashion_mnist.vgg
 
-import model.models.mnist.dense
-import model.models.mnist.deotte
-import model.models.mnist.sparse
+import client_model.mnist.dense
+import client_model.mnist.deotte
+import client_model.mnist.sparse
 
+import model
 
 # TODO change from_config_file to from_config dict??
 
 CLASS = {
-    #'mnist_tiny': model.models.model_mnist_tiny.LeNet,
+    #'mnist_tiny': client_model.model_mnist_tiny.LeNet,
 
-    #'mnist': model.models.mnist.single.BatchNormSingle, # for debugging
-    'mnist': model.models.mnist.deotte.DeotteConvPoolSparse,
+    #'mnist': client_model.mnist.single.BatchNormSingle, # for debugging
+    'mnist': client_model.mnist.deotte.DeotteConvPoolSparse,
 
-    #'fashion_mnist': model.models.fashion_mnist.deotte.DeotteSparse,
-    'fashion_mnist': model.models.fashion_mnist.vgg.VGGSparse,
+    #'fashion_mnist': client_model.fashion_mnist.deotte.DeotteSparse,
+    'fashion_mnist': client_model.fashion_mnist.vgg.VGGSparse,
 
-    'cifar10': model.models.cifar10.simple.Simple,
+    'cifar10': client_model.cifar10.simple.Simple,
 
-    #'gtsrb': model.models.model_gtsrb.GtsrbSparse,
+    #'gtsrb': client_model.model_gtsrb.GtsrbSparse,
 
-    #'mnist_pred': model.models.model_mnist_pred.MnistPredCNN,
+    #'mnist_pred': client_model.model_mnist_pred.MnistPredCNN,
 }
 
 def make(dataset: str, save=True, store_base: str = None, conf_file=None,
@@ -61,4 +63,14 @@ def make(dataset: str, save=True, store_base: str = None, conf_file=None,
   if conf_file:
     return CLASS[dataset].fromconfigfile(conf_file)
 
-  return CLASS[dataset](save=save, store_base=store_base)
+
+  ret = CLASS[dataset]()
+
+  print('{}.{}'.format(type(ret).__module__, type(ret).__name__))
+
+  # Save parameters to file
+  if save:
+    with open(os.path.join(store_base, model._CNN_CONF), 'w') as conf_file:
+      conf_file.write(f'{ret.input_shape} {type(ret).__name__}')
+
+  return ret
