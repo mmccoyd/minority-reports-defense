@@ -5,15 +5,13 @@
 
 """Make all-pixel prediction and grid of occluded predictions. """
 
-#from contextlib import ExitStack
-import os
-
 import tensorflow as tf
+from tensorflow.compat.v1.data.experimental import cardinality
 
 from config import cfg
 import data
-from lib.functions.functions import AllPixelPredictor, OccludeGridPredictor
 import model
+import model.ourmodel
 import predict
 
 def main(args) -> None:
@@ -37,14 +35,13 @@ def main(args) -> None:
              might be (rows, cols)... TODO fix doc
 
   Usage:
-    $ python3 -m main_gridpredict
+    $ python3 -m main_predict_grid
   """
   #with ExitStack() as stack:
   if True:
     # Data: get builder
     builder = data.get_builder(cfg, existing=True, sparse=False)
     image_shape = builder.info.features['image'].shape
-    num_labels = builder.info.features['label'].num_classes
     num_images = builder.info.splits['validation'].num_examples
 
     # Model: get store
@@ -59,42 +56,32 @@ def main(args) -> None:
 
         # Model: Weights and predictor: load
         model_store.load_model(rep)
+        our_model = model.ourmodel.OurModel(model_store.model, cfg.occlude)
 
         ####
         # All-pixel
         # Data
-        valid_ds = builder.as_dataset(
-          rep=rep, batch_size=cfg.pred_batch_sz_all)['validation']
-
-        # Predictor
-        all_pix_predictor = AllPixelPredictor(model_store.model, image_shape)
+        valid_ds = builder.as_dataset(rep=rep,
+                                      batch_size=cfg.pred_batch_sz)['validation']
 
         # Result
-        all_pix = tf.TensorArray(tf.float16,
-                                 size=num_images // cfg.pred_batch_sz_all)
+        all_pix = tf.TensorArray(tf.float16, size=cardinality(valid_ds))
         for i, (image, _label) in valid_ds.enumerate():
-          all_pix = all_pix.write(i, all_pix_predictor.predict_batch(image))
+          all_pix = all_pix.write(i, our_model.predict_all_on_batch(image))
         all_pix = all_pix.concat()
 
         ####
         # Grid
         # Data
-        valid_ds = builder.as_dataset(
-          rep=rep, batch_size=cfg.pred_batch_sz_grid)['validation']
-        num_batches = num_images // cfg.pred_batch_sz_grid
+        valid_ds = builder.as_dataset(rep=rep,
+                                      batch_size=cfg.pred_batch_sz)['validation']
         if cfg.pred_grid_cnt != -1:
-          num_batches = cfg.pred_grid_cnt // cfg.pred_batch_sz_grid
-          valid_ds = valid_ds.take(num_batches)
-
-        # Predictor
-        grid_predictor = OccludeGridPredictor(model_store.model, image_shape,
-                                              cfg.occlude, num_labels)
-        print(grid_predictor)
+          valid_ds = valid_ds.take(cfg.pred_grid_cnt // cfg.pred_batch_sz)
 
         # Result
-        grid = tf.TensorArray(tf.float16, size=num_batches)
+        grid = tf.TensorArray(tf.float16, size=cardinality(valid_ds))
         for i, (image, _label) in valid_ds.enumerate():
-          grid = grid.write(i, grid_predictor.predict_batch(image))
+          grid = grid.write(i, our_model.predict_grid_on_batch(image))
         grid = grid.concat()
         print('grid_preds', grid.shape)
 
