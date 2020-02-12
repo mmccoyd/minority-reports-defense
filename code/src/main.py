@@ -40,6 +40,7 @@ def main(cfg):
   # Predict on benign images, validation/test
   # Creating occluded prediction grid
   predict.main_predict_grid.main(cfg)
+  predict.main_predict_stats.main(cfg)
   if OPTION:
     # Plot some prediction grids
     predict.main_predict_plot.main(cfg)
