@@ -13,7 +13,7 @@ import tensorflow as tf
 from config import cfg
 import data
 from lib.functions.functions import AllPixelPredictor, OccludeGridPredictor
-import model as models
+import model
 import predict
 
 def main(args) -> None:
@@ -48,7 +48,7 @@ def main(args) -> None:
     num_images = builder.info.splits['validation'].num_examples
 
     # Model: get store
-    model_store = models.ModelStore(store_base = cfg.model_savedir_lnk)
+    model_store = model.ModelStore(store_base = cfg.model_savedir_lnk)
 
     # Pred store:
     predstore = predict.PredStore(cfg.model_savedir_lnk)

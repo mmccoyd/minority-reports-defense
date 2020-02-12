@@ -194,7 +194,7 @@ class DeotteConvPoolSparse(client_model.mnist.MnistBase):
     for sub in [1, 2]:
       lay = SpaConv2D(cn1[0], cn1[1], name=f'FS-Conv1.{sub}')
       f_ten, s_ten = lay([f_ten, s_ten])
-      _d_print([f_ten, s_ten], f'FASHION out conv1.{sub}')
+      _d_print([f_ten, s_ten], f'MNIST out conv1.{sub}')
       f_ten = layers.Activation('relu', name=f'F-Relu-1.{sub}')(f_ten)
       f_ten = layers.BatchNormalization(name=f'F-Batnorm-1.{sub}')(f_ten)
 
@@ -202,12 +202,12 @@ class DeotteConvPoolSparse(client_model.mnist.MnistBase):
     lay = SpaConv2D(pl1[0], pl1[1], name='F-Pool1-Conv',
                     padding='same', strides=2)
     f_ten, _s_ten = lay([f_ten, s_ten])
-    _d_print([f_ten, _s_ten], 'FASHION first poll conv out')
+    _d_print([f_ten, _s_ten], 'MNIST first poll conv out')
     f_ten = layers.Activation('relu', name='F-Pool1-Relu')(f_ten)
     f_ten = layers.BatchNormalization(name='F-Pool1-Batnorm')(f_ten)
 
     s_ten = layers.MaxPooling2D(pool_size=(2, 2), name='S-Pool1')(s_ten)
-    _d_print(s_ten, 'FASHION first pool conv out REAL')
+    _d_print(s_ten, 'MNIST first pool conv out REAL')
 
     f_ten = layers.Dropout(drop, name='F-Drop1')(f_ten)
 
@@ -215,7 +215,7 @@ class DeotteConvPoolSparse(client_model.mnist.MnistBase):
     for sub in [1, 2]:
       lay = SpaConv2D(cn2[0], cn2[1], name=f'FS-Conv2.{sub}')
       f_ten, s_ten = lay([f_ten, s_ten])
-      _d_print([f_ten, s_ten], f'FASHION out conv2.{sub}')
+      _d_print([f_ten, s_ten], f'MNIST out conv2.{sub}')
       f_ten = layers.Activation('relu', name=f'F-Relu-2.{sub}')(f_ten)
       f_ten = layers.BatchNormalization(name=f'F-Batnorm-2.{sub}')(f_ten)
 
@@ -223,7 +223,7 @@ class DeotteConvPoolSparse(client_model.mnist.MnistBase):
     lay = SpaConv2D(pl2[0], pl2[1], name='F-Pool2-Conv',
                     padding='same', strides=2)
     f_ten, _s_ten = lay([f_ten, s_ten])
-    _d_print([f_ten, _s_ten], 'FASHION second poll conv out')
+    _d_print([f_ten, _s_ten], 'MNIST second poll conv out')
     f_ten = layers.Activation('relu', name='F-Pool2-Relu')(f_ten)
     f_ten = layers.BatchNormalization(name='F-Pool2-Batnorm')(f_ten)
 
