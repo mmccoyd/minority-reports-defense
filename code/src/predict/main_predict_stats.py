@@ -42,6 +42,7 @@ def preds(self, rep: int, part_enum: int,
 
 def stats(trueLab: np.ndarray, grid_softmax: np.ndarray):
   """Mean accuracy for each grid position. grid shape '[_, _, _, label]`."""
+  trueLab = trueLab[:grid_softmax.shape[0]]
   argmax = np.argmax(grid_softmax, axis=3) # shape [_, _, _]
   correct = np.equal(argmax, trueLab[:, None, None]).astype(np.uint8)#[_, _, _]
   #for i in range(10):
