@@ -5,40 +5,45 @@
 
 """Model that defends a wrapped client model."""
 
-import tensorflow.keras
+import tensorflow as tf
+from tensorflow.keras.layers import Input
 
+import lib.layer.mask.mask_ones
 from model.functions import AllPixelPredictor, OccludeGridPredictor
 
 DEBUG = True
 
-class OurModel(tensorflow.keras.Model):
+class OurModel(tf.keras.Model):
   """Wraps a client model, does all-pixel and grid predictions."""
 
-  def __init__(self, inner_model: tensorflow.keras.Model, occlude_sz: int):
+  def __init__(self, inner_model: tf.keras.Model, occlude_sz: int):
     """Create inner model and needed predictiors.
 
-    inner_model: trained model [image, sparse] -> softmax for label classes
+    inner_model: trained model [image, sparse] -> logit for label classes
     occlude_sz: might differ from how inner model was trained
     """
-    # Input tensors and image shape
-    image = inner_model.layers[0].input
-    image_shape = inner_model.layers[0].input_shape[0][1:]
-    sparse = inner_model.layers[1].input
-    if DEBUG:
-      print(f'Image: {image},  shape: {image_shape},  sparse: {sparse}')
+    # Image shape from client model
+    image_shape = inner_model.layers[0].input_shape[0][1:] # [_, _, _]
 
-    # Output tensor
-    out_ten = inner_model([image, sparse])
-    inner_labels = out_ten.shape[-1]
+    # Input image placeholder
+    place_image = Input(shape=image_shape, name='Image',)
+
+    # All Pixel: Wrap client model
+    mask_ones = lib.layer.mask.mask_ones.MaskOnes(image_shape[:2])
+    logit_allpix = inner_model([place_image, mask_ones(place_image)])
+
+    inner_labels = logit_allpix.shape[-1]
+
+    out_ten = tf.dtypes.cast(tf.nn.softmax(logit_allpix), tf.float16)
+
     if DEBUG:
       print(f'Out ten: {out_ten},  inner_labels: {inner_labels}', flush=True)
 
     # Parent init
-    super().__init__(inputs=[image, sparse], outputs=out_ten)
+    super().__init__(inputs=place_image, outputs=out_ten)
 
     # Properties
     self.inner_model = inner_model
-    self.all_pix_predictor = AllPixelPredictor(inner_model, image_shape)
     self.occlude_predictor = OccludeGridPredictor(inner_model, image_shape,
                                                   occlude_sz, inner_labels)
 
@@ -47,10 +52,12 @@ class OurModel(tensorflow.keras.Model):
 
   # def load_weights TODO
 
+  @tf.function
   def predict_all_on_batch(self, x):
     """Predict all-pixel prediction."""
-    return self.all_pix_predictor.predict_batch(x)
+    return self.predict_on_batch(x)
 
+  @tf.function
   def predict_grid_on_batch(self, x):
     """Create occluded prediction grid."""
     return self.occlude_predictor.predict_batch(x)

@@ -15,23 +15,6 @@ import lib.layer.mask.mask_ones as mask_ones
 
 DEBUG = False
 
-class AllPixelPredictor(object):
-  """Predicts softmax on batch of [image].
-
-  Holds model.  Creates own mask of ones.
-  """
-  def __init__(self, model, image_shape : Tuple[int, int, int]):
-    """Store model. Create mask."""
-    self.model = model
-    self.mask = mask_ones.MaskOnes(image_shape[:2])
-
-  @tf.function
-  def predict_batch(self, image):
-    """Predict on images, returning float16 softmax."""
-    logit = self.model.predict_on_batch([image, self.mask(image)])
-    return tf.dtypes.cast(tf.nn.softmax(logit), tf.float16)
-
-
 class OccludeGridPredictor(object):
   """Return float16 softmax prediction grid."""
 
