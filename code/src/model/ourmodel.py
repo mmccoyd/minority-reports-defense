@@ -8,8 +8,8 @@
 import tensorflow as tf
 from tensorflow.keras.layers import Input
 
-import lib.layer.mask.mask_ones
-from model.functions import AllPixelPredictor, OccludeGridPredictor
+import model.lib.mask_ones
+from model.lib.functions import OccludeGridPredictor
 
 DEBUG = True
 
@@ -29,7 +29,7 @@ class OurModel(tf.keras.Model):
     place_image = Input(shape=image_shape, name='Image',)
 
     # All Pixel: Wrap client model
-    mask_ones = lib.layer.mask.mask_ones.MaskOnes(image_shape[:2])
+    mask_ones = model.lib.mask_ones.MaskOnes(image_shape[:2])
     logit_allpix = inner_model([place_image, mask_ones(place_image)])
 
     inner_labels = logit_allpix.shape[-1]

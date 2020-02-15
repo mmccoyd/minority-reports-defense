@@ -11,7 +11,7 @@ from typing import Tuple
 import numpy as np
 import tensorflow as tf
 
-import lib.layer.mask.mask_ones as mask_ones
+import model.lib.mask_ones as mask_ones
 
 DEBUG = False
 
