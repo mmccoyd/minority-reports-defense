@@ -15,7 +15,6 @@ On images in ../results/store_base[_attack]
  ```python3 -m plot.report_predicts -attacks```
 """
 
-import argparse
 import os
 
 import numpy as np
