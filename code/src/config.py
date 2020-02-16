@@ -33,14 +33,14 @@ class Config(types.SimpleNamespace):
     # Results base to include model
     self.results_base = self.results_base_fmt.format(self)
 
-    # Data
+    # Data dirs
     # Subdir with datatime
     self.data_savedir = os.path.join(
         self.results_base, self.data_results_subdir_fmt).format(self)
     # Link for future use
     self.data_savedir_lnk = os.path.join(self.results_base, self.store_base)
 
-    # Model
+    # Model dirs
     # Sub dir with time
     self.model_subdir = self.model_subdir_fmt.format(self)
     # Complete path

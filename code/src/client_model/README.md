@@ -30,3 +30,4 @@ Subclasses of those define
   which defines the layer chain that takes image and sparse data
   and produces a logit prediction.
 
+Subclass names need to be unique within a dataset, because of the config.py.
