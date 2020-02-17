@@ -22,10 +22,3 @@ import tensorflow as tf
 
 from .store import ModelStore
 #from .defended import DefStore
-
-
-###
-# Internal
-
-_CNN_CONF = 'model_cnn.conf'
-"""Under models dir: cnn config file."""

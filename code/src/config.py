@@ -30,6 +30,12 @@ class Config(types.SimpleNamespace):
     # Time
     self.now = datetime.datetime.now().strftime(self.time_format)
 
+    # Dataset, client_class, occlude from string
+    client_model_name, occlude = self.client_model_and_occlude.split(':')
+    self.dataset = client_model_name.split('.')[0]
+    self.client_model_name = 'client_model.' + client_model_name
+    self.occlude = int(occlude)
+
     # Results base to include model
     self.results_base = self.results_base_fmt.format(self)
 

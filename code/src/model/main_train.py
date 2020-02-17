@@ -77,10 +77,10 @@ def main(cfg):
 
     # Model store, new
     model_store = model.ModelStore(store_base = cfg.model_savedir_new,
-                                    dataset_name = cfg.dataset,
-                                    repeats = cfg.reps,
-                                    occlude = cfg.occlude,
-                                    epochs = cfg.epochs)
+                                   client_model_name = cfg.client_model_name,
+                                   repeats = cfg.reps,
+                                   occlude = cfg.occlude,
+                                   epochs = cfg.epochs)
     # Link to model store
     if cfg.model_symlink_create:
       link(cfg.results_base, cfg.model_base, cfg.model_subdir)

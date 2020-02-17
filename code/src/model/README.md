@@ -29,7 +29,7 @@ Stores log of training.
 
 ## Internal creation path
 * Client creates model.ModelStore, with experiment details.
-* Store calls factory.py for instance of XxxCNN from model_xx.py,
+* Store loads client model class module and class
    with repetion weights.
 
 ## Modules

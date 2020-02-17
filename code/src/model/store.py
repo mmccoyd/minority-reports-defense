@@ -1,4 +1,4 @@
-## Copyright (C) 2017, 2018, 2019 Michael McCoyd <mmccoyd@cs.berkeley.edu>.
+## Copyright (C) 2017-2020 Michael McCoyd <mmccoyd@cs.berkeley.edu>.
 ##
 ## This program is licensed under the BSD 2-Clause license,
 ## contained in the LICENSE file in the root code directory.
@@ -7,6 +7,7 @@
 
 import configparser
 from contextlib import contextmanager, redirect_stdout
+import importlib
 import os
 
 import pandas as pd
@@ -19,8 +20,6 @@ except ImportError: # otherwise define as no-op
   print('No pydot package, so not model plots.')
   def plot_model(*_args, **_kwargs):
     pass
-
-import model.factory
 
 LOG = 1  # 0-none, 1-info, 2-debug TODO move to a log config.
 
@@ -36,6 +35,12 @@ Stores data as:
     model_all_pixel:  model trained on full image
     model_occlude:  model trained with with random occlude areas
 """
+
+def dynamic_import(abs_module_path, class_name):
+  """Import module, get class from it, return class."""
+  module_object = importlib.import_module(abs_module_path)
+  target_class = getattr(module_object, class_name)
+  return target_class
 
 class ModelStore(object):
   """Top level create/retrieve of models, on some data.
@@ -55,7 +60,7 @@ class ModelStore(object):
 
   def __init__(self,
                store_base: str,  # Where to/was store(d)
-               dataset_name: str = None,  # if new
+               client_model_name: str = None, # if new
                repeats: int = None,  # if new
                occlude: int = None,  # if new
                epochs: int = None,  # if new
@@ -64,8 +69,9 @@ class ModelStore(object):
     Stores and saves args, or loads them from store_base.
 
     Args:
-        store_base: e.g. 'MNIST_Mon_trim700_r2_ep1', './models', './exps', '.'
-        dataset_name: 'mnist'  if None, will reopen existing model
+    - store_base: e.g. 'MNIST_Mon_trim700_r2_ep1', './models', './exps', '.'
+    - client_model_name:  e.g. 'client_base.mnist.deotte.DeotteConvPoolSparse'
+       if None, will reopen existing model
     """
     # pylint: disable=too-many-arguments
 
@@ -78,8 +84,8 @@ class ModelStore(object):
     # Helper attributes for creating sub paths.
     self.sparse_fmt = os.path.join(self.store_base, _REPS_DIR, _SPARSE)
     # Store args if new
-    if dataset_name:
-      self.dataset_name = dataset_name
+    if client_model_name:
+      self.client_model_name = client_model_name
       self.repeats = repeats
       self.epochs = epochs
       self.occlude = occlude
@@ -88,18 +94,25 @@ class ModelStore(object):
     else:
       self._loadparams()
 
+    # Extract from client_class_name
+    parts = self.client_model_name.split('.')
+    self.dataset = parts[1]
+    self.client_module = '.'.join(parts[:-1])
+    self.client_class = parts[-1]
+
     # Init state
     self.current_rep = 0
     self.model = None
     self.models_reps_dir = None
 
     if LOG >= 1:
-      print(f'Model store {self.dataset_name} reps: {self.repeats}', flush=True)
+      print(f'Model store {self.client_model_name} reps: {self.repeats}',
+            flush=True)
 
   def _saveparams(self) -> None:
     """Save parameters of experiment."""
     cfg = configparser.ConfigParser()
-    cfg['Train'] = {'dataset': self.dataset_name,
+    cfg['Train'] = {'client_model_name': self.client_model_name,
                     'repeats': str(len(self.repeats)),
                     'epochs': str(self.epochs),
                     'occlude': str(self.occlude),}
@@ -110,7 +123,7 @@ class ModelStore(object):
     cfg = configparser.ConfigParser()
     with open(os.path.join(self.store_base, _CONF), 'r') as configfile:
       cfg.read_file(configfile)
-    self.dataset_name = cfg['Train'].get('dataset')
+    self.client_model_name = cfg['Train'].get('client_model_name')
     self.repeats = cfg['Train'].getint('repeats')
     self.epochs = cfg['Train'].getint('epochs')
     self.occlude = cfg['Train'].getint('occlude')
@@ -118,10 +131,11 @@ class ModelStore(object):
   def getblankmodel(self, **kwargs): # -> keras.Model:
     """Return blank CNN. Kwargs are passed to model_foo.make_model."""
     del kwargs  # used to pass to model2/3_mnist.make_model
-    self.model = model.factory.make(self.dataset_name,
-                                    store_base=self.store_base)
-    # TODO FIX save=False,  causing main_attack to save conf_file in src/
-    # TODO FIX conf_file=os.path.join(self.store_base, model._CNN_CONF),
+
+    client_class_obj = dynamic_import(self.client_module, self.client_class)
+    print(f'Model store get blank model: {client_class_obj}')
+    self.model = client_class_obj()
+
     if LOG >= 1:
       self.model.summary()
       self.plot_model()
