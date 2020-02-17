@@ -7,11 +7,10 @@
 
 from contextlib import ExitStack, redirect_stdout
 import os
-import gc
 
 import tensorflow as tf
 import tensorflow.keras.backend as K
-from tensorflow.keras.callbacks import CSVLogger, LearningRateScheduler
+from tensorflow.keras.callbacks import CSVLogger
 
 from config import cfg
 import data
@@ -23,7 +22,6 @@ VERBOSE_TRAIN = 2 # 0: none,  2: time, results,  1: 2 + batches progress
 log_file = True
 
 loss_object = tf.keras.losses.SparseCategoricalCrossentropy(from_logits=True)
-annealer = LearningRateScheduler(lambda ep: 1e-3 * 0.95 ** ep, verbose=0)
 
 def main(cfg):
 
@@ -52,7 +50,7 @@ def main(cfg):
               validation_data=data_sets['validation'].prefetch(3),
               validation_steps=splits['validation'].num_examples // BATCH_SZ,
 
-              callbacks=[annealer, hist_logger],
+              callbacks=[model.learn_rate_sched, hist_logger],
               verbose=VERBOSE_TRAIN,
     )
     model_store.save_model()
@@ -60,7 +58,6 @@ def main(cfg):
     # Debug
     #print('\nDEBUG:')
     #model_store.load_model(rep) # check we can load
-
 
   with ExitStack() as stack:
     os.mkdir(cfg.model_savedir_new)

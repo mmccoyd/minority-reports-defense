@@ -8,6 +8,7 @@
 from tensorflow.keras import backend as K
 from tensorflow.keras.layers import Input, Lambda
 from tensorflow.keras.models import Model
+from tensorflow.keras.callbacks import LearningRateScheduler
 
 from lib.util.tensor import debug_call, LayerImgToStr
 
@@ -15,6 +16,10 @@ DEBUG = False
 
 class Base(Model):
   """Base class of client models we defend. Creates a two input model."""
+
+  """Expenential decay learn rate scheduler, for use as fit() callback."""
+  learn_rate_sched = LearningRateScheduler(lambda ep: 1e-3 * 0.95 ** ep,
+                                           verbose=0)
 
   def __init__(self):
     """Get layers from child. Pass input/output to parent."""
