@@ -54,7 +54,9 @@ class DatasetBuilderSparse(DatasetBuilderSave):
       - occlude_corner: (row, col) to fix occlude at, else random spots
       - train/eval_occlude: whether each should have real occlude or just ones
     """
-    print('DatasetBuilderSparse: as_dataset: train_occlude = ', train_occlude)
+    print('DatasetBuilderSparse: as_dataset: '
+          f'train_occlude = {train_occlude} '
+          f'occlude={occlude_size}')
 
     def gen_occlude(cache_size: int = 64):
       """Yield random sparsity mask arrays.

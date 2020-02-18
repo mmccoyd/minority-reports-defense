@@ -29,6 +29,7 @@ def main(cfg):
     """Train model on one randomization of data."""
     # Data: get datasets, and number of batches
     data_sets = builder.as_dataset(rep=rep, batch_size=BATCH_SZ,
+                                   occlude_size=cfg.occlude,
                                    train_occlude=cfg.train_occlude)
     splits = builder.info.splits
 
