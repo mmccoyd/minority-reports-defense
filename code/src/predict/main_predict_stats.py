@@ -29,8 +29,7 @@ def preds(self, rep: int, part_enum: int,
           return_id: bool = False
           ) -> Tuple[np.ndarray, np.ndarray, np.ndarray]:
   """Return tuple (all_pix_preds, grid_preds, names/ids)."""
-  all_pix, ids = self.get_pred(rep, part_enum, all_pixel=True)
-  grid, ids = self.get_pred(rep, part_enum, all_pixel=False)
+  all_pix, grid, ids = self.preds(rep, part_enum)
   ret = ()
   if return_all_pix:
     ret += (all_pix,)

@@ -22,8 +22,7 @@ with predstore.create_repetition(rep):
   predstore.save_pred(rep, all_pixel, grid)
 
 # Retrieve
-grid = predstore.get_pred(rep, prediction.Part.valid)
-all_pixel = predstore.get_pred(rep, prediction.Part.whole, all_pixel=True)
+all_pixel, grid, _id = predstore.preds(rep, prediction.Part.valid)
 
 # Save one picture (named by metric value...)
 hinton.grid_picture(grid[1], all_pixel[1], 3, 'args data...', 'pic_dir', metric)

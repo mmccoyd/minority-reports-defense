@@ -48,19 +48,14 @@ def main(cfg):
   if DEBUG:
     print('Pred store: ', os.path.realpath(pred_store._store_base))
 
-  # Prediction all_pixel, for simplicity of checking...
-  all_pixel_softmax, _names = pred_store.get_pred(REP, predict.Part.whole,
-                                                  all_pixel=True)
+  # Prediction all_pixel, grid
+  all_pixel_softmax, grid_softmax, _ = pred_store.preds(REP, predict.Part.whole)
   all_pixel_softmax = all_pixel_softmax[REP_SLICE]
-  if DEBUG:
-    print('all_pixel shape: ', all_pixel_softmax.shape)
-    #print('all_pixel first all_pixels \n', all_pixel_softmax[0:10])
-
-  # Prediction grid
-  grid_softmax, _names= pred_store.get_pred(REP, predict.Part.whole)
   grid_softmax = grid_softmax[REP_SLICE]
   num_preds, rows, cols, _ = grid_softmax.shape
   if DEBUG:
+    print('all_pixel shape: ', all_pixel_softmax.shape)
+    #print('all_pixel first all_pixels \n', all_pixel_softmax[0:10])
     print('pred grid shape: ', grid_softmax.shape)
 
   ### Data

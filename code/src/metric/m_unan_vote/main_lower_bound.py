@@ -37,7 +37,7 @@ def main(cfg) -> None:
     print('\nRepeat', rep)
 
     # Get prediction grids
-    pred_grid, _ids = pred_store.get_pred(rep, predict.Part.whole)
+    _all_pix, pred_grid, _ids = pred_store.preds(rep, predict.Part.whole)
 
     # Trim to smaller number of grids
     pred_grid = pred_grid[cfg.lower_start:

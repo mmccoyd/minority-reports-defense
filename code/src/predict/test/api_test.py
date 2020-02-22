@@ -30,10 +30,8 @@ def test_code():
   pred_store = prediction.get_store(STORE_BASE)
 
   # Get the predictions
-  all_pixel = pred_store.get_pred(0, prediction.Part.whole, all_pixel = True)
+  all_pixel, grid, _ = pred_store.preds(0, prediction.Part.whole)
   print('all_pixels pred shape', all_pixel.shape)
-
-  grid = pred_store.get_pred(0, prediction.Part.whole, all_pixel = False)
   print('grid pred shape', grid.shape)
 
 
@@ -42,14 +40,9 @@ def test_code():
   pred_store = prediction.get_store(STORE_BASE_ATTACK)
 
   # Get the predictions
-  all_pixel = pred_store.get_pred(0, prediction.Part.whole, all_pixel = True)
+  all_pixel, grid = pred_store.preds(0, prediction.Part.whole)
   print('attack all_pixels pred shape', all_pixel.shape)
-
-  grid = pred_store.get_pred(0, prediction.Part.whole, all_pixel = False)
   print('attack grid pred shape', grid.shape)
-
-
-
 
 
 if __name__ == '__main__':

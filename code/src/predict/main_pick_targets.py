@@ -47,9 +47,7 @@ def main(cfg) -> None:
     ids = np.zeros(labels.shape, dtype=np.int8)
 
     # Find and save predictions, miss labels, a random low prediction as target
-    pred_soft, _ids = pred_store.get_pred( # Get full image softmax
-      rep, predict.Part.whole,
-      all_pixel=True)
+    pred_soft, _grid, _ids = pred_store.preds(rep, predict.Part.whole)
 
     print('pred size', pred_soft.shape)
 

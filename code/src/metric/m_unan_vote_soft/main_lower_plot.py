@@ -23,7 +23,7 @@ def main(cfg) -> None:
 
   # Get prediction grids
   pred_store = predict.PredStore(cfg.model_savedir_lnk)# for occl pred
-  pred_grid, _ids = pred_store.get_pred(rep, predict.Part.whole)
+  _all_pix, pred_grid, _ids = pred_store.preds(rep, predict.Part.whole)
 
   # Read data file
   data = np.load(os.path.join(cfg.model_savedir_lnk,

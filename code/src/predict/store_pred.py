@@ -68,21 +68,22 @@ class PredStore(object):
 
     return slice(start, end)
 
-  def get_pred(self, rep: int, part_enum: int,
-               all_pixel: bool = False) -> Tuple[np.ndarray, np.ndarray]:
-    """Return tuple (prediction array, names). Either grid or all_pixel."""
+  def preds(self, rep: int, part_enum: int
+           ) -> Tuple[np.ndarray, np.ndarray, np.ndarray]:
+    """Return tuple (all_pixel, grid, names)."""
     # Load rep if not on it
     if self._rep != rep:
       self._load_rep(rep)
 
-    # Find which array and slice
-    pred = _ALL_PIXEL if all_pixel else _GRID
+    # Get slice
     part_slice = self._get_part_slice(rep, part_enum)
 
-    # Return data
-    return (self._data[pred][part_slice, :].astype(np.float32),
-            None, #self._data[_NAME][part_slice],
-            )
+    # Return
+    return (
+      self._data[_ALL_PIXEL][part_slice, :].astype(np.float32),
+      self._data[_GRID][part_slice, :].astype(np.float32),
+      None, #self._data[_NAME][part_slice],
+    )
 
 
 ###
