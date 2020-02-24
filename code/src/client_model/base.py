@@ -15,7 +15,7 @@ from lib.util.tensor import debug_call, LayerImgToStr
 DEBUG = False
 
 class Base(Model):
-  """Base class of client models we defend. Creates a two input model."""
+  """Base class of client models we defend. [image, sparsity] -> logit."""
 
   """Expenential decay learn rate scheduler, for use as fit() callback."""
   learn_rate_sched = LearningRateScheduler(lambda ep: 1e-3 * 0.95 ** ep,
@@ -35,7 +35,7 @@ class Base(Model):
           p[0], [p[1]], 'CNN image rows ', first_n=300,
           summarize=10))([place_image, LayerImgToStr()(place_image)])
 
-    # Layers
+    # Logit from image and sparsity
     logits = self._create(place_image, place_sparsity)
 
     # Model

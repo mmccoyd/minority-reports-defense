@@ -12,15 +12,18 @@ import model.main_train
 import model.main_train_report
 import predict.main_predict_grid
 import predict.main_predict_plot
+import predict.main_predict_stats
 import metric.m_unan_vote.main_lower_bound
-import metric.m_unan_vote_soft.main_lower_bound
+import metric.m_unan_vote_soft.main_lower_bound_soft
 import predict.main_pick_targets
-import attack.eager_attack2
 
-OPTION = True # Optional parts to report intermediate results
+#import attack.eager_attack2
+
+REPORT = True # Optional parts to report intermediate results
+PLOT = False
 
 def main(cfg):
-  """Performs all currents steps. From dataprep, training, through attacking."""
+  """Perform all currents steps. From dataprep, training, through attacking."""
 
   ###
   # DATA
@@ -32,16 +35,17 @@ def main(cfg):
   # Train
   # Train models
   model.main_train.main(cfg) # Result -> Predictions, Lower bound, Attack
-  if OPTION:
+  if REPORT:
     # Report accuracy
     model.main_train_report.main(cfg)
+
 
   ###
   # Predict on benign images, validation/test
   # Creating occluded prediction grid
   predict.main_predict_grid.main(cfg)
   predict.main_predict_stats.main(cfg)
-  if OPTION:
+  if PLOT:
     # Plot some prediction grids
     predict.main_predict_plot.main(cfg)
 
@@ -49,13 +53,16 @@ def main(cfg):
   # Certified Accuracy
   # Which images are vulnerable to attack
   # Unanimous vote
-  metric.m_unan_vote.main_lower_bound.main(cfg)
-  metric.m_unan_vote.main_lower_plot.main(cfg)
+  if False:
+    metric.m_unan_vote.main_lower_bound.main(cfg)
+    metric.m_unan_vote.main_lower_plot.main(cfg)
+
   # Soft vote
   metric.m_unan_vote_soft.main_lower_bound_soft.main(cfg)
-  metric.m_unan_vote_soft.main_lower_plot.main(cfg)
+  if PLOT:
+    metric.m_unan_vote_soft.main_lower_plot.main(cfg)
 
-
+  return
 
   ###
   # Attack: adaptive robust accuracy

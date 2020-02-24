@@ -111,6 +111,8 @@ class DeotteConvPool(client_model.mnist.MnistBase):
 
   def _create(self, f_ten: tf.Tensor, s_ten: tf.Tensor) -> tf.Tensor:
     """Build layer chain."""
+    del s_ten
+
     cn1 = 32, (3, 3)
     pl1 = 32, (5, 5)
     cn2 = 64, (3, 3)
