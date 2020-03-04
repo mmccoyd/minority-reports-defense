@@ -65,7 +65,7 @@ def main(args) -> None:
       # Result
       all_pix = tf.TensorArray(tf.float16, size=cardinality(valid_ds))
       for i, (image, _label) in valid_ds.enumerate():
-        all_pix = all_pix.write(i, our_model.predict_all_on_batch(image))
+        all_pix = all_pix.write(i, our_model.predict_on_batch(image))
       all_pix = all_pix.concat()
 
       ####

@@ -8,7 +8,7 @@
 import tensorflow as tf
 from tensorflow.keras.layers import Input
 
-import model.lib.mask_ones
+import model.lib.mask_ones as mask_ones
 from model.lib.functions import OccludeGridPredictor
 
 DEBUG = True
@@ -22,40 +22,50 @@ class OurModel(tf.keras.Model):
     inner_model: trained model [image, sparse] -> logit for label classes
     occlude_sz: might differ from how inner model was trained
     """
-    # Image shape from client model
-    image_shape = inner_model.layers[0].input_shape[0][1:] # [_, _, _]
+    super().__init__(name='MinorityReport')
 
-    # Input image placeholder
-    place_image = Input(shape=image_shape, name='Image',)
+    # Save args
+    self.inner_model = inner_model
+    self.image_shape = inner_model.layers[0].input_shape[0][1:]#[row, col, chan]
+    self.occlude_sz = occlude_sz
 
-    # All Pixel: Wrap client model
-    mask_ones = model.lib.mask_ones.MaskOnes(image_shape[:2])
-    logit_allpix = inner_model([place_image, mask_ones(place_image)])
+    # Mask for all pixel
+    self.mask_ones = mask_ones.MaskOnes(self.image_shape[:2]) # [row, col]
 
-    inner_labels = logit_allpix.shape[-1]
+
+  def build(self, input_shape): # input_shape is `[None, rows, cols, chans]`
+    inner_input = [input_shape, # image
+                   input_shape[:-1] + (1,)] # mask
+
+    # Occlude predictor
+    num_labels = self.inner_model.compute_output_shape(inner_input)[-1]
+    self.occlude_predictor = OccludeGridPredictor(self.inner_model,
+                                                  self.image_shape,
+                                                  self.occlude_sz,
+                                                  num_labels)
+
+  @tf.function
+  def call(self, inputs, training=None, mask=None):
+    image = inputs
+
+    # Get logits
+    if training:
+      # FAKE not use. TODO: feed random sparse in
+      logit_allpix = self.inner_model([image, self.mask_ones(image)])
+    else:
+      # Create all pixel prediction, using mask of all ones
+      logit_allpix = self.inner_model([image, self.mask_ones(image)])
 
     out_ten = tf.dtypes.cast(tf.nn.softmax(logit_allpix), tf.float16)
+    # TODO incorporate grid
 
-    if DEBUG:
-      print(f'Out ten: {out_ten},  inner_labels: {inner_labels}', flush=True)
-
-    # Parent init
-    super().__init__(inputs=place_image, outputs=out_ten)
-
-    # Properties
-    self.inner_model = inner_model
-    self.occlude_predictor = OccludeGridPredictor(inner_model, image_shape,
-                                                  occlude_sz, inner_labels)
-
+    # TODO: training -> [softmax, None]
+    #       eval -> [softmax, anomoly]
+    return out_ten
 
   # def fit - use parent
 
   # def load_weights TODO
-
-  @tf.function
-  def predict_all_on_batch(self, x):
-    """Predict all-pixel prediction."""
-    return self.predict_on_batch(x)
 
   @tf.function
   def predict_grid_on_batch(self, x):
