@@ -42,7 +42,8 @@ class MaskOnes(Layer):
       name='all-ones')
     super(MaskOnes, self).build(input_shape)
 
-  @debug_call(DEBUG)
+  #@debug_call(DEBUG)
+  @tf.function
   def call(self, fake):
 
     def fun(corner):
