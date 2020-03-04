@@ -18,6 +18,8 @@ from plot_grid import tostr, Pred
 
 from plot.util import cross_ent2str
 
+np.set_printoptions(linewidth=100)
+
 STORE_BASE = os.path.join(cfg.results_base, 'store_base')
 STORE_BASE_ATTACK = os.path.join(cfg.results_base, 'store_base')
 
@@ -76,8 +78,8 @@ def main(cfg):
 
       # Print error rate by occlude location
       mean = stats(trueLab, grid_softmax)
-      debug = ((1 - mean) * 100).astype(int)
-      log.write(f'Error rate:\n{debug}\n')
+      debug = ((1 - mean) * 1000).astype(int)
+      log.write(f'Errors per 1000:\n{debug}\n')
 
 
 
