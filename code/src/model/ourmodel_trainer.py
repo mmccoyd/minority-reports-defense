@@ -3,21 +3,23 @@
 ## This program is licensed under the BSD 2-Clause license,
 ## contained in the LICENSE file in the root code directory.
 
-"""Model to train image -> random occluded softmax."""
+"""Model to (randomly occlude) train image -> softmax."""
 
 import numpy as np
 import tensorflow as tf
 from tensorflow.keras.layers import Input
 
-import model.lib.coords
-import model.lib.sparse
-import model.lib.sparse_v2
-import model.lib.mask_ones
+import model.lib.coords as coords
+import model.lib.sparse as sparse_v1
+import model.lib.sparse_v2 as sparse_v2
+import model.lib.sparse_v3 as sparse_v3
+import model.lib.mask_ones as mask_ones
 
 DEBUG = True
 
 class TrainerModel(tf.keras.Model):
-  """Train a wrapped sparse model using just image inputs."""
+  """Train wrapped sparse model using random occludes. Input is just images."""
+
   def __init__(self, inner_model: tf.keras.Model, occlude_sz: int):
     """Wrap untrained, or not sparse trained, model. Setup occlude size.
 
@@ -32,24 +34,24 @@ class TrainerModel(tf.keras.Model):
 
     # Layers to feed mask
     grid_rows = self.image_shape[0] - occlude_sz + 1
-    self.coords = model.lib.coords.Coords(grid_rows)
-    self.masks = model.lib.sparse.SparseLayer(self.image_shape, occlude_sz)
-    self.ones = model.lib.mask_ones.MaskOnes(self.image_shape[:2])
+    self.lay_coords = coords.Coords(grid_rows)
+    self.lay_masks = sparse_v1.SparseLayer(self.image_shape, occlude_sz)
+    self.lay_ones = mask_ones.MaskOnes(self.image_shape[:2])
 
   @tf.function
   def call(self, image, training=False):#input shape `[None, rows, cols, chans]`
-    """Randomly occlude each image and predict."""
+    """Randomly occlude in training, otherwise use all pixels. -> softmax."""
 
     if training:
       # Random occlude sparse mask, zero image with mask
-      lay_coords = self.coords(image)
-      sparse = self.masks(lay_coords)
-      image = image * sparse
+      coords = self.lay_coords(image)
+      mask = self.lay_masks(lay_coords)
+      image = image * mask
     else:
       # Mask of all ones
-      sparse = self.ones(image)
+      mask = self.lay_ones(image)
 
     # Predict
-    logit = self.inner_model([image, sparse])
+    logit = self.inner_model([image, mask])
     softmax = tf.nn.softmax(logit)
     return tf.dtypes.cast(softmax, tf.float16)
