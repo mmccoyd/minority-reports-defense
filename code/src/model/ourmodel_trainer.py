@@ -49,6 +49,10 @@ class TrainerModel(tf.keras.Model):
       # Mask of all ones
       mask = self.lay_ones(image)
 
+    if DEBUG:
+      print(f'TrainerModel call:'
+            f' image: {image.shape}, mask {mask.shape}', flush=True)
+
     # Predict
     logit = self.inner_model([image, mask])
     softmax = tf.nn.softmax(logit)

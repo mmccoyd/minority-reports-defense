@@ -52,15 +52,15 @@ def main(cfg):
   ###
   # Certified Accuracy
   # Which images are vulnerable to attack
-  # Unanimous vote
-  if False:
-    metric.m_unan_vote.main_lower_bound.main(cfg)
-    metric.m_unan_vote.main_lower_plot.main(cfg)
-
   # Soft vote
   metric.m_unan_vote_soft.main_lower_bound_soft.main(cfg)
   if PLOT:
     metric.m_unan_vote_soft.main_lower_plot.main(cfg)
+
+  if False:
+    # Unanimous vote
+    metric.m_unan_vote.main_lower_bound.main(cfg)
+    metric.m_unan_vote.main_lower_plot.main(cfg)
 
   return
 
