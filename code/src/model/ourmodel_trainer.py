@@ -10,9 +10,7 @@ import tensorflow as tf
 from tensorflow.keras.layers import Input
 
 import model.lib.coords as coords
-import model.lib.sparse as sparse_v1
-import model.lib.sparse_v2 as sparse_v2
-import model.lib.sparse_v3 as sparse_v3
+import model.lib.sparse_v3 as sparse
 import model.lib.mask_ones as mask_ones
 
 DEBUG = True
@@ -35,7 +33,7 @@ class TrainerModel(tf.keras.Model):
     # Layers to feed mask
     grid_rows = self.image_shape[0] - occlude_sz + 1
     self.lay_coords = coords.Coords(grid_rows)
-    self.lay_masks = sparse_v1.SparseLayer(self.image_shape, occlude_sz)
+    self.lay_masks = sparse.SparseLayer(self.image_shape, occlude_sz)
     self.lay_ones = mask_ones.MaskOnes(self.image_shape[:2])
 
   @tf.function
@@ -45,7 +43,7 @@ class TrainerModel(tf.keras.Model):
     if training:
       # Random occlude sparse mask, zero image with mask
       coords = self.lay_coords(image)
-      mask = self.lay_masks(lay_coords)
+      mask = self.lay_masks(coords)
       image = image * mask
     else:
       # Mask of all ones
