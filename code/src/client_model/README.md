@@ -31,3 +31,7 @@ Subclasses of those define
   and produces a logit prediction.
 
 Subclass names need to be unique within a dataset, because of the config.py.
+
+# SpaConv2D
+
+It is much easier to handle sparse input with this replacment of Conv2D.
