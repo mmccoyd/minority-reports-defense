@@ -28,37 +28,32 @@ def main(cfg):
   def train():
     """Train model on one randomization of data."""
     # Data: get datasets, and number of batches
-    data_sets = builder.as_dataset(rep=rep, batch_size=BATCH_SZ,
-                                   occlude_size=cfg.occlude,
-                                   train_occlude=cfg.train_occlude)
+    data_sets = builder.as_dataset(rep=rep, batch_size=BATCH_SZ)
     splits = builder.info.splits
 
     # Model: get new model
-    model = model_store.getblankmodel()
+    inner_model = model_store.getblankmodel()
+    model_ = model.TrainerModel(inner_model, cfg.occlude)
 
     # Train
-    model.compile(optimizer='adam',
-                  loss=loss_object,
-                  metrics=['accuracy'])
+    model_.compile(optimizer='adam',
+                   loss=loss_object,
+                   metrics=['accuracy'])
     hist_logger = CSVLogger(
       os.path.join(model_store.models_reps_dir, 'model_occlude.csv'),
       separator='\t')
-    print(flush=True)
-    model.fit(data_sets['train'].repeat().prefetch(3),
-              steps_per_epoch=splits['train'].num_examples // BATCH_SZ,
-              epochs=cfg.epochs,
+    print(f'Training with occlude = {model_.occlude_sz}', flush=True)
+    model_.fit(data_sets['train'].repeat().prefetch(3),
+               steps_per_epoch=splits['train'].num_examples // BATCH_SZ,
+               epochs=cfg.epochs,
 
-              validation_data=data_sets['validation'].prefetch(3),
-              validation_steps=splits['validation'].num_examples // BATCH_SZ,
+               validation_data=data_sets['validation'].prefetch(3),
+               validation_steps=splits['validation'].num_examples // BATCH_SZ,
 
-              callbacks=[model.learn_rate_sched, hist_logger],
-              verbose=VERBOSE_TRAIN,
+               callbacks=[inner_model.learn_rate_sched, hist_logger],
+               verbose=VERBOSE_TRAIN,
     )
     model_store.save_model()
-
-    # Debug
-    #print('\nDEBUG:')
-    #model_store.load_model(rep) # check we can load
 
   with ExitStack() as stack:
     os.mkdir(cfg.model_savedir_new)
