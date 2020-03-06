@@ -16,7 +16,7 @@ from lib.util.tensor import _d_print, debug_build, debug_call, debug_compute
 DEBUG = True
 
 class SparseLayer(Layer):
-  """Generate mask with sparse area, at corner from input tensor.
+  """Generate mask with square sparse area, at corner from input.
 
   Init with mask shape side length of square sparse area.
   Expects input of integer tensor specifying top left corner. (row, col)
@@ -24,23 +24,28 @@ class SparseLayer(Layer):
   With size = 0, create masks that mask nothing, for use on all_pixel model.
 
   ```
-  sparse_lay = SparseLayer((28, 28, 1), 7)
-  mask_ten = sparse_lay(corner_ten)   # `[None, 2]` -> `[None, 28, 28, 1]`
+  sparse_lay = SparseLayer((32, 32, 3), 7)
+  mask_ten = sparse_lay(corner_ten)   # `[None, 2]` -> `[None, 32, 32, 1]`
   ```
 
   Internal:  Picks from array in map_fn. Times on CPU 107s.
   """
   def __init__(self,
                #sess: tf.Session,
-               feature_shape: Tuple[int, int, int], # image size
+               feature_shape: Tuple[int, int, int], # image size: row, col, chan
                occlude_sz: int, # size of the sparse area
                **kwargs):
+    """Arg feature shape is trimmed to one channel, [rows, cols, chan]. """
     super(SparseLayer, self).__init__(**kwargs)
+
     # Save args
     #self.sess = sess  # to update variable
-    self.feature_shape = feature_shape  # needed to compute output shape
+    self.mask_shape = feature_shape[:2] + (1,) # needed to compute output shape
     self.occlude_sz = occlude_sz  # needed to recreate mask array
-    self._make_mask(self.feature_shape)
+    self._make_mask(self.mask_shape)
+    if DEBUG:
+      print(f'SparseLayer init: mask: {self.masks.shape},'
+            f' ones: {self.all_ones.shape}')
 
     # Variable for use mask
     #self.var_use_mask = tf.contrib.eager.Variable(True) # bool
@@ -48,12 +53,12 @@ class SparseLayer(Layer):
     # Placeholder to update variable
     #self.assign_use_mask = tf.placeholder(np.bool, shape=())
 
-  def _make_mask(self, feature_shape: Tuple[int, int, int]):
+  def _make_mask(self, mask_shape: Tuple[int, int, int]):
     """Create mask for each sparse location."""
-    f_rows, f_cols = feature_shape[:2]
+    f_rows, f_cols = mask_shape[:2]
     m_rows, m_cols = (f_rows - self.occlude_sz + 1,
                       f_cols - self.occlude_sz + 1)
-    masks = np.ones((m_rows, m_cols) + feature_shape, dtype=np.float32)
+    masks = np.ones((m_rows, m_cols) + mask_shape, dtype=np.float32)
     for row in range(m_rows):
       for col in range(m_cols):
         masks[row, col,
@@ -61,7 +66,7 @@ class SparseLayer(Layer):
               col:col+self.occlude_sz, :] = 0.0
     self.masks = tf.constant(masks, dtype=tf.float32, name='mask')
     self.all_ones = tf.constant(
-      np.ones(feature_shape, dtype=np.float32), dtype=tf.float32,
+      np.ones(mask_shape, dtype=np.float32), dtype=tf.float32,
       name='all-ones')
 
   @debug_build(DEBUG)
@@ -77,6 +82,7 @@ class SparseLayer(Layer):
   #@debug_call(DEBUG)
   @tf.function
   def call(self, corners):
+    """Yields mask occluding from corner to + occlude_size."""
 
     #def fun(corner):
     #  """Return image mask at corner, or all-ones map if map not used."""
@@ -94,10 +100,10 @@ class SparseLayer(Layer):
   @debug_compute(DEBUG)
   def compute_output_shape(self, input_shape):
     # Ignore corner shape, take shape of masks after two index dimentions.
-    return (None,) + self.feature_shape
+    return (None,) + self.mask_shape
 
   def get_config(self):
-    config = {'feature_shape': self.masks.shape[2:],
+    config = {'feature_shape': self.mask_shape,
               'occlude_sz': self.occlude_sz,}
     base_config = super(SparseLayer, self).get_config()
     return dict(list(base_config.items()) + list(config.items()))
