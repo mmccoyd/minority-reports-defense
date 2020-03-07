@@ -60,7 +60,7 @@ def main(cfg):
 
   ### Data
   # Data store: .id, .trueLab, .image (orig)
-  builder = data.get_builder(cfg, existing=True, sparse=False)
+  builder = data.get_builder(cfg, existing=True)
   data_records = builder.as_data(REP)['validation'][1]
   data_records = data_records[REP_SLICE]
   print('data records', data_records.shape, type(data_records))

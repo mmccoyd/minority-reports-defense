@@ -3,20 +3,12 @@
 ## This program is licensed under the BSD 2-Clause license,
 ## contained in the LICENSE file in the root code directory.
 
-"""Access to default DatasetBuilder. Some constants."""
+"""Access to default DatasetBuilder."""
 
-from .config import DEFAULT_BATCH_SZ, SETS  # Our config, for use by below
-from .buildersave import DatasetBuilderSave # if we just want images
-from .buildersparse import DatasetBuilderSparse # if we also want sparse
+from .config import DEFAULT_BATCH_SZ, SETS  # Our config, for use in package
+from .buildersave import DatasetBuilderSave
 
 def get_builder(cfg, *,
-                sparse = True,
                 existing: bool = False):
-  """Return our default, sparse, builder.
-
-  Args:
-  - sparse: whether to feed sparse arrays as well as images
-"""
-  class_ = DatasetBuilderSparse if sparse else DatasetBuilderSave
-  builder = class_(cfg, existing=existing)
-  return builder
+  """Return our default builder that saved randomization."""
+  return DatasetBuilderSave(cfg, existing=existing)

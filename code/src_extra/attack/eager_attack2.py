@@ -34,7 +34,7 @@ def main(cfg):
   TODO Maybe: save random attacks in different confidence ranges
   """
   # Data, Model, Target stores
-  builder = data.get_builder(cfg, existing=True, sparse=False)
+  builder = data.get_builder(cfg, existing=True)
   image_shape = (1,) + builder.info.features['image'].shape
   target_shape = (1,)
   model_store = models.DefStore(cfg)

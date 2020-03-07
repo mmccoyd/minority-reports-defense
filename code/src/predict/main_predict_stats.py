@@ -68,7 +68,7 @@ def main(cfg):
 
     # Get prediction store and data builter
     pred_store = predict.PredStore(cfg.model_savedir_lnk)# for occl pred
-    builder = data.get_builder(cfg, existing=True, sparse=False)
+    builder = data.get_builder(cfg, existing=True)
 
     # Errors for each repetition
     dec_accum = pd.DataFrame(columns=range(11))

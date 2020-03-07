@@ -172,20 +172,16 @@ class DatasetBuilder(object):
 
     # Train, augmented
     if augment:
-      feat = self.info.features
-      # Use just image shape, if subclass added sparsity to 'image' shape.
-      if isinstance(feat['image'], tuple):
-        feat_img = feat['image'][0]
-      else:
-        feat_img = feat['image']
       # Create dataset
+      feat = self.info.features
       end_full_batches = (raw['train'][1].size // batch_size) * batch_size
       ret['train'] = data.Dataset.from_generator(
         lambda: self._train_gen.flow(raw['train'].image[:end_full_batches],
                                      raw['train'].trueLab[:end_full_batches],
                                      batch_size=batch_size),
-        (feat_img.dtype, feat['label'].dtype),
-        ((batch_size,) + feat_img.shape, (batch_size,) + feat['label'].shape)
+        (feat['image'].dtype, feat['label'].dtype),
+        ((batch_size,) + feat['image'].shape,
+         (batch_size,) + feat['label'].shape)
         )
     else:
       ret['train'] = (data.Dataset.from_tensor_slices(

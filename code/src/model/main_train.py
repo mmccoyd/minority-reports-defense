@@ -65,7 +65,7 @@ def main(cfg):
       stack.enter_context(redirect_stdout(log)) # fix: never exit context
 
     # Data: get builder that was saved
-    builder = data.get_builder(cfg, existing=True, sparse=False)
+    builder = data.get_builder(cfg, existing=True)
     print('Data: Builder\n', builder, '\n')
 
     # Model store, new
