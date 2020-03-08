@@ -1,12 +1,10 @@
 # Models that we defend
 
-The models we've adapted to our defense live here.
-
-They've been adapted to take an image and a sparsity mask as input.
+The models adapted to our defense. Input is [image, sparsity]. Output is logit.
 
 Adapting an existing model to our defense requires it:
- - accept a sparsity input
- - predict on sparse image data reasonably well.
+ - accept a sparsity mask input
+ - predict resonably well on image data mising an n*n patch.
 
 This generally means converting at least the first few Conv2D layers
   into SpaConv2D

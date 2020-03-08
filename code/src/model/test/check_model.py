@@ -40,7 +40,7 @@ def main(cfg):
   g_1 = tf.Graph()
   with g_1.as_default():
     # Model
-    model_store.getblankmodel(softmax=False)
+    model_store.getblankmodel()
     model_store.load_weights(rep=0)
     model_ = model_store.model
     model_store.plot_model(model_, f'model_check_im_w_sparse.png')
@@ -57,7 +57,7 @@ def main(cfg):
   with g_2.as_default():
 
     # Model
-    model_store.getblankmodel(softmax=False, expects_sparse=False)
+    model_store.getblankmodel(expects_sparse=False)
     model_store.load_weights(rep=0)
     model_ = model_store.model
     model_store.plot_model(model_, f'model_check_im_wo_sparse.png')
@@ -82,8 +82,7 @@ def main(cfg):
       # Model
       shift = (0, 0)
       print('image shape', image.shape)
-      model_store.getblankmodel(softmax=False,
-                                base_image=image,
+      model_store.getblankmodel(base_image=image,
                                 input_shape=STICKER_SHAPE,
                                 shift=shift)
       model_store.load_weights(rep=0)

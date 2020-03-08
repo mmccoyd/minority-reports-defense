@@ -128,10 +128,8 @@ class ModelStore(object):
     self.epochs = cfg['Train'].getint('epochs')
     self.occlude = cfg['Train'].getint('occlude')
 
-  def getblankmodel(self, **kwargs): # -> keras.Model:
-    """Return blank CNN. Kwargs are passed to model_foo.make_model."""
-    del kwargs  # used to pass to model2/3_mnist.make_model
-
+  def getblankmodel(self): # -> keras.Model:
+    """Return blank CNN."""
     client_class_obj = dynamic_import(self.client_module, self.client_class)
     print(f'Model store get blank model: {client_class_obj}')
     self.model = client_class_obj()
