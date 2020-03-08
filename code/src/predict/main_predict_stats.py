@@ -1,4 +1,4 @@
-## Copyright (C) 2017, 2018 Michael McCoyd <mmccoyd@cs.berkeley.edu>
+## Copyright (C) 2017, 2018, 2020 Michael McCoyd <mmccoyd@cs.berkeley.edu>
 ##
 ## This program is licensed under the BSD 2-Clause license,
 ## contained in the LICENSE file in the root code directory.
@@ -9,6 +9,7 @@ import os
 from typing import Tuple
 
 import numpy as np
+import pandas as pd
 
 from config import cfg
 import data # id, trueLab, image (from Data store)
@@ -69,19 +70,36 @@ def main(cfg):
     pred_store = predict.PredStore(cfg.model_savedir_lnk)# for occl pred
     builder = data.get_builder(cfg, existing=True, sparse=False)
 
-
+    # Errors for each repetition
+    dec_accum = pd.DataFrame(columns=range(11))
     for rep in range(reps):
+      log.write(f'\nRepeat {rep}\n')
+
       # Get grid prediction and truelabel
       all_pix_softmax, grid_softmax = preds(pred_store, rep, predict.Part.whole)
       num_preds, rows, cols, _ = grid_softmax.shape
       trueLab = builder.as_data(rep)['validation'][1] # (.id, .trueLab, .image)
 
-      # Print error rate by occlude location
+      # Print errors by location
       mean = stats(trueLab, grid_softmax)
       debug = ((1 - mean) * 1000).astype(int)
       log.write(f'Errors per 1000:\n{debug}\n')
 
+      # Print errors by decile
+      decile = np.linspace(0, 1, 11)
+      errors = np.quantile(debug, decile).astype(int)
+      log.write('Decile errors per 1000:\n')
+      log.write(f"{pd.DataFrame({'errors': errors}).T}\n\n")
+      dec_accum = dec_accum.append(pd.Series(errors), ignore_index=True)
 
+    # Summary decile stats
+    df = pd.DataFrame({'errors': np.median(dec_accum, axis=0)})
+    std = pd.DataFrame({'std': np.std(dec_accum, axis=0)})
+    with pd.option_context('display.float_format', '{:.1f}'.format):
+      log.write('\n'
+                'Decile median errors per 1000:\n'
+                f"{df.T}\n\n"
+                f'{std.T}\n')
 
 if __name__ == '__main__':
   main(cfg)
