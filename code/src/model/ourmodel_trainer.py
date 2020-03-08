@@ -3,7 +3,7 @@
 ## This program is licensed under the BSD 2-Clause license,
 ## contained in the LICENSE file in the root code directory.
 
-"""Model to (randomly occlude) train image -> softmax."""
+"""Model to train image -> logit, using randomo occludes."""
 
 import numpy as np
 import tensorflow as tf
@@ -21,8 +21,10 @@ class TrainerModel(tf.keras.Model):
   def __init__(self, inner_model: tf.keras.Model, occlude_sz: int):
     """Wrap untrained, or not sparse trained, model. Setup occlude size.
 
-    inner_model: model [image, sparse] -> logit for label classes
-    occlude_sz: size to use in random occlude of input for train/predict"""
+    Args:
+    - inner_model: model [image, sparse] -> logit for label classes
+    - occlude_sz: size to use in random occlude of input for train/predict
+    """
     super().__init__(name='TrainerModel')
 
     # Save args
@@ -38,12 +40,10 @@ class TrainerModel(tf.keras.Model):
 
   @tf.function
   def call(self, image, training=False):#input shape `[None, rows, cols, chans]`
-    """Randomly occlude in training, otherwise use all pixels. -> softmax."""
-
+    """Randomly occlude in training, otherwise use all pixels. Return logit."""
     if training:
       # Random occlude sparse mask, zero image with mask
-      coords = self.lay_coords(image)
-      mask = self.lay_masks(coords)
+      mask = self.lay_masks(self.lay_coords(image))
       image = image * mask
     else:
       # Mask of all ones
@@ -53,7 +53,5 @@ class TrainerModel(tf.keras.Model):
       print(f'TrainerModel call:'
             f' image: {image.shape}, mask {mask.shape}', flush=True)
 
-    # Predict
-    logit = self.inner_model([image, mask])
-    softmax = tf.nn.softmax(logit)
-    return tf.dtypes.cast(softmax, tf.float16)
+    # Return logit
+    return self.inner_model([image, mask])
