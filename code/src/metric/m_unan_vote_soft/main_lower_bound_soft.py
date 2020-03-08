@@ -3,15 +3,8 @@
 ## This program is licensed under the BSD 2-Clause license,
 ## contained in the LICENSE file in the root code directory.
 
-"""
-Find which images are vulnerable to attack.
+"""Find certified safe and false positive rates for soft voting."""
 
-Input:  Prediction grids
-
-Output: ../results/data_store/model_store/targets
-  targets_predict_range[n].gz             w/ target choice per validation image
-
-"""
 from contextlib import ExitStack, redirect_stdout
 import os
 import sys
@@ -28,21 +21,26 @@ import predict.config as pred_cnf
 from . import _GRID_FILE, _LOG_NAME
 from .m_grid_unanimous_vote_soft import VoteGridSoft
 from metric.m_unan_vote_soft.m_soft_vote import SoftVoteMetric
-from plot_grid import VoteSoft
-
-np.set_printoptions(
-  formatter={'int_kind': lambda x: ' ' if x == -1 else str(x)})
 
 THRESHOLDS = [.5, .8, .9, .95, .98, .99, .995, .998]
 LABELS = 10
+FORMATERS = {'threshold': '{:.3f}'.format,
+             'fp': '{:.1f}'.format,
+             'safe': '{:.0f}'.format,
+             'acc': '{:.0f}'.format,}
+FORMATERS_SD = {'threshold': '{:.3f}'.format,
+                'fp': '{:.2f}'.format,
+                'safe': '{:.1f}'.format,
+                'acc': '{:.1f}'.format,}
+COLS = ('fp', 'safe', 'acc')
 
 def main(cfg) -> None:
-  """Pick and store attack targets."""
+  """Find certified safe rates and false positive rates for soft voting.
 
+  Store intermediate results. Print summary statistices.
+  """
   def one_experiment(rep):
     """Pick targets for one repetition."""
-    print('\nRepeat', rep)
-
     # Get data, for true label
     val_labels = builder.as_data(rep=rep)['validation'].trueLab
 
@@ -70,20 +68,18 @@ def main(cfg) -> None:
 
     # Score grids
     voter = SoftVoteMetric()
-    df = pd.DataFrame(columns=['threshold', 'fp', 'safe'])
+    result = pd.DataFrame(columns=['threshold', 'fp', 'safe', 'acc'])
     for threshold in THRESHOLDS:
       voter.set_threshold(threshold)
-      fp_rate, safe_rate, cert_acc_rate = (
+      fp_rate, safe_rate, acc_rate = (
         voter.get_rates(vote_grid, conf_grid, val_labels))
-      df = df.append(
-        {'threshold': threshold,
-         'fp': fp_rate * 100,
-         'safe': safe_rate * 100,
-         'cert_acc': cert_acc_rate * 100},
-        ignore_index=True)
+      row = {'threshold': threshold,
+             'fp': fp_rate * 100,
+             'safe': safe_rate * 100,
+             'acc': acc_rate * 100}
+      result = result.append(row, ignore_index=True)
 
-    #print(df, flush=True)
-    return df
+    return result.set_index(keys='threshold')
 
   with ExitStack() as stack:
     # With our log file
@@ -94,31 +90,34 @@ def main(cfg) -> None:
         pred_store = predict.PredStore(cfg.model_savedir_lnk)# for occl pred
         builder = data.get_builder(cfg, existing=True)
 
-        # Output
-
-
-        # Check each rep
-        results = None
+        # Get results from each repetition
+        accum = xr.Dataset(coords={'rep': pd.Index([])})
         for rep in cfg.reps:
-          df = one_experiment(rep)
-          if results is None:
-            results = xr.DataArray(df)
-            #results.set_coords(['threshold'])
-          else:
-            results = xr.concat([results, xr.DataArray(df)], 'rep')
+          print(f'\nRepeat {rep}\n')
 
-        print(f'\n{results}')
+          # Compute experiment results
+          result = one_experiment(rep)
+          print(result.to_string(columns=COLS, formatters=FORMATERS),
+                flush=True)
 
-        mean = results.mean(axis=0, keep_attrs=True)
-        median = results.median(axis=0, keep_attrs=True)
-        std = results.std(axis=0, keep_attrs=True)
+          # Accumulate
+          accum = xr.concat([accum, xr.Dataset(result, coords={'rep': rep})],
+                            'rep',)
+          #print(f'Results:\n{accum}')
 
-        print(f"\nMean:\n{mean}")
-        print(f"\nmedian:\n{median}")
-        print(f"\nSTD:\n{std}")
+        # Get Stats
+        mean = accum.mean(dim='rep').to_dataframe()
+        median = accum.median(dim='rep').to_dataframe()
+        std = accum.std(dim='rep').to_dataframe()
+
+        # Print
+        for (name, stat) in [('Mean', mean), ('Median', median)]:
+          print(f'\n{name}\n'
+                f'{stat.to_string(columns=COLS, formatters=FORMATERS)}')
+        print(f'\nSTD\n'
+              f'{std.to_string(columns=COLS, formatters=FORMATERS_SD)}')
         print('', flush=True)
 
-        print('Done\n')
 
 if __name__ == '__main__':
   main(cfg)
