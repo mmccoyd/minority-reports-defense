@@ -33,6 +33,7 @@ class MaskOnes(Layer):
     """Save feature shape."""
     super(MaskOnes, self).__init__(**kwargs)
     self.mask_shape = mask_shape + (1,)  # needed to compute output shape
+    assert len(self.mask_shape) == 3, self.mask_shape
 
   @debug_build(DEBUG)
   def build(self, input_shape) -> None:
@@ -45,7 +46,7 @@ class MaskOnes(Layer):
   #@debug_call(DEBUG)
   @tf.function
   def call(self, fake):
-
+    """Produce an all ones mask for each input."""
     def fun(corner):
       """Return image mask at corner, or all-ones map if map not used."""
       #_d_print(corner, 'MaskOnes call fun inputs')
