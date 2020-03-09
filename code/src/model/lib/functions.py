@@ -52,16 +52,35 @@ class OccludeGridPredictor(object):
 
     Returns: float16 softmax.  Shape (pred_rows, pred_cols, num_labels)
     """
+    if DEBUG:
+      print('p Masks shape:', self.masks.shape, file=sys.stdout)
+      tf.print('t Masks shape:', self.masks.shape)
+
+    # Check image
     assert image.shape[0] == 1
     if DEBUG:
-      print('p Image shape:', image.shape, file=sys.stderr)
+      print('p Image shape:', image.shape, file=sys.stdout)
       tf.print('t Image shape:', image.shape)
 
-    softmax = tf.nn.softmax(self.model([image, self.masks])) #image is broadcast
+    # Broadcast image to number of masks
+    image = tf.broadcast_to(image, self.masks.shape[:3] + image.shape[3:])
     if DEBUG:
-      print('p Softmax shape:', softmax.shape, file=sys.stdout)
+      print('p Image shape:', image.shape, file=sys.stdout)
+      tf.print('t Image shape:', image.shape)
+
+    # Logit
+    logit = self.model([image, self.masks])
+    if DEBUG:
+      print('p Logit shape:', logit.shape, file=sys.stdout)
+      tf.print('t Logit shape:', logit.shape)
+
+    # Softmax
+    softmax = tf.nn.softmax(logit)
+    if DEBUG:
+      print('p Softmax shape:', softmax.shape, file=sys.stdout, flush=True)
       tf.print('t Softmax shape:', softmax.shape)
 
+    # Reshape to grid
     grid = tf.reshape(softmax, # softmax is (441, 10) for Fashion
                       (self.grid_rows, self.grid_cols, self.num_labels))
     return tf.dtypes.cast(grid, tf.float16)
