@@ -11,9 +11,11 @@ from tensorflow.keras import layers
 import client_model.cifar10
 
 class Simple(client_model.cifar10.Cifar10Base):
-  """75% accuracy from Kearas
+  """Simple Keras example model. 75-79% accuracy.
 
-  https://keras.io/examples/cifar10_cnn/
+    '75% validation accuracy in 25 epochs, and 79% after 50 epochs.
+     (it's still underfitting at that point, though)'
+     - https://keras.io/examples/cifar10_cnn/
   """
   def _create(self, f_ten: tf.Tensor, s_ten: tf.Tensor) -> tf.Tensor:
     """Build layer chain."""
