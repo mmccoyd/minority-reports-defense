@@ -31,29 +31,25 @@ class MaskOnes(Layer):
                mask_shape: Tuple[int, int], # image size
                **kwargs):
     """Save feature shape."""
-    super(MaskOnes, self).__init__(**kwargs)
+    super().__init__(**kwargs)
     self.mask_shape = mask_shape + (1,)  # needed to compute output shape
     assert len(self.mask_shape) == 3, self.mask_shape
 
   @debug_build(DEBUG)
   def build(self, input_shape) -> None:
     """Create all ones mask."""
-    self.all_ones = tf.constant(
-      np.ones(self.mask_shape, dtype=np.float32), dtype=tf.float32,
-      name='all-ones')
-    super(MaskOnes, self).build(input_shape)
+    self.mask_ones = tf.constant(
+      np.ones((1,) + self.mask_shape, dtype=np.float32), dtype=tf.float32,
+      name='mask-ones')
+    if DEBUG:
+      print(f'MaskOnes: mask shape: {self.mask_ones.shape}')
+    super().build(input_shape)
 
   #@debug_call(DEBUG)
   @tf.function
-  def call(self, fake):
+  def call(self, dummy_input):
     """Produce an all ones mask for each input."""
-    def fun(corner):
-      """Return image mask at corner, or all-ones map if map not used."""
-      #_d_print(corner, 'MaskOnes call fun inputs')
-      return self.all_ones
-
-    # All ones map for each (fake) input
-    return tf.map_fn(fun, fake, dtype=tf.float32, name='ones_map')
+    return self.mask_ones # seems to broadcast to needed batch size
 
   @debug_compute(DEBUG)
   def compute_output_shape(self, input_shape):
