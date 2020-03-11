@@ -5,6 +5,8 @@
 
 """The top level sequence: randomize, train, predict benign, pick, probe."""
 
+import os
+
 from config import cfg
 
 import data.main_randomize
@@ -27,9 +29,10 @@ def main(cfg):
 
   ###
   # DATA
-  # Create randomizations of the train/validation indexes
+  # Create randomizations of the train/validation indexes, if non exists
   # To do n=foo replications of the train, predict, attack experiment.
-  data.main_randomize.main(cfg) # Result -> Train
+  if not os.path.exists(cfg.data_savedir_lnk):
+    data.main_randomize.main(cfg) # Result -> Train
 
   ###
   # Train
