@@ -33,7 +33,8 @@ def main(cfg):
 
     # Model: get new model
     inner_model = model_store.getblankmodel()
-    model_ = model.TrainerModel(inner_model, cfg.occlude)
+    model_ = model.TrainerModel(inner_model, cfg.occlude,
+                                cfg.train_use_occlude)
 
     # Train
     model_.compile(optimizer='adam',
@@ -42,7 +43,6 @@ def main(cfg):
     hist_logger = CSVLogger(
       os.path.join(model_store.models_reps_dir, 'model_occlude.csv'),
       separator='\t')
-    print(f'Training with occlude = {model_.occlude_sz}', flush=True)
     model_.fit(data_sets['train'].repeat().prefetch(3),
                steps_per_epoch=splits['train'].num_examples // BATCH_SZ,
                epochs=cfg.epochs,
