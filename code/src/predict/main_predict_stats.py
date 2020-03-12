@@ -19,7 +19,6 @@ from plot_grid import tostr, Pred
 
 from plot.util import cross_ent2str
 
-np.set_printoptions(linewidth=100)
 
 STORE_BASE = os.path.join(cfg.results_base, 'store_base')
 STORE_BASE_ATTACK = os.path.join(cfg.results_base, 'store_base')
@@ -80,17 +79,18 @@ def main(cfg):
       num_preds, rows, cols, _ = grid_softmax.shape
       trueLab = builder.as_data(rep)['validation'][1] # (.id, .trueLab, .image)
 
-      # Print errors by location
-      mean = stats(trueLab, grid_softmax)
-      debug = ((1 - mean) * 1000).astype(int)
-      log.write(f'Errors per 1000:\n{debug}\n')
-
-      # Print errors by decile
-      decile = np.linspace(0, 1, 11)
-      errors = np.quantile(debug, decile).astype(int)
-      log.write('Decile errors per 1000:\n')
-      log.write(f"{pd.DataFrame({'errors': errors}).T}\n\n")
-      dec_accum = dec_accum.append(pd.Series(errors), ignore_index=True)
+      with np.printoptions(linewidth=150, formatter={'int': '{:4}'.format}):
+        # Print errors by location
+        mean = stats(trueLab, grid_softmax)
+        debug = ((1 - mean) * 1000).astype(int)
+        log.write(f'Errors per 1000:\n{debug}\n')
+        
+        # Print errors by decile
+        decile = np.linspace(0, 1, 11)
+        errors = np.quantile(debug, decile).astype(int)
+        log.write('Decile errors per 1000:\n')
+        log.write(f"{pd.DataFrame({'errors': errors}).T}\n\n")
+        dec_accum = dec_accum.append(pd.Series(errors), ignore_index=True)
 
     # Summary decile stats
     df = pd.DataFrame({'errors': np.median(dec_accum, axis=0)})
