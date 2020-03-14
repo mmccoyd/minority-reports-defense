@@ -6,6 +6,15 @@
 /old
 /code_old/
 
+
+# Mac stuff
+\#*\#
+.\#*
+.DS_Store
+
+# Emacs stuff
+*~
+
 # Byte-compiled / optimized / DLL files
 __pycache__/
 *.py[cod]
