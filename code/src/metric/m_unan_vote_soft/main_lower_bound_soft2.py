@@ -20,17 +20,23 @@ import predict.config as pred_cnf
 
 from . import _GRID_FILE, _LOG_NAME
 from .m_grid_unanimous_vote_soft import VoteGridSoft
-from .m_soft_vote import SoftVoteMetric
+from .m_soft_vote2 import SoftVoteMetric
 
 THRESHOLDS = [.5, .55, .6, .65, .7, .75, .8, .85, .9, .95, .98, .99, .995, .998]
 LABELS = 10
 FORMATERS = {'threshold': '{:.3f}'.format,
+             'label_acc': '{:.1f}'.format,
              'fp': '{:.1f}'.format,
-             'acc': '{:.0f}'.format,}
+             'benign_acc': '{:.1f}'.format,
+             'cert_acc': '{:.1f}'.format,
+}
 FORMATERS_SD = {'threshold': '{:.3f}'.format,
+                'label_acc': '{:.1f}'.format,
                 'fp': '{:.2f}'.format,
-                'acc': '{:.1f}'.format,}
-COLS = ('fp', 'acc')
+                'benign_acc': '{:.1f}'.format,
+                'cert_acc': '{:.1f}'.format,
+}
+COLS = ('label_acc', 'fp', 'benign_acc', 'cert_acc')
 
 def main(cfg) -> None:
   """Find certified accurate and false positive rates for soft voting.
@@ -53,13 +59,14 @@ def main(cfg) -> None:
 
     # Create vote grid
     grid_builder = VoteGridSoft(pred_grid, cfg.vote_size)
-    vote_grid, conf_grid, max_minor_conf = grid_builder.make_grid_batch(
-      pred_grid)
+    vote_grid, conf_grid, majority_vote, max_minor_conf = (
+      grid_builder.make_grid_batch(pred_grid))
 
     # Save intermediate data
     save_dict = {
       'vote_grid': vote_grid,
       'conf_grid': conf_grid,
+      'majority_vote': majority_vote,
       'minor_conf': max_minor_conf,
       'trueLab': val_labels}
     np.savez_compressed(
@@ -68,15 +75,18 @@ def main(cfg) -> None:
 
     # Score grids
     voter = SoftVoteMetric()
-    result = pd.DataFrame(columns=['threshold', 'fp', 'safe', 'acc'])
+    result = pd.DataFrame(columns=['threshold', 'fp', 'benign_acc',
+                                   'cert_acc'])
     for threshold in THRESHOLDS:
       voter.set_threshold(threshold)
-      fp_rate, safe_rate, acc_rate = (
-        voter.get_rates(vote_grid, conf_grid, val_labels))
+      label_acc_rate, fp_rate, benign_acc_rate, cert_acc_rate = (
+        voter.get_rates(vote_grid, conf_grid,
+                        majority_vote, max_minor_conf, val_labels))
       row = {'threshold': threshold,
+             'label_acc': label_acc_rate * 100,
              'fp': fp_rate * 100,
-             'safe': safe_rate * 100,
-             'acc': acc_rate * 100}
+             'benign_acc': benign_acc_rate * 100,
+             'cert_acc': cert_acc_rate * 100}
       result = result.append(row, ignore_index=True)
 
     return result.set_index(keys='threshold')
