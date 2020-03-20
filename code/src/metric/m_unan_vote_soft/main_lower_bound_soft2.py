@@ -26,16 +26,14 @@ THRESHOLDS = [.5, .55, .6, .65, .7, .75, .8, .85, .9, .95, .98, .99, .995, .998]
 LABELS = 10
 FORMATERS = {'threshold': '{:.3f}'.format,
              'fp': '{:.1f}'.format,
-             'safe': '{:.0f}'.format,
              'acc': '{:.0f}'.format,}
 FORMATERS_SD = {'threshold': '{:.3f}'.format,
                 'fp': '{:.2f}'.format,
-                'safe': '{:.1f}'.format,
                 'acc': '{:.1f}'.format,}
-COLS = ('fp', 'safe', 'acc')
+COLS = ('fp', 'acc')
 
 def main(cfg) -> None:
-  """Find certified safe rates and false positive rates for soft voting.
+  """Find certified accurate and false positive rates for soft voting.
 
   Store intermediate results. Print summary statistices.
   """
