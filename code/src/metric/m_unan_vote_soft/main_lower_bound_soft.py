@@ -20,7 +20,7 @@ import predict.config as pred_cnf
 
 from . import _GRID_FILE, _LOG_NAME
 from .m_grid_unanimous_vote_soft import VoteGridSoft
-from metric.m_unan_vote_soft.m_soft_vote import SoftVoteMetric
+from .m_soft_vote import SoftVoteMetric
 
 THRESHOLDS = [.5, .55, .6, .65, .7, .75, .8, .85, .9, .95, .98, .99, .995, .998]
 LABELS = 10
@@ -40,7 +40,7 @@ def main(cfg) -> None:
   Store intermediate results. Print summary statistices.
   """
   def one_experiment(rep):
-    """Pick targets for one repetition."""
+    """For one repetition."""
     # Get data, for true label
     val_labels = builder.as_data(rep=rep)['validation'].trueLab
 
@@ -55,16 +55,18 @@ def main(cfg) -> None:
 
     # Create vote grid
     grid_builder = VoteGridSoft(pred_grid, cfg.vote_size)
-    vote_grid, conf_grid, minor_conf = grid_builder.make_grid_batch(pred_grid)
+    vote_grid, conf_grid, max_minor_conf = grid_builder.make_grid_batch(
+      pred_grid)
 
-    res_dict = {
+    # Save intermediate data
+    save_dict = {
       'vote_grid': vote_grid,
       'conf_grid': conf_grid,
-      'minor_conf': minor_conf,
+      'minor_conf': max_minor_conf,
       'trueLab': val_labels}
     np.savez_compressed(
       os.path.join(cfg.model_savedir_lnk, _GRID_FILE.format(rep=rep)),
-      **res_dict)
+      **save_dict)
 
     # Score grids
     voter = SoftVoteMetric()
