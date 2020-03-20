@@ -56,8 +56,9 @@ class SoftVoteMetric(object):
 
     return num_different_votes, are_non_vote_areas, majority
 
-  def get_rates(self, vote_grid, conf_grid, val_labels):
-    """Turn grid into fp_rate and cert_safe rate.
+  def get_rates(self, vote_grid, conf_grid,
+                majority_vote, max_minor_conf, val_labels):
+    """Turn vote and minority_conf into fp, benign, and cert accuracy rates.
 
     Arguments:
     - vote_grid: label of most common. Shape (num_images, rows, cols)
@@ -67,9 +68,20 @@ class SoftVoteMetric(object):
       Array of length equal to the number of predictions.
       Each element in the array is equal to the score.
     """
-    # Get sizes
-    num_images, vote_rows, vote_cols = vote_grid.shape
+    # Num images
+    num_images, = majority_vote.shape
 
+    # Benign ===
+    label_is_right = np.equal(majority_vote, val_labels)
+    label_acc_rate = label_is_right.sum() / num_images
+
+    not_alarm = np.less(max_minor_conf, self.threshold)
+    fp_rate = 1 - not_alarm.sum() / num_images
+
+    benign_right = np.logical_and(label_is_right, not_alarm)
+    benign_acc_rate  = benign_right.sum() / num_images
+
+    # Under Attack
     # Count num voted for at each dissent level, and when no blank
     #counts = np.empty((num_images), dtype=np.uint8)
     #no_blank_at = np.empty((num_images), dtype=np.uint8)
@@ -92,4 +104,4 @@ class SoftVoteMetric(object):
     fp_rate = false_pos / num_images
     cert_acc_rate = accurate / num_images
 
-    return fp_rate, cert_acc_rate
+    return label_acc_rate, fp_rate, benign_acc_rate, cert_acc_rate
