@@ -79,14 +79,14 @@ class VoteGridSoft(object):
 
     # get highest minority confidence
     labels, counts = np.unique(vote_grid, return_counts=True)
+    majority_vote = labels[np.argmax(counts)]
     if len(labels) == 1:
       max_minor_conf = 0
     else:
-      majority = labels[np.argmax(counts)]
-      minority_confs = conf_grid[vote_grid != majority]
+      minority_confs = conf_grid[vote_grid != majority_vote]
       max_minor_conf = np.amax(minority_confs)
 
-    return vote_grid, conf_grid, max_minor_conf
+    return vote_grid, conf_grid, majority_vote, max_minor_conf
 
   def make_grid_batch(self, pred_grid: np.ndarray):
     """Grid of votes, by window, for each image.
@@ -103,13 +103,16 @@ class VoteGridSoft(object):
     num_images, _, _, _ = pred_grid.shape
     vote_grid = np.empty((num_images, self.rows, self.cols), dtype=np.int8)
     conf_grid = np.empty((num_images, self.rows, self.cols), dtype=np.float32)
+    majority = np.empty((num_images,), dtype=np.int8)
     max_minority_conf = np.empty((num_images,), dtype=np.float32)
 
     # Get grid for each image
     for image_num in range(num_images):
-      vote, conf, max_minor_conf = self.make_grid(pred_grid[image_num])
+      vote, conf, major, max_minor_conf = self.make_grid(
+        pred_grid[image_num])
       vote_grid[image_num, :, :] = vote
       conf_grid[image_num, :, :] = conf
+      majority[image_num] = major
       max_minority_conf[image_num] = max_minor_conf
 
-    return vote_grid, conf_grid, max_minority_conf
+    return vote_grid, conf_grid, majority, max_minority_conf
