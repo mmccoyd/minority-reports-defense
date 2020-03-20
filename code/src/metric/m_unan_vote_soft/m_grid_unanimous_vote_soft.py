@@ -5,7 +5,7 @@
 ## This program is licensed under the BSD 2-Clause license,
 ## contained in the LICENSE file in the root code directory.
 
-"""Create vote grid. Not really a metric. Need to move."""
+"""Return max minority confidence from prediction grid. Plus vote conf grids."""
 
 import os
 import sys
@@ -18,7 +18,13 @@ DEBUG = True
 NUM_LABELS = 10
 
 class VoteGridSoft(object):
-  """ Returns sum of confidences for majority prediction. """
+  """Return max minortiy confidence, and vote and conf grids that produced it.
+
+  Returns:
+  - Vote grid: label voted for by window, shape '[batch, v_rows, v_cols]'
+  - Conf grid: Conf of that label, shape '[batch, v_rows, v_cols]'
+  - Max Minority conf: Max conf of a minority vote, shape '[batch]'
+  """
 
   def __init__(self, pred_grid: np.ndarray, size: int = 3):
     """Save shape of input and size of vote grid.
@@ -97,13 +103,13 @@ class VoteGridSoft(object):
     num_images, _, _, _ = pred_grid.shape
     vote_grid = np.empty((num_images, self.rows, self.cols), dtype=np.int8)
     conf_grid = np.empty((num_images, self.rows, self.cols), dtype=np.float32)
-    minority_conf = np.empty((num_images,), dtype=np.float32)
+    max_minority_conf = np.empty((num_images,), dtype=np.float32)
 
     # Get grid for each image
     for image_num in range(num_images):
-      vote, conf, minor_conf = self.make_grid(pred_grid[image_num])
+      vote, conf, max_minor_conf = self.make_grid(pred_grid[image_num])
       vote_grid[image_num, :, :] = vote
       conf_grid[image_num, :, :] = conf
-      minority_conf[image_num] = minor_conf
+      max_minority_conf[image_num] = max_minor_conf
 
-    return vote_grid, conf_grid, minority_conf
+    return vote_grid, conf_grid, max_minority_conf
