@@ -86,7 +86,6 @@ class SoftVoteMetric(object):
     #counts = np.empty((num_images), dtype=np.uint8)
     #no_blank_at = np.empty((num_images), dtype=np.uint8)
 
-    false_pos = 0
     accurate = 0
     for image_num in range(num_images):
       if DEBUG:
@@ -94,14 +93,12 @@ class SoftVoteMetric(object):
       num_different_votes, are_non_vote_areas, majority = (
         self.votes_and_non_votes(vote_grid[image_num], conf_grid[image_num]))
 
-      if num_different_votes > 1:
-        false_pos += 1
-
       if (not are_non_vote_areas) and (num_different_votes == 1):
-        if majority == val_labels[image_num]:
+        # cert safe
+        if (majority == val_labels[image_num] and
+            not_alarm[image_num]):
           accurate += 1
 
-    fp_rate = false_pos / num_images
     cert_acc_rate = accurate / num_images
 
     return label_acc_rate, fp_rate, benign_acc_rate, cert_acc_rate
