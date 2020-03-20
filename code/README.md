@@ -1,6 +1,7 @@
 # Minority Reports Defense
 
-Source code for Minority Reports Defense: Defending Against Adversarial Patches.
+Source code for the paper
+ 'Minority Reports Defense: Defending Against Adversarial Patches'.
 
 # Quick Start
 
