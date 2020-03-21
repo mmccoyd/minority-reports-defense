@@ -55,8 +55,8 @@ def main(cfg) -> None:
 
     # Create vote grid
     grid_builder = VoteGridSoft(pred_grid, cfg.vote_size)
-    vote_grid, conf_grid, max_minor_conf = grid_builder.make_grid_batch(
-      pred_grid)
+    vote_grid, conf_grid, majority, max_minor_conf = (
+      grid_builder.make_grid_batch(pred_grid))
 
     # Save intermediate data
     save_dict = {
