@@ -1,5 +1,3 @@
-## util.py - Functions useful in reporting
-##
 ## Copyright (C) 2017, Michael McCoyd <mmccoyd@cs.berkeley.edu>
 ##
 ## This program is licensed under the BSD 2-Clause license,
