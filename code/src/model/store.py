@@ -13,10 +13,11 @@ import os
 import pandas as pd
 import tensorflow as tf
 
-try: # import plot_model if have pydot and graphviz packages, and graphviz exe
-  import pydot
-  from tensorflow.keras.utils import plot_model
-except ImportError: # otherwise define as no-op
+#try: # import plot_model if have pydot and graphviz packages, and graphviz exe
+#  import pydot
+#  from tensorflow.keras.utils import plot_model
+#except ImportError: # otherwise define as no-op
+if True:
   print('No pydot package, so not model plots.')
   def plot_model(*_args, **_kwargs):
     pass
