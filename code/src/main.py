@@ -17,6 +17,7 @@ import predict.main_predict_plot
 import predict.main_predict_stats
 import metric.m_unan_vote.main_lower_bound
 import metric.m_unan_vote_soft.main_lower_bound_soft
+import metric.m_unan_vote_soft.main_lower_bound_soft2
 import predict.main_pick_targets
 
 #import attack.eager_attack2
@@ -56,7 +57,7 @@ def main(cfg):
   # Certified Accuracy
   # Which images are vulnerable to attack
   # Soft vote
-  metric.m_unan_vote_soft.main_lower_bound_soft.main(cfg)
+  metric.m_unan_vote_soft.main_lower_bound_soft2.main(cfg)
   if PLOT:
     metric.m_unan_vote_soft.main_lower_plot.main(cfg)
 
