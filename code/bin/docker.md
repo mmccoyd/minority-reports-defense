@@ -1,5 +1,19 @@
 #! /bin/sh
 
+
+
+# TF / docker basics
+
+
+https://www.tensorflow.org/install/docker
+Confirm GPU
+docker run --gpus all --rm nvidia/cuda nvidia-smi
+
+
+# Our stuff
+
+
+
 # Start docker tf image, load extra packages, stay so can run commands
 
 For driver
@@ -16,16 +30,17 @@ export PYTHONPATH=/home/venvtf15/lib/
 
        -u 1000:1000 \
 
-					-u $(id -u):$(id -g) \
        --mount type=bind,src=/home/venvdocker,dst=/home/venvdocker \
 	 
 # run docker tensorflow with our directories
 docker run \
        \
+       -u $(id -u):$(id -g) \
+       --gpus all  \
        --interactive \
        --tty \
        --mount type=bind,src=/home/areadef,dst=/home/areadef \
-       --mount type=bind,src=/home/mmccoyd/venv/tf15,dst=/home/venvtf15 \
+       --mount type=bind,src=/home/mmccoyd/venv/tf21,dst=/home/venvtf21 \
        \
        --workdir=/home/areadef \
        --rm \
@@ -33,16 +48,17 @@ docker run \
        --hostname=tfhost \
        --name=tfhost \
        \
-       tensorflow/tensorflow:1.15.0-gpu-py3 \
+       mr-tf \
        bash
 
 # options to consider
 #       --runtime=nvidia \
 
-#1.15.0-gpu-py3
+       tensorflow/tensorflow:2.1.0-gpu-py3 \
 # --readonly for mount
 # --expose for ports
 # --network
-# --gpus all    # added in api 1.40
+
+
 # --memory 7G
 

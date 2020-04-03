@@ -1,7 +1,8 @@
 # Ignore data and results dirs
+/bin
+/code_anon*
 /data
 /results*
-/bin
 
 /old
 /code_old/

@@ -16,33 +16,36 @@ code $ pip install -r requirements.txt
 code $ cd src
 src $ python3 -m main.py
 ```
-Will train a simple CIFAR-10 model four times on different data randomizations
- and measure certified accuracy on the validation sets.
 
-Training each model takes about an hour on a server CPU (x4).
-Creating the prediciton grids takes about 20 minutes each (x4).
-The epochs can be drasticaly cut for just quick results, as can the repetitions.
+Will:
+- Train the Spingerberg et al. CIFAR-10 model once.
+- Use 60 epochs, as the 200 epochs did not add much.
+- Measure clean and certified accuracy on the validation sets.
+
+Training the model should take about 8 hours on a server CPU.
+Creating the prediciton grids takes about 20 minutes.
+
+## src/config.cfg
+Config for this should be:
+```
+client_model_and_occlude: cifar10.striving.StrivingAllCnnCSparse:7
+reps: [0]
+epochs: 60
+pred_grid_cnt: 5000
+lower_num_images: 5000
+```
+The config file lists some epochs that give decent quick results.
 
 # Results
 
-Take about a Gig.
-About 200 MB for each model, plus grid prediction files.
+Take about ~300MB.
 
 Results are saved as:
 ../results/19_12_<dataset_name>/
   data_<date_time>/
     model_occlude<n>_<data_time>_ep<epochs>/
-      metric_soft.txt   <- has FP and Cert acc for various parameters
+      metric_soft.txt   <- has FP and clean and cert acc for various parameters
       + saved models, prediction grids, logs, occluded error rates, etc
-
-# Configuration
-
-src/config.cfg controls:
-- client_model_and_occlude: from models in client_model
-- reps: the number of repetitions of the experiment
-- epochs: how long to train the inner model
-
-The config file lists some epochs that give decent quick results.
 
 # Some details
 
