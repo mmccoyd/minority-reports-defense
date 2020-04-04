@@ -37,7 +37,7 @@ def main(cfg):
                                 cfg.train_use_occlude)
 
     # Train
-    model_.compile(optimizer='adam',
+    model_.compile(optimizer=inner_model.our_optimizer,
                    loss=loss_object,
                    metrics=['accuracy'])
     hist_logger = CSVLogger(
@@ -50,7 +50,7 @@ def main(cfg):
                validation_data=data_sets['validation'].prefetch(3),
                validation_steps=splits['validation'].num_examples // BATCH_SZ,
 
-               callbacks=[inner_model.learn_rate_sched, hist_logger],
+               callbacks=[hist_logger],
                verbose=VERBOSE_TRAIN,
     )
     model_store.save_model()
