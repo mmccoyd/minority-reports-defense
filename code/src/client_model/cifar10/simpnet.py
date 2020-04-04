@@ -1,0 +1,115 @@
+## Copyright (C) 2020 Michael McCoyd <mmccoyd@cs.berkeley.edu>.
+##
+## This program is licensed under the BSD 2-Clause license,
+## contained in the LICENSE file in the root code directory.
+
+"""Model from 'Towards Principled ...: Introducing SimpNet'. Dense."""
+
+import numpy as np
+import tensorflow as tf
+import tensorflow.keras as keras
+from tensorflow.keras import layers
+from tensorflow.keras.callbacks import LearningRateScheduler
+import tensorflow_addons as tfa
+
+import client_model.cifar10
+import lib.util.tensor as tensor # for LayerImgToStr, _d_print
+
+_d_print = tensor._d_print
+
+STEPS_PER_EPOCH = 87
+STEP_SIZE = 3 * STEPS_PER_EPOCH
+CLASSES = 10
+DEBUG = True
+
+class SimpNet600(client_model.cifar10.Cifar10Base):
+  """Simple network using BN etc. Just 600k parameters.
+
+  From "Towards Principled Design of Deep Convolutional Networks:
+         Introducing SimpNet" (https://arxiv.org/abs/1802.06205).
+  """
+  filters = {1: 40,
+             2: 60,
+             5: 72,
+             6: 73,
+             10: 81,
+             11: 82,
+             12: 90,
+             13: 120,}
+  kern = 3
+  drop = 0.1
+
+  our_optimizer = keras.optimizers.Nadam()
+  our_optimizer = keras.optimizers.Adam(
+  #our_optimizer = tfa.optimizers.LAMB(
+    learning_rate=tfa.optimizers.Triangular2CyclicalLearningRate(
+      initial_learning_rate=1e-4,
+      maximal_learning_rate=1e-2,
+      step_size=STEP_SIZE,
+      scale_mode="cycle",
+      name="MyCyclicScheduler")
+  )
+
+  def _create(self, f_ten: tf.Tensor, s_ten: tf.Tensor) -> tf.Tensor:
+    """Build layer chain."""
+    del s_ten
+    ten = f_ten
+
+    def group(idx, wt_num, inputs, drop=self.drop):
+      """Make layer group"""
+      f_ten = layers.Conv2D(self.filters[wt_num], self.kern, padding='same',
+                            name=f'Conv{idx}')(inputs)
+      _d_print(f_ten, f'Conv{idx} out')
+      f_ten = layers.Activation('relu', name=f'Relu{idx}')(f_ten)
+      f_ten = layers.BatchNormalization(name=f'BN{idx}')(f_ten)
+      if drop != 0:
+        f_ten = layers.Dropout(drop, name=f'Drop{idx}')(f_ten)
+
+      _d_print(f_ten, f'Conv{idx} out final')
+
+      return f_ten
+
+    def pool(idx, inputs, drop):
+      """Make max pooling layer(s)"""
+      f_ten = inputs
+      f_ten = layers.MaxPooling2D(pool_size=(2, 2), name=f'Pool{idx}')(f_ten)
+      f_ten = layers.Dropout(drop, name=f'Drop{idx}')(f_ten)
+      _d_print(f_ten, f'Pool{idx} out')
+      return f_ten
+
+    print(f'CNN {type(self).__name__}: ')
+
+    # Make layers
+    ten = group(1, 1, ten)
+
+    ten = group(2, 2, ten)
+    ten = group(3, 2, ten)
+    ten = group(4, 2, ten)
+
+    ten = group(5, 5, ten, drop=0)
+
+    ten = pool(5, ten, drop=0.1)
+
+    ten = group(6, 6, ten)
+    ten = group(7, 6, ten)
+    ten = group(8, 6, ten)
+    ten = group(9, 6, ten)
+
+    ten = group(10, 10, ten, drop=0)
+
+    ten = pool(10, ten, drop=0.2)
+
+    ten = group(11, 11, ten, drop=0.2)
+
+    ten = group(12, 12, ten, drop=0.2)
+
+    ten = group(13, 13, ten, drop=0)
+
+    ten = layers.GlobalMaxPooling2D(name='MaxPool')(ten)
+    ten = layers.Dropout(0.2, name='Drop_last')(ten)
+    _d_print(ten, 'Drop')
+
+    ten = layers.Dense(CLASSES)(ten)
+    _d_print(ten, 'Dense')
+
+    return ten  # logit
