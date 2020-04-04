@@ -3,7 +3,7 @@
 ## This program is licensed under the BSD 2-Clause license,
 ## contained in the LICENSE file in the root code directory.
 
-"""Model from 'Striving For Simplicity: The All Convolutional Net."""
+"""Model from 'Striving For Simplicity: The All Convolutional Net. Dense."""
 
 import numpy as np
 import tensorflow as tf
@@ -17,13 +17,14 @@ import lib.util.tensor as tensor # for LayerImgToStr, _d_print
 _d_print = tensor._d_print
 
 STEPS_PER_EPOCH = 350
-LR_BOUNDARIES = (np.array([200, 250, 300]) * STEPS_PER_EPOCH).tolist()
-LR_VALUES = [1e-3, 1e-4, 1e-5, 1e-6]
+LR_BOUNDARIES = [STEPS_PER_EPOCH * bound for bound in [200, 250, 300]]
+LR_0 = 1e-2
+LR_VALUES = [LR_0 * decay for decay in [1, 1e-1, 1e-2, 1e-3]]
 
 DEBUG = True
 
 class StrivingAllCnnC(client_model.cifar10.Cifar10Base):
-  """All conv model.
+  """All conv model. Dense.
 
   Code start point is copy of DeotteConvPoolSparse
 
@@ -40,9 +41,6 @@ class StrivingAllCnnC(client_model.cifar10.Cifar10Base):
     learning_rate=keras.optimizers.schedules.PiecewiseConstantDecay(
       LR_BOUNDARIES, LR_VALUES),
     momentum=0.9)
-  our_optimizer = keras.optimizers.Adam(
-    learning_rate=keras.optimizers.schedules.ExponentialDecay(1e-3, 350, 0.95))
-
 
   def _create(self, f_ten: tf.Tensor, s_ten: tf.Tensor) -> tf.Tensor:
     """Build layer chain."""
@@ -70,7 +68,7 @@ class StrivingAllCnnC(client_model.cifar10.Cifar10Base):
           summarize=10))([image, tensor.LayerImgToStr()(f_ten)])
 
     # Dropout on image
-    #f_ten = layers.Dropout(drop_img, name='F-Drop_0')(f_ten)
+    f_ten = layers.Dropout(drop_img, name='F-Drop_0')(f_ten)
 
 
     # Conv 1.1 and 1.2
