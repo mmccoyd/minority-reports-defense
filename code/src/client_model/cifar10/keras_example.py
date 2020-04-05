@@ -73,7 +73,7 @@ class Simple(client_model.cifar10.Cifar10Base):
                        name='logit')(ten)
 
     return ten
-  
+
 class SimpleSparse(client_model.cifar10.Cifar10Base):
   """Simple Keras example model, but with sparcity invarient convolutions.
 
@@ -111,7 +111,7 @@ class SimpleSparse(client_model.cifar10.Cifar10Base):
     f_ten = layers.Dropout(drop1, name='F-Drop1')(f_ten)
 
     s_ten = layers.MaxPooling2D(pool_size=(2, 2))(s_ten)
-    
+
     # Conv set 2 (same but 64)
     f_ten, s_ten = SpaConv2D(cn3[0], cn3[1], padding='same', name='cov3')(
       [f_ten, s_ten])
@@ -127,7 +127,7 @@ class SimpleSparse(client_model.cifar10.Cifar10Base):
     f_ten = layers.Dropout(drop2, name='F-Drop2')(f_ten)
 
     s_ten = layers.MaxPooling2D(pool_size=(2, 2))(s_ten)  # not use
-    
+
     # Dense
     f_ten = layers.Flatten()(f_ten)
     f_ten = layers.Dense(dn1, use_bias=False)(f_ten)

@@ -9,7 +9,6 @@ import numpy as np
 import tensorflow as tf
 import tensorflow.keras as keras
 from tensorflow.keras import layers
-from tensorflow.keras.callbacks import LearningRateScheduler
 
 import client_model.cifar10
 import lib.util.tensor as tensor # for LayerImgToStr, _d_print
