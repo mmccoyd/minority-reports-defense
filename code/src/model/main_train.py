@@ -27,14 +27,15 @@ def main(cfg):
 
   def train():
     """Train model on one randomization of data."""
-    # Data: get datasets, and number of batches
-    data_sets = builder.as_dataset(rep=rep, batch_size=BATCH_SZ)
-    splits = builder.info.splits
-
     # Model: get new model
     inner_model = model_store.getblankmodel()
     model_ = model.TrainerModel(inner_model, cfg.occlude,
                                 cfg.train_use_occlude)
+
+    # Data: get as datasets and number of batches
+    data_sets = builder.as_dataset(rep=rep, batch_size=BATCH_SZ,
+                                   data_gen_args=inner_model.data_gen_args)
+    splits = builder.info.splits
 
     # Train
     model_.compile(

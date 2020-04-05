@@ -74,7 +74,6 @@ class DatasetBuilder(object):
     self._x_train, self._y_train = None, None
     self._x_test, self._y_test = None, None
     self._info = None
-    self._train_gen = None
     # Random index permutations
     self.rep_idxs = None
 
@@ -102,13 +101,6 @@ class DatasetBuilder(object):
     self._y_train = y_train.astype(DTYPE_LAB)
     self._x_test = (x_test / 255.0).astype(DTYPE_IMG)
     self._y_test = y_test.astype(DTYPE_LAB)
-
-    # Augmenter for train data type (created after get data to match type)
-    self._train_gen = ImageDataGenerator(rotation_range=1,
-                                         zoom_range=0.1,
-                                         width_shift_range=0.1,
-                                         height_shift_range=0.1,
-                                         dtype=self._x_train.dtype)
 
   def _random_reps(self, reps: int):
     """Create random index permutations for each rep."""
@@ -155,35 +147,36 @@ class DatasetBuilder(object):
 
   def as_dataset(self, rep: int,
                  batch_size: int, # Defalting leads to batch count confusion
-                 augment: bool = True,
-                 ):
+                 data_gen_args: dict = None):
     """Repetition as train/validation/test dataset batches. Augment train.
 
     * Train is always shuffled and repeated:
-      * If augment=True, adding:
+      * If data_gen_args is not None, adding:
         - repeat() is redundant, as train dataset will never end.
         - shuffle() is redundant, as ImageDataGenerator does already.
-      * If augment=False, we shuffle and repeat to make API consistent.
+      * If data_gen_args is None, we shuffle and repeat to make API consistent.
     * Any partial last batch is dropped.
     """
-    print('DatasetBuilder: as_dataset: augment = ', augment)
+    print('DatasetBuilder: as_dataset: augment = ', data_gen_args)
     raw = self.as_data(rep=rep)
     ret = {}
 
-    # Train, augmented
-    if augment:
-      # Create dataset
+    # Train
+    if data_gen_args:
+      # Create dataset with DataGenerator
+      train_gen = ImageDataGenerator(dtype=self._x_train.dtype, **data_gen_args)
       feat = self.info.features
       end_full_batches = (raw['train'][1].size // batch_size) * batch_size
       ret['train'] = data.Dataset.from_generator(
-        lambda: self._train_gen.flow(raw['train'].image[:end_full_batches],
-                                     raw['train'].trueLab[:end_full_batches],
-                                     batch_size=batch_size),
+        lambda: train_gen.flow(raw['train'].image[:end_full_batches],
+                               raw['train'].trueLab[:end_full_batches],
+                               batch_size=batch_size),
         (feat['image'].dtype, feat['label'].dtype),
         ((batch_size,) + feat['image'].shape,
          (batch_size,) + feat['label'].shape)
         )
     else:
+      # Create from tensor slices
       ret['train'] = (data.Dataset.from_tensor_slices(
         (raw['train'].image, raw['train'].trueLab))
                       .shuffle(raw['train'][1].size)

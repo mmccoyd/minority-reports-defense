@@ -17,6 +17,12 @@ DEBUG = False
 class Base(Model):
   """Base class of client models we defend. [image, sparsity] -> logit."""
 
+  """Arguments for a training ImageDataGenerator."""
+  data_gen_args = dict(rotation_range=1,
+                       zoom_range=0.1,
+                       width_shift_range=0.1,
+                       height_shift_range=0.1) # Good for Fashion and MNIST
+
   def suggested_optimizer(_self, batches_per_epoch):
     """Suggested optimizer is Adom w/ exp. decay 1e-3, 0.95, once per epoch."""
     return optimizers.Adam(

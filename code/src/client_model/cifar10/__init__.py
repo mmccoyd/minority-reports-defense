@@ -12,3 +12,8 @@ class Cifar10Base(client_model.Base):
   """Base for CIFAR10 CNNs. Defines input_shape. Children define layer logic."""
   # pylint: disable=too-few-public-methods
   input_shape = INPUT_SHAPE  # For parent constructor
+
+  """Arguments for a training ImageDataGenerator."""
+  data_gen_args = dict(width_shift_range=3,
+                       height_shift_range=3,
+                       horizontal_flip=True)
