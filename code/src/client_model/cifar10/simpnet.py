@@ -17,9 +17,14 @@ import lib.util.tensor as tensor # for LayerImgToStr, _d_print
 
 _d_print = tensor._d_print
 
-STEPS_PER_EPOCH = 87
-STEP_SIZE = 3 * STEPS_PER_EPOCH
 CLASSES = 10
+STEPS_PER_EPOCH = 87
+CYCLIC_STEP_SIZE = 5 * STEPS_PER_EPOCH
+LR_BOUNDARIES = [STEPS_PER_EPOCH * bound for bound in
+                 [50, 95, 153, 195, 220]]
+LR_VALUES = [1e-1 * decay for decay in
+             [1, 1e-1, 1e-2, 1e-3, 1e-4, 1e-5]]
+
 DEBUG = True
 
 class SimpNet600(client_model.cifar10.Cifar10Base):
@@ -27,6 +32,17 @@ class SimpNet600(client_model.cifar10.Cifar10Base):
 
   From "Towards Principled Design of Deep Convolutional Networks:
          Introducing SimpNet" (https://arxiv.org/abs/1802.06205).
+
+  Their Paper/code details:
+  - AdaDelta
+    - LR scheduler:
+      - base_ln: 0.1
+      - LR: 1e-1, 1e-2, 1e-3, 1e-4, 1e-5, 1e-6,  1e-7
+      - step : 50k,   95k,  153k, 195k, 220k, 270k
+  - regularizer: wt decay L2 0.005
+  - max iter: 400k
+  - Xavier initializer
+  -
   """
   filters = {1: 40,
              2: 60,
@@ -41,13 +57,24 @@ class SimpNet600(client_model.cifar10.Cifar10Base):
 
   our_optimizer = keras.optimizers.Nadam()
   our_optimizer = keras.optimizers.Adam(
-  #our_optimizer = tfa.optimizers.LAMB(
     learning_rate=tfa.optimizers.Triangular2CyclicalLearningRate(
       initial_learning_rate=1e-4,
       maximal_learning_rate=1e-2,
-      step_size=STEP_SIZE,
+      step_size=CYCLIC_STEP_SIZE,
       scale_mode="cycle",
       name="MyCyclicScheduler")
+  )
+  our_optimizer = keras.optimizers.Adadelta(
+    learning_rate=keras.optimizers.schedules.PiecewiseConstantDecay(
+      LR_BOUNDARIES, LR_VALUES)
+  )
+  our_optimizer = keras.optimizers.Adam(
+    learning_rate=tfa.optimizers.CyclicalLearningRate(
+      initial_learning_rate=1e-5,
+      maximal_learning_rate=1e-1,
+      step_size=CYCLIC_STEP_SIZE,
+      scale_fn=keras.optimizers.schedules.PiecewiseConstantDecay(
+        [5, 13, 19, 30, 40], LR_VALUES))
   )
 
   def _create(self, f_ten: tf.Tensor, s_ten: tf.Tensor) -> tf.Tensor:
