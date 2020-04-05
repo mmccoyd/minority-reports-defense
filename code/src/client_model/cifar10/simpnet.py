@@ -12,6 +12,7 @@ from tensorflow.keras import layers
 from tensorflow.keras.callbacks import LearningRateScheduler
 import tensorflow_addons as tfa
 
+from client_model.spaconv import SpaConv2D
 import client_model.cifar10
 import lib.util.tensor as tensor # for LayerImgToStr, _d_print
 
@@ -77,62 +78,68 @@ class SimpNet600(client_model.cifar10.Cifar10Base):
         [5, 13, 19, 30, 40], LR_VALUES))
   )
 
+  def _group(self, idx, wt_num, inputs, drop=None):
+    """Make layer group. Input is f_ten."""
+    drop = self.drop if drop is None else drop
+    f_ten = layers.Conv2D(self.filters[wt_num], self.kern, padding='same',
+                          kernel_regularizer=keras.regularizers.l2(0.005),
+                          name=f'Conv{idx}')(inputs)
+    _d_print(f_ten, f'Conv{idx} out')
+    f_ten = layers.Activation('relu', name=f'Relu{idx}')(f_ten)
+    f_ten = layers.BatchNormalization(name=f'BN{idx}')(f_ten)
+    if drop != 0:
+      f_ten = layers.Dropout(drop, name=f'Drop{idx}')(f_ten)
+
+    _d_print(f_ten, f'Conv{idx} out final')
+
+    return f_ten
+
+  def _pool(self, idx, inputs, drop):
+    """Make max pooling layer(s). Input is f_ten"""
+    f_ten = inputs
+    f_ten = layers.MaxPooling2D(pool_size=(2, 2), name=f'Pool{idx}')(f_ten)
+    f_ten = layers.Dropout(drop, name=f'Drop{idx}')(f_ten)
+    _d_print(f_ten, f'Pool{idx} out')
+    return f_ten
+
+  def _make_layers(self, ten):
+    """Make layers from tensor input, which could be f_ten or [f_ten, s_ten]."""
+    ten = self._group(1, 1, ten)
+
+    ten = self._group(2, 2, ten)
+    ten = self._group(3, 2, ten)
+    ten = self._group(4, 2, ten)
+
+    ten = self._group(5, 5, ten, drop=0)
+
+    ten = self._pool(5, ten, drop=0.1)
+
+    ten = self._group(6, 6, ten)
+    ten = self._group(7, 6, ten)
+    ten = self._group(8, 6, ten)
+    ten = self._group(9, 6, ten)
+
+    ten = self._group(10, 10, ten, drop=0)
+
+    ten = self._pool(10, ten, drop=0.2)
+
+    ten = self._group(11, 11, ten, drop=0.2)
+
+    ten = self._group(12, 12, ten, drop=0.2)
+
+    ten = self._group(13, 13, ten, drop=0)
+    return ten
+
   def _create(self, f_ten: tf.Tensor, s_ten: tf.Tensor) -> tf.Tensor:
     """Build layer chain."""
     del s_ten
-    ten = f_ten
-
-    def group(idx, wt_num, inputs, drop=self.drop):
-      """Make layer group"""
-      f_ten = layers.Conv2D(self.filters[wt_num], self.kern, padding='same',
-                            kernel_regularizer=keras.regularizers.l2(0.005),
-                            name=f'Conv{idx}')(inputs)
-      _d_print(f_ten, f'Conv{idx} out')
-      f_ten = layers.Activation('relu', name=f'Relu{idx}')(f_ten)
-      f_ten = layers.BatchNormalization(name=f'BN{idx}')(f_ten)
-      if drop != 0:
-        f_ten = layers.Dropout(drop, name=f'Drop{idx}')(f_ten)
-
-      _d_print(f_ten, f'Conv{idx} out final')
-
-      return f_ten
-
-    def pool(idx, inputs, drop):
-      """Make max pooling layer(s)"""
-      f_ten = inputs
-      f_ten = layers.MaxPooling2D(pool_size=(2, 2), name=f'Pool{idx}')(f_ten)
-      f_ten = layers.Dropout(drop, name=f'Drop{idx}')(f_ten)
-      _d_print(f_ten, f'Pool{idx} out')
-      return f_ten
 
     print(f'CNN {type(self).__name__}: ')
 
-    # Make layers
-    ten = group(1, 1, ten)
+    # Make early layers
+    ten = self._make_layers(f_ten)
 
-    ten = group(2, 2, ten)
-    ten = group(3, 2, ten)
-    ten = group(4, 2, ten)
-
-    ten = group(5, 5, ten, drop=0)
-
-    ten = pool(5, ten, drop=0.1)
-
-    ten = group(6, 6, ten)
-    ten = group(7, 6, ten)
-    ten = group(8, 6, ten)
-    ten = group(9, 6, ten)
-
-    ten = group(10, 10, ten, drop=0)
-
-    ten = pool(10, ten, drop=0.2)
-
-    ten = group(11, 11, ten, drop=0.2)
-
-    ten = group(12, 12, ten, drop=0.2)
-
-    ten = group(13, 13, ten, drop=0)
-
+    # Make final layers
     ten = layers.GlobalMaxPooling2D(name='MaxPool')(ten)
     ten = layers.Dropout(0.2, name='Drop_last')(ten)
     _d_print(ten, 'Drop')
@@ -141,3 +148,56 @@ class SimpNet600(client_model.cifar10.Cifar10Base):
     _d_print(ten, 'Dense')
 
     return ten  # logit
+
+class SimpNet600Sparse(SimpNet600):
+  """Sparse version."""
+
+  def _group(self, idx, wt_num, inputs, drop=None):
+    """Make layer group. Input is [f_ten, s_ten]."""
+    # Clean up inputs
+    drop = self.drop if drop is None else drop
+    f_ten, s_ten = inputs
+
+    # Conv, Relu, BN, Drop
+    f_ten, s_ten = SpaConv2D(
+      self.filters[wt_num], self.kern, padding='same',
+      # TODO TODO kernel_regularizer=keras.regularizers.l2(0.005),
+      name=f'Conv{idx}')([f_ten, s_ten])
+    _d_print([f_ten, s_ten], f'Conv{idx} out')
+    f_ten = layers.Activation('relu', name=f'Relu{idx}')(f_ten)
+    f_ten = layers.BatchNormalization(name=f'BN{idx}')(f_ten)
+    if drop != 0:
+      f_ten = layers.Dropout(drop, name=f'Drop{idx}')(f_ten)
+
+    _d_print([f_ten, s_ten], f'Conv{idx} out final')
+    return f_ten, s_ten
+
+  def _pool(self, idx, inputs, drop):
+    """Make max pooling layers. Input is [f_ten, s_ten]."""
+    # Separate inputs
+    f_ten, s_ten = inputs
+
+    # Max pool both. Drop for f_ten
+    f_ten = layers.MaxPooling2D(pool_size=(2, 2), name=f'Pool{idx}')(f_ten)
+    f_ten = layers.Dropout(drop, name=f'Drop{idx}')(f_ten)
+    s_ten = layers.MaxPooling2D(pool_size=(2, 2), name=f'Pool{idx}-Sp')(s_ten)
+
+    _d_print([f_ten, s_ten], f'Pool{idx} out')
+    return f_ten, s_ten
+
+  def _create(self, f_ten: tf.Tensor, s_ten: tf.Tensor) -> tf.Tensor:
+    """Build layer chain."""
+    print(f'CNN {type(self).__name__}: ')
+
+    # Make sparse layers
+    f_ten, s_ten = self._make_layers([f_ten, s_ten])
+
+    # Make final layers
+    f_ten = layers.GlobalMaxPooling2D(name='MaxPool')(f_ten)
+    f_ten = layers.Dropout(0.2, name='Drop_last')(f_ten)
+    _d_print(f_ten, 'Drop')
+
+    f_ten = layers.Dense(CLASSES)(f_ten)
+    _d_print(f_ten, 'Dense')
+
+    return f_ten  # logit
