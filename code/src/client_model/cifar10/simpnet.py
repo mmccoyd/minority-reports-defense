@@ -58,6 +58,7 @@ class SimpNet600(client_model.cifar10.Cifar10Base):
     def group(idx, wt_num, inputs, drop=self.drop):
       """Make layer group"""
       f_ten = layers.Conv2D(self.filters[wt_num], self.kern, padding='same',
+                            kernel_regularizer=keras.regularizers.l2(0.005),
                             name=f'Conv{idx}')(inputs)
       _d_print(f_ten, f'Conv{idx} out')
       f_ten = layers.Activation('relu', name=f'Relu{idx}')(f_ten)
