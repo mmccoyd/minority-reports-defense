@@ -12,6 +12,7 @@
 
 # Core
 tensorflow==2.1.0
+tensorflow-addons
 
 pyyaml   # to read config.cfg
 
