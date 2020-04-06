@@ -51,6 +51,9 @@ class SimpNet600(client_model.cifar10.Cifar10Base):
   filters = {1: 40, 2: 60, 5: 72, 6: 73, 10: 81, 11: 82, 12: 90, 13: 120,}
   kern = 3
   drop = 0.1
+  conv_args = dict(kernel_initializer=keras.initializers.he_normal(),
+                   kernel_regularizer=keras.regularizers.l2(0.001),
+  )
 
   def suggested_optimizer(_self, batches_per_epoch):
     old_opt = keras.optimizers.Adam(
@@ -76,13 +79,11 @@ class SimpNet600(client_model.cifar10.Cifar10Base):
     print(f'Client optimizer: {opt.get_config()}', flush=True)
     return opt
 
-
   def _group(self, idx, wt_num, inputs, drop=None):
     """Make layer group. Input is f_ten."""
     drop = self.drop if drop is None else drop
     f_ten = layers.Conv2D(self.filters[wt_num], self.kern, padding='same',
-                          # TODOkernel_regularizer=keras.regularizers.l2(0.005),
-                          name=f'Conv{idx}')(inputs)
+                          name=f'Conv{idx}', **self.conv_args)(inputs)
     _d_print(f_ten, f'Conv{idx} out')
     f_ten = layers.Activation('relu', name=f'Relu{idx}')(f_ten)
     f_ten = layers.BatchNormalization(name=f'BN{idx}')(f_ten)
@@ -133,7 +134,7 @@ class SimpNet600(client_model.cifar10.Cifar10Base):
     """Build layer chain."""
     del s_ten
 
-    print(f'CNN {type(self).__name__}: ')
+    print(f'CNN {type(self).__name__}: Args: {self.conv_args}')
 
     # Make early layers
     ten = self._make_layers(f_ten)
@@ -160,8 +161,7 @@ class SimpNet600Sparse(SimpNet600):
     # Conv, Relu, BN, Drop
     f_ten, s_ten = SpaConv2D(
       self.filters[wt_num], self.kern, padding='same',
-      # TODO TODO kernel_regularizer=keras.regularizers.l2(0.005),
-      name=f'Conv{idx}')([f_ten, s_ten])
+      name=f'Conv{idx}', **self.conv_args)([f_ten, s_ten])
     _d_print([f_ten, s_ten], f'Conv{idx} out')
     f_ten = layers.Activation('relu', name=f'Relu{idx}')(f_ten)
     f_ten = layers.BatchNormalization(name=f'BN{idx}')(f_ten)
@@ -186,7 +186,7 @@ class SimpNet600Sparse(SimpNet600):
 
   def _create(self, f_ten: tf.Tensor, s_ten: tf.Tensor) -> tf.Tensor:
     """Build layer chain."""
-    print(f'CNN {type(self).__name__}: ')
+    print(f'CNN {type(self).__name__}: Args: {self.conv_args}')
 
     # Make sparse layers
     f_ten, s_ten = self._make_layers([f_ten, s_ten])
