@@ -8,7 +8,7 @@
 from tensorflow.keras import backend as K
 from tensorflow.keras.layers import Input, Lambda
 from tensorflow.keras.models import Model
-from tensorflow.keras.callbacks import LearningRateScheduler
+import tensorflow.keras.optimizers as optimizers
 
 from lib.util.tensor import debug_call, LayerImgToStr
 
@@ -17,9 +17,11 @@ DEBUG = False
 class Base(Model):
   """Base class of client models we defend. [image, sparsity] -> logit."""
 
-  """Expenential decay learn rate scheduler, for use as fit() callback."""
-  learn_rate_sched = LearningRateScheduler(lambda ep: 1e-3 * 0.95 ** ep,
-                                           verbose=0)
+  def suggested_optimizer(_self, batches_per_epoch):
+    """Suggested optimizer is Adom w/ exp. decay 1e-3, 0.95, once per epoch."""
+    return optimizers.Adam(
+      learning_rate=optimizers.schedules.ExponentialDecay(
+        1e-3, batches_per_epoch, 0.95))
 
   def __init__(self):
     """Get layers from child. Pass input/output to parent."""

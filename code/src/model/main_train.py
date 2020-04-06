@@ -37,9 +37,10 @@ def main(cfg):
                                 cfg.train_use_occlude)
 
     # Train
-    model_.compile(optimizer=inner_model.our_optimizer,
-                   loss=loss_object,
-                   metrics=['accuracy'])
+    model_.compile(
+      optimizer=inner_model.suggested_optimizer(builder.num_batches(BATCH_SZ)),
+      loss=loss_object,
+      metrics=['accuracy'])
     hist_logger = CSVLogger(
       os.path.join(model_store.models_reps_dir, 'model_occlude.csv'),
       separator='\t')

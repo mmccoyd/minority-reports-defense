@@ -15,8 +15,7 @@ import lib.util.tensor as tensor # for LayerImgToStr, _d_print
 
 _d_print = tensor._d_print
 
-STEPS_PER_EPOCH = 350
-LR_BOUNDARIES = [STEPS_PER_EPOCH * bound for bound in [200, 250, 300]]
+LR_EPOCH_BOUNDARIES = [200, 250, 300]
 LR_0 = 1e-2
 LR_VALUES = [LR_0 * decay for decay in [1, 1e-1, 1e-2, 1e-3]]
 
@@ -35,11 +34,13 @@ class StrivingAllCnnC(client_model.cifar10.Cifar10Base):
   - Learning rate (3.2.1):  [200, 250, 300]
 
   """
-  # Optimizer:
-  our_optimizer = keras.optimizers.SGD(
-    learning_rate=keras.optimizers.schedules.PiecewiseConstantDecay(
-      LR_BOUNDARIES, LR_VALUES),
-    momentum=0.9)
+  def suggested_optimizer(_self, batches_per_epoch):
+    """SGD w/ piecwise constant decay."""
+      return  keras.optimizers.SGD(
+        learning_rate=keras.optimizers.schedules.PiecewiseConstantDecay(
+          [batches_per_epoch * bound for bound in LR_EPOCH_BOUNDARIES]
+          LR_VALUES),
+        momentum=0.9)
 
   def _create(self, f_ten: tf.Tensor, s_ten: tf.Tensor) -> tf.Tensor:
     """Build layer chain."""

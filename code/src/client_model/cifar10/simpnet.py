@@ -19,12 +19,15 @@ import lib.util.tensor as tensor # for LayerImgToStr, _d_print
 _d_print = tensor._d_print
 
 CLASSES = 10
-STEPS_PER_EPOCH = 87
-CYCLIC_STEP_SIZE = 5 * STEPS_PER_EPOCH
-LR_BOUNDARIES = [STEPS_PER_EPOCH * bound for bound in
-                 [50, 95, 153, 195, 220]]
-LR_VALUES = [1e-1 * decay for decay in
-             [1, 1e-1, 1e-2, 1e-3, 1e-4, 1e-5]]
+
+# Cyclic LR: Cycle is step up + step down.
+CY_BOUNDS_EP = [20, 40, 60, 80, 100]   # Epochs of LR decay boundaries
+CY_EP_PER_STEP = 2.5  # Epochs per step. Cycle is twice this
+CY_EP_PER_CY = 2 * CY_EP_PER_STEP  # The definition of Cycle = 2 * Steps. Fixed
+CY_BOUND_CY = [ep / CY_EP_PER_CY for ep in CY_BOUNDS_EP]# bounds in cycles Fixed
+
+LR_VALUES = [1e-1 * decay
+             for decay in [1, 1e-1, 1e-2, 1e-3, 1e-4, 1e-5]]
 
 DEBUG = True
 
@@ -45,44 +48,40 @@ class SimpNet600(client_model.cifar10.Cifar10Base):
   - Xavier initializer
   -
   """
-  filters = {1: 40,
-             2: 60,
-             5: 72,
-             6: 73,
-             10: 81,
-             11: 82,
-             12: 90,
-             13: 120,}
+  filters = {1: 40, 2: 60, 5: 72, 6: 73, 10: 81, 11: 82, 12: 90, 13: 120,}
   kern = 3
   drop = 0.1
 
-  our_optimizer = keras.optimizers.Nadam()
-  our_optimizer = keras.optimizers.Adam(
-    learning_rate=tfa.optimizers.Triangular2CyclicalLearningRate(
-      initial_learning_rate=1e-4,
-      maximal_learning_rate=1e-2,
-      step_size=CYCLIC_STEP_SIZE,
-      scale_mode="cycle",
-      name="MyCyclicScheduler")
-  )
-  our_optimizer = keras.optimizers.Adadelta(
-    learning_rate=keras.optimizers.schedules.PiecewiseConstantDecay(
-      LR_BOUNDARIES, LR_VALUES)
-  )
-  our_optimizer = keras.optimizers.Adam(
-    learning_rate=tfa.optimizers.CyclicalLearningRate(
-      initial_learning_rate=1e-5,
-      maximal_learning_rate=1e-1,
-      step_size=CYCLIC_STEP_SIZE,
-      scale_fn=keras.optimizers.schedules.PiecewiseConstantDecay(
-        [5, 13, 19, 30, 40], LR_VALUES))
-  )
+  def suggested_optimizer(_self, batches_per_epoch):
+    old_opt = keras.optimizers.Adam(
+      learning_rate=tfa.optimizers.Triangular2CyclicalLearningRate(
+        initial_learning_rate=1e-4,
+        maximal_learning_rate=1e-2,
+        step_size=batches_per_epoch * CY_EP_PER_STEP,
+        scale_mode="cycle",
+        name="MyCyclicScheduler")
+    )
+    #old_opt = keras.optimizers.Adadelta(
+    #  learning_rate=keras.optimizers.schedules.PiecewiseConstantDecay(
+    #    LR_BOUNDARIES, LR_VALUES)
+    #)
+    opt = keras.optimizers.Adam(
+      learning_rate=tfa.optimizers.CyclicalLearningRate(
+        initial_learning_rate=1e-5,
+        maximal_learning_rate=1e-1,
+        step_size=batches_per_epoch * CY_EP_PER_STEP,
+        scale_fn=keras.optimizers.schedules.PiecewiseConstantDecay(
+          CY_BOUND_CY, LR_VALUES))
+    )
+    print(f'Client optimizer: {opt.get_config()}', flush=True)
+    return opt
+
 
   def _group(self, idx, wt_num, inputs, drop=None):
     """Make layer group. Input is f_ten."""
     drop = self.drop if drop is None else drop
     f_ten = layers.Conv2D(self.filters[wt_num], self.kern, padding='same',
-                          kernel_regularizer=keras.regularizers.l2(0.005),
+                          # TODOkernel_regularizer=keras.regularizers.l2(0.005),
                           name=f'Conv{idx}')(inputs)
     _d_print(f_ten, f'Conv{idx} out')
     f_ten = layers.Activation('relu', name=f'Relu{idx}')(f_ten)

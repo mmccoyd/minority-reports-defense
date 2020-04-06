@@ -197,6 +197,10 @@ class DatasetBuilder(object):
                                                       drop_remainder=True)
     return ret
 
+  def num_batches(self, batch_size):
+    """Return training examples // batch_size."""
+    return self.info.splits['train'].num_examples // batch_size
+
   def __repr__(self):
     rep = (self.__class__.__qualname__ + '\n'
            f' dataset: {self.name}, train ratio: {self.train_ratio}\n')

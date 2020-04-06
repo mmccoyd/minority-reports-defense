@@ -7,7 +7,6 @@
 
 import tensorflow as tf
 from tensorflow.keras import layers
-from tensorflow.keras.callbacks import LearningRateScheduler
 
 import client_model.cifar10
 from client_model.spaconv import SpaConv2D
@@ -25,14 +24,9 @@ class StrivingAllCnnCSparse(client_model.cifar10.Cifar10Base):
 
   Paper details of training:
   - Epochs (3.2.1): 350
-  - Learning rate (3.2.1):  [200, 250, 300]
+  - Learning rate (3.2.1):  [200, 250, 300] [1e-3, 1e-4, 1e-5, 1e-6]
 
   """
-  learn_rate_sched = LearningRateScheduler(
-    lambda ep: 0.001 if ep < 200 else (0.0001 if ep < 250 else
-                                     (0.00001 if ep < 300 else 0.000001)),
-    verbose=0)
-
   def _create(self, f_ten: tf.Tensor, s_ten: tf.Tensor) -> tf.Tensor:
     """Build layer chain."""
     cn1 = 96, (3, 3)
