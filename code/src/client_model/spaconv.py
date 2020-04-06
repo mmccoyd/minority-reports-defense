@@ -36,6 +36,8 @@ class SpaConv2D(tf.keras.layers.Layer):
                strides = (1, 1),
                padding = 'valid',
                use_bias: bool = False,
+               kernel_initializer='glorot_uniform',
+               kernel_regularizer=None,
                **kwargs):
     """Create layers used."""
     assert use_bias == False
@@ -55,6 +57,8 @@ class SpaConv2D(tf.keras.layers.Layer):
     self.feature_conv = Conv2D(filters, kernel_size,
                                strides=strides,
                                padding=padding,
+                               kernel_initializer=kernel_initializer,
+                               kernel_regularizer=kernel_regularizer,
                                use_bias=False,
                                name=f'{name}-SpInvCv-out')
     self.counts = Conv2D(1, kernel_size,
