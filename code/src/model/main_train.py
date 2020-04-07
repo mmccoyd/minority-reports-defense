@@ -17,7 +17,7 @@ import data
 import model
 from lib.util.file import link
 
-BATCH_SZ = 64
+BATCH_SZ = 512
 VERBOSE_TRAIN = 2 # 0: none,  2: time, results,  1: 2 + batches progress
 log_file = True
 
