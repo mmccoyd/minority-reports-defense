@@ -20,14 +20,15 @@ _d_print = tensor._d_print
 
 CLASSES = 10
 
+BOUNDS_EP = [20, 40, 60, 80, 100]   # Epochs of LR decay boundaries
+BOUNDS_EP = [5 * ep for ep in [20, 40, 60, 80, 100, 120]]
+
 # Cyclic LR: Cycle is step up + step down.
-CY_BOUNDS_EP = [20, 40, 60, 80, 100]   # Epochs of LR decay boundaries
 CY_EP_PER_STEP = 2.5  # Epochs per step. Cycle is twice this
 CY_EP_PER_CY = 2 * CY_EP_PER_STEP  # The definition of Cycle = 2 * Steps. Fixed
-CY_BOUND_CY = [ep / CY_EP_PER_CY for ep in CY_BOUNDS_EP]# bounds in cycles Fixed
+CY_BOUNDS_CY = [ep / CY_EP_PER_CY for ep in BOUNDS_EP]# bounds cycles. Fixed
 
-LR_VALUES = [1e-1 * decay
-             for decay in [1, 1e-1, 1e-2, 1e-3, 1e-4, 1e-5]]
+LR_VALUES = [1e-1, 1e-2, 1e-3, 1e-4, 1e-5, 1e-6, 1e-7]
 
 DEBUG = True
 
@@ -56,6 +57,10 @@ class SimpNet600(client_model.cifar10.Cifar10Base):
   )
 
   def suggested_optimizer(_self, batches_per_epoch):
+    old_opt = keras.optimizers.Adadelta(  # trying to match theirs
+      learning_rate=keras.optimizers.schedules.PiecewiseConstantDecay(
+        BOUNDS_EP, LR_VALUES)
+    )
     old_opt = keras.optimizers.Adam(
       learning_rate=tfa.optimizers.Triangular2CyclicalLearningRate(
         initial_learning_rate=1e-4,
@@ -64,17 +69,13 @@ class SimpNet600(client_model.cifar10.Cifar10Base):
         scale_mode="cycle",
         name="MyCyclicScheduler")
     )
-    #old_opt = keras.optimizers.Adadelta(
-    #  learning_rate=keras.optimizers.schedules.PiecewiseConstantDecay(
-    #    LR_BOUNDARIES, LR_VALUES)
-    #)
     opt = keras.optimizers.Adam(
       learning_rate=tfa.optimizers.CyclicalLearningRate(
-        initial_learning_rate=1e-5,
-        maximal_learning_rate=1e-1,
+        initial_learning_rate=1e-6,
+        maximal_learning_rate=1e-2,
         step_size=batches_per_epoch * CY_EP_PER_STEP,
         scale_fn=keras.optimizers.schedules.PiecewiseConstantDecay(
-          CY_BOUND_CY, LR_VALUES))
+          CY_BOUNDS_CY, LR_VALUES))
     )
     print(f'Client optimizer: {opt.get_config()}', flush=True)
     return opt
