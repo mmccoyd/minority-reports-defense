@@ -1,0 +1,20 @@
+# Exclude file to define context for docker image creation
+
+###
+# Default exclude everything
+*
+
+###
+# Exceptions for the files we want
+
+# Image setup
+!requirements.txt
+
+# Documentation
+!LICENSE
+!README.md
+
+# Code
+!notebooks
+!src
+

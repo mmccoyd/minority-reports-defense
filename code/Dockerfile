@@ -1,24 +1,42 @@
-# Create docker container with Minority Report requirements.
+# Create notebook server container with Minority Report requirements and code.
 
 # Create with:
-#   docker build -t mr-tf .
+#   code %  docker build --tag mr-tf .
 #
-# Simple test run that container worked:
-#   docker run -it -u $(id -u):$(id -g) --rm mr-tf
+# Run may optionally mount project code and intended results directories
+# code % \
+#   docker run -it -u $(id -u):$(id -g) --rm \
+#   -p 127.0.0.1:8888:8888
+#   --name test-tf   
+#   mr-tf
 
-# Base
-FROM tensorflow/tensorflow:2.1.0-gpu-py3
+#    --mount type=bind,src=$PWD/code,dst=/tf/code \
+#    --mount type=bind,src=$PWD/results,dst=/tf/results \
 
-# Upgrade pip tools
+######
+
+# From Tensorflow Jupyter
+FROM tensorflow/tensorflow:2.2.0-jupyter
+
+# Upgrade pip
 RUN pip install --upgrade pip setuptools
 
+# Install requirements
+COPY requirements.txt /tmp/
+RUN pip install --no-cache-dir --requirement /tmp/requirements.txt
 
-# Rest is copy for docker example
-WORKDIR /usr/src/app
-
-COPY requirements.txt ./
-RUN pip install --no-cache-dir -r requirements.txt
-
+# Copy code
+WORKDIR /tf/code
 COPY . .
 
+# Volumes
+#RUN mkdir /tf/results
+#VOLUME /tf/results
+
+#WORKDIR /tf
+
 # CMD: Use whatever tensorflow sets
+
+
+# TODO: dockerfile from stdin
+# 
