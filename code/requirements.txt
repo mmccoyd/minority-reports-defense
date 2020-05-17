@@ -9,25 +9,35 @@
 # - enter environment
 # - pip install -r requirements.txt
 
+####
+# MR Defense framework
+tensorflow==2.2.0          # Model, Layers, etc.
+tensorflow-addons==0.10.0  # Optimizers
 
-# Core
-tensorflow==2.1.0
-tensorflow-addons
-
-pyyaml   # to read config.cfg
-
-scipy      # for softmax 
+scipy      # for softmax, imgsave|reag
 pandas     # for data logs (repetitions, targets, etc)
 xarray     # for metrics over repetitions
 
+####
+# Development and Deployment
+
+pyyaml     # to read config.cfg
+
 matplotlib  # 3.1.1 # for accuracy plots, prediction grid plots
-pydot   # 1.4.1 for keras.utils.plot_model
-graphviz  # for pydot. You also need the OS package for graphviz
+pydot       # 1.4.1 for keras.utils.plot_model
+graphviz    # for pydot. You also need the OS package for graphviz
+
+# Notebooks + git sanity
+jupyterlab
+jupytext    # split inputs (code/text) of notebook to separate file
+
+
+####
+# Old
 
 # Images 
 #pillow  # 5.4.1  used by data.gtsrb load_data as newer PIL
 #imageio  # 2.5.0 for reading GTSRB and plots
-
 
 
 

@@ -1,18 +1,10 @@
-#! /bin/sh
-
-
-
 # TF / docker basics
-
 
 https://www.tensorflow.org/install/docker
 Confirm GPU
 docker run --gpus all --rm nvidia/cuda nvidia-smi
 
-
 # Our stuff
-
-
 
 # Start docker tf image, load extra packages, stay so can run commands
 
@@ -26,7 +18,6 @@ export PYTHONPATH=/home/venvtf15/lib/
 # Then install needed packages, and leave running.
 # pip3 install  --upgrade pip
 # pip3 install tensorflow==1.15.0
-# pip3 install pyyaml scipy  pandas 
 
 
 # run docker tensorflow with our directories
