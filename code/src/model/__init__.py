@@ -21,5 +21,4 @@ import os
 import tensorflow as tf
 
 from .store import ModelStore
-from .ourmodel_trainer import TrainerModel
 #from .defended import DefStore

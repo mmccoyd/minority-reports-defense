@@ -15,6 +15,7 @@ from tensorflow.keras.callbacks import CSVLogger
 from config import cfg
 import data
 import model
+import train.ourmodel_trainer as ourmodel_trainer
 from lib.util.file import link
 
 BATCH_SZ = 512
@@ -29,7 +30,7 @@ def main(cfg):
     """Train model on one randomization of data."""
     # Model: get new model
     inner_model = model_store.getblankmodel()
-    model_ = model.TrainerModel(inner_model, cfg.occlude,
+    model_ = ourmodel_trainer.TrainerModel(inner_model, cfg.occlude,
                                 cfg.train_use_occlude)
 
     # Data: get as datasets and number of batches

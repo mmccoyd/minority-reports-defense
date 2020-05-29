@@ -10,8 +10,8 @@ import os
 from config import cfg
 
 import data.main_randomize
-import model.main_train
-import model.main_train_report
+import train.main_train
+import train.main_train_report
 import predict.main_predict_grid
 import predict.main_predict_plot
 import predict.main_predict_stats
@@ -37,13 +37,13 @@ def main(cfg):
 
   ###
   # Train
-  # Train models
-  model.main_train.main(cfg) # Result -> Predictions, Lower bound, Attack
+  # Train client model
+  train.main_train.main(cfg) # Result -> Predictions, Lower bound, Attack
   if REPORT:
     # Report accuracy
-    model.main_train_report.main(cfg)
+    train.main_train_report.main(cfg)
 
-
+  return
   ###
   # Predict on benign images, validation/test
   # Creating occluded prediction grid

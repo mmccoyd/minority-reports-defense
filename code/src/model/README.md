@@ -1,4 +1,7 @@
-# Model
+# Defended Model
+
+Model : img -> (softmax, attack conf)
+
 
 Models predict on data with sparsity patch, or rarely without one.
 
