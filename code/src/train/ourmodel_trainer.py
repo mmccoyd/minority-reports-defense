@@ -18,7 +18,9 @@ LOG = 1  # Levels: 0, 1, 2
 class TrainerModel(tf.keras.Model):
   """Train wrapped sparse model using random occludes. Input is just images."""
 
-  def __init__(self, inner_model: tf.keras.Model, occlude_sz: int,
+  def __init__(self,
+               inner_model: tf.keras.Model,
+               occlude_sz: int,
                train_use_occlude: bool = True):
     """Wrap untrained, or not sparse trained, model. Setup occlude size.
 

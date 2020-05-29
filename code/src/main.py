@@ -10,8 +10,8 @@ import os
 from config import cfg
 
 import data.main_randomize
-import train.main_train
-import train.main_train_report
+import app.train
+import app.train_report
 import predict.main_predict_grid
 import predict.main_predict_plot
 import predict.main_predict_stats
@@ -38,10 +38,10 @@ def main(cfg):
   ###
   # Train
   # Train client model
-  train.main_train.main(cfg) # Result -> Predictions, Lower bound, Attack
+  app.train.main(cfg) # Result -> Predictions, Lower bound, Attack
   if REPORT:
     # Report accuracy
-    train.main_train_report.main(cfg)
+    app.train_report.main(cfg)
 
   return
   ###

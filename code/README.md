@@ -14,7 +14,7 @@ Running:
 ```
 code $ pip install -r requirements.txt
 code $ cd src
-src $ python3 -m main.py
+src $ python3 -m main
 ```
 
 Will:
