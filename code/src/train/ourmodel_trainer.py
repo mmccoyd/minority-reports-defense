@@ -3,7 +3,7 @@
 ## This program is licensed under the BSD 2-Clause license,
 ## contained in the LICENSE file in the root code directory.
 
-"""Model to train image -> logit, using random occludes."""
+"""Train a client model, (image, sparse) -> class logit, with random occlude."""
 
 import numpy as np
 import tensorflow as tf
@@ -16,7 +16,7 @@ import model.lib.mask_ones as mask_ones
 LOG = 1  # Levels: 0, 1, 2
 
 class TrainerModel(tf.keras.Model):
-  """Train wrapped sparse model using random occludes. Input is just images."""
+  """Train provided sparse model using random occludes. Input is just images."""
 
   def __init__(self,
                inner_model: tf.keras.Model,
@@ -25,7 +25,7 @@ class TrainerModel(tf.keras.Model):
     """Wrap untrained, or not sparse trained, model. Setup occlude size.
 
     Args:
-    - inner_model: model [image, sparse] -> logit for label classes
+    - inner_model: model [image, sparse] -> image dataset class logits
     - occlude_sz: size to use in random occlude of input for train/predict
     - train_use_occlude: whether to occlude in training (default: True)
     """

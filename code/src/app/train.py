@@ -3,9 +3,7 @@
 ## This program is licensed under the BSD 2-Clause license,
 ## contained in the LICENSE file in the root code directory.
 
-"""Glue app to train client model. Using client_models and train packages."""
-
-"""Train model for reps, save, save meta info."""
+"""App to train model for each rep, save, save meta info."""
 
 from contextlib import ExitStack, redirect_stdout
 import os

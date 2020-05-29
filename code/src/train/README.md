@@ -1,4 +1,17 @@
 # Trainer model
 
-Trains client model to handle sparse input.
+Trains a provided client model, (image, sparse) -> class logit, on sparse input.
 
+# Use
+
+```
+import train
+
+client_model = Foo()  # (image, sparse) -> class logits
+
+trainer = train.TrainerModel(client_model, ...)
+trainer.compile(...)
+trainer.fit(...)
+
+logit = client_model(...)
+```
