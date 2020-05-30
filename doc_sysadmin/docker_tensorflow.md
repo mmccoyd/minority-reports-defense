@@ -11,7 +11,7 @@ Serve notebooks from a host dir.
 ```
 docker run -it --rm \
   -p 127.0.0.1:8888:8888 \
-  --mount type=bind,src=/Users/$USER/notebooks,dst=/tf/notebooks \
+  --mount type=bind,src=${PWD}/notebooks,dst=/tf/code/notebooks \
   --name test-tf \
   mr-tf22 
 ```

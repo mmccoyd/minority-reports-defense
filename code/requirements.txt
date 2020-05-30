@@ -21,6 +21,8 @@ xarray     # for metrics over repetitions
 ####
 # Development and Deployment
 
+tensorboard_plugin_profile
+
 pyyaml     # to read config.cfg
 
 matplotlib  # 3.1.1 # for accuracy plots, prediction grid plots

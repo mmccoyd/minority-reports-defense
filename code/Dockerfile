@@ -19,7 +19,7 @@
 FROM tensorflow/tensorflow:2.2.0-jupyter
 
 # Upgrade pip
-RUN pip install --upgrade pip setuptools
+RUN pip install --no-cache-dir --upgrade pip setuptools
 
 # Install requirements
 COPY requirements.txt /tmp/
