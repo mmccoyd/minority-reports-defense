@@ -9,7 +9,7 @@ import os
 
 from config import cfg
 
-import data.main_randomize
+import app.data_randomize
 import app.train
 import app.train_report
 import predict.main_predict_grid
@@ -33,7 +33,7 @@ def main(cfg):
   # Create randomizations of the train/validation indexes, if non exists
   # To do n=foo replications of the train, predict, attack experiment.
   if not os.path.exists(cfg.data_savedir_lnk):
-    data.main_randomize.main(cfg) # Result -> Train
+    app.data_randomize.main(cfg) # Result -> Train
 
   ###
   # Train
