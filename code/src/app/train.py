@@ -7,6 +7,7 @@
 
 from contextlib import ExitStack, redirect_stdout
 import os
+from datetime import datetime
 
 import tensorflow as tf
 import tensorflow.keras.backend as K
@@ -23,6 +24,7 @@ VERBOSE_TRAIN = 2 # 0: none,  2: time, results,  1: 2 + batches progress
 log_file = True
 
 loss_object = tf.keras.losses.SparseCategoricalCrossentropy(from_logits=True)
+log_dir = '../../results/logs'  # TODO use cfg.results dir as base
 
 def main(cfg):
 
@@ -49,13 +51,21 @@ def main(cfg):
       optimizer=optimizer,
       loss=loss_object,
       metrics=['accuracy'])
+
+    # Create a TensorBoard callback
+    logs = "logs/" + datetime.now().strftime("%Y%m%d-%H%M%S")
+
+    tboard_callback = tf.keras.callbacks.TensorBoard(log_dir = log_dir,
+                                                     histogram_freq = 1,
+                                                     profile_batch = '500,520')
+
     trainer.fit(
       data_sets['train'].repeat().prefetch(3),
       steps_per_epoch=splits['train'].num_examples // BATCH_SZ,
       epochs=cfg.epochs,
       validation_data=data_sets['validation'].prefetch(3),
       validation_steps=splits['validation'].num_examples // BATCH_SZ,
-      callbacks=[hist_logger],
+      callbacks=[hist_logger, tboard_callback],
       verbose=VERBOSE_TRAIN,
       )
 
