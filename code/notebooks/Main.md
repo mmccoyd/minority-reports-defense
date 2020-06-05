@@ -29,5 +29,56 @@ import main  # Minority Reports entry point
 ## Train models
 
 ```python
+cfg.update()
 main.main(cfg)
+```
+
+# Try profiling
+
+```python
+pip list
+
+```
+
+```python
+pip install -U tensorboard_plugin_profile
+```
+
+```python
+pip install -U tensorboard_plugin_profile
+```
+
+```python
+!kill 
+```
+
+```python
+!ls ../../results
+```
+
+```python
+# Load the TensorBoard notebook extension.
+%load_ext tensorboard
+```
+
+```python
+from tensorboard import notebook
+notebook.list() # View open TensorBoard instances
+```
+
+```python
+notebook.display(height=100) 
+```
+
+```python
+# Launch TensorBoard and navigate to the Profile tab to view performance profile
+%tensorboard --logdir ../../results/logs
+```
+
+```python
+
+```
+
+```python
+
 ```
