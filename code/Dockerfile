@@ -4,6 +4,7 @@
 #   code %  docker build --tag mr-tf .
 #
 # Run may optionally mount project code and intended results directories
+# (See code/bin/docker_run.sh)
 # code % \
 #   docker run -it -u $(id -u):$(id -g) --rm \
 #   -p 127.0.0.1:8888:8888
@@ -13,10 +14,16 @@
 #    --mount type=bind,src=$PWD/code,dst=/tf/code \
 #    --mount type=bind,src=$PWD/results,dst=/tf/results \
 
+
+###### ARGS
+# Image for GPU works with or without GPU.
+ARG TF_IMAGE=tensorflow/tensorflow:2.2.0-gpu
+#ARG TF_IMAGE=tensorflow/tensorflow:2.2.0-gpu-jupyter
+
 ######
 
-# From Tensorflow Jupyter
-FROM tensorflow/tensorflow:2.2.0-jupyter
+# From Tensorflow Image
+FROM $TF_IMAGE
 
 # Upgrade pip
 RUN pip install --no-cache-dir --upgrade pip setuptools

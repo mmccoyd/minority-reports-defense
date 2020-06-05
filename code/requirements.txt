@@ -1,5 +1,5 @@
 # Python requirements file for pip install 
-
+  
 # This is what we used, it might not be required.
 
 # Install by:
@@ -11,7 +11,7 @@
 
 ####
 # MR Defense framework
-tensorflow==2.2.0          # Model, Layers, etc.
+#tensorflow==2.2.0          # Model, Layers, etc.
 tensorflow-addons==0.10.0  # Optimizers
 
 scipy      # for softmax, imgsave|reag

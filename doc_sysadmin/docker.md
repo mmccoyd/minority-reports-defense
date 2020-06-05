@@ -34,3 +34,5 @@ Volumes Depricated
 Working Dir
 -w /container/dir
 
+# Listing images
+docker run --rm -v /var/run/docker.sock:/var/run/docker.sock nate/dockviz images -t -l

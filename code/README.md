@@ -5,17 +5,50 @@ Source code for the paper
 
 # Quick Start
 
-- Requires tensorflow 2.1 and other packages in requirements.txt
+- Requires tensorflow 2.2 and other packages in requirements.txt
 - Dataset used will be downloaded and stored by tensorflow
 - Run from code/src/
 - Results will be created in code/../results/
 
-Running:
+
+# Setup
+
+We describe creating and using a docker image.
+
+
+Create docker image with requirements and code.
+```
+code %  docker build --tag mr-tf .
+```
+
+Run image and view notebooks in browser
+```
+code $ ./bin/docker_run.sh
+# Then load indicated URL from terminal into browser
+# Use Chrome or Firefox if you want Tensorboard.
+```
+Run tensorboard on the host in an environment,
+  not the container.
+```
+(mr-22) code $ tensorboard --logdir ../../results/logs
+```
+
+
+
+
+
+
+
+
+
+## Running in terminal
+You can also run from src/ if you have the right python packages.
 ```
 code $ pip install -r requirements.txt
 code $ cd src
 src $ python3 -m main
 ```
+
 
 Will:
 - Train the Spingerberg et al. CIFAR-10 model once.
