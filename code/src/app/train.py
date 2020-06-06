@@ -14,8 +14,8 @@ import tensorflow.keras.backend as K
 from tensorflow.keras.callbacks import CSVLogger
 
 from config import cfg
+import app
 import data
-import model
 import train
 from lib.util.file import link
 
@@ -86,11 +86,11 @@ def main(cfg):
     print('Data: Builder\n', builder, '\n')
 
     # Model store, new
-    model_store = model.ModelStore(store_base = cfg.model_savedir_new,
-                                   client_model_name = cfg.client_model_name,
-                                   repeats = cfg.reps,
-                                   occlude = cfg.occlude,
-                                   epochs = cfg.epochs)
+    model_store = app.ModelStore(store_base = cfg.model_savedir_new,
+                                 client_model_name = cfg.client_model_name,
+                                 repeats = cfg.reps,
+                                 occlude = cfg.occlude,
+                                 epochs = cfg.epochs)
     # Link to model store
     if cfg.model_symlink_create:
       link(cfg.results_base, cfg.model_base, cfg.model_subdir)

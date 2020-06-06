@@ -23,8 +23,8 @@ import os
 import numpy as np  # to set seed
 
 from config import cfg
+import app  # for default store base, and to read for number of reps
 import data
-import model as models  # for default store base, and to read for number of reps
 import predict  # for softmax of base images to pick most/least likely target
 import predict.config as pred_cnf
 
@@ -73,7 +73,7 @@ def main(cfg) -> None:
 
         # Inputs: data generator factory, model store, pred_store
         builder = data.get_builder(cfg, existing=True)#true_labels
-        modelstore = models.ModelStore(store_base = cfg.model_savedir_lnk)# reps
+        modelstore = app.ModelStore(store_base = cfg.model_savedir_lnk)# reps
         pred_store = predict.PredStore(cfg.model_savedir_lnk)# for occl pred
 
         # Output

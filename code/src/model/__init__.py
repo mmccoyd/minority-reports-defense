@@ -20,5 +20,4 @@ import os
 
 import tensorflow as tf
 
-from .store import ModelStore
 #from .defended import DefStore

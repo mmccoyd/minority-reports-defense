@@ -12,9 +12,9 @@ import numpy as np
 import pandas as pd
 
 from config import cfg
+import app
 import data # id, trueLab, image (from Data store)
 import predict  # all_pixel and grid predictions
-import model
 from plot_grid import tostr, Pred
 
 from plot.util import cross_ent2str
@@ -63,7 +63,7 @@ def main(cfg):
   with open(os.path.join(cfg.model_savedir_lnk, 'pred_stats.txt'), 'w') as log:
 
     # Get reps from model store
-    reps = model.ModelStore(store_base = cfg.model_savedir_lnk).repeats
+    reps = app.ModelStore(store_base = cfg.model_savedir_lnk).repeats
 
     # Get prediction store and data builter
     pred_store = predict.PredStore(cfg.model_savedir_lnk)# for occl pred
@@ -84,7 +84,7 @@ def main(cfg):
         mean = stats(trueLab, grid_softmax)
         debug = ((1 - mean) * 1000).astype(int)
         log.write(f'Errors per 1000:\n{debug}\n')
-        
+
         # Print errors by decile
         decile = np.linspace(0, 1, 11)
         errors = np.quantile(debug, decile).astype(int)
