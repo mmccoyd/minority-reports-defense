@@ -25,10 +25,12 @@ TODO add access as ndarry for attack probing
 """
 
 from collections import namedtuple
+import os
 from types import SimpleNamespace
 from typing import Dict, List, Tuple
 
 import numpy as np
+import pandas as pd # read csv or save DataFrame rep file
 import tensorflow as tf
 from tensorflow import data
 from tensorflow.keras.preprocessing.image import ImageDataGenerator # to augment
@@ -57,7 +59,7 @@ class DatasetBuilder(object):
   - cfg.data_seeds : List[int] - Seed for numpy for each reps permutation
   - cfg.train_ratio : float : Ratio of train/validation used for training
 
-  No re-optimized storage of images to disk. Just loded into RAM numpy array.
+  No re-optimized storage of images to disk. Just loaded into RAM numpy array.
 
   'Splits' will need storing indexes, to disk.
 
@@ -193,6 +195,26 @@ class DatasetBuilder(object):
   def num_batches(self, batch_size):
     """Return training examples // batch_size."""
     return self.info.splits['train'].num_examples // batch_size
+
+  def _restore_rep_idxs(self, rep_path):
+    """Restore repetition indexes from store."""
+    # If save file exists, use its reps to replace those created by parent.
+    if os.path.isfile(rep_path):
+      loaded = np.transpose(pd.read_csv(rep_path).to_numpy())
+      # Check requested reps are present in loaded reps
+      if len(loaded) < len(self.rep_idxs):
+        raise ValueError(
+          'reps asked ({}) are more than reps stored earlier ({})'.format(
+            len(self.rep_idxs), len(loaded)))
+      self.rep_idxs = loaded
+    else:
+      raise ValueError('existing claimed, but not at {}'.format(rep_path))
+
+  def _save_rep_idxs(self, rep_path):
+    """Save repetition indexes to store."""
+    pd.DataFrame(np.transpose(self.rep_idxs)).to_csv(rep_path, index=False)
+    self._save_config()
+
 
   def __repr__(self):
     rep = (self.__class__.__qualname__ + '\n'

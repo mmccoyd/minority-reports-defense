@@ -9,7 +9,6 @@ import configparser
 import os
 
 import numpy as np
-import pandas as pd # read csv or save DataFrame rep file
 
 import data.builder
 
@@ -51,22 +50,10 @@ class DatasetBuilderSave(data.builder.DatasetBuilder):
 
     # Save or restore
     if existing:
-      # If save file exists, use its reps to replace those created by parent.
-      if os.path.isfile(rep_path):
-        loaded = np.transpose(pd.read_csv(rep_path).to_numpy())
-        # Check requested reps are present in loaded reps
-        if len(loaded) < len(self.rep_idxs):
-          raise ValueError(
-            'reps asked ({}) are more than reps stored earlier ({})'.format(
-              len(self.rep_idxs), len(loaded)))
-        self.rep_idxs = loaded
-      else:
-        raise ValueError('existing claimed, but not at {}'.format(rep_path))
-
+      self._restore_rep_idxs(rep_path)
     else: # create save dir, save the reps created by parent
       os.makedirs(self.save_dir, exist_ok=True)
-      pd.DataFrame(np.transpose(self.rep_idxs)).to_csv(rep_path, index=False)
-      self._save_config()
+      self._save_rep_idxs(rep_path)
 
   def __repr__(self):
     return (super(DatasetBuilderSave, self).__repr__() +
