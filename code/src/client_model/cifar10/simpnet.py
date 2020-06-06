@@ -13,12 +13,10 @@ from tensorflow.keras.callbacks import LearningRateScheduler
 import tensorflow_addons as tfa
 
 from client_model.spaconv import SpaConv2D
-import client_model.cifar10
+import client_model.cifar10 as cifar10
 import lib.util.tensor as tensor # for LayerImgToStr, _d_print
 
 _d_print = tensor._d_print
-
-CLASSES = 10
 
 BOUNDS_EP = [20, 40, 60, 80, 100]   # Epochs of LR decay boundaries
 BOUNDS_EP = [5 * ep for ep in [20, 40, 60, 80, 100, 120]]
@@ -145,7 +143,7 @@ class SimpNet600(client_model.cifar10.Cifar10Base):
     ten = layers.Dropout(0.2, name='Drop_last')(ten)
     _d_print(ten, 'Drop')
 
-    ten = layers.Dense(CLASSES)(ten)
+    ten = layers.Dense(cifar10.NUM_LABELS)(ten)
     _d_print(ten, 'Dense')
 
     return ten  # logit
@@ -197,7 +195,7 @@ class SimpNet600Sparse(SimpNet600):
     f_ten = layers.Dropout(0.2, name='Drop_last')(f_ten)
     _d_print(f_ten, 'Drop')
 
-    f_ten = layers.Dense(CLASSES)(f_ten)
+    f_ten = layers.Dense(cifar10.NUM_LABELS)(f_ten)
     _d_print(f_ten, 'Dense')
 
     return f_ten  # logit

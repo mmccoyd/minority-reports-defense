@@ -11,7 +11,7 @@ Constructor runs:
 
 Usage:
 ```
-builder = DatsetBuilder(
+builder = DatasetBuilder(
   SimpleNamespace(dataset='mnist', data_reps=5, data_seeds=[0, 1, 2, 3, 4],
                   train_ratio: 0.9))
 info = builder.info
