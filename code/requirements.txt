@@ -11,17 +11,17 @@
 
 ####
 # MR Defense framework
-#tensorflow==2.2.0          # Model, Layers, etc.
-tensorflow-addons==0.10.0  # Optimizers
+#tensorflow==2.2.0           # Part of docker container already 
+tensorflow-datasets         # Imagenet
+tensorflow-addons           # Optimizers
 
 scipy      # for softmax, imgsave|reag
 pandas     # for data logs (repetitions, targets, etc)
 xarray     # for metrics over repetitions
 
+
 ####
 # Development and Deployment
-
-tensorboard_plugin_profile
 
 pyyaml     # to read config.cfg
 
@@ -30,36 +30,24 @@ pydot       # 1.4.1 for keras.utils.plot_model
 graphviz    # for pydot. You also need the OS package for graphviz
 
 # Notebooks + git sanity
-jupyterlab
 jupytext    # split inputs (code/text) of notebook to separate file
 
 
+# Local machine not docker
+#tensorboard_plugin_profile
+
+# Lame/old
+#nbresuse    # Jupyter Notebooks resoure use extension
+
+########
+## OLD
+
 ####
-# Old
-
-# Images 
-#pillow  # 5.4.1  used by data.gtsrb load_data as newer PIL
-#imageio  # 2.5.0 for reading GTSRB and plots
-
-
-
 # Testing extras
 # psutil this is the issue with tfds
 #pylint
 
-#
-## How we save images and data
-#
 
-##tables  # pip3 install tables   got numexpr-2.6.4 tables-3.4.2
-
-#
-
-
-#
-#sklearn # for forest
-#
-#
 ## Testing extras
 #
 ##pytest # for pandas test -> attrs-17.3.0 pluggy-0.6.0 py-1.5.2 pytest-3.3.1
