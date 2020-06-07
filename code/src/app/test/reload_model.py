@@ -15,7 +15,7 @@ from tensorflow.keras.layers import Input
 from config import cfg
 
 import data2
-import model
+import app
 #import model.model2_mnist
 
 BATCH_SIZE=64
@@ -70,7 +70,7 @@ def run(cfg):
 
   ####
   # Model store, restored, blank model
-  model_store = model.getmodelstore(cfg.model_savedir_lnk)
+  model_store = app.getmodelstore(cfg.model_savedir_lnk)
   blank_model = model_store.getblankmodel()
   #print('Model shape', blank_model.image_shape)
   describe_model(blank_model)

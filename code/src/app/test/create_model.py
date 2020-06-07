@@ -12,7 +12,7 @@ from tensorflow.keras.layers import Input
 
 from config import cfg
 
-import model
+import app
 
 def run(cfg):
   # Dir for model store
@@ -24,11 +24,11 @@ def run(cfg):
     os.symlink(cfg.model_subdir, link)
 
   # Model store, new
-  model_store = model.getmodelstore(store_base = cfg.model_savedir_new,
-                                    dataset_name = cfg.dataset,
-                                    repeats = cfg.reps,
-                                    occlude = cfg.occlude,
-                                    epochs = cfg.epochs)
+  model_store = app.getmodelstore(store_base = cfg.model_savedir_new,
+                                  dataset_name = cfg.dataset,
+                                  repeats = cfg.reps,
+                                  occlude = cfg.occlude,
+                                  epochs = cfg.epochs)
 
   # Blank model(s)
   for dset in ['MNIST', 'MNIST_TINY',]:

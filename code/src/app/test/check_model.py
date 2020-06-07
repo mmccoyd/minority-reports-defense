@@ -10,7 +10,7 @@ import tensorflow as tf
 
 from config import cfg
 import data2
-import model
+import app
 
 SLICE = slice(2, 8)
 
@@ -32,7 +32,7 @@ def main(cfg):
   print('Images:', imgs.shape, 'labs:', trueLabs.shape,
         'trueLabels:', trueLabs)
 
-  model_store = model.getmodelstore(store_base = cfg.model_savedir_lnk)
+  model_store = app.getmodelstore(store_base = cfg.model_savedir_lnk)
 
   ####
   # Full image w/ sparse
