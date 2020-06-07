@@ -8,8 +8,8 @@
 import numpy as np
 import tensorflow as tf
 
-import model.lib.coords
-import model.lib.sparse_v3
+import defend.lib.coords
+import defend.lib.sparse_v3
 
 SIZE = 8
 OCCLUDE = 2
@@ -18,8 +18,8 @@ BATCH = 15
 def main():
   """Print masks produced by sparse layer."""
   # Layers
-  coords_layer = model.lib.coords.Coords(SIZE - OCCLUDE + 1)
-  sparse_layer = model.lib.sparse_v3.SparseLayer((SIZE, SIZE, 3), OCCLUDE)
+  coords_layer = defend.lib.coords.Coords(SIZE - OCCLUDE + 1)
+  sparse_layer = defend.lib.sparse_v3.SparseLayer((SIZE, SIZE, 3), OCCLUDE)
 
   # Calculate
   dummy_input = np.arange(BATCH)

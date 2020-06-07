@@ -15,7 +15,7 @@ def confidence(_y_true, y_pred):
   """Return confidence of top output label, from logits.
 
   Usage:
-  from model.util import confidence # as logging metric in training
+  from defend.util import confidence # as logging metric in training
   model_soft.compile(loss=keras.losses.sparse_categorical_crossentropy,
                      optimizer=OPTIMIZER, metrics=['accuracy', confidence])
   """

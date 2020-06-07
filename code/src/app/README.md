@@ -40,7 +40,7 @@ Stores log of training.
 # Model Store use
 
 ```python
-import model
+import app
 
 # Get model store. Save args if new.
 store = app.ModelStore('experiment-path', 'MNIST')  # if new

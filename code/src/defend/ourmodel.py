@@ -8,8 +8,8 @@
 import tensorflow as tf
 from tensorflow.keras.layers import Input
 
-import model.lib.mask_ones as mask_ones
-from model.lib.functions import OccludeGridPredictor
+import defend.lib.mask_ones as mask_ones
+from defend.lib.functions import OccludeGridPredictor
 
 DEBUG = True
 

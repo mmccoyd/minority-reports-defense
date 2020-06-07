@@ -9,9 +9,9 @@ import numpy as np
 import tensorflow as tf
 from tensorflow.keras.layers import Input
 
-import model.lib.coords as coords
-import model.lib.sparse_v3 as sparse
-import model.lib.mask_ones as mask_ones
+import defend.lib.coords as coords
+import defend.lib.sparse_v3 as sparse
+import defend.lib.mask_ones as mask_ones
 
 LOG = 1  # Levels: 0, 1, 2
 

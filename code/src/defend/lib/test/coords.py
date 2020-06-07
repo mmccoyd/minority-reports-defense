@@ -7,7 +7,7 @@
 
 import numpy as np
 
-import model.lib.coords as coords
+import defend.lib.coords as coords
 
 SIZE = 28
 

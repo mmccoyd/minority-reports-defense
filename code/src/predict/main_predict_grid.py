@@ -9,9 +9,9 @@ import tensorflow as tf
 from tensorflow.compat.v1.data.experimental import cardinality
 
 from config import cfg
+import app
 import data
-import model
-import model.ourmodel
+import defend.ourmodel
 import predict
 
 def main(args) -> None:
@@ -43,7 +43,7 @@ def main(args) -> None:
   num_images = builder.info.splits['validation'].num_examples
 
   # Model: get store
-  model_store = model.ModelStore(store_base = cfg.model_savedir_lnk)
+  model_store = app.ModelStore(store_base = cfg.model_savedir_lnk)
 
   # Pred store:
   predstore = predict.PredStore(cfg.model_savedir_lnk)
@@ -54,7 +54,7 @@ def main(args) -> None:
 
       # Model: Weights and predictor: load
       model_store.load_model(rep)
-      our_model = model.ourmodel.OurModel(model_store.model, cfg.occlude)
+      our_model = defend.ourmodel.OurModel(model_store.model, cfg.occlude)
 
       ####
       # All-pixel

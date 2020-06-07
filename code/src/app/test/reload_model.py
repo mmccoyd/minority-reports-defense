@@ -16,7 +16,6 @@ from config import cfg
 
 import data2
 import app
-#import model.model2_mnist
 
 BATCH_SIZE=64
 IMAGE_SIZE = (28, 28, 1)
@@ -65,7 +64,7 @@ def run(cfg):
   ####
   # Model 2
   #print('\nModel')
-  #model_ = model.model2_mnist.make_model()
+  #model_ = client_model.model2_mnist.make_model()
   #model_.summary()
 
   ####
