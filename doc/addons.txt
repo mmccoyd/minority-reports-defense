@@ -1,0 +1,13 @@
+
+
+in client_models.head.py
+
+#import tensorflow_addons as tfa    causes issues with Literal
+#  File "/usr/local/lib/python3.6/dist-packages/tensorflow_addons/callbacks/__init__.py", line 17, in <module>
+#    from tensorflow_addons.callbacks.average_model_checkpoint import AverageModelCheckpoint
+#  File "/usr/local/lib/python3.6/dist-packages/tensorflow_addons/callbacks/average_model_checkpoint.py", line 17, in <module>
+#    from typeguard import typechecked
+#  File "/usr/local/lib/python3.6/dist-packages/typeguard/__init__.py", line 27, in <module>
+#    from typing import Literal, NoReturn
+#ImportError: cannot import name 'Literal'
+

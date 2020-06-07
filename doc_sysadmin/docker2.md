@@ -32,10 +32,7 @@ docker run \
        --gpus all  \
        --interactive \
        --tty \
-       \
-       --mount type=bind,src=/home/areadef,dst=/home/areadef \
-       --mount type=bind,src=/tmp/.keras/datasets,dst=/tmp/.keras/datasets \
-       \
+
        --workdir=/home/areadef \
        --rm \
        \
