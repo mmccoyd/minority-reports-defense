@@ -1,9 +1,9 @@
 # Data module
 
-Provides a DatasetBuilder with extra features.
+Provides a TFDS like DatasetBuilder with extra features.
 
 - Produces and stores an image index randomization for each rep in cfg.
-- 
+
 
 # Usage
 
