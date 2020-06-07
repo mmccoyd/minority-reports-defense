@@ -7,12 +7,12 @@
 ###
 # Exceptions for the files we want
 
-# Image setup
-!requirements.txt
-
 # Documentation
 !LICENSE
 !README.md
+
+# Image setup
+!requirements.txt
 
 # Code
 !notebooks

@@ -3,6 +3,9 @@
 Source code for the paper
  'Minority Reports Defense: Defending Against Adversarial Patches'.
 
+Code is configured to train one model on CIFAR-10
+  and report clean and certified accuracy.
+
 # Quick Start
 
 - Requires tensorflow 2.2 and other packages in requirements.txt
@@ -11,46 +14,53 @@ Source code for the paper
 - Results will be created in code/../results/
 
 
-# Setup
+# Use
 
-We describe creating and using a docker image.
+## In shell container
+
+Create docker image with requirements and code, run image.
+Run Minortiy Reports in container.
+```
+host code % ./bin/docker_build.sh
+host code % ./bin/docker_run.sh
+
+mr-docker:/tf/code/src $ python -m main
+```
+Results and logs appear under /tf/results
 
 
-Create docker image with requirements and code.
-```
-code %  docker build --tag mr-tf .
-```
+## In notebook container
 
-Run image and view notebooks in browser
+Uncomment IMAGE=...-jupyter line in docker_build.sh.
+Build and run image.
 ```
-code $ ./bin/docker_run.sh
-# Then load indicated URL from terminal into browser
-# Use Chrome or Firefox if you want Tensorboard.
+host code % ./bin/docker_build.sh
+host code % ./bin/docker_run.sh
 ```
-Run tensorboard on the host in an environment,
-  not the container.
+Then load indicated URL from terminal into browser.
+Notebooks are in code/notebooks.
+
+For tensorboard, run tensorboard on the host in an environment,
+  not the container, using Chrome or Firefox.
 ```
 (mr-22) code $ tensorboard --logdir ../../results/logs
 ```
 
 
+## On host from src
 
-
-
-
-
-
-
-## Running in terminal
-You can also run from src/ if you have the right python packages.
 ```
+code $ pip install tensorflow
 code $ pip install -r requirements.txt
 code $ cd src
+
 src $ python3 -m main
 ```
 
 
-Will:
+# Results
+
+Running will:
 - Train the Spingerberg et al. CIFAR-10 model once.
 - Use 60 epochs, as the 200 epochs did not add much.
 - Measure clean and certified accuracy on the validation sets.
