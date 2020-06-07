@@ -10,9 +10,11 @@ import os
 
 import numpy as np
 
-import data.builder
+#import data.builder
+import data.builder_tfds
 
-class DatasetBuilderSave(data.builder.DatasetBuilder):
+#class DatasetBuilderSave(data.builder.DatasetBuilder):
+class DatasetBuilderSave(data.builder_tfds.DatasetBuilder):
   """Saves or restores repetition random indexes to disk.
 
   No method changes beyond constructor.

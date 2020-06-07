@@ -19,7 +19,7 @@ import data
 import train
 from lib.util.file import link
 
-BATCH_SZ = 512
+BATCH_SZ = 128
 VERBOSE_TRAIN = 2 # 0: none,  2: time, results,  1: 2 + batches progress
 log_file = True
 
