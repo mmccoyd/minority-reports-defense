@@ -194,14 +194,14 @@ class DeotteConvPoolSparse(client_model.mnist.MnistBase):
 
     # Conv 1.1 and 1.2
     for sub in [1, 2]:
-      lay = SpaConv2D(cn1[0], cn1[1], name=f'FS-Conv1.{sub}')
+      lay = SpaConv2D(cn1[0], cn1[1], use_bias=False, name=f'FS-Conv1.{sub}')
       f_ten, s_ten = lay([f_ten, s_ten])
       _d_print([f_ten, s_ten], f'MNIST out conv1.{sub}')
       f_ten = layers.Activation('relu', name=f'F-Relu-1.{sub}')(f_ten)
       f_ten = layers.BatchNormalization(name=f'F-Batnorm-1.{sub}')(f_ten)
 
     # Pool 1
-    lay = SpaConv2D(pl1[0], pl1[1], name='F-Pool1-Conv',
+    lay = SpaConv2D(pl1[0], pl1[1], use_bias=False, name='F-Pool1-Conv',
                     padding='same', strides=2)
     f_ten, _s_ten = lay([f_ten, s_ten])
     _d_print([f_ten, _s_ten], 'MNIST first poll conv out')
@@ -215,14 +215,14 @@ class DeotteConvPoolSparse(client_model.mnist.MnistBase):
 
     # Conv 2.1 and 2.2
     for sub in [1, 2]:
-      lay = SpaConv2D(cn2[0], cn2[1], name=f'FS-Conv2.{sub}')
+      lay = SpaConv2D(cn2[0], cn2[1], use_bias=False, name=f'FS-Conv2.{sub}')
       f_ten, s_ten = lay([f_ten, s_ten])
       _d_print([f_ten, s_ten], f'MNIST out conv2.{sub}')
       f_ten = layers.Activation('relu', name=f'F-Relu-2.{sub}')(f_ten)
       f_ten = layers.BatchNormalization(name=f'F-Batnorm-2.{sub}')(f_ten)
 
     # Pool 2
-    lay = SpaConv2D(pl2[0], pl2[1], name='F-Pool2-Conv',
+    lay = SpaConv2D(pl2[0], pl2[1], use_bias=False, name='F-Pool2-Conv',
                     padding='same', strides=2)
     f_ten, _s_ten = lay([f_ten, s_ten])
     _d_print([f_ten, _s_ten], 'MNIST second poll conv out')

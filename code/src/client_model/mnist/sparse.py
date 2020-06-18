@@ -38,7 +38,8 @@ class LeNet(client_model.mnist.MnistBase):
           summarize=10))([image, tensor.LayerImgToStr()(f_ten)])
 
     # Conv 1 + pooling
-    f_ten, s_ten = SpaConv2D(con1, (5, 5), name='FS-Conv1')([f_ten, s_ten])
+    f_ten, s_ten = SpaConv2D(con1, (5, 5), use_bias=False,
+                             name='FS-Conv1')([f_ten, s_ten])
     _d_print([f_ten, s_ten], 'MNIST first conv output')
     f_ten = layers.BatchNormalization()(f_ten)
     f_ten = layers.Activation('relu')(f_ten)
@@ -48,7 +49,8 @@ class LeNet(client_model.mnist.MnistBase):
     _d_print([f_ten, s_ten], 'MNIST maxpool output')
 
     # Conv 2 + pooling
-    f_ten, s_ten = SpaConv2D(con2, (5, 5), name='FS-Conv2')([f_ten, s_ten])
+    f_ten, s_ten = SpaConv2D(con2, (5, 5), use_bias=False,
+                             name='FS-Conv2')([f_ten, s_ten])
     _d_print([f_ten, s_ten], 'MNIST second conv output')
     f_ten = layers.BatchNormalization()(f_ten)
     f_ten = layers.Activation('relu')(f_ten)
@@ -90,7 +92,8 @@ class Ciresan(client_model.mnist.MnistBase):
           summarize=10))([image, tensor.LayerImgToStr()(f_ten)])
 
     # Conv 1 + pooling
-    f_ten, s_ten = SpaConv2D(cn1[0], cn1[1], name='FS-Conv1')([f_ten, s_ten])
+    f_ten, s_ten = SpaConv2D(cn1[0], cn1[1], use_bias=False,
+                             name='FS-Conv1')([f_ten, s_ten])
     _d_print([f_ten, s_ten], 'MNIST first conv output')
     f_ten = layers.BatchNormalization()(f_ten)
     f_ten = layers.Activation('relu')(f_ten)
@@ -101,7 +104,8 @@ class Ciresan(client_model.mnist.MnistBase):
 
 
     # Conv 2 + pooling
-    f_ten, s_ten = SpaConv2D(cn2[0], cn2[1], name='FS-Conv2')([f_ten, s_ten])
+    f_ten, s_ten = SpaConv2D(cn2[0], cn2[1], use_bias=False,
+                             name='FS-Conv2')([f_ten, s_ten])
     _d_print([f_ten, s_ten], 'MNIST second conv output')
     f_ten = layers.BatchNormalization()(f_ten)
     f_ten = layers.Activation('relu')(f_ten)
