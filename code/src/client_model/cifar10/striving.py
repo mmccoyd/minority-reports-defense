@@ -56,7 +56,7 @@ class StrivingAllCnnCSparse(client_model.cifar10.Cifar10Base):
 
     # Conv 1.1 and 1.2
     for sub in [1, 2]:
-      f_ten, s_ten = SpaConv2D(cn1[0], cn1[1], padding='same',
+      f_ten, s_ten = SpaConv2D(cn1[0], cn1[1], padding='same', use_bias=False,
                                name=f'FS-Conv1.{sub}')([f_ten, s_ten])
       _d_print([f_ten, s_ten], f'Conv1.{sub} out')
       f_ten = layers.Activation('relu', name=f'F-Relu-1.{sub}')(f_ten)
@@ -65,7 +65,8 @@ class StrivingAllCnnCSparse(client_model.cifar10.Cifar10Base):
 
     # Pool 1
     f_ten, _s_ten = SpaConv2D(pl1[0], pl1[1], name='F-Pool1-Conv',
-                              padding='same', strides=2)([f_ten, s_ten])
+                              padding='same', strides=2, use_bias=False)(
+                                [f_ten, s_ten])
     _d_print([f_ten, _s_ten], 'Poll 1 conv out')
     f_ten = layers.Activation('relu', name='F-Pool1-Relu')(f_ten)
     f_ten = layers.BatchNormalization(name='F-Pool1-Batnorm')(f_ten)
@@ -78,7 +79,7 @@ class StrivingAllCnnCSparse(client_model.cifar10.Cifar10Base):
 
     # Conv 2.1 and 2.2
     for sub in [1, 2]:
-      f_ten, s_ten = SpaConv2D(cn2[0], cn2[1], padding='same',
+      f_ten, s_ten = SpaConv2D(cn2[0], cn2[1], padding='same', use_bias=False,
                                name=f'FS-Conv2.{sub}')([f_ten, s_ten])
       _d_print([f_ten, s_ten], f'Conv2.{sub} out')
       f_ten = layers.Activation('relu', name=f'F-Relu-2.{sub}')(f_ten)
@@ -87,7 +88,8 @@ class StrivingAllCnnCSparse(client_model.cifar10.Cifar10Base):
 
     # Pool 2
     f_ten, s_ten = SpaConv2D(pl2[0], pl2[1], name='F-Pool2-Conv',
-                             padding='same', strides=2)([f_ten, s_ten])
+                             padding='same', strides=2, use_bias=False)(
+                               [f_ten, s_ten])
     _d_print([f_ten, s_ten], 'Pool 2 conv out')
     f_ten = layers.Activation('relu', name='F-Pool2-Relu')(f_ten)
     f_ten = layers.BatchNormalization(name='F-Pool2-Batnorm')(f_ten)

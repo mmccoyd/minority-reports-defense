@@ -85,7 +85,8 @@ class DeotteSparse(client_model.fashion_mnist.FashionBase):
 
     # Conv 1.1 and 1.2
     for sub in [1, 2]:
-      lay = SpaConv2D(cn1[0], cn1[1], name='FS-Conv1.{}'.format(sub))
+      lay = SpaConv2D(cn1[0], cn1[1], use_bias=False,
+                      name='FS-Conv1.{}'.format(sub))
       f_ten, s_ten = lay([f_ten, s_ten])
       _d_print([f_ten, s_ten], 'FASHION out conv1.{}'.format(sub))
       f_ten = layers.Activation('relu', name='F-Relu-1.{}'.format(sub))(f_ten)
@@ -94,7 +95,7 @@ class DeotteSparse(client_model.fashion_mnist.FashionBase):
 
     # Pool 1
     lay = SpaConv2D(pl1[0], pl1[1], name='F-Pool1-Conv',
-                    padding='same', strides=2)
+                    padding='same', strides=2, use_bias=False)
     f_ten, _s_ten = lay([f_ten, s_ten])
     _d_print([f_ten, _s_ten], 'FASHION first poll conv out')
     f_ten = layers.Activation('relu', name='F-Pool1-Relu')(f_ten)
@@ -106,7 +107,8 @@ class DeotteSparse(client_model.fashion_mnist.FashionBase):
 
     # Conv 2.1 and 2.2
     for sub in [1, 2]:
-      lay = SpaConv2D(cn2[0], cn2[1], name='FS-Conv2.{}'.format(sub))
+      lay = SpaConv2D(cn2[0], cn2[1], use_bias=False,
+                      name='FS-Conv2.{}'.format(sub))
       f_ten, s_ten = lay([f_ten, s_ten])
       _d_print([f_ten, s_ten], 'FASHION out conv2.{}'.format(sub))
       f_ten = layers.Activation('relu', name='F-Relu-2.{}'.format(sub))(f_ten)
@@ -115,7 +117,7 @@ class DeotteSparse(client_model.fashion_mnist.FashionBase):
 
     # Pool 2
     lay = SpaConv2D(pl2[0], pl2[1], name='F-Pool2-Conv',
-                    padding='same', strides=2)
+                    padding='same', strides=2, use_bias=False)
     f_ten, _s_ten = lay([f_ten, s_ten])
     _d_print([f_ten, _s_ten], 'FASHION second poll conv out')
     f_ten = layers.Activation('relu', name='F-Pool2-Relu')(f_ten)

@@ -159,7 +159,7 @@ class SimpNet600Sparse(SimpNet600):
 
     # Conv, Relu, BN, Drop
     f_ten, s_ten = SpaConv2D(
-      self.filters[wt_num], self.kern, padding='same',
+      self.filters[wt_num], self.kern, padding='same', use_bias=False,
       name=f'Conv{idx}', **self.conv_args)([f_ten, s_ten])
     _d_print([f_ten, s_ten], f'Conv{idx} out')
     f_ten = layers.Activation('relu', name=f'Relu{idx}')(f_ten)

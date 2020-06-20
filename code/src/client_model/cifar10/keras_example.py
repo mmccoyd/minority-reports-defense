@@ -39,7 +39,7 @@ class Simple(client_model.cifar10.Cifar10Base):
       type(self).__name__, cn1, cn2, dn1))
 
     # Conv set 1
-    ten = layers.Conv2D(cn1[0], cn1[1], use_bias=False, padding='same')(f_ten)
+    ten = layers.Conv2D(cn1[0], cn1[1], padding='same', use_bias=False)(f_ten)
     ten = layers.BatchNormalization()(ten)
     ten = layers.Activation('relu', name='relu-1')(ten)
 
@@ -51,7 +51,7 @@ class Simple(client_model.cifar10.Cifar10Base):
     ten = layers.Dropout(drop1, name='F-Drop1')(ten)
 
     # Conv set 2 (same but 64)
-    ten = layers.Conv2D(cn3[0], cn3[1], use_bias=False, padding='same')(f_ten)
+    ten = layers.Conv2D(cn3[0], cn3[1], padding='same', use_bias=False)(f_ten)
     ten = layers.BatchNormalization()(ten)
     ten = layers.Activation('relu', name='relu-3')(ten)
 
@@ -97,13 +97,15 @@ class SimpleSparse(client_model.cifar10.Cifar10Base):
       type(self).__name__, cn1, cn2, dn1))
 
     # Conv set 1
-    f_ten, s_ten = SpaConv2D(cn1[0], cn1[1], padding='same', name='cov1')(
+    f_ten, s_ten = SpaConv2D(cn1[0], cn1[1], padding='same',
+                             use_bias=False, name='cov1')(
       [f_ten, s_ten])
     _d_print([f_ten, s_ten], 'CIFAR10 first conv output')
     f_ten = layers.BatchNormalization()(f_ten)
     f_ten = layers.Activation('relu', name='relu-1')(f_ten)
 
-    f_ten, s_ten = SpaConv2D(cn2[0], cn2[1], name='cov2')([f_ten, s_ten])
+    f_ten, s_ten = SpaConv2D(cn2[0], cn2[1],
+                             use_bias=False, name='cov2')([f_ten, s_ten])
     f_ten = layers.BatchNormalization()(f_ten)
     f_ten = layers.Activation('relu', name='relu-2')(f_ten)
 
@@ -113,13 +115,15 @@ class SimpleSparse(client_model.cifar10.Cifar10Base):
     s_ten = layers.MaxPooling2D(pool_size=(2, 2))(s_ten)
 
     # Conv set 2 (same but 64)
-    f_ten, s_ten = SpaConv2D(cn3[0], cn3[1], padding='same', name='cov3')(
+    f_ten, s_ten = SpaConv2D(cn3[0], cn3[1],
+                             padding='same', use_bias=False, name='cov3')(
       [f_ten, s_ten])
     _d_print([f_ten, s_ten], 'CIFAR10 second conv output')
     f_ten = layers.BatchNormalization()(f_ten)
     f_ten = layers.Activation('relu', name='relu-3')(f_ten)
 
-    f_ten, s_ten = SpaConv2D(cn4[0], cn4[1], name='cov4')([f_ten, s_ten])
+    f_ten, s_ten = SpaConv2D(cn4[0], cn4[1],
+                             use_bias=False, name='cov4')([f_ten, s_ten])
     f_ten = layers.BatchNormalization()(f_ten)
     f_ten = layers.Activation('relu', name='relu-4')(f_ten)
 
