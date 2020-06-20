@@ -11,7 +11,7 @@ import tensorflow.keras as keras
 from tensorflow.keras import layers
 from tensorflow.keras.callbacks import LearningRateScheduler
 
-from client_model.spaconv import SpaConv2D
+from client_model import SpaConv2D
 import client_model.imagenette
 import lib.util.tensor as tensor # for LayerImgToStr, _d_print
 

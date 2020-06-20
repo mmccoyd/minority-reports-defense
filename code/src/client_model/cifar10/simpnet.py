@@ -12,7 +12,7 @@ from tensorflow.keras import layers
 from tensorflow.keras.callbacks import LearningRateScheduler
 import tensorflow_addons as tfa
 
-from client_model.spaconv import SpaConv2D
+from client_model import SpaConv2D
 import client_model.cifar10 as cifar10
 import lib.util.tensor as tensor # for LayerImgToStr, _d_print
 

@@ -7,7 +7,7 @@ import tensorflow as tf
 from tensorflow.keras import layers
 
 import client_model.mnist
-from client_model.spaconv import SpaConv2D
+from client_model import SpaConv2D
 import lib.util.tensor as tensor # for LayerImgToStr, _d_print
 
 _d_print = tensor._d_print

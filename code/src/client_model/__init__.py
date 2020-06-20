@@ -4,3 +4,4 @@
 ## contained in the LICENSE file in the root code directory.
 
 from client_model.base import Base
+from client_model.spaconv_conv2d import SpaConv2D
