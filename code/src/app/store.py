@@ -136,7 +136,7 @@ class ModelStore(object):
     self.model = client_class_obj()
 
     if LOG >= 1:
-      self.model.summary()
+      self.model.summary(line_length=130, positions=[.33, .7, .8, 1.])
       self.plot_model()
     return self.model
 
