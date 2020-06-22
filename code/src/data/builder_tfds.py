@@ -24,7 +24,7 @@ from types import SimpleNamespace
 import tensorflow as tf
 import tensorflow_datasets as tfds
 
-IMG_SIZE = 128 # All images resized SIZE x SIZE (norm is 224x224 out of 256x256)
+IMG_SIZE = 224 # All images resized SIZE x SIZE (norm is 224x224 out of 256x256)
 SHUFFLE_BUFFER_SIZE = 50
 
 class DatasetBuilder(object):
