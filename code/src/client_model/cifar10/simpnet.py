@@ -82,7 +82,8 @@ class SimpNet600(client_model.cifar10.Cifar10Base):
     """Make layer group. Input is f_ten."""
     drop = self.drop if drop is None else drop
     f_ten = layers.Conv2D(self.filters[wt_num], self.kern, padding='same',
-                          name=f'Conv{idx}', **self.conv_args)(inputs)
+                          name=f'Conv{idx}',
+                          **self.conv_args)(inputs)
     _d_print(f_ten, f'Conv{idx} out')
     f_ten = layers.Activation('relu', name=f'Relu{idx}')(f_ten)
     f_ten = layers.BatchNormalization(name=f'BN{idx}')(f_ten)

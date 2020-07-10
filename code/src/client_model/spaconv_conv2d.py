@@ -38,13 +38,13 @@ EPSILON = 1e-7
 
 DEBUG = False
 
-class SpaConv2D(layers.Conv2D):  
+class SpaConv2D(layers.Conv2D):
   """2D Convolution that accounts for sparse/missing data.
 
   Implementing the Sparse Convolution operation in Figure 2b of
   https://arxiv.org/abs/1708.06500. Plus scaling up as if none were sparse.
 
-  Implemented as subclass of Conv2D to retain its weights layout 
+  Implemented as subclass of Conv2D to retain its weights layout
   so we can load pretrained model weights.
   We reimplement build, call and compute_output_shape.
 
@@ -54,7 +54,7 @@ class SpaConv2D(layers.Conv2D):
     """After run parent, assert data_format and add sparse to input_spec."""
     super(SpaConv2D, self).__init__(*args, **kwargs)
 
-    # Simplify things
+    # Channels_last
     assert self.data_format == 'channels_last'
 
     # Override input spec
@@ -95,7 +95,7 @@ class SpaConv2D(layers.Conv2D):
           dtype=self.dtype)
     else:
       self.bias = None
-    
+
     # This causes error about input shape
     # channel_axis = self._get_channel_axis()
     # self.input_spec = [InputSpec(ndim=self.rank + 2,
@@ -138,7 +138,7 @@ class SpaConv2D(layers.Conv2D):
 
   #@debug_call(DEBUG)
   def call(self, inputs):
-    """Largely same as Conv2D but on features, plus sparsity additions. 
+    """Largely same as Conv2D but on features, plus sparsity additions.
 
     Disable check input shape did not change."""
     # SpaConv: split inputs
@@ -179,7 +179,7 @@ class SpaConv2D(layers.Conv2D):
     # SpaConv: Two outputs
     return outputs, sparse_out
 
-  
+
   @debug_compute(DEBUG)
   def compute_output_shape(self, input_shape):
     """Like Conv2D but on features, then use for sparsity with one channel."""
