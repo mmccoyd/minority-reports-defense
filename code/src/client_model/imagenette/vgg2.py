@@ -24,7 +24,7 @@ CONV_WT = '../../results/vgg16-bn-conv_wt/save.tf'
 
 
 class VggNette2(models.Model):
-  """ [image, sparsity] -> logit."""
+  """[image, sparsity] -> logit."""
 
   """Arguments for a training ImageDataGenerator."""
   data_gen_args = dict(rotation_range=1,
