@@ -7,7 +7,7 @@
 
 import numpy as np
 import tensorflow as tf
-from tensorflow.keras.layers import Input
+from tensorflow.keras import layers
 
 import defend.lib.coords as coords
 import defend.lib.sparse_v3 as sparse
@@ -43,6 +43,10 @@ class TrainerModel(tf.keras.Model):
     self.lay_masks = sparse.SparseLayer(self.image_shape, occlude_sz)
     self.lay_ones = mask_ones.MaskOnes(self.image_shape[:2])
 
+    # Layer to crop images
+    rows, cols, _ = self.image_shape
+    self.lay_crop = layers.experimental.preprocessing.RandomCrop(rows, cols)
+
     if LOG >= 1:
       print(self)
 
@@ -50,6 +54,12 @@ class TrainerModel(tf.keras.Model):
   def call(self, image, training=False):#input shape `[None, rows, cols, chans]`
     """Randomly occlude in training, otherwise use all pixels. Return logit."""
     # Occlude if use_occlude and training, otherwise mask is all ones
+
+    # Crop random
+    if True:
+      image = self.lay_crop(image)
+
+    # Mask or fake it
     if self.train_use_occlude and training:
       mask = self.lay_masks(self.lay_coords(image))
       image = image * mask
