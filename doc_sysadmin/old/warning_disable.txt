@@ -1,4 +1,4 @@
-Some passible ways to disable warnings
+Some possible ways to disable warnings
 
 
 # In the shell
