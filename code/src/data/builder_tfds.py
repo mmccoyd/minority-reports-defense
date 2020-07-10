@@ -25,7 +25,7 @@ import tensorflow as tf
 import tensorflow_datasets as tfds
 
 IMG_SIZE = 224 # All images resized SIZE x SIZE (norm is 224x224 out of 256x256)
-SHUFFLE_BUFFER_SIZE = 50
+SHUFFLE_BUFFER_SIZE = 128
 
 class DatasetBuilder(object):
 
@@ -34,9 +34,7 @@ class DatasetBuilder(object):
     self.img_size = IMG_SIZE
 
     self._data_dict, self.info = tfds.load(
-#      'imagenette/160px-v2',
       'imagenette/320px-v2',
-      #data_dir='/tf/tensorflow_datasets',
       with_info=True,
       as_supervised=True,
     )
@@ -48,7 +46,9 @@ class DatasetBuilder(object):
     """Make [-1, 1]. Center crop to largest square. Resize down."""
     # to [-1, 1]
     image = tf.cast(image, tf.float32)
-    image = (image/127.5) - 1
+    image = image/255
+    image -= [0.485, 0.456, 0.406]
+    image /= [0.229, 0.224, 0.225]
 
     # Center crop to largest square
     shape = tf.shape(image)
@@ -76,11 +76,14 @@ class DatasetBuilder(object):
   def as_dataset(self, rep: int,
                  batch_size: int, # Defalting leads to batch count confusion
                  data_gen_args: dict = None):
-    del rep
-    del data_gen_args
+    del rep, data_gen_args
 
-    train_batches = self.train.shuffle(SHUFFLE_BUFFER_SIZE).batch(batch_size)
-    validation_batches = self.validation.batch(batch_size)
+    train_batches = (self.train
+                     .shuffle(SHUFFLE_BUFFER_SIZE)
+                     .batch(batch_size)
+                     .prefetch(1) # was GPU OOM for imagenette
+    )
+    validation_batches = self.validation.batch(batch_size).prefetch(1)
 
     ret = {'train': train_batches,
            'validation': validation_batches}
