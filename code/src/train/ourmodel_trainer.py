@@ -38,9 +38,9 @@ class TrainerModel(tf.keras.Model):
     self.train_use_occlude = train_use_occlude
 
     # Layers to feed mask
-    grid_rows = self.image_shape[0] - occlude_sz + 1
-    self.lay_coords = coords.Coords(grid_rows)
-    self.lay_masks = sparse.SparseLayer(self.image_shape, occlude_sz)
+    #grid_rows = self.image_shape[0] - occlude_sz + 1
+    #self.lay_coords = coords.Coords(grid_rows)
+    #self.lay_masks = sparse.SparseLayer(self.image_shape, occlude_sz)
     self.lay_ones = mask_ones.MaskOnes(self.image_shape[:2])
 
     # Layer to crop images
