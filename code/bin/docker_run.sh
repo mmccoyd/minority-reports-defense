@@ -10,6 +10,7 @@
 # Ports: notebook: 8888, tensorboard: 6006
 
 # User based directories
+HOME_CACHE=${HOME}/.cache
 HOME_KERAS=${HOME}/.keras
 HOME_TFDS=${HOME}/tensorflow_datasets
 
@@ -39,6 +40,7 @@ docker run -it --rm \
   --user $(id -u):$(id -g) \
   -p 127.0.0.1:8888:8888 \
   -p 127.0.0.1:6006:6006 \
+  --mount type=bind,src=$HOME_CACHE,dst=${DOC_HOME}/.cache \
   --mount type=bind,src=$HOME_KERAS,dst=${DOC_HOME}/.keras \
   --mount type=bind,src=$HOME_TFDS,dst=${DOC_HOME}/tensorflow_datasets \
   --mount type=bind,src=$LOC_SRC,dst=/tf/code/src \
