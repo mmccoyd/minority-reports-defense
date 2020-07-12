@@ -7,7 +7,7 @@
 
 import client_model
 
-INPUT_SHAPE = (192, 192, 3) # Typically (224, 224, 3) out of (256, 256, 3) image
+INPUT_SHAPE = (128, 128, 3) # Typically (224, 224, 3) from (256, 256, 3) image
 NUM_LABELS = 10
 
 class ImagenetteBase(client_model.Base):
