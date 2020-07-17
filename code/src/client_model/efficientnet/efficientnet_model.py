@@ -34,7 +34,7 @@ from six.moves import xrange
 import tensorflow.compat.v1 as tf
 
 import utils
-from condconv import condconv_layers
+#from condconv import condconv_layers
 
 GlobalParams = collections.namedtuple('GlobalParams', [
     'batch_norm_momentum', 'batch_norm_epsilon', 'dropout_rate', 'data_format',
@@ -207,11 +207,12 @@ class MBConvBlock(tf.keras.layers.Layer):
     self.conv_cls = utils.Conv2D
     self.depthwise_conv_cls = utils.DepthwiseConv2D
     if self._block_args.condconv:
-      self.conv_cls = functools.partial(
-          condconv_layers.CondConv2D, num_experts=self._condconv_num_experts)
-      self.depthwise_conv_cls = functools.partial(
-          condconv_layers.DepthwiseCondConv2D,
-          num_experts=self._condconv_num_experts)
+      raise InputError('Needed CondConv')
+      #self.conv_cls = functools.partial(
+      #    condconv_layers.CondConv2D, num_experts=self._condconv_num_experts)
+      #self.depthwise_conv_cls = functools.partial(
+      #    condconv_layers.DepthwiseCondConv2D,
+      #    num_experts=self._condconv_num_experts)
 
     # Builds the block accordings to arguments.
     self._build()

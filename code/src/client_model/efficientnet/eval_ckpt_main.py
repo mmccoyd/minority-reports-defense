@@ -28,7 +28,8 @@ from absl import flags
 from absl import logging
 import tensorflow.compat.v1 as tf
 
-import model_builder_factory
+#import model_builder_factory
+import efficientnet_builder
 import preprocessing
 import utils
 
@@ -61,7 +62,8 @@ class EvalCkptDriver(utils.EvalCkptDriver):
   def build_model(self, features, is_training):
     """Build model with input features."""
     tf.logging.info(self.model_name)
-    model_builder = model_builder_factory.get_model_builder(self.model_name)
+    #model_builder = model_builder_factory.get_model_builder(self.model_name)
+    model_builder = efficientnet_builder
 
     if self.advprop_preprocessing:
       # AdvProp uses Inception preprocessing.
@@ -86,7 +88,8 @@ def get_eval_driver(model_name,
                     include_background_label=False,
                     advprop_preprocessing=False):
   """Get a eval driver."""
-  image_size = model_builder_factory.get_model_input_size(model_name)
+  #image_size = model_builder_factory.get_model_input_size(model_name)
+  image_size = efficientnet_builder.efficientnet_params(model_name)[2]
   return EvalCkptDriver(
       model_name=model_name,
       batch_size=1,
@@ -100,6 +103,8 @@ FLAGS = flags.FLAGS
 
 
 def main(unused_argv):
+  assert FLAGS.model_name[:-1] == 'efficientnet-b'
+
   logging.set_verbosity(logging.ERROR)
   driver = get_eval_driver(FLAGS.model_name, FLAGS.include_background_label,
                            FLAGS.advprop_preprocessing)
