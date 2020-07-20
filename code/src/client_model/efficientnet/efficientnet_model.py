@@ -103,40 +103,6 @@ def dense_kernel_initializer(shape, dtype=None, partition_info=None):
   return tf.random_uniform(shape, -init_range, init_range, dtype=dtype)
 
 
-def superpixel_kernel_initializer(shape, dtype='float32', partition_info=None):
-  """Initializes superpixel kernels.
-
-  This is inspired by space-to-depth transformation that is mathematically
-  equivalent before and after the transformation. But we do the space-to-depth
-  via a convolution. Moreover, we make the layer trainable instead of direct
-  transform, we can initialization it this way so that the model can learn not
-  to do anything but keep it mathematically equivalent, when improving
-  performance.
-
-
-  Args:
-    shape: shape of variable
-    dtype: dtype of variable
-    partition_info: unused
-
-  Returns:
-    an initialization for the variable
-  """
-  del partition_info
-  #  use input depth to make superpixel kernel.
-  depth = shape[-2]
-  filters = np.zeros([2, 2, depth, 4 * depth], dtype=dtype)
-  i = np.arange(2)
-  j = np.arange(2)
-  k = np.arange(depth)
-  mesh = np.array(np.meshgrid(i, j, k)).T.reshape(-1, 3).T
-  filters[
-      mesh[0],
-      mesh[1],
-      mesh[2],
-      4 * mesh[2] + 2 * mesh[0] + mesh[1]] = 1
-  return filters
-
 
 def round_filters(filters, global_params, skip=False):
   """Round number of filters based on depth multiplier."""
@@ -454,7 +420,7 @@ class Model(tf.keras.Model):
     # Builds blocks.
     for i, block_args in enumerate(self._blocks_args):
       assert block_args.num_repeat > 0
-      assert block_args.super_pixel in [0, 1, 2]
+      assert block_args.super_pixel in [0]
       # Update block input and output filters based on depth multiplier.
       input_filters = round_filters(block_args.input_filters,
                                     self._global_params)
@@ -473,30 +439,7 @@ class Model(tf.keras.Model):
 
       # The first block needs to take care of stride and filter size increase.
       conv_block = self._get_conv_block(block_args.conv_type)
-      if not block_args.super_pixel:  #  no super_pixel at all
-        self._blocks.append(conv_block(block_args, self._global_params))
-      else:
-        # if superpixel, adjust filters, kernels, and strides.
-        depth_factor = int(4 / block_args.strides[0] / block_args.strides[1])
-        block_args = block_args._replace(
-            input_filters=block_args.input_filters * depth_factor,
-            output_filters=block_args.output_filters * depth_factor,
-            kernel_size=((block_args.kernel_size + 1) // 2 if depth_factor > 1
-                         else block_args.kernel_size))
-        # if the first block has stride-2 and super_pixel trandformation
-        if (block_args.strides[0] == 2 and block_args.strides[1] == 2):
-          block_args = block_args._replace(strides=[1, 1])
-          self._blocks.append(conv_block(block_args, self._global_params))
-          block_args = block_args._replace(  # sp stops at stride-2
-              super_pixel=0,
-              input_filters=input_filters,
-              output_filters=output_filters,
-              kernel_size=kernel_size)
-        elif block_args.super_pixel == 1:
-          self._blocks.append(conv_block(block_args, self._global_params))
-          block_args = block_args._replace(super_pixel=2)
-        else:
-          self._blocks.append(conv_block(block_args, self._global_params))
+      self._blocks.append(conv_block(block_args, self._global_params))
       if block_args.num_repeat > 1:  # rest of blocks with the same block_arg
         # pylint: disable=protected-access
         block_args = block_args._replace(
@@ -564,13 +507,7 @@ class Model(tf.keras.Model):
     # Calls blocks.
     for idx, block in enumerate(self._blocks):
       is_reduction = False  # reduction flag for blocks after the stem layer
-      # If the first block has super-pixel (space-to-depth) layer, then stem is
-      # the first reduction point.
-      if (block.block_args().super_pixel == 1 and idx == 0):
-        reduction_idx += 1
-        self.endpoints['reduction_%s' % reduction_idx] = outputs
-
-      elif ((idx == len(self._blocks) - 1) or
+      if ((idx == len(self._blocks) - 1) or
             self._blocks[idx + 1].block_args().strides[0] > 1):
         is_reduction = True
         reduction_idx += 1
