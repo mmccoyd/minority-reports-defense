@@ -208,11 +208,6 @@ class MBConvBlock(tf.keras.layers.Layer):
     self.depthwise_conv_cls = utils.DepthwiseConv2D
     if self._block_args.condconv:
       raise InputError('Needed CondConv')
-      #self.conv_cls = functools.partial(
-      #    condconv_layers.CondConv2D, num_experts=self._condconv_num_experts)
-      #self.depthwise_conv_cls = functools.partial(
-      #    condconv_layers.DepthwiseCondConv2D,
-      #    num_experts=self._condconv_num_experts)
 
     # Builds the block accordings to arguments.
     self._build()
@@ -222,26 +217,6 @@ class MBConvBlock(tf.keras.layers.Layer):
 
   def _build(self):
     """Builds block according to the arguments."""
-    if self._block_args.super_pixel == 1:
-      self._superpixel = tf.layers.Conv2D(
-          self._block_args.input_filters,
-          kernel_size=[2, 2],
-          strides=[2, 2],
-          kernel_initializer=conv_kernel_initializer,
-          padding='same',
-          data_format=self._data_format,
-          use_bias=False)
-      self._bnsp = self._batch_norm(
-          axis=self._channel_axis,
-          momentum=self._batch_norm_momentum,
-          epsilon=self._batch_norm_epsilon)
-
-    if self._block_args.condconv:
-      # Add the example-dependent routing function
-      self._avg_pooling = tf.keras.layers.GlobalAveragePooling2D(
-          data_format=self._data_format)
-      self._routing_fn = tf.layers.Dense(
-          self._condconv_num_experts, activation=tf.nn.sigmoid)
 
     filters = self._block_args.input_filters * self._block_args.expand_ratio
     kernel_size = self._block_args.kernel_size
@@ -373,33 +348,10 @@ class MBConvBlock(tf.keras.layers.Layer):
     depthwise_conv_fn = self._depthwise_conv
     project_conv_fn = self._project_conv
 
-    if self._block_args.condconv:
-      pooled_inputs = self._avg_pooling(inputs)
-      routing_weights = self._routing_fn(pooled_inputs)
-      # Capture routing weights as additional input to CondConv layers
-      fused_conv_fn = functools.partial(
-          self._fused_conv, routing_weights=routing_weights)
-      expand_conv_fn = functools.partial(
-          self._expand_conv, routing_weights=routing_weights)
-      depthwise_conv_fn = functools.partial(
-          self._depthwise_conv, routing_weights=routing_weights)
-      project_conv_fn = functools.partial(
-          self._project_conv, routing_weights=routing_weights)
-
     # creates conv 2x2 kernel
-    if self._block_args.super_pixel == 1:
-      with tf.variable_scope('super_pixel'):
-        x = self._relu_fn(
-            self._bnsp(self._superpixel(x), training=training))
-      logging.info(
-          'Block start with SuperPixel: %s shape: %s', x.name, x.shape)
 
-    if self._block_args.fused_conv:
-      # If use fused mbconv, skip expansion and use regular conv.
-      x = self._relu_fn(self._bn1(fused_conv_fn(x), training=training))
-      logging.info('Conv2D: %s shape: %s', x.name, x.shape)
-    else:
-      # Otherwise, first apply expansion and then apply depthwise conv.
+    if True:
+      # first apply expansion and then apply depthwise conv.
       if self._block_args.expand_ratio != 1:
         x = self._relu_fn(self._bn0(expand_conv_fn(x), training=training))
         logging.info('Expand: %s shape: %s', x.name, x.shape)
