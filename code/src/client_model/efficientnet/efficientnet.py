@@ -466,12 +466,16 @@ def block(inputs,
     x = layers.Activation(activation, name=name + 'expand_activation')(x)
   else:
     x = x_in
+  spa = spa_in
 
   # Depthwise Convolution
   if strides == 2:
     x = layers.ZeroPadding2D(
         padding=imagenet_utils.correct_pad(x, kernel_size),
         name=name + 'dwconv_pad')(x)
+    spa = layers.ZeroPadding2D(
+        padding=imagenet_utils.correct_pad(spa, kernel_size),
+        name=name + 'dwconv_pad')(spa)
     conv_pad = 'valid'
   else:
     conv_pad = 'same'
@@ -482,6 +486,10 @@ def block(inputs,
       use_bias=False,
       depthwise_initializer=CONV_KERNEL_INITIALIZER,
       name=name + 'dwconv')(x)
+  if strides == 2:
+    spa = layers.MaxPooling2D(pool_size=2,
+                              name=name + 'dwconv_spaPool')(spa)
+
   x = layers.BatchNormalization(axis=bn_axis, name=name + 'bn')(x)
   x = layers.Activation(activation, name=name + 'activation')(x)
 
@@ -521,8 +529,7 @@ def block(inputs,
       x = layers.Dropout(
           drop_rate, noise_shape=(None, 1, 1, 1), name=name + 'drop')(x)
     x = layers.add([x, x_in], name=name + 'add')
-  return x, spa_in
-
+  return x, spa
 
 def EfficientNetB0(include_top=True,
                    weights='imagenet',
