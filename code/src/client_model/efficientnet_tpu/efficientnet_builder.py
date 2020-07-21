@@ -268,6 +268,9 @@ def build_model(images,
     if fine_tuning:
       override_params['relu_fn'] = functools.partial(swish, use_native=False)
   blocks_args, global_params = get_model_params(model_name, override_params)
+  for b_args in blocks_args:
+    print(b_args)
+  print(global_params)
 
   if model_dir:
     param_file = os.path.join(model_dir, 'model_params.txt')
