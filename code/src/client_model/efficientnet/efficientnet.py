@@ -34,7 +34,6 @@ from tensorflow.python.keras.layers import VersionAwareLayers
 from tensorflow.python.keras.utils import data_utils
 from tensorflow.python.keras.utils import layer_utils
 from tensorflow.python.lib.io import file_io
-from tensorflow.python.util.tf_export import keras_export
 
 
 BASE_WEIGHTS_PATH = 'https://storage.googleapis.com/keras-applications/'
@@ -514,8 +513,6 @@ def block(inputs,
   return x
 
 
-@keras_export('keras.applications.efficientnet.EfficientNetB0',
-              'keras.applications.EfficientNetB0')
 def EfficientNetB0(include_top=True,
                    weights='imagenet',
                    input_tensor=None,
@@ -540,8 +537,6 @@ def EfficientNetB0(include_top=True,
       **kwargs)
 
 
-@keras_export('keras.applications.efficientnet.EfficientNetB1',
-              'keras.applications.EfficientNetB1')
 def EfficientNetB1(include_top=True,
                    weights='imagenet',
                    input_tensor=None,
@@ -566,8 +561,6 @@ def EfficientNetB1(include_top=True,
       **kwargs)
 
 
-@keras_export('keras.applications.efficientnet.EfficientNetB2',
-              'keras.applications.EfficientNetB2')
 def EfficientNetB2(include_top=True,
                    weights='imagenet',
                    input_tensor=None,
@@ -592,8 +585,6 @@ def EfficientNetB2(include_top=True,
       **kwargs)
 
 
-@keras_export('keras.applications.efficientnet.EfficientNetB3',
-              'keras.applications.EfficientNetB3')
 def EfficientNetB3(include_top=True,
                    weights='imagenet',
                    input_tensor=None,
@@ -618,8 +609,6 @@ def EfficientNetB3(include_top=True,
       **kwargs)
 
 
-@keras_export('keras.applications.efficientnet.EfficientNetB4',
-              'keras.applications.EfficientNetB4')
 def EfficientNetB4(include_top=True,
                    weights='imagenet',
                    input_tensor=None,
@@ -644,8 +633,6 @@ def EfficientNetB4(include_top=True,
       **kwargs)
 
 
-@keras_export('keras.applications.efficientnet.EfficientNetB5',
-              'keras.applications.EfficientNetB5')
 def EfficientNetB5(include_top=True,
                    weights='imagenet',
                    input_tensor=None,
@@ -670,8 +657,6 @@ def EfficientNetB5(include_top=True,
       **kwargs)
 
 
-@keras_export('keras.applications.efficientnet.EfficientNetB6',
-              'keras.applications.EfficientNetB6')
 def EfficientNetB6(include_top=True,
                    weights='imagenet',
                    input_tensor=None,
@@ -696,8 +681,6 @@ def EfficientNetB6(include_top=True,
       **kwargs)
 
 
-@keras_export('keras.applications.efficientnet.EfficientNetB7',
-              'keras.applications.EfficientNetB7')
 def EfficientNetB7(include_top=True,
                    weights='imagenet',
                    input_tensor=None,
@@ -732,12 +715,10 @@ EfficientNetB6.__doc__ = BASE_DOCSTRING.format(name='EfficientNetB6')
 EfficientNetB7.__doc__ = BASE_DOCSTRING.format(name='EfficientNetB7')
 
 
-@keras_export('keras.applications.efficientnet.preprocess_input')
 def preprocess_input(x, data_format=None):  # pylint: disable=unused-argument
   return x
 
 
-@keras_export('keras.applications.efficientnet.decode_predictions')
 def decode_predictions(preds, top=5):
   return imagenet_utils.decode_predictions(preds, top=top)
 
