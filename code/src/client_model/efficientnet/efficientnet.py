@@ -354,8 +354,8 @@ def EfficientNet(
       if j > 0:
         args['strides'] = 1
         args['filters_in'] = args['filters_out']
-      x = block(
-          x,
+      x, spa = block(
+          [x, spa],
           activation,
           drop_connect_rate * b / blocks,
           name='block{}{}_'.format(i + 1, chr(j + 97)),
@@ -447,6 +447,8 @@ def block(inputs,
   Returns:
       output tensor for the block.
   """
+  x_in, spa_in = inputs
+
   bn_axis = 3 if backend.image_data_format() == 'channels_last' else 1
 
   # Expansion phase
@@ -459,11 +461,11 @@ def block(inputs,
         use_bias=False,
         kernel_initializer=CONV_KERNEL_INITIALIZER,
         name=name + 'expand_conv')(
-            inputs)
+            x_in)
     x = layers.BatchNormalization(axis=bn_axis, name=name + 'expand_bn')(x)
     x = layers.Activation(activation, name=name + 'expand_activation')(x)
   else:
-    x = inputs
+    x = x_in
 
   # Depthwise Convolution
   if strides == 2:
@@ -518,8 +520,8 @@ def block(inputs,
     if drop_rate > 0:
       x = layers.Dropout(
           drop_rate, noise_shape=(None, 1, 1, 1), name=name + 'drop')(x)
-    x = layers.add([x, inputs], name=name + 'add')
-  return x
+    x = layers.add([x, x_in], name=name + 'add')
+  return x, spa_in
 
 
 def EfficientNetB0(include_top=True,
