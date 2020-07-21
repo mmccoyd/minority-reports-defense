@@ -35,6 +35,7 @@ from tensorflow.python.keras.utils import data_utils
 from tensorflow.python.keras.utils import layer_utils
 from tensorflow.python.lib.io import file_io
 
+from client_model import SpaConv2D
 
 BASE_WEIGHTS_PATH = 'https://storage.googleapis.com/keras-applications/'
 
@@ -316,20 +317,24 @@ def EfficientNet(
 
   # Build stem
   x = img_input
+  spa = place_sparsity
   x = layers.Rescaling(1. / 255.)(x)
   x = layers.Normalization(axis=bn_axis)(x)
 
   x = layers.ZeroPadding2D(
       padding=imagenet_utils.correct_pad(x, 3),
       name='stem_conv_pad')(x)
-  x = layers.Conv2D(
+  spa = layers.ZeroPadding2D(
+      padding=imagenet_utils.correct_pad(spa, 3),
+      name='stem_conv_pad_spa')(spa)
+  x, spa = SpaConv2D(
       round_filters(32),
       3,
       strides=2,
       padding='valid',
       use_bias=False,
       kernel_initializer=CONV_KERNEL_INITIALIZER,
-      name='stem_conv')(x)
+      name='stem_conv')([x, spa])
   x = layers.BatchNormalization(axis=bn_axis, name='stem_bn')(x)
   x = layers.Activation(activation, name='stem_activation')(x)
 
