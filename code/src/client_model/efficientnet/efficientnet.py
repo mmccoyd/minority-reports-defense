@@ -295,6 +295,10 @@ def EfficientNet(
     else:
       img_input = input_tensor
 
+  # Sparsity input
+  place_sparsity = layers.Input(shape=input_shape[:2] + (1,),
+                                name='Sparsity',)
+
   bn_axis = 3 if backend.image_data_format() == 'channels_last' else 1
 
   def round_filters(filters, divisor=depth_divisor):
@@ -387,7 +391,7 @@ def EfficientNet(
     inputs = img_input
 
   # Create model.
-  model = training.Model(inputs, x, name=model_name)
+  model = training.Model([inputs, place_sparsity], x, name=model_name)
 
   # Load weights.
   if weights == 'imagenet':
