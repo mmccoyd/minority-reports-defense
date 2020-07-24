@@ -20,8 +20,10 @@
 
 """2D sparsity invariant convolution layer - subclass of Conv2D. From TF2.2"""
 
+import functools
+import six
+
 from typing import Tuple
-from functools import reduce
 
 import tensorflow as tf
 from tensorflow.python.framework import tensor_shape
@@ -74,7 +76,14 @@ class SpaConv2D(layers.Conv2D):
     # Conv: Normal except with just the f_input, plus our input_spec
     f_shape = tensor_shape.TensorShape(f_shape)
     f_channel = self._get_input_channel(f_shape)
-    kernel_shape = self.kernel_size + (f_channel, self.filters)
+    if f_channel % self.groups != 0:
+      raise ValueError(
+          'The number of input channels must be evenly divisible by the number '
+          'of groups. Received groups={}, but the input has {} channels '
+          '(full input shape is {}).'.format(self.groups, f_channel,
+                                             f_shape))
+    kernel_shape = self.kernel_size + (f_channel // self.groups,
+                                       self.filters)
 
     self.kernel = self.add_weight(
         name='kernel',
@@ -97,28 +106,37 @@ class SpaConv2D(layers.Conv2D):
       self.bias = None
 
     # This causes error about input shape
-    # channel_axis = self._get_channel_axis()
-    # self.input_spec = [InputSpec(ndim=self.rank + 2,
+    #channel_axis = self._get_channel_axis()
+    #self.input_spec = [InputSpec(min_ndim=self.rank + 2,
     #                              axes={channel_axis: f_channel}),
-    #                    InputSpec(shape=(None, None, None, 1),
+    #                   InputSpec(shape=(None, None, None, 1),
     #                              axes={channel_axis: f_channel})]
 
-    self._build_conv_op_input_shape = f_shape
-    self._build_input_channel = f_channel  # not used
-    self._padding_op = self._get_padding_op()
-    self._conv_op_data_format = conv_utils.convert_data_format(
-        self.data_format, self.rank + 2)
-    self._convolution_op = nn_ops.Convolution(
-        f_shape,
-        filter_shape=self.kernel.shape,
-        dilation_rate=self.dilation_rate,
-        strides=self.strides,
-        padding=self._padding_op,
-        data_format=self._conv_op_data_format)
+    # Convert Keras formats to TF native formats.
+    if self.padding == 'causal':
+      tf_padding = 'VALID'  # Causal padding handled in `call`.
+    elif isinstance(self.padding, six.string_types):
+      tf_padding = self.padding.upper()
+    else:
+      tf_padding = self.padding
+    tf_dilations = list(self.dilation_rate)
+    tf_strides = list(self.strides)
+
+    tf_op_name = self.__class__.__name__
+    if tf_op_name == 'Conv1D':
+      tf_op_name = 'conv1d'  # Backwards compat.
+
+    self._convolution_op = functools.partial(
+        nn_ops.convolution_v2,
+        strides=tf_strides,
+        padding=tf_padding,
+        dilations=tf_dilations,
+        data_format=self._tf_data_format,
+        name=tf_op_name)
 
     ###
     # SpaConv: (none of which uses above build details)
-    self._spa_expect = reduce(lambda x, y: x*y, self.kernel_size)
+    self._spa_expect = functools.reduce(lambda x, y: x*y, self.kernel_size)
 
     self._spa_clean = layers.Multiply(name='CleanFeaturesIn')
     # (parent conv)
@@ -140,22 +158,15 @@ class SpaConv2D(layers.Conv2D):
   def call(self, inputs):
     """Largely same as Conv2D but on features, plus sparsity additions.
 
-    Disable check input shape did not change."""
+    Disable check input shape did not change.
+    """
     # SpaConv: split inputs
     f_input, s_input = inputs
 
     # Conv: Tweek to just f_input
-    if False: #self._recreate_conv_op(f_input):
-      self._convolution_op = nn_ops.Convolution(
-          f_input.get_shape(),
-          filter_shape=self.kernel.shape,
-          dilation_rate=self.dilation_rate,
-          strides=self.strides,
-          padding=self._padding_op,
-          data_format=self._conv_op_data_format)
 
     # Conv: no causal padding
-    assert self.padding != 'causal'
+    assert not self._is_causal
 
     # SpaConv: clean input, get counts
     in_clean = self._spa_clean([f_input, s_input]) # Ensure feature is sparse
@@ -170,7 +181,17 @@ class SpaConv2D(layers.Conv2D):
 
     # Conv: Bias, w/o 1D version
     if self.use_bias:
-      outputs = nn.bias_add(outputs, self.bias, data_format='NHWC')
+      # Handle multiple batch dimensions.
+      if output_rank is not None and output_rank > 2 + self.rank:
+
+        def _apply_fn(o):
+          return nn.bias_add(o, self.bias, data_format=self._tf_data_format)
+
+        outputs = nn_ops.squeeze_batch_dims(
+            outputs, _apply_fn, inner_rank=self.rank + 1)
+      else:
+        outputs = nn.bias_add(
+            outputs, self.bias, data_format=self._tf_data_format)
 
     # Conv: Activation the same
     if self.activation is not None:
@@ -185,6 +206,7 @@ class SpaConv2D(layers.Conv2D):
     """Like Conv2D but on features, then use for sparsity with one channel."""
     # SpaConv: Split the inputs into functional and sparce
     f_shape, s_shape = input_shape
+    assert self.data_format == 'channels_last'
 
     # Conv: but with f_shape
     f_shape = tensor_shape.TensorShape(f_shape).as_list()
@@ -200,5 +222,14 @@ class SpaConv2D(layers.Conv2D):
       new_space.append(new_dim)
 
     # SpaConv: Add sparce
-    return [tensor_shape.TensorShape([f_shape[0]] + new_space + [self.filters]),
-            tensor_shape.TensorShape([f_shape[0]] + new_space + [1])]
+    f_shape = tensor_shape.TensorShape(f_shape).as_list()
+    batch_rank = len(f_shape) - self.rank - 1
+    return [
+      tensor_shape.TensorShape(
+        f_shape[:batch_rank]
+        + self._spatial_output_shape(f_shape[batch_rank:-1])
+        + [self.filters]),
+      tensor_shape.TensorShape(
+        f_shape[:batch_rank]
+        + self._spatial_output_shape(f_shape[batch_rank:-1])
+        + [1])]
