@@ -495,6 +495,7 @@ def block(inputs,
   # Squeeze and Excitation phase
   if 0 < se_ratio <= 1:
     filters_se = max(1, int(filters_in * se_ratio))
+    # TODO add SapaGlobalAveragePooling2D
     se = layers.GlobalAveragePooling2D(name=name + 'se_squeeze')(x)
     se = layers.Reshape((1, 1, filters), name=name + 'se_reshape')(se)
     se = layers.Conv2D( # No SpaConv as on shape [None, 1, 1, filters]
