@@ -35,7 +35,7 @@ from tensorflow.python.keras.utils import data_utils
 from tensorflow.python.keras.utils import layer_utils
 from tensorflow.python.lib.io import file_io
 
-from client_model import SpaConv2D
+from client_model import SpaConv2D, SpaDepthwiseConv2D
 
 BASE_WEIGHTS_PATH = 'https://storage.googleapis.com/keras-applications/'
 
@@ -363,13 +363,13 @@ def EfficientNet(
       b += 1
 
   # Build top
-  x = layers.Conv2D(
+  x, spa = SpaConv2D(
       round_filters(1280),
       1,
       padding='same',
       use_bias=False,
       kernel_initializer=CONV_KERNEL_INITIALIZER,
-      name='top_conv')(x)
+      name='top_conv')([x, spa])
   x = layers.BatchNormalization(axis=bn_axis, name='top_bn')(x)
   x = layers.Activation(activation, name='top_activation')(x)
   if include_top:
@@ -447,6 +447,7 @@ def block(inputs,
   Returns:
       output tensor for the block.
   """
+  # Split inputs
   x_in, spa_in = inputs
 
   bn_axis = 3 if backend.image_data_format() == 'channels_last' else 1
@@ -454,41 +455,39 @@ def block(inputs,
   # Expansion phase
   filters = filters_in * expand_ratio
   if expand_ratio != 1:
-    x = layers.Conv2D(
+    x, spa = SpaConv2D(
         filters,
         1,
         padding='same',
         use_bias=False,
         kernel_initializer=CONV_KERNEL_INITIALIZER,
         name=name + 'expand_conv')(
-            x_in)
+            [x_in, spa_in])
     x = layers.BatchNormalization(axis=bn_axis, name=name + 'expand_bn')(x)
     x = layers.Activation(activation, name=name + 'expand_activation')(x)
   else:
     x = x_in
-  spa = spa_in
+    spa = spa_in
 
   # Depthwise Convolution
   if strides == 2:
+    # Pad as needed, data and sparse
     x = layers.ZeroPadding2D(
         padding=imagenet_utils.correct_pad(x, kernel_size),
         name=name + 'dwconv_pad')(x)
     spa = layers.ZeroPadding2D(
-        padding=imagenet_utils.correct_pad(spa, kernel_size),
-        name=name + 'dwconv_pad')(spa)
+          padding=imagenet_utils.correct_pad(spa, kernel_size),
+          name=name + 'dwconv_pad_spa')(spa)
     conv_pad = 'valid'
   else:
     conv_pad = 'same'
-  x = layers.DepthwiseConv2D(
+  x, spa = SpaDepthwiseConv2D(
       kernel_size,
       strides=strides,
       padding=conv_pad,
       use_bias=False,
       depthwise_initializer=CONV_KERNEL_INITIALIZER,
-      name=name + 'dwconv')(x)
-  if strides == 2:
-    spa = layers.MaxPooling2D(pool_size=2,
-                              name=name + 'dwconv_spaPool')(spa)
+      name=name + 'dwconv')([x, spa])
 
   x = layers.BatchNormalization(axis=bn_axis, name=name + 'bn')(x)
   x = layers.Activation(activation, name=name + 'activation')(x)
@@ -498,7 +497,7 @@ def block(inputs,
     filters_se = max(1, int(filters_in * se_ratio))
     se = layers.GlobalAveragePooling2D(name=name + 'se_squeeze')(x)
     se = layers.Reshape((1, 1, filters), name=name + 'se_reshape')(se)
-    se = layers.Conv2D(
+    se = layers.Conv2D( # No SpaConv as on shape [None, 1, 1, filters]
         filters_se,
         1,
         padding='same',
@@ -506,7 +505,7 @@ def block(inputs,
         kernel_initializer=CONV_KERNEL_INITIALIZER,
         name=name + 'se_reduce')(
             se)
-    se = layers.Conv2D(
+    se = layers.Conv2D( # No SpaConv as on shape [None, 1, 1, filters]
         filters,
         1,
         padding='same',
@@ -516,13 +515,13 @@ def block(inputs,
     x = layers.multiply([x, se], name=name + 'se_excite')
 
   # Output phase
-  x = layers.Conv2D(
+  x, spa = SpaConv2D(
       filters_out,
       1,
       padding='same',
       use_bias=False,
       kernel_initializer=CONV_KERNEL_INITIALIZER,
-      name=name + 'project_conv')(x)
+      name=name + 'project_conv')([x, spa])
   x = layers.BatchNormalization(axis=bn_axis, name=name + 'project_bn')(x)
   if id_skip and strides == 1 and filters_in == filters_out:
     if drop_rate > 0:
