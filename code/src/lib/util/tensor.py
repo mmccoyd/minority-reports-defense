@@ -128,9 +128,12 @@ def debug_build(enabled: bool):
   """Decorator logs Layer.build() input shape. `@debug_build(DEBUG)`"""
   @wrapt.decorator(enabled=enabled)
   def wrapper(wrapped, instance, args, kwargs):
-    print('{} build() (in {}) input_shape {}'.format(
-      instance.__class__.__name__, instance.__class__.__module__,
-      *args), flush=True)
+    print(f'{instance.name:<20} build'
+          ' inputs {}'.format([s.as_list() for s in args[0]]) +
+          '            '
+          f' {instance.__class__.__name__:<30}'
+          f' (in {instance.__class__.__module__})',
+          flush=True)
     return wrapped(*args, **kwargs)
   return wrapper
 
@@ -138,10 +141,14 @@ def debug_call(enabled: bool):
   """Decorator logs Layer.call() I/O shapes. `@debug_call(DEBUG)`"""
   @wrapt.decorator(enabled=enabled)
   def wrapper(wrapped, instance, args, kwargs):
-    _d_print(*args, '{} call() (in {}) inputs'.format(
-      instance.__class__.__name__, instance.__class__.__module__,))
+    _d_print(*args,
+             f'{instance.name:<20} inputs                 '
+             f' {instance.__class__.__name__:<30}'
+             f' (in {instance.__class__.__module__})')
     ret = wrapped(*args, **kwargs)
-    _d_print(ret, '{} call() outputs'.format(instance.__class__.__name__))
+    _d_print(ret,
+             f'{instance.name:<20} outputs                '
+             f' {instance.__class__.__name__:<30}')
     return ret
   return wrapper
 
