@@ -201,7 +201,7 @@ def EfficientNet(
     activation='swish',
     blocks_args='default',
     model_name='efficientnet',
-    include_top=True,
+    include_top=True,# False causes it to not know its input shape, so use True
     weights='imagenet',
     input_tensor=None,
     input_shape=None,
