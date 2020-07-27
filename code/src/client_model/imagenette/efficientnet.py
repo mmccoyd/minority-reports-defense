@@ -289,16 +289,17 @@ def EfficientNet(
       weights=weights)
 
   if input_tensor is None:
-    img_input = layers.Input(shape=input_shape)
+    img_input = layers.Input(shape=input_shape, name='input_features')
   else:
     if not backend.is_keras_tensor(input_tensor):
-      img_input = layers.Input(tensor=input_tensor, shape=input_shape)
+      img_input = layers.Input(tensor=input_tensor, shape=input_shape,
+                               name='input_features')
     else:
       img_input = input_tensor
 
   # Sparsity input
   place_sparsity = layers.Input(shape=input_shape[:2] + (1,),
-                                name='Sparsity',)
+                                name='input_sparse')
 
   bn_axis = 3 if backend.image_data_format() == 'channels_last' else 1
 
@@ -372,6 +373,7 @@ def EfficientNet(
       name='top_conv')([x, spa])
   x = layers.BatchNormalization(axis=bn_axis, name='top_bn')(x)
   x = layers.Activation(activation, name='top_activation')(x)
+
   if include_top:
     x = layers.GlobalAveragePooling2D(name='avg_pool')(x)
     if dropout_rate > 0:
