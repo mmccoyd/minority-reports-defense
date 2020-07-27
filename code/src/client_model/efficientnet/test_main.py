@@ -17,22 +17,44 @@
 """Exercise the efficientNet model on an image."""
 
 from tensorflow.keras.preprocessing import image
+import tensorflow.keras.applications.efficientnet as efficientnet_tf
 import numpy as np
 
-from client_model.efficientnet.efficientnet import EfficientNetB0
-from client_model.efficientnet.efficientnet import preprocess_input, decode_predictions
+import client_model.imagenette.efficientnet_tf as efficientnet_mod
+import client_model.imagenette.efficientnet as efficientnet
 
-IMG_PATH = 'client_model/efficientnet/elephant.jpg'
+IMG_PATH = 'client_model/imagenette/elephant.jpg'
+TARGET_SIZE = (224, 224)
 
-model = EfficientNetB0(weights='imagenet')
+DEBUG = True
 
-img = image.load_img(IMG_PATH, target_size=(224, 224))
-x = image.img_to_array(img)
-x = np.expand_dims(x, axis=0)
-x = preprocess_input(x)
+# Sparse mask
+sparse = np.ones(TARGET_SIZE + (1,))
+sparse[100:120, 100:120, 0] = 0
+sparse = np.expand_dims(sparse, axis=0)
 
-preds = model.predict(x)
-# decode the results into a list of tuples (class, description, probability)
-# (one such list for each sample in the batch)
-print('Predicted:', decode_predictions(preds, top=3)[0])
-# Predicted: [(u'n02504013', u'Indian_elephant', 0.82658225), (u'n01871265', u'tusker', 0.1122357), (u'n02504458', u'African_elephant', 0.061040461)]
+# Image
+img = image.load_img(IMG_PATH, target_size=TARGET_SIZE)
+x_in = image.img_to_array(img)
+x_in = np.expand_dims(x_in, axis=0)
+x_in = x_in * sparse
+
+def run(module, inputs):
+  """Run modules implementation on inputs."""
+  model = module.EfficientNetB0(weights='imagenet')
+  if DEBUG:
+    model.summary(line_length=130, positions=[.33, .7, .8, 1.])
+
+  preds = model.predict(inputs)
+
+  # decode the results into a list of tuples (class, description, probability)
+  print('Predicted:', module.decode_predictions(preds, top=3)[0])
+
+if __name__ == '__main__':
+  print('Ours')
+  run(efficientnet_mod,
+      [efficientnet_mod.preprocess_input(x_in), sparse])
+
+  print('Normal')
+  run(efficientnet_tf,
+      efficientnet_tf.preprocess_input(x_in))
