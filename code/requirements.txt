@@ -12,13 +12,12 @@
 ####
 # MR Defense framework
 #tensorflow==2.2.0           # Part of docker container already 
-tensorflow-datasets         # Imagenet
+tensorflow-datasets         # Imagenette
 tensorflow-addons           # Optimizers
 
 scipy      # for softmax, imgsave|reag
 pandas     # for data logs (repetitions, targets, etc)
 xarray     # for metrics over repetitions
-
 
 ####
 # Development and Deployment
@@ -42,11 +41,16 @@ jupytext    # split inputs (code/text) of notebook to separate file
 ########
 ## OLD
 
+### For convert
+#torch
+#torchvision
+#pytorch2keras
+#torchsummary
+
 ####
 # Testing extras
 # psutil this is the issue with tfds
 #pylint
-
 
 ## Testing extras
 #

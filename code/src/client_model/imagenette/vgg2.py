@@ -70,7 +70,7 @@ class VggNette2(models.Model):
 
     f_ten = layers.Dense(den, use_bias=False)(f_ten)
     f_ten = layers.BatchNormalization(name=f'Bn-dense')(f_ten)
-    f_ten = layers.Activation('relu')(f_ten)
+    f_ten = layers.LeakyReLU()(f_ten)
     f_ten = layers.Dropout(0.5)(f_ten)
 
     f_ten = layers.Dense(out, use_bias=True)(f_ten)
@@ -88,7 +88,7 @@ class VggNette2(models.Model):
     """Load pre-trained convolution weights, and random full."""
     pass #self.load_weights(CONV_WT)
 
-  def set_conv_trainable(self, trainable: bool):
+  def mr_set_pretrained_as_trainable(self, trainable: bool = True):
     """Set lower conv layers not trainable."""
     for layer in self.layers[:-6]:
       layer.trainable = trainable
