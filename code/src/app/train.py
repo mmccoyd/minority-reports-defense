@@ -3,7 +3,7 @@
 ## This program is licensed under the BSD 2-Clause license,
 ## contained in the LICENSE file in the root code directory.
 
-"""App to train model for each rep, save, save meta info."""
+"""Train model for each rep, save, save meta info."""
 
 from contextlib import ExitStack, redirect_stdout
 import os
@@ -19,20 +19,32 @@ import data
 import train
 from lib.util.file import link
 
-BATCH_SZ = 128
-VERBOSE_TRAIN = 2 # 0: none,  2: time, results,  1: 2 + batches progress
+BATCH_SZ = 32   # at 64 get GPU OOM for imagenette
+VERBOSE_TRAIN = 2 # 0: none,  2: time (slows), results,  1: 2 + batches progress
 log_file = True
 
 loss_object = tf.keras.losses.SparseCategoricalCrossentropy(from_logits=True)
 log_dir = '../../results/logs'  # TODO use cfg.results dir as base
+#logs = "logs/" + datetime.now().strftime("%Y%m%d-%H%M%S")
+
+# TensorBoard callback
+tboard_callback = tf.keras.callbacks.TensorBoard(log_dir = log_dir,
+                                                 histogram_freq = 1,
+                                                 profile_batch = '500,520')
 
 def main(cfg):
 
-  def train_model():
-    """Train model on one randomization of data."""
-    # Client Model:
+  def make_client_model():
+    """Return client model. TODO: possibly with pretrained weights."""
     client_model = model_store.getblankmodel()
 
+    #client_model.load_pre()
+    #print('\nModel loaded')
+    #client_model.summary()
+
+    return client_model
+
+  def setups(client_model):
     # Data: get as datasets and number of batches
     data_sets = builder.as_dataset(rep=rep, batch_size=BATCH_SZ,
                                    data_gen_args=client_model.data_gen_args)
@@ -40,45 +52,59 @@ def main(cfg):
 
     optimizer=client_model.suggested_optimizer(builder.num_batches(BATCH_SZ))
 
+    return data_sets, splits, optimizer
+
+
+  def train_model(client_model, data_sets, splits, optimizer, epochs, log,
+                  train_the_pre_trained: bool):
+    """Use trainer to train client model."""
+
+    # Accuracy logger
     hist_logger = CSVLogger(
-      os.path.join(model_store.models_reps_dir, 'model_occlude.csv'),
+      os.path.join(model_store.models_reps_dir, log),
       separator='\t')
 
-    # Train client model
+    # Create trainer
     trainer = train.TrainerModel(client_model, cfg.occlude,
                                  cfg.train_use_occlude)
+    trainer.mr_set_pretrained_as_trainable(train_the_pre_trained)
     trainer.compile(
       optimizer=optimizer,
       loss=loss_object,
       metrics=['accuracy'])
 
-    # Create a TensorBoard callback
-    logs = "logs/" + datetime.now().strftime("%Y%m%d-%H%M%S")
+    print('\nTrainer model')
+    trainer.summary()
 
-    tboard_callback = tf.keras.callbacks.TensorBoard(log_dir = log_dir,
-                                                     histogram_freq = 1,
-                                                     profile_batch = '500,520')
-
+    # Train
     trainer.fit(
-      data_sets['train'].repeat().prefetch(3),
+      data_sets['train'].repeat(),
       steps_per_epoch=splits['train'].num_examples // BATCH_SZ,
-      epochs=cfg.epochs,
-      validation_data=data_sets['validation'].prefetch(3),
+      epochs=epochs,
+      validation_data=data_sets['validation'],
       validation_steps=splits['validation'].num_examples // BATCH_SZ,
-      callbacks=[hist_logger, tboard_callback],
+      callbacks=[hist_logger,
+      #           # tboard_callback
+      ],
       verbose=VERBOSE_TRAIN,
       )
 
-    # Save client model
-    model_store.save_model()
+  def eval(client_model, datasets):
+    trainer = train.TrainerModel(client_model, cfg.occlude,
+                                 cfg.train_use_occlude)
+    trainer.compile(loss=loss_object, metrics=['accuracy'])
+    for set in ['train', 'validation']:
+      print(set, trainer.evaluate(datasets[set], verbose=0, return_dict=True))
+
 
   with ExitStack() as stack:
     os.mkdir(cfg.model_savedir_new)
 
     # Start log file
     if log_file:
-      log = stack.enter_context(open(os.path.join(cfg.model_savedir_new,
-                                                  'model_train_log.txt'), 'w'))
+      log = stack.enter_context(
+        open(os.path.join(cfg.model_savedir_new,
+                          'model_train_log.txt'), 'w'))
       stack.enter_context(redirect_stdout(log)) # fix: never exit context
 
     # Data: get builder that was saved
@@ -100,7 +126,34 @@ def main(cfg):
     for rep in cfg.reps:
       print('\nRep', rep, flush=True)
       with model_store.create_repetition(rep):
-        train_model()
+        # Get client model
+        client_model = make_client_model()
+        client_model.summary()
+        #if client_weights:
+        #  client_model.set_weights(client_weights)
+
+        data_sets, splits, optimizer = setups(client_model)
+
+        # Before
+        eval(client_model, data_sets)
+
+
+        # Train except pre-trained weights, if any
+        train_model(client_model, data_sets, splits, optimizer,
+                    cfg.epochs_head,
+                    'model_occlude_head_training.csv', False)
+        eval(client_model, data_sets)
+
+
+        # Train all weights
+        train_model(client_model, data_sets, splits, optimizer, cfg.epochs,
+                    'model_occlude.csv', True)
+        eval(client_model, data_sets)
+
+        # Save client model
+        model_store.save_model()
+
+
 
 if __name__ == '__main__':
   main(cfg)
