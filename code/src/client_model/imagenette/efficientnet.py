@@ -6,10 +6,12 @@
 """EfficientNet for Imagenette."""
 
 from tensorflow.keras import layers, models, optimizers
+from tensorflow.keras import applications
 
 from client_model.imagenette import INPUT_SHAPE, NUM_LABELS, efficientnet_tf
 from lib.util.tensor import debug_call
 
+USE_OUR_EFF_NET = False
 DROPOUT_RATE=0.2
 
 DEBUG = True
@@ -33,19 +35,33 @@ class EfficientNet(models.Model):
     """Add top to pretrained model. Pass input/output to parent."""
     print(f'{type(self).__module__}.{type(self).__name__}')
 
-    # Conv pretrained for imagenet
-    tf_model = efficientnet_tf.EfficientNetB0(
-      include_top=False,
-      input_shape=INPUT_SHAPE)
+    # Use TF's or our EfficientNet class
+    if USE_OUR_EFF_NET:
+      eff_class = efficientnet_tf.EfficientNetB0
+    else:
+      eff_class = applications.EfficientNetB0
+
+    # EfficientNet Conv layers
+    tf_model = eff_class(
+        include_top=False,
+        weights=None,
+        input_shape=INPUT_SHAPE)
     if DEBUG:
       tf_model.summary()
 
-    # Conv Inputs and Outputs below the dense top
-    f_in = tf_model.get_layer('input_features').input
-    s_in = tf_model.get_layer('input_sparse').input
+    # Conv image inputs from model
+    f_in = tf_model.get_layer('input_1').input
+
+    # Sparse input: from our model or a dummy one
+    if USE_OUR_EFF_NET:
+      s_in = tf_model.get_layer('input_sparse').input
+    else:
+      s_in = layers.Input(shape=INPUT_SHAPE[:2] + (1,), name='input_sparse')
+
+    # Conv output of EfficientNet
     f_ten = tf_model.get_layer('top_activation').output
 
-    # Fully Connected
+    # Fully connected top
     f_ten = layers.GlobalAveragePooling2D(name='avg_pool')(f_ten)
 
     f_ten = layers.Dropout(DROPOUT_RATE)(f_ten)
@@ -56,14 +72,10 @@ class EfficientNet(models.Model):
 
     self.mr_pretrained_model = tf_model
 
-  #@debug_call(DEBUG)
+  ##@debug_call(DEBUG)
   def call(self, inputs, *args, **kwargs):
     """Debug wrap of call so we can log its I/O shapes."""
     return super().call(inputs, *args, **kwargs)
-
-  def mr_load_pre(self):
-    """Load pre-trained convolution weights, and random full."""
-    pass
 
   def mr_set_pretrained_as_trainable(self, trainable: bool = True):
     """Set if any pretrained weights should be trainable."""
