@@ -27,18 +27,21 @@ from typing import Tuple
 
 import tensorflow as tf
 from tensorflow.python.framework import tensor_shape
+from tensorflow.python.keras import backend
+from tensorflow.python.keras import constraints
 from tensorflow.python.keras import initializers
+from tensorflow.python.keras import regularizers
 from tensorflow.python.keras import layers
 from tensorflow.python.keras.engine.input_spec import InputSpec
 from tensorflow.python.ops import nn
-from tensorflow.python.keras.utils import conv_utils
+from tensorflow.python.keras.utils import conv_utils, tf_utils
 from tensorflow.python.ops import nn_ops
 
 from lib.util.tensor import debug_compute, debug_build, debug_call
 
 EPSILON = 1e-7
 
-DEBUG = False
+DEBUG = True
 
 class SpaConv2D(layers.Conv2D):
   """2D Convolution that accounts for sparse/missing data.
@@ -69,11 +72,11 @@ class SpaConv2D(layers.Conv2D):
 
     Disable problematic channel update to input_spec.
     """
-    # SpaConv: Split the inputs into functional and sparce
+    # SpaConv: Split the inputs into functional and sparse
     f_shape, s_shape = input_shape
 
     ###
-    # Conv: Normal except with just the f_input, plus our input_spec
+    # Conv: Normal except with just the f_shape, plus our input_spec
     f_shape = tensor_shape.TensorShape(f_shape)
     f_channel = self._get_input_channel(f_shape)
     if f_channel % self.groups != 0:
@@ -163,8 +166,6 @@ class SpaConv2D(layers.Conv2D):
     # SpaConv: split inputs
     f_input, s_input = inputs
 
-    # Conv: Tweek to just f_input
-
     # Conv: no causal padding
     assert not self._is_causal
 
@@ -235,7 +236,7 @@ class SpaConv2D(layers.Conv2D):
         + [1])]
 
 
-class DepthwiseConv2D(Conv2D):
+class SpaDepthwiseConv2D(SpaConv2D):
   """Depthwise separable 2D convolution.
 
   Depthwise Separable convolutions consist of performing
@@ -334,7 +335,7 @@ class DepthwiseConv2D(Conv2D):
                depthwise_constraint=None,
                bias_constraint=None,
                **kwargs):
-    super(DepthwiseConv2D, self).__init__(
+    super(SpaDepthwiseConv2D, self).__init__(
         filters=None,
         kernel_size=kernel_size,
         strides=strides,
@@ -353,20 +354,28 @@ class DepthwiseConv2D(Conv2D):
     self.depthwise_constraint = constraints.get(depthwise_constraint)
     self.bias_initializer = initializers.get(bias_initializer)
 
+  @debug_build(DEBUG)
   def build(self, input_shape):
-    if len(input_shape) < 4:
-      raise ValueError('Inputs to `DepthwiseConv2D` should have rank 4. '
+    """Like Conv2D but on features, not sparse. Then add SpaConv layers.
+    """
+    # SpaConv: Split the inputs into functional and sparse
+    f_shape, s_shape = input_shape
+
+    ###
+    # Conv: Normal but with f_shape not input_shape, plus our input_spec
+    if len(f_shape) < 4:
+      raise ValueError('Inputs to `SpaDepthwiseConv2D` should have rank 4. '
                        'Received input shape:', str(input_shape))
-    input_shape = tensor_shape.TensorShape(input_shape)
+    f_shape = tensor_shape.TensorShape(f_shape)
     channel_axis = self._get_channel_axis()
-    if input_shape.dims[channel_axis].value is None:
+    if f_shape.dims[channel_axis].value is None:
       raise ValueError('The channel dimension of the inputs to '
                        '`DepthwiseConv2D` '
                        'should be defined. Found `None`.')
-    input_dim = int(input_shape[channel_axis])
+    f_dim = int(f_shape[channel_axis])
     depthwise_kernel_shape = (self.kernel_size[0],
                               self.kernel_size[1],
-                              input_dim,
+                              f_dim,
                               self.depth_multiplier)
 
     self.depthwise_kernel = self.add_weight(
@@ -377,47 +386,86 @@ class DepthwiseConv2D(Conv2D):
         constraint=self.depthwise_constraint)
 
     if self.use_bias:
-      self.bias = self.add_weight(shape=(input_dim * self.depth_multiplier,),
+      self.bias = self.add_weight(shape=(f_dim * self.depth_multiplier,),
                                   initializer=self.bias_initializer,
                                   name='bias',
                                   regularizer=self.bias_regularizer,
                                   constraint=self.bias_constraint)
     else:
       self.bias = None
-    # Set input spec.
-    self.input_spec = InputSpec(ndim=4, axes={channel_axis: input_dim})
+    ## Set input spec.
+    #self.input_spec = InputSpec(ndim=4, axes={channel_axis: input_dim})
+
+
+    ###
+    # SpaConv: (none of which uses above build details)
+    self._spa_expect = functools.reduce(lambda x, y: x*y, self.kernel_size)
+
+    self._spa_clean = layers.Multiply(name='CleanFeaturesIn')
+    # (parent conv)
+    self._spa_avg = layers.AveragePooling2D(pool_size=self.kernel_size,
+                                            strides=self.strides,
+                                            padding=self.padding)
+
+    self._spa_normed = layers.Lambda(
+      lambda f_c: tf.scalar_mul(self._spa_expect, tf.divide(f_c[0], f_c[1])),
+      name=f'NormFeaturesOut')
+
+    self._spa_max_pool = layers.MaxPooling2D(pool_size=self.kernel_size,
+                                             strides=self.strides,
+                                             padding=self.padding,
+                                             name='MaxPoolSparse')
     self.built = True
 
+  #@debug_call(DEBUG)
   def call(self, inputs):
-    outputs = backend.depthwise_conv2d(
-        inputs,
+    # SpaConv: split inputs
+    f_input, s_input = inputs
+
+    # SpaConv: clean input, get counts
+    in_clean = self._spa_clean([f_input, s_input]) # Ensure feature is sparse
+    counts = self._spa_avg(s_input) * self._spa_expect + EPSILON #sparsity count
+
+    # Conv: Conv op, but on cleaned
+    raw_out = backend.depthwise_conv2d(
+        in_clean,
         self.depthwise_kernel,
         strides=self.strides,
         padding=self.padding,
         dilation_rate=self.dilation_rate,
         data_format=self.data_format)
 
+    # SpaConv: Normalize. Maxpool sparse
+    outputs = self._spa_normed([raw_out, counts]) #( /count) * expected
+    sparse_out = self._spa_max_pool(s_input) #Out sparse only if all of input is
+
+    # Conv: Same for Bias and Activation
     if self.use_bias:
       outputs = backend.bias_add(
           outputs,
           self.bias,
           data_format=self.data_format)
-
     if self.activation is not None:
-      return self.activation(outputs)
+      outputs = self.activation(outputs)
 
-    return outputs
+    # SpaConv: Two outputs
+    return outputs, sparse_out
 
   @tf_utils.shape_type_conversion
+  @debug_compute(DEBUG)
   def compute_output_shape(self, input_shape):
+    # SpaConv: Split the inputs into functional and sparse
+    f_shape, s_shape = input_shape
+
+    # Conv: Same, but on f_shape
     if self.data_format == 'channels_first':
-      rows = input_shape[2]
-      cols = input_shape[3]
-      out_filters = input_shape[1] * self.depth_multiplier
+      rows = f_shape[2]
+      cols = f_shape[3]
+      out_filters = f_shape[1] * self.depth_multiplier
     elif self.data_format == 'channels_last':
-      rows = input_shape[1]
-      cols = input_shape[2]
-      out_filters = input_shape[3] * self.depth_multiplier
+      rows = f_shape[1]
+      cols = f_shape[2]
+      out_filters = f_shape[3] * self.depth_multiplier
 
     rows = conv_utils.conv_output_length(rows, self.kernel_size[0],
                                          self.padding,
@@ -427,13 +475,16 @@ class DepthwiseConv2D(Conv2D):
                                          self.padding,
                                          self.strides[1],
                                          self.dilation_rate[1])
+    # SpaConv: return sparse shape as well
     if self.data_format == 'channels_first':
-      return (input_shape[0], out_filters, rows, cols)
+      return [(f_shape[0], out_filters, rows, cols),
+              (f_shape[0], 1, rows, cols)]
     elif self.data_format == 'channels_last':
-      return (input_shape[0], rows, cols, out_filters)
+      return [(f_shape[0], rows, cols, out_filters),
+              (f_shape[0], rows, cols, 1)]
 
   def get_config(self):
-    config = super(DepthwiseConv2D, self).get_config()
+    config = super(SpaDepthwiseConv2D, self).get_config()
     config.pop('filters')
     config.pop('kernel_initializer')
     config.pop('kernel_regularizer')
