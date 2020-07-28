@@ -23,8 +23,15 @@ def make_sub(f_ten, s_ten, layerset, layers_num, filters):
       use_bias=False,      #  PyTorch does true, despite BN next.
       name=f'Conv-{layerset}-{num}')([f_ten, s_ten])
     f_ten = layers.BatchNormalization(name=f'Bn-{layerset}-{num}')(f_ten)
-    f_ten = layers.Activation('relu', name=f'Ac-{layerset}-{num}')(f_ten)
 
+    # Activation
+    #f_ten = layers.Activation('relu', name=f'Ac-{layerset}-{num}')(f_ten)
+    #f_ten = layers.LeakyReLU(name=f'Ac-{layerset}-{num}')(f_ten)
+    f_ten = layers.PReLU(alpha_initializer=initializers.Constant(0.25),
+                         name=f'Ac-{layerset}-{num}')(f_ten)
+    #f_ten = layers.Activation('swish', name=f'Ac-{layerset}-{num}')(f_ten)
+
+  # Pooling
   f_ten = layers.MaxPooling2D(pool_size=2,
                               name=f'Maxpool_func-{layerset}-{num}')(f_ten)
   s_ten = layers.MaxPooling2D(pool_size=2,

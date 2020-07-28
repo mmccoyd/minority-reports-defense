@@ -10,6 +10,7 @@ import tensorflow as tf
 import tensorflow.keras as keras
 from tensorflow.keras import layers, models, optimizers
 from tensorflow.keras.callbacks import LearningRateScheduler
+import tensorflow_addons as tfa
 
 from client_model import SpaConv2D
 from client_model.imagenette import conv_layers, INPUT_SHAPE
@@ -21,6 +22,14 @@ _d_print = tensor._d_print
 DEBUG = False
 CONV_MODEL = '../../results/vgg16-bn-conv_model'
 CONV_WT = '../../results/vgg16-bn-conv_wt/save.tf'
+
+BOUNDS_EP = [1 * ep for ep in [20, 40, 60, 80, 100, 120, 140]]
+
+CY_EP_PER_STEP = 2.5  # Epochs per step. Cycle is twice this
+CY_EP_PER_CY = 2 * CY_EP_PER_STEP  # The definition of Cycle = 2 * Steps. Fixed
+CY_BOUNDS_CY = [ep / CY_EP_PER_CY for ep in BOUNDS_EP]# bounds cycles. Fixed
+
+LR_VALUES = [1e-1, 1e-2, 1e-3, 1e-4, 1e-5, 1e-6, 1e-7, 1e-8]
 
 
 class VggNette2(models.Model):
@@ -34,14 +43,33 @@ class VggNette2(models.Model):
 
   def suggested_optimizer(_self, batches_per_epoch):
     """Suggested optimizer is Adom w/ exp. decay 1e-3, 0.95, once per epoch."""
-    return optimizers.Adam(
-      learning_rate=optimizers.schedules.ExponentialDecay(
-        1e-3, batches_per_epoch, 0.95))
+
+    args_piecewisdecay = dict(boundaries=CY_BOUNDS_CY, values=LR_VALUES)
+    opt = keras.optimizers.Adam(
+      learning_rate=tfa.optimizers.CyclicalLearningRate(
+        initial_learning_rate=1e-6,
+        maximal_learning_rate=1e-1,
+        step_size=batches_per_epoch * CY_EP_PER_STEP,
+        scale_fn=keras.optimizers.schedules.PiecewiseConstantDecay(
+          **args_piecewisdecay)
+      )
+    )
+
+    #opt = tfa.optimizers.RectifiedAdam()
+
+    # Lookahead
+    #opt = tfa.optimizers.Lookahead(opt, sync_period=3, slow_step_size=0.8)
+
+    print(f'Scale fn boundaries/values: {args_piecewisdecay}')
+
+    print(f'Client optimizer: {opt.get_config()}', flush=True)
+    return opt
+
 
   def __init__(self):
     """Get layers from child. Pass input/output to parent."""
     print('{}.{}'.format(type(self).__module__, type(self).__name__))
-    den = 100
+    den = 150
     out = 10
 
     # Inputs
@@ -57,7 +85,7 @@ class VggNette2(models.Model):
 
     # Conv layers
     conv_model = conv_layers.ConvLayers()
-    conv_model.load_weights(CONV_WT)
+    #conv_model.load_weights(CONV_WT)
 
     # Conv I/O
     f_in = conv_model.layers[0].input
