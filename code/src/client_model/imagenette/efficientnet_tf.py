@@ -289,11 +289,11 @@ def EfficientNet(
       weights=weights)
 
   if input_tensor is None:
-    img_input = layers.Input(shape=input_shape, name='input_features')
+    img_input = layers.Input(shape=input_shape, name='input_1')
   else:
     if not backend.is_keras_tensor(input_tensor):
       img_input = layers.Input(tensor=input_tensor, shape=input_shape,
-                               name='input_features')
+                               name='input_1')
     else:
       img_input = input_tensor
 
