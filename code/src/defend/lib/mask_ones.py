@@ -9,13 +9,13 @@ from typing import Tuple
 
 import numpy as np
 import tensorflow as tf
-from tensorflow.keras.layers import Layer
+from tensorflow.keras import layers
 
 from lib.util.tensor import _d_print, debug_build, debug_call, debug_compute
 
 DEBUG = False
 
-class MaskOnes(Layer):
+class MaskOnes(layers.Layer):
   """Generate mask with all ones. Shape is (rows, cols, 1).
 
   Init with image shape, less channels, so can use anything as input, like bool.
@@ -57,6 +57,6 @@ class MaskOnes(Layer):
     return (None,) + self.mask_shape
 
   def get_config(self):
-    config = {'mask_shape': self.masks.shape[2:],}
+    config = {'mask_shape': self.mask_shape[:-1]}
     base_config = super(MaskOnes, self).get_config()
     return dict(list(base_config.items()) + list(config.items()))
