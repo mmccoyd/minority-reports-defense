@@ -19,18 +19,18 @@ import lib.util.tensor as tensor # for LayerImgToStr, _d_print
 _d_print = tensor._d_print
 
 BOUNDS_EP = [20, 40, 60, 80, 100]   # Epochs of LR decay boundaries
-BOUNDS_EP = [5 * ep for ep in [20, 40, 60, 80, 100, 120]]
+BOUNDS_EP = [5 * ep for ep in [20, 40, 60, 80, 100, 120, 140]]
 
 # Cyclic LR: Cycle is step up + step down.
 CY_EP_PER_STEP = 2.5  # Epochs per step. Cycle is twice this
 CY_EP_PER_CY = 2 * CY_EP_PER_STEP  # The definition of Cycle = 2 * Steps. Fixed
 CY_BOUNDS_CY = [ep / CY_EP_PER_CY for ep in BOUNDS_EP]# bounds cycles. Fixed
 
-LR_VALUES = [1e-1, 1e-2, 1e-3, 1e-4, 1e-5, 1e-6, 1e-7]
+LR_VALUES = [1e-1, 1e-2, 1e-3, 1e-4, 1e-5, 1e-6, 1e-7, 1e-8]
 
 DEBUG = True
 
-class SimpNet600(client_model.cifar10.Cifar10Base):
+class SimpNet600(cifar10.Cifar10Base):
   """Simple network using BN etc. Just 600k parameters.
 
   From "Towards Principled Design of Deep Convolutional Networks:
@@ -51,11 +51,22 @@ class SimpNet600(client_model.cifar10.Cifar10Base):
   kern = 3
   drop = 0.1
   conv_args = dict(kernel_initializer=keras.initializers.he_normal(),
-                   kernel_regularizer=keras.regularizers.l2(0.001),
+                   kernel_regularizer=keras.regularizers.l2(0.003),
   )
 
   def suggested_optimizer(_self, batches_per_epoch):
-    old_opt = keras.optimizers.Adadelta(  # trying to match theirs
+
+    # AdamW: runs CPU but not GPU
+    step = tf.Variable(0, trainable=False)
+    schedule = tf.optimizers.schedules.PiecewiseConstantDecay(
+      [10000, 15000], [1e-0, 1e-1, 1e-2])
+    # lr and wd can be a function or a tensor
+    lr = 1e-1 * schedule(step)
+    wd = lambda: 1e-4 * schedule(step)
+    not_opt = tfa.optimizers.AdamW(learning_rate=lr, weight_decay=wd)
+
+
+    their_opt = keras.optimizers.Adadelta(  # trying to match theirs
       learning_rate=keras.optimizers.schedules.PiecewiseConstantDecay(
         BOUNDS_EP, LR_VALUES)
     )
@@ -67,14 +78,21 @@ class SimpNet600(client_model.cifar10.Cifar10Base):
         scale_mode="cycle",
         name="MyCyclicScheduler")
     )
+    opt = tfa.optimizers.Lookahead(keras.optimizers.SGD(0.002)) # runs
+    opt = tfa.optimizers.Lookahead(their_opt) # fails
+
+    args_piecewisdecay = dict(boundaries=CY_BOUNDS_CY, values=LR_VALUES)
     opt = keras.optimizers.Adam(
       learning_rate=tfa.optimizers.CyclicalLearningRate(
         initial_learning_rate=1e-6,
-        maximal_learning_rate=1e-2,
+        maximal_learning_rate=1e-1,
         step_size=batches_per_epoch * CY_EP_PER_STEP,
         scale_fn=keras.optimizers.schedules.PiecewiseConstantDecay(
-          CY_BOUNDS_CY, LR_VALUES))
+          **args_piecewisdecay)
+      )
     )
+    print(f'Scale fn boundaries/values: {args_piecewisdecay}')
+
     print(f'Client optimizer: {opt.get_config()}', flush=True)
     return opt
 
