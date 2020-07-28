@@ -23,7 +23,7 @@ BATCH_SZ = 32   # at 64 get GPU OOM for imagenette
 VERBOSE_TRAIN = 2 # 0: none,  2: time (slows), results,  1: 2 + batches progress
 log_file = True
 
-loss_object = tf.keras.losses.SparseCategoricalCrossentropy(from_logits=True)
+loss_object = tf.keras.losses.SparseCategoricalCrossentropy(from_logits=False)
 log_dir = '../../results/logs'  # TODO use cfg.results dir as base
 #logs = "logs/" + datetime.now().strftime("%Y%m%d-%H%M%S")
 

@@ -25,16 +25,15 @@ class TrainerModel(models.Model):
                use_occlude: bool = True):
     """Wrap untrained, or not sparse trained, model. Setup occlude size.
 
+    - Input: image with shape `[None, rows, cols, chans]`
+    - Output: softmax
+
     Args:
     - client_model: model [image, sparse] -> image dataset class logits
     - occlude_sz: size to use in random occlude of input for train/predict
     - train_use_occlude: whether to occlude in training (default: True)
 
-    input shape `[None, rows, cols, chans]`
-
     Optionally randomly occlude. TODO: in training, otherwise use all pixels.
-
-    Return logit.
     """
     # Get info from model
     image_shape = client_model.layers[0].input_shape[0][1:]#[row, col, chan]
@@ -65,9 +64,10 @@ class TrainerModel(models.Model):
 
     # Client model
     logits = client_model([image, mask])
+    softmax = layers.Softmax()(logits)
 
     # Set parent to do the work
-    super().__init__(inputs=place_image, outputs=logits, name='TrainerModel')
+    super().__init__(inputs=place_image, outputs=softmax, name='TrainerModel')
 
     # Save our inputs
     self.mr_client_model = client_model
