@@ -19,11 +19,7 @@ DEBUG = True
 class EfficientNet(models.Model):
   """[image, sparsity] -> logit. Adds new top to pretrained model."""
 
-  data_gen_args = dict(rotation_range=1,
-                       zoom_range=0.1,
-                       width_shift_range=0.1,
-                       height_shift_range=0.1) # Good for Fashion and MNIST
-  data_gen_args = {}
+  # TODO preprocessing args
 
   def suggested_optimizer(_self, batches_per_epoch):
     """Suggested optimizer is Adam."""

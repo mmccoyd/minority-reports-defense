@@ -75,9 +75,8 @@ class DatasetBuilder(object):
     return self.info.splits['train'].num_examples // batch_size
 
   def as_dataset(self, rep: int,
-                 batch_size: int, # Defaulting leads to batch count confusion
-                 data_gen_args: dict = None):
-    del rep, data_gen_args
+                 batch_size: int): # Defaulting leads to batch count confusion
+    del rep
 
     train_batches = (self.train
                      .shuffle(SHUFFLE_BUFFER_SIZE)

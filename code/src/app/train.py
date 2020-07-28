@@ -46,8 +46,7 @@ def main(cfg):
 
   def setups(client_model):
     # Data: get as datasets and number of batches
-    data_sets = builder.as_dataset(rep=rep, batch_size=BATCH_SZ,
-                                   data_gen_args=client_model.data_gen_args)
+    data_sets = builder.as_dataset(rep=rep, batch_size=BATCH_SZ)
     splits = builder.info.splits
 
     optimizer=client_model.suggested_optimizer(builder.num_batches(BATCH_SZ))
