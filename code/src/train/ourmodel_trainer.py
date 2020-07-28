@@ -7,7 +7,7 @@
 
 import numpy as np
 import tensorflow as tf
-from tensorflow.keras import layers
+from tensorflow.keras import layers, models
 from tensorflow.keras.layers.experimental import preprocessing
 
 import defend.lib.coords as coords
@@ -16,74 +16,75 @@ import defend.lib.mask_ones as mask_ones
 
 LOG = 1  # Levels: 0, 1, 2
 
-class TrainerModel(tf.keras.Model):
+class TrainerModel(models.Model):
   """Train provided sparse model using random occludes. Input is just images."""
 
   def __init__(self,
-               inner_model: tf.keras.Model,
+               client_model: tf.keras.Model,
                occlude_sz: int,
-               train_use_occlude: bool = True):
+               use_occlude: bool = True):
     """Wrap untrained, or not sparse trained, model. Setup occlude size.
 
     Args:
-    - inner_model: model [image, sparse] -> image dataset class logits
+    - client_model: model [image, sparse] -> image dataset class logits
     - occlude_sz: size to use in random occlude of input for train/predict
     - train_use_occlude: whether to occlude in training (default: True)
+
+    input shape `[None, rows, cols, chans]`
+
+    Optionally randomly occlude. TODO: in training, otherwise use all pixels.
+
+    Return logit.
     """
-    super().__init__(name='TrainerModel')
+    # Get info from model
+    image_shape = client_model.layers[0].input_shape[0][1:]#[row, col, chan]
+    rows, cols, _ = image_shape
 
-    # Save args
-    self.inner_model = inner_model
-    self.image_shape = inner_model.layers[0].input_shape[0][1:]#[row, col, chan]
-    self.occlude_sz = occlude_sz
-    self.train_use_occlude = train_use_occlude
+    # Input shape
+    place_image = layers.Input(shape=image_shape, name='image') # Use Client's?
+    image = place_image
 
-    # Layers to feed mask
+    # Preprocess image
+    #image = preprocessing.RandomCrop(rows, cols)(image)
+    image = preprocessing.RandomFlip(mode='horizontal')(image)
+    image = preprocessing.RandomRotation(factor=0.1)(image)
+    image = preprocessing.RandomTranslation(
+      height_factor=0.1, width_factor=0.1)(image)
+    image = preprocessing.RandomZoom(
+      height_factor=0.1, width_factor=0.1)(image)
+    image = preprocessing.RandomContrast(0.1)(image)
+
+    # Mask: occlude or all ones
+    #if self.train_use_occlude and training:
     #grid_rows = self.image_shape[0] - occlude_sz + 1
-    #self.lay_coords = coords.Coords(grid_rows)
-    #self.lay_masks = sparse.SparseLayer(self.image_shape, occlude_sz)
-    self.lay_ones = mask_ones.MaskOnes(self.image_shape[:2])
+    #ten_coords = coords.Coords(grid_rows)(image) # image is dummy input
+    #ten_mask = sparse.SparseLayer(self.image_shape, occlude_sz)(ten_coords)
+    #  image = image * mask
+    # else
+    mask = mask_ones.MaskOnes(image_shape[:2])(image) # image is dummy input
 
-    # Image preprocessing
-    rows, cols, _ = self.image_shape
-    self.lay_crop = preprocessing.RandomCrop(rows, cols)
-    self.lay_flip = preprocessing.RandomFlip(mode='horizontal')
-    #self.lay_contrast = preprocessing.RandomContrast(0.1)
+    # Client model
+    logits = client_model([image, mask])
 
-    if LOG >= 1:
-      print(self)
+    # Set parent to do the work
+    super().__init__(inputs=place_image, outputs=logits, name='TrainerModel')
 
-  @tf.function
-  def call(self, image, training=False):#input shape `[None, rows, cols, chans]`
-    """Randomly occlude in training, otherwise use all pixels. Return logit."""
-    # Occlude if use_occlude and training, otherwise mask is all ones
+    # Save our inputs
+    self.mr_client_model = client_model
+    self.mr_occlude_sz = occlude_sz
+    self.mr_use_occlude = use_occlude
 
-    # Preprocess
-    image = self.lay_crop(image)
-    image = self.lay_flip(image)
-    #image = self.lay_contrast(image)
-
-    # Mask or fake it
-    if self.train_use_occlude and training:
-      mask = self.lay_masks(self.lay_coords(image))
-      image = image * mask
-    else:
-      mask = self.lay_ones(image)
-
-    if LOG >= 2:
-      print(f'TrainerModel call:'
-            f' image: {image.shape}, mask {mask.shape}', flush=True)
-
-    # Return logit
-    return self.inner_model([image, mask])
+  def mr_set_pretrained_as_trainable(self, trainable: bool = True):
+    """Set if any pretrained weights should be trainable."""
+    self.mr_client_model.mr_set_pretrained_as_trainable(trainable)
 
   def __repr__(self):
     parent = super().__repr__()
     rep = ('\nTrainerModel: '
-           f'image_shape: {self.image_shape}, '
-           f'occlude_size: {self.occlude_sz}, '
-           f'train_use_occlude: {self.train_use_occlude}\n'
+           f'image_shape: {self.mr_client_model.layers[0].image_shape[0][1:]}, '
+           f'occlude_size: {self.mr_occlude_sz}, '
+           f'use_occlude: {self.mr_use_occlude}\n'
            f' {parent}\n'
-           f' inner model: {self.inner_model}'
+           f' client model: {self.mr_client_model}'
     )
     return rep
