@@ -5,8 +5,7 @@
 
 """EfficientNet for Imagenette."""
 
-from tensorflow.keras import layers, models, optimizers
-from tensorflow.keras import applications
+from tensorflow.keras import applications, layers, models, optimizers
 
 from client_model.imagenette import INPUT_SHAPE, NUM_LABELS, efficientnet_tf
 from lib.util.tensor import debug_call
@@ -21,7 +20,7 @@ class EfficientNet(models.Model):
 
   # TODO preprocessing args
 
-  def suggested_optimizer(_self, batches_per_epoch):
+  def mr_suggested_optimizer(_self, batches_per_epoch):
     """Suggested optimizer is Adam."""
     opt = optimizers.Adam()
     print(f'Client optimizer: {opt.get_config()}', flush=True)
@@ -31,17 +30,18 @@ class EfficientNet(models.Model):
     """Add top to pretrained model. Pass input/output to parent."""
     print(f'{type(self).__module__}.{type(self).__name__}')
 
-    # Use TF's or our EfficientNet class
+    # Which EfficentNet class: TF's or our's
     if USE_OUR_EFF_NET:
       eff_class = efficientnet_tf.EfficientNetB0
     else:
       eff_class = applications.EfficientNetB0
 
-    # EfficientNet Conv layers
+    # Conv layers
     tf_model = eff_class(
         include_top=False,
         weights=None,
-        input_shape=INPUT_SHAPE)
+        input_shape=INPUT_SHAPE
+    )
     if DEBUG:
       tf_model.summary()
 
@@ -67,11 +67,6 @@ class EfficientNet(models.Model):
     super().__init__(inputs=[f_in, s_in], outputs=logits)
 
     self.mr_pretrained_model = tf_model
-
-  ##@debug_call(DEBUG)
-  def call(self, inputs, *args, **kwargs):
-    """Debug wrap of call so we can log its I/O shapes."""
-    return super().call(inputs, *args, **kwargs)
 
   def mr_set_pretrained_as_trainable(self, trainable: bool = True):
     """Set if any pretrained weights should be trainable."""

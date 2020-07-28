@@ -49,7 +49,7 @@ def main(cfg):
     data_sets = builder.as_dataset(rep=rep, batch_size=BATCH_SZ)
     splits = builder.info.splits
 
-    optimizer=client_model.suggested_optimizer(builder.num_batches(BATCH_SZ))
+    optimizer=client_model.mr_suggested_optimizer(builder.num_batches(BATCH_SZ))
 
     return data_sets, splits, optimizer
 

@@ -41,7 +41,7 @@ class VggNette2(models.Model):
                        width_shift_range=0.1,
                        height_shift_range=0.1) # Good for Fashion and MNIST
 
-  def suggested_optimizer(_self, batches_per_epoch):
+  def mr_suggested_optimizer(_self, batches_per_epoch):
     """Suggested optimizer is Adom w/ exp. decay 1e-3, 0.95, once per epoch."""
 
     args_piecewisdecay = dict(boundaries=CY_BOUNDS_CY, values=LR_VALUES)
