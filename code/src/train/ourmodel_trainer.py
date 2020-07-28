@@ -46,12 +46,12 @@ class TrainerModel(models.Model):
     # Preprocess image
     #image = preprocessing.RandomCrop(rows, cols)(image)
     image = preprocessing.RandomFlip(mode='horizontal')(image)
-    image = preprocessing.RandomRotation(factor=0.1)(image)
     image = preprocessing.RandomTranslation(
-      height_factor=0.1, width_factor=0.1)(image)
-    image = preprocessing.RandomZoom(
-      height_factor=0.1, width_factor=0.1)(image)
+      height_factor=0.05, width_factor=0.05, fill_mode='constant')(image)
     image = preprocessing.RandomContrast(0.1)(image)
+    #image = preprocessing.RandomRotation(factor=0.1)(image)
+    #image = preprocessing.RandomZoom(
+    #  height_factor=0.1, width_factor=0.1)(image)
 
     # Mask: occlude or all ones
     #if self.train_use_occlude and training:
