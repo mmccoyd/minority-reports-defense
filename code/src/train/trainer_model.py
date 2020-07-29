@@ -14,6 +14,9 @@ import defend.lib.coords as coords
 import defend.lib.sparse_v3 as sparse
 import defend.lib.mask_ones as mask_ones
 
+IN_SHAPE = (256, 256, 3) # HACK
+
+
 LOG = 1  # Levels: 0, 1, 2
 
 class TrainerModel(models.Model):
@@ -35,23 +38,20 @@ class TrainerModel(models.Model):
 
     Optionally randomly occlude. TODO: in training, otherwise use all pixels.
     """
-    # Get info from model
-    image_shape = client_model.layers[0].input_shape[0][1:]#[row, col, chan]
-    rows, cols, _ = image_shape
-
-    # Input shape
-    place_image = layers.Input(shape=image_shape, name='image') # Use Client's?
+    # Data image placeholder and shape
+    place_image = layers.Input(shape=IN_SHAPE, name='image')
     image = place_image
 
+    # Model input shape
+    model_shape = client_model.layers[0].input_shape[0][1:]#[row, col, chan]
+    rows, cols, _ = model_shape
+
     # Preprocess image
-    #image = preprocessing.RandomCrop(rows, cols)(image)
     image = preprocessing.RandomFlip(mode='horizontal')(image)
-    image = preprocessing.RandomTranslation(
-      height_factor=0.05, width_factor=0.05, fill_mode='constant')(image)
-    image = preprocessing.RandomContrast(0.1)(image)
-    #image = preprocessing.RandomRotation(factor=0.1)(image)
-    #image = preprocessing.RandomZoom(
-    #  height_factor=0.1, width_factor=0.1)(image)
+    image = preprocessing.RandomRotation((-0.02, 0.02))(image)
+    image = preprocessing.RandomZoom((-0.1, 0.1))(image)
+    image = preprocessing.RandomCrop(rows, cols)(image)
+    #image = preprocessing.RandomContrast(0.1)(image)
 
     # Mask: occlude or all ones
     #if self.train_use_occlude and training:
@@ -60,9 +60,9 @@ class TrainerModel(models.Model):
     #ten_mask = sparse.SparseLayer(self.image_shape, occlude_sz)(ten_coords)
     #  image = image * mask
     # else
-    mask = mask_ones.MaskOnes(image_shape[:2])(image) # image is dummy input
+    mask = mask_ones.MaskOnes(model_shape[:2])(image) # image is dummy input
 
-    # Client model
+    # Apply client model and softmax
     logits = client_model([image, mask])
     softmax = layers.Softmax()(logits)
 
