@@ -7,7 +7,6 @@
 
 import numpy as np
 import tensorflow as tf
-import tensorflow.keras as keras
 from tensorflow.keras import layers, models, optimizers
 from tensorflow.keras.callbacks import LearningRateScheduler
 import tensorflow_addons as tfa
@@ -45,12 +44,12 @@ class VggNette2(models.Model):
     """Suggested optimizer is Adom w/ exp. decay 1e-3, 0.95, once per epoch."""
 
     args_piecewisdecay = dict(boundaries=CY_BOUNDS_CY, values=LR_VALUES)
-    opt = keras.optimizers.Adam(
+    opt = optimizers.Adam(
       learning_rate=tfa.optimizers.CyclicalLearningRate(
         initial_learning_rate=1e-6,
         maximal_learning_rate=1e-1,
         step_size=batches_per_epoch * CY_EP_PER_STEP,
-        scale_fn=keras.optimizers.schedules.PiecewiseConstantDecay(
+        scale_fn=optimizers.schedules.PiecewiseConstantDecay(
           **args_piecewisdecay)
       )
     )
