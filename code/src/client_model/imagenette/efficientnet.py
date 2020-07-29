@@ -30,18 +30,25 @@ class EfficientNet(models.Model):
     """Add top to pretrained model. Pass input/output to parent."""
     print(f'{type(self).__module__}.{type(self).__name__}')
 
-    # Which EfficentNet class: TF's or our's
+    # Which internal EfficentNet class: TF's or our's
     if USE_OUR_EFF_NET:
       eff_class = efficientnet_tf.EfficientNetB0
     else:
       eff_class = applications.EfficientNetB0
 
-    # Conv layers
+    # Conv layers from internal EfficientNet
     tf_model = eff_class(
         include_top=False,
         weights=None,
         input_shape=INPUT_SHAPE
     )
+
+    # DEBUG HACK
+    # Model w/o pretrained will train. But pretrained will not.
+    # Let's steal weights
+    #weights_model = eff_class(include_top=False, input_shape=MODEL_SHAPE)
+    #tf_model.set_weights(weights_model.get_weights())
+
     if DEBUG:
       tf_model.summary()
 
