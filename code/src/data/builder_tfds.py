@@ -40,9 +40,6 @@ class DatasetBuilder(object):
       as_supervised=True,
     )
 
-    self.train = self._data_dict['train'].map(self._format_image)
-    self.validation = self._data_dict['validation'].map(self._format_image)
-
   def _format_image(self, image, label):
     """Make [-1, 1]. Center crop to largest square. Resize down."""
     # to [-1, 1]
@@ -70,6 +67,11 @@ class DatasetBuilder(object):
 
     return image, label
 
+  def _raw_as_dataset(self):
+    """Raw data from source for debuging preprocessing."""
+    return {'train': self._data_dict['train'],
+            'validation': self._data_dict['validation']}
+
   def num_batches(self, batch_size):
     """Return training examples // batch_size."""
     return self.info.splits['train'].num_examples // batch_size
@@ -78,16 +80,19 @@ class DatasetBuilder(object):
                  batch_size: int): # Defaulting leads to batch count confusion
     del rep
 
-    train_batches = (self.train
-                     .shuffle(SHUFFLE_BUFFER_SIZE)
-                     .batch(batch_size)
-                     .prefetch(1) # was GPU OOM for imagenette
-    )
-    validation_batches = self.validation.batch(batch_size).prefetch(1)
-
-    ret = {'train': train_batches,
-           'validation': validation_batches}
-    return ret
+    # Return batches
+    return {
+      'train': (
+        self._data_dict['train'].map(self._format_image)
+        .shuffle(SHUFFLE_BUFFER_SIZE)
+        .batch(batch_size)
+        .prefetch(1) # was GPU OOM for imagenette
+      ),
+      'validation': (
+        self._data_dict['validation'].map(self._format_image)
+        .batch(batch_size).prefetch(1)
+      )
+    }
 
   def _restore_rep_idxs(self, rep_path):
     pass
