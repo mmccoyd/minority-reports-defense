@@ -36,20 +36,13 @@ DS_OPTIONS.experimental_optimization.map_parallelization = True
 
 SHUFFLE_BUFFER_SIZE = 128
 
+@tf.function
 def op_float(image: np.ndarray, label):
   """Convert to float [0..1]."""
   image = tf.cast(image, tf.float32)
   image = image / 255
   return image, label
 
-@tf.function
-def op_float_mean_norm(image: np.ndarray, label):
-  """Process image: /255. - foo / bar."""
-  image = tf.cast(image, tf.float32)
-  image = image / 255.
-  image -= [0.485, 0.456, 0.406]
-  image /= [0.229, 0.224, 0.225]
-  return image, label
 
 class DatasetBuilder(object):
 
@@ -99,14 +92,15 @@ class DatasetBuilder(object):
 
   def as_dataset(self, rep: int,
                  batch_size: int, # Defaulting leads to batch count confusion
-                 ):  # prep function
+                 preproc = lambda img, lab: (img, lab)):
+    """Args: preproc: func does needed data value shifts and normalization"""
     del rep
 
     # Return batches
     return {
       'train': (
         self._data_dict['train']
-        .map(op_float_mean_norm, num_parallel_calls=AUTOTUNE)
+        .map(preproc, num_parallel_calls=AUTOTUNE)
         .map(self._square_image, num_parallel_calls=AUTOTUNE)
         .cache()
         .shuffle(SHUFFLE_BUFFER_SIZE)
@@ -115,7 +109,7 @@ class DatasetBuilder(object):
       ),
       'validation': (
         self._data_dict['validation']
-        .map(op_float_mean_norm, num_parallel_calls=AUTOTUNE)
+        .map(preproc, num_parallel_calls=AUTOTUNE)
         .map(self._square_image, num_parallel_calls=AUTOTUNE)
         .batch(batch_size)
         .cache()

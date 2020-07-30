@@ -18,10 +18,20 @@ DROPOUT_RATE=0.2
 
 DEBUG = True
 
+@tf.function
+def expected_data_preprocess(image: np.ndarray, label):
+  """Process image: /255. - foo / bar."""
+  image = tf.cast(image, tf.float32)
+  image = image / 255.
+  image -= [0.485, 0.456, 0.406]
+  image /= [0.229, 0.224, 0.225]
+  return image, label
+
 class EfficientNet(models.Model):
   """[image, sparsity] -> logit. Adds new top to pretrained model."""
 
-  # TODO preprocessing args
+  def mr_expected_data_preprocess(_self):
+    return expected_data_preprocess
 
   def mr_suggested_optimizer(_self, batches_per_epoch):
     """Suggested optimizer is Adam."""

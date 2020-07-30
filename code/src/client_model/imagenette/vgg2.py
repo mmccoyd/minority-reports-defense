@@ -30,9 +30,18 @@ CY_BOUNDS_CY = [ep / CY_EP_PER_CY for ep in BOUNDS_EP]# bounds cycles. Fixed
 
 LR_VALUES = [1e-1, 1e-2, 1e-3, 1e-4, 1e-5, 1e-6, 1e-7, 1e-8]
 
+@tf.function
+def expected_data_preprocess(image: np.ndarray, label):
+  """Process image: /255."""
+  image = tf.cast(image, tf.float32)
+  image = image / 255.
+  return image, label
 
 class VggNette2(models.Model):
   """[image, sparsity] -> logit."""
+
+  def mr_expected_data_preprocess(_self):
+    return expected_data_preprocess
 
   """Arguments for a training ImageDataGenerator."""
   data_gen_args = dict(rotation_range=1,
