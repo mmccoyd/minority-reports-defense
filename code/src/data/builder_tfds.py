@@ -21,10 +21,35 @@ for rep in range(reps):
 
 from types import SimpleNamespace
 
+import numpy as np
+import PIL
 import tensorflow as tf
 import tensorflow_datasets as tfds
+from tensorflow.data.experimental import AUTOTUNE
+
+DS_OPTIONS = tf.data.Options()
+DS_OPTIONS.experimental_optimization.apply_default_optimizations = True
+DS_OPTIONS.experimental_optimization.map_parallelization = True
+
+# TODO tf.py_function(foo)
+# https://www.tensorflow.org/api_docs/python/tf/py_function
 
 SHUFFLE_BUFFER_SIZE = 128
+
+def op_float(image: np.ndarray, label):
+  """Convert to float [0..1]."""
+  image = tf.cast(image, tf.float32)
+  image = image / 255
+  return image, label
+
+@tf.function
+def op_float_mean_norm(image: np.ndarray, label):
+  """Process image: /255. - foo / bar."""
+  image = tf.cast(image, tf.float32)
+  image = image / 255.
+  image -= [0.485, 0.456, 0.406]
+  image /= [0.229, 0.224, 0.225]
+  return image, label
 
 class DatasetBuilder(object):
 
@@ -32,26 +57,24 @@ class DatasetBuilder(object):
     self.name: str = cfg.dataset
     self.image_size = cfg.data_image_size
 
+    # Get datasets
     self._data_dict, self.info = tfds.load(
       #'imagenette/320px-v2',
       'imagenette/full-size-v2',
       with_info=True,
       as_supervised=True,
     )
+    # Set optimizations
+    for name in self._data_dict.keys():
+      self._data_dict[name] = self._data_dict[name].with_options(DS_OPTIONS)
 
-    # Update features to size we will create
+    # Update info features to size we will create
     channels = self.info.features['image'].shape[2]
     self.info.features['image'].set_shape((
       self.image_size, self.image_size, channels))
 
-  def _format_image(self, image, label):
-    """Make [-1, 1]. Center crop to largest square. Resize down."""
-    # to [-1, 1]
-    image = tf.cast(image, tf.float32)
-    image = image/255
-    image -= [0.485, 0.456, 0.406]
-    image /= [0.229, 0.224, 0.225]
-
+  def _square_image(self, image, label):
+    """Center crop to largest square. Resize down."""
     # Center crop to largest square
     shape = tf.shape(image)
     height, width = shape[0], shape[1]
@@ -81,20 +104,28 @@ class DatasetBuilder(object):
     return self.info.splits['train'].num_examples // batch_size
 
   def as_dataset(self, rep: int,
-                 batch_size: int): # Defaulting leads to batch count confusion
+                 batch_size: int, # Defaulting leads to batch count confusion
+                 ):  # prep function
     del rep
 
     # Return batches
     return {
       'train': (
-        self._data_dict['train'].map(self._format_image)
+        self._data_dict['train']
+        .map(op_float_mean_norm, num_parallel_calls=AUTOTUNE)
+        .map(self._square_image, num_parallel_calls=AUTOTUNE)
+        .cache()
         .shuffle(SHUFFLE_BUFFER_SIZE)
         .batch(batch_size)
-        .prefetch(1) # was GPU OOM for imagenette
+        .prefetch(AUTOTUNE)
       ),
       'validation': (
-        self._data_dict['validation'].map(self._format_image)
-        .batch(batch_size).prefetch(1)
+        self._data_dict['validation']
+        .map(op_float_mean_norm, num_parallel_calls=AUTOTUNE)
+        .map(self._square_image, num_parallel_calls=AUTOTUNE)
+        .batch(batch_size)
+        .cache()
+        .prefetch(AUTOTUNE)
       )
     }
 
