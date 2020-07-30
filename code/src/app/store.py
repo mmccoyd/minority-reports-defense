@@ -62,6 +62,7 @@ class ModelStore(object):
   def __init__(self,
                store_base: str,  # Where to/was store(d)
                client_model_name: str = None, # if new
+               input_size: int = None,  # if new
                repeats: int = None,  # if new
                occlude: int = None,  # if new
                epochs: int = None,  # if new
@@ -72,6 +73,7 @@ class ModelStore(object):
     Args:
     - store_base: e.g. 'MNIST_Mon_trim700_r2_ep1', './models', './exps', '.'
     - client_model_name:  e.g. 'client_base.mnist.deotte.DeotteConvPoolSparse'
+    - input_size: pixels one side of square image. For resolution choice.
        if None, will reopen existing model
     """
     # pylint: disable=too-many-arguments
@@ -87,6 +89,7 @@ class ModelStore(object):
     # Store args if new
     if client_model_name:
       self.client_model_name = client_model_name
+      self.input_size = input_size
       self.repeats = repeats
       self.epochs = epochs
       self.occlude = occlude
@@ -114,6 +117,7 @@ class ModelStore(object):
     """Save parameters of experiment."""
     cfg = configparser.ConfigParser()
     cfg['Train'] = {'client_model_name': self.client_model_name,
+                    'input_size': str(self.input_size),
                     'repeats': str(len(self.repeats)),
                     'epochs': str(self.epochs),
                     'occlude': str(self.occlude),}
@@ -125,6 +129,7 @@ class ModelStore(object):
     with open(os.path.join(self.store_base, _CONF), 'r') as configfile:
       cfg.read_file(configfile)
     self.client_model_name = cfg['Train'].get('client_model_name')
+    self.input_size = cfg['Train'].getint('input_size')
     self.repeats = cfg['Train'].getint('repeats')
     self.epochs = cfg['Train'].getint('epochs')
     self.occlude = cfg['Train'].getint('occlude')
@@ -133,7 +138,7 @@ class ModelStore(object):
     """Return blank CNN."""
     client_class_obj = dynamic_import(self.client_module, self.client_class)
     print(f'Model store get blank model: {client_class_obj}')
-    self.model = client_class_obj()
+    self.model = client_class_obj(self.input_size)
 
     if LOG >= 1:
       print('\nClient Model (returning from model store)')

@@ -24,14 +24,13 @@ from types import SimpleNamespace
 import tensorflow as tf
 import tensorflow_datasets as tfds
 
-IMG_SIZE = int(128 * 1.1) # Images sized SIZE x SIZE (norm 224x224 from 256x256)
 SHUFFLE_BUFFER_SIZE = 128
 
 class DatasetBuilder(object):
 
   def __init__(self, cfg: SimpleNamespace):
     self.name: str = cfg.dataset
-    self.img_size = IMG_SIZE
+    self.image_size = cfg.data_image_size
 
     self._data_dict, self.info = tfds.load(
       #'imagenette/320px-v2',
@@ -39,6 +38,11 @@ class DatasetBuilder(object):
       with_info=True,
       as_supervised=True,
     )
+
+    # Update features to size we will create
+    channels = self.info.features['image'].shape[2]
+    self.info.features['image'].set_shape((
+      self.image_size, self.image_size, channels))
 
   def _format_image(self, image, label):
     """Make [-1, 1]. Center crop to largest square. Resize down."""
@@ -63,7 +67,7 @@ class DatasetBuilder(object):
         image, offset_height, offset_width, smaller, smaller)
 
     # Resize
-    image = tf.image.resize(image, (self.img_size, self.img_size))
+    image = tf.image.resize(image, (self.image_size, self.image_size))
 
     return image, label
 

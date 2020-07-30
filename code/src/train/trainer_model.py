@@ -14,15 +14,13 @@ import defend.lib.coords as coords
 import defend.lib.sparse_v3 as sparse
 import defend.lib.mask_ones as mask_ones
 
-IN_SHAPE = (256, 256, 3) # HACK
-
-
 LOG = 1  # Levels: 0, 1, 2
 
 class TrainerModel(models.Model):
   """Train provided sparse model using random occludes. Input is just images."""
 
   def __init__(self,
+               input_shape,
                client_model: tf.keras.Model,
                occlude_sz: int,
                use_occlude: bool = True):
@@ -32,6 +30,7 @@ class TrainerModel(models.Model):
     - Output: softmax
 
     Args:
+    - input_shape: shape of one image (rows, cols, chan)
     - client_model: model [image, sparse] -> image dataset class logits
     - occlude_sz: size to use in random occlude of input for train/predict
     - train_use_occlude: whether to occlude in training (default: True)
@@ -39,7 +38,7 @@ class TrainerModel(models.Model):
     Optionally randomly occlude. TODO: in training, otherwise use all pixels.
     """
     # Data image placeholder and shape
-    place_image = layers.Input(shape=IN_SHAPE, name='image')
+    place_image = layers.Input(shape=input_shape, name='image')
     image = place_image
 
     # Model input shape

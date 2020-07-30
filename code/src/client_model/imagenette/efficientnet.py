@@ -7,7 +7,7 @@
 
 from tensorflow.keras import applications, layers, models, optimizers
 
-from client_model.imagenette import INPUT_SHAPE, NUM_LABELS, efficientnet_tf
+from client_model.imagenette import NUM_LABELS, efficientnet_tf
 from lib.util.tensor import debug_call
 
 USE_OUR_EFF_NET = False
@@ -26,9 +26,14 @@ class EfficientNet(models.Model):
     print(f'Client optimizer: {opt.get_config()}', flush=True)
     return opt
 
-  def __init__(self):
-    """Add top to pretrained model. Pass input/output to parent."""
-    print(f'{type(self).__module__}.{type(self).__name__}')
+  def __init__(self, input_size: int):
+    """Add top to pretrained model. Pass input/output to parent.
+
+    Arg: input_size is length of square image side. Channels = 3 is assumed.
+    """
+    print(f'{type(self).__module__}.{type(self).__name__}: input:{input_size}')
+
+    input_shape = (input_size, input_size, 3)
 
     # Which internal EfficentNet class: TF's or our's
     if USE_OUR_EFF_NET:
@@ -40,7 +45,7 @@ class EfficientNet(models.Model):
     tf_model = eff_class(
         include_top=False,
         weights=None,
-        input_shape=INPUT_SHAPE
+        input_shape=input_shape
     )
 
     # DEBUG HACK
@@ -59,7 +64,8 @@ class EfficientNet(models.Model):
     if USE_OUR_EFF_NET:
       s_in = tf_model.get_layer('input_sparse').input
     else:
-      s_in = layers.Input(shape=INPUT_SHAPE[:2] + (1,), name='input_sparse')
+      s_in = layers.Input(shape=input_shape[:2] + (1,),
+                          name='input_sparse')
 
     # Conv output of EfficientNet
     f_ten = tf_model.get_layer('top_activation').output
@@ -73,8 +79,15 @@ class EfficientNet(models.Model):
 
     super().__init__(inputs=[f_in, s_in], outputs=logits)
 
+    # Save members. After parent constructor so create Functional Model.
     self.mr_pretrained_model = tf_model
+    self.mr_input_shape = input_shape
 
   def mr_set_pretrained_as_trainable(self, trainable: bool = True):
     """Set if any pretrained weights should be trainable."""
     self.mr_pretrained_model.trainable = trainable
+
+  def get_config(self):
+    config = {'input_size': self.mr_input_shape[0]}
+    base_config = super().get_config()
+    return dict(list(base_config.items()) + list(config.items()))
