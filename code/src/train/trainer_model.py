@@ -46,10 +46,10 @@ class TrainerModel(models.Model):
     rows, cols, _ = model_shape
 
     # Preprocess image
-    image = preprocessing.RandomFlip(mode='horizontal')(image)
-    image = preprocessing.RandomRotation((-0.02, 0.02))(image)
-    image = preprocessing.RandomZoom((-0.1, 0.1))(image)
-    image = preprocessing.RandomCrop(rows, cols)(image)
+    image = preprocessing.RandomFlip(mode='horizontal')(image, training=True)
+    image = preprocessing.RandomRotation((-0.02, 0.02))(image, training=True)
+    image = preprocessing.RandomZoom((-0.1, 0.1))(image, training=True)
+    image = preprocessing.RandomCrop(rows, cols)(image, training=True)
     #image = preprocessing.RandomContrast(0.1)(image)
 
     # Mask: occlude or all ones

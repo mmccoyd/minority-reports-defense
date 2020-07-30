@@ -81,8 +81,10 @@ def main(cfg):
       data_sets['train'].repeat(),
       steps_per_epoch=splits['train'].num_examples // BATCH_SZ,
       epochs=epochs,
-      validation_data=data_sets['validation'],
-      validation_steps=splits['validation'].num_examples // BATCH_SZ,
+      validation_data=(data_sets['validation']
+                       .repeat(cfg.train_validation_epochs)),
+      validation_steps=(cfg.train_validation_epochs *
+                        splits['validation'].num_examples // BATCH_SZ),
       callbacks=[hist_logger,
       #           # tboard_callback
       ],
@@ -95,7 +97,9 @@ def main(cfg):
                                  cfg.train_use_occlude)
     trainer.compile(loss=loss_object, metrics=['accuracy'])
     for set in ['train', 'validation']:
-      print(set, trainer.evaluate(datasets[set], verbose=0, return_dict=True))
+      print(set,
+            trainer.evaluate(datasets[set].repeat(cfg.train_validation_epochs),
+                             verbose=0, return_dict=True))
 
 
   with ExitStack() as stack:
