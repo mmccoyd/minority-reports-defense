@@ -64,14 +64,13 @@ class DatasetBuilder(object):
       with_info=True,
       as_supervised=True,
     )
-    # Set optimizations
-    for name in self._data_dict.keys():
-      self._data_dict[name] = self._data_dict[name].with_options(DS_OPTIONS)
-
-    # Update info features to size we will create
+    # Update .info to size we will create
     channels = self.info.features['image'].shape[2]
     self.info.features['image'].set_shape((
       self.image_size, self.image_size, channels))
+    # Set optimizations
+    for name in self._data_dict.keys():
+      self._data_dict[name] = self._data_dict[name].with_options(DS_OPTIONS)
 
   def _square_image(self, image, label):
     """Center crop to largest square. Resize down."""
@@ -93,11 +92,6 @@ class DatasetBuilder(object):
     image = tf.image.resize(image, (self.image_size, self.image_size))
 
     return image, label
-
-  def _raw_as_dataset(self):
-    """Raw data from source for debuging preprocessing."""
-    return {'train': self._data_dict['train'],
-            'validation': self._data_dict['validation']}
 
   def num_batches(self, batch_size):
     """Return training examples // batch_size."""
@@ -134,6 +128,23 @@ class DatasetBuilder(object):
 
   def _save_rep_idxs(self, rep_path):
     pass
+
+  def _raw_as_dataset(self):
+    """Raw data from source for debuging preprocessing."""
+    return {'train': self._data_dict['train'],
+            'validation': self._data_dict['validation']}
+
+  def _float_as_dataset(self):
+    """Raw data from source for debuging preprocessing."""
+    return {'train': self._data_dict['train'].map(op_float),
+            'validation': self._data_dict['validation'].map(op_float)}
+
+  #def _square_as_dataset(self):
+  #  """Raw data from source for debuging preprocessing."""
+  #  return {
+  #    'train': self._data_dict['train'].map(op_float).map(map_it),
+  #    'validation': self._data_dict['validation'].map(op_float).map(map_it)
+  #  }
 
   def __repr__(self):
     rep = (self.__class__.__qualname__ + '\n'
