@@ -142,20 +142,20 @@ def main(cfg):
         data_sets, splits, optimizer = setups(client_model)
 
         # Before
-        eval(client_model, data_sets)
+        #eval(client_model, data_sets)
 
-
-        # Train except pre-trained weights, if any
-        train_model(client_model, data_sets, splits, optimizer,
-                    cfg.epochs_head,
-                    'model_occlude_head_training.csv', False)
-        eval(client_model, data_sets)
-
+        # Train top layers but not pre-trained conv weights
+        if cfg.epochs_head:
+          train_model(client_model, data_sets, splits, optimizer,
+                      cfg.epochs_head,
+                      'model_occlude_head_training.csv', False)
+          eval(client_model, data_sets)
 
         # Train all weights
-        train_model(client_model, data_sets, splits, optimizer, cfg.epochs,
-                    'model_occlude.csv', True)
-        eval(client_model, data_sets)
+        if cfg.epochs:
+          train_model(client_model, data_sets, splits, optimizer, cfg.epochs,
+                      'model_occlude.csv', True)
+          eval(client_model, data_sets)
 
         # Save client model
         model_store.save_model()

@@ -5,7 +5,10 @@
 
 """EfficientNet for Imagenette."""
 
+import numpy as np
+import tensorflow as tf
 from tensorflow.keras import applications, layers, models, optimizers
+import tensorflow_addons as tfa
 
 from client_model.imagenette import NUM_LABELS, efficientnet_tf
 from lib.util.tensor import debug_call
@@ -26,6 +29,7 @@ class EfficientNet(models.Model):
     print(f'Client optimizer: {opt.get_config()}', flush=True)
     return opt
 
+  ############
   def __init__(self, input_size: int):
     """Add top to pretrained model. Pass input/output to parent.
 
@@ -48,12 +52,6 @@ class EfficientNet(models.Model):
         input_shape=input_shape
     )
 
-    # DEBUG HACK
-    # Model w/o pretrained will train. But pretrained will not.
-    # Let's steal weights
-    #weights_model = eff_class(include_top=False, input_shape=MODEL_SHAPE)
-    #tf_model.set_weights(weights_model.get_weights())
-
     if DEBUG:
       tf_model.summary()
 
@@ -68,7 +66,7 @@ class EfficientNet(models.Model):
                           name='input_sparse')
 
     # Conv output of EfficientNet
-    f_ten = tf_model.get_layer('top_activation').output
+    f_ten = tf_model.output
 
     # Fully connected top
     f_ten = layers.GlobalAveragePooling2D(name='avg_pool')(f_ten)
