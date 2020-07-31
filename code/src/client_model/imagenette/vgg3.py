@@ -20,7 +20,7 @@ DEBUG = True
 def expected_data_preprocess(image: np.ndarray, label):
   """Process image: /255.  -> [0, 1]."""
   image = tf.cast(image, tf.float32)
-  image = image / 255.
+  image = image / 255.   # TODO should this just call imagenet_utils?
   return image, label
 
 class VGG16(models.Model):
@@ -50,17 +50,19 @@ class VGG16(models.Model):
     if DEBUG:
       conv_model.summary()
 
-    # Inputs: Image input from conv model, dummy sparse
+    # Inputs: Image input from conv model, sparse input (dummy)
     f_in = conv_model.input
     s_in = layers.Input(shape=input_shape[:2] + (1,),
                         name='input_sparse')
 
-    # Logit from conv model
+    # Conv model output grid
     f_ten = conv_model.output
 
     # Add connected top
     f_ten = layers.GlobalAveragePooling2D(name='avg_pool')(f_ten)
     f_ten = layers.Dropout(DROPOUT_RATE)(f_ten)
+
+    # Output
     logits = layers.Dense(NUM_LABELS)(f_ten)
 
     super().__init__(inputs=[f_in, s_in], outputs=logits)

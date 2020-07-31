@@ -11,7 +11,7 @@ from tensorflow.keras import applications, layers, models, optimizers
 from tensorflow.keras.applications import imagenet_utils
 import tensorflow_addons as tfa
 
-from client_model.imagenette import NUM_LABELS, efficientnet_tf
+from client_model.imagenette import NUM_LABELS, efficientnet_conv
 from lib.util.tensor import debug_call
 
 USE_OUR_EFF_NET = False
@@ -54,9 +54,9 @@ class EfficientNet(models.Model):
 
     input_shape = (input_size, input_size, 3)
 
-    # Which internal EfficentNet class: TF's or our's
+    # Which internal EfficientNet class: Keras' or our's
     if USE_OUR_EFF_NET:
-      eff_class = efficientnet_tf.EfficientNetB1
+      eff_class = efficientnet_conv.EfficientNetB1
     else:
       eff_class = applications.EfficientNetB1
 
@@ -77,19 +77,19 @@ class EfficientNet(models.Model):
       s_in = layers.Input(shape=input_shape[:2] + (1,),
                           name='input_sparse')
 
-    # Conv output of EfficientNet
+    # Conv model output grid
     f_ten = conv_model.output
 
-    # Fully connected top
+    # Add connected top
     f_ten = layers.GlobalAveragePooling2D(name='avg_pool')(f_ten)
-
     f_ten = layers.Dropout(DROPOUT_RATE)(f_ten)
-    f_ten = layers.Dense(NUM_LABELS)(f_ten)
-    logits = f_ten
+
+    # Output
+    logits = layers.Dense(NUM_LABELS)(f_ten)
 
     super().__init__(inputs=[f_in, s_in], outputs=logits)
 
-    # Save members. After parent constructor so create Functional Model.
+    # Save members (once have Functional parent)
     self.mr_conv_model = conv_model
     self.mr_input_shape = input_shape
 

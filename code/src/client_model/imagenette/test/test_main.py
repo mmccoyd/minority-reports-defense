@@ -23,15 +23,15 @@ import numpy as np
 import client_model.imagenette.efficientnet_tf as efficientnet_mod
 import client_model.imagenette.efficientnet as efficientnet
 
-IMG_PATH = 'client_model/imagenette/elephant.jpg'
+IMG_PATH = "../../data/imagenette/elephant.jpg"
 TARGET_SIZE = (224, 224)
 
 DEBUG = True
 
 # Sparse mask
 sparse = np.ones(TARGET_SIZE + (1,))
-sparse[100:120, 100:120, 0] = 0
 sparse = np.expand_dims(sparse, axis=0)
+sparse[100:120, 100:120, 0] = 0
 
 # Image
 img = image.load_img(IMG_PATH, target_size=TARGET_SIZE)

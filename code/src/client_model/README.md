@@ -2,18 +2,32 @@
 
 The models adapted to our defense. Input is [image, sparsity]. Output is logit.
 
+We call these client models as we provide a defense for them,
+ by wrapping them once they can handle sparse data.
+
 Adapting an existing model to our defense requires it:
- - accept a sparsity mask input
- - predict resonably well on image data mising an n*n patch.
+ - accept a sparsity input showing which pixels hold no valid data
+ - predict well on images mising an n*n patch of pixels
 
-This generally means converting at least the first few Conv2D layers
-  into SpaConv2D
-	and passing the sparsity data through the SpaConv2D and any pooling layers.
-That is the conversion that has been done in the models in this package tree.
+This generally means:
+  - converting at least the first few Conv2D(image) to SpaConv2D([img, sparse])
+  - passing the sparsity data through the SpaConv2D and other needed layers.
+That conversion has been done in the models in this package.
 
-Training the model weights to use that sparsity information is likely required.
+Re-training the model to use the sparsity information is likely required.
+
+There are some 'client' models in this package that do not handle sparse data.
+Generally they are for testing or sanity checks with non-sparse data.
+We wrap them in a model that does accept a sparse array,
+  we just do not pass the sparse array to the inner model.
 
 # Class structure
+
+Our current imagenette models just inherit from keras.Model.
+The imagenette models have changed our client_model API a bit,
+ and the other classes have not yet been updated from the below.
+
+# Class structure (old)
 
 The client_model.Base
  - initializes parent tf.keras.Model with two input layer chain from subclass
@@ -30,6 +44,16 @@ Subclasses of those define
 
 Subclass names need to be unique within a dataset, because of the config.py.
 
-# SpaConv2D
+# Sparse aware layers
 
-It is much easier to handle sparse input with this replacment of Conv2D.
+To help develope sparse aware models,
+  We created two layers, in sparselayers, that handle sparse data:
+ - SpaConv2D
+ - SpaDepthwiseConv2D
+
+They should be dropin replacements for their namesakes,
+  though we enforce a few things for simplicity:
+  - 2D
+  - channels_last
+  - not causal.
+ 
