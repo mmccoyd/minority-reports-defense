@@ -32,7 +32,7 @@ LR_VALUES = [1e-1, 1e-2, 1e-3, 1e-4, 1e-5, 1e-6, 1e-7, 1e-8]
 
 @tf.function
 def expected_data_preprocess(image: np.ndarray, label):
-  """Process image: /255."""
+  """Process image: /255. -> [0, 1]."""
   image = tf.cast(image, tf.float32)
   image = image / 255.
   return image, label
