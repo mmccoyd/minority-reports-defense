@@ -60,13 +60,10 @@ class EfficientNet(models.Model):
     else:
       eff_class = applications.EfficientNetB0
 
-    # Conv layers from internal EfficientNet
-    conv_model = eff_class(
-        include_top=False,
-        weights=None,
-        input_shape=input_shape
-    )
-
+    # Conv layers model
+    conv_model = eff_class(include_top=False,
+                           #weights=None,    # defaults to pre-trained
+                           input_shape=input_shape)
     if DEBUG:
       conv_model.summary()
 
