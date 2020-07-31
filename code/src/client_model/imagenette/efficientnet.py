@@ -8,6 +8,7 @@
 import numpy as np
 import tensorflow as tf
 from tensorflow.keras import applications, layers, models, optimizers
+from tensorflow.keras.applications import imagenet_utils
 import tensorflow_addons as tfa
 
 from client_model.imagenette import NUM_LABELS, efficientnet_tf
@@ -20,11 +21,15 @@ DEBUG = True
 
 @tf.function
 def expected_data_preprocess(image: np.ndarray, label):
-  """Process image: /255. - foo / bar."""
-  image = tf.cast(image, tf.float32)
-  image = image / 255.
-  image -= [0.485, 0.456, 0.406]
-  image /= [0.229, 0.224, 0.225]
+  """Process image: From [0 255] RGB ->BGR -> 0-center by channel for ImageNet
+
+  Uses tf.keras.applications.imagenet_utils.preprocess_input(mode='caffe')
+  - caffe: (starting from [0 255]) will convert the images from RGB to BGR,
+          then will zero-center each color channel with respect to the
+          ImageNet dataset, without scaling.
+  """
+  #image=tf.image.per_image_standardization(image) * 150 # 2ep -> 90% 30ep 93.4%
+  image = imagenet_utils.preprocess_input(image, mode='caffe')
   return image, label
 
 class EfficientNet(models.Model):
