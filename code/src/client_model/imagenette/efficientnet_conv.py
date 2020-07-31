@@ -14,7 +14,10 @@
 # ==============================================================================
 # pylint: disable=invalid-name
 # pylint: disable=missing-docstring
-"""EfficientNet models for Keras.
+
+"""EfficientNet adapted for sparse inputs. Used for its pre-trained conv layers.
+
+EfficientNet models for Keras.
 
 Reference paper:
   - [EfficientNet: Rethinking Model Scaling for Convolutional Neural Networks]
@@ -30,7 +33,8 @@ import math
 from tensorflow.python.keras import backend
 from tensorflow.python.keras.applications import imagenet_utils
 from tensorflow.python.keras.engine import training
-from tensorflow.python.keras.layers import VersionAwareLayers
+from tensorflow.python.keras import layers
+#from tensorflow.python.keras.layers import VersionAwareLayers # breaks eval
 from tensorflow.python.keras.utils import data_utils
 from tensorflow.python.keras.utils import layer_utils
 from tensorflow.python.lib.io import file_io
@@ -141,7 +145,7 @@ DENSE_KERNEL_INITIALIZER = {
     }
 }
 
-layers = VersionAwareLayers()
+#layers = VersionAwareLayers()
 
 BASE_DOCSTRING = """Instantiates the {name} architecture.
 
