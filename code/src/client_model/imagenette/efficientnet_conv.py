@@ -39,6 +39,7 @@ from tensorflow.python.keras.utils import data_utils
 from tensorflow.python.keras.utils import layer_utils
 from tensorflow.python.lib.io import file_io
 
+# SpaConv: What we need to handle Sparse data
 from client_model import SpaConv2D, SpaDepthwiseConv2D
 
 BASE_WEIGHTS_PATH = 'https://storage.googleapis.com/keras-applications/'

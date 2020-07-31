@@ -3,7 +3,9 @@
 ## This program is licensed under the BSD 2-Clause license,
 ## contained in the LICENSE file in the root code directory.
 
-"""EfficientNet for Imagenette. New head on pretrained EfficientNet model."""
+"""
+EfficientNet (Sparse) for Imagenette. New head on pretrained Keras.EfficientNet
+"""
 
 import numpy as np
 import tensorflow as tf
@@ -28,7 +30,6 @@ def expected_data_preprocess(image: np.ndarray, label):
           then will zero-center each color channel with respect to the
           ImageNet dataset, without scaling.
   """
-  #image=tf.image.per_image_standardization(image) * 150 # 2ep -> 90% 30ep 93.4%
   image = imagenet_utils.preprocess_input(image, mode='caffe')
   return image, label
 
