@@ -56,27 +56,27 @@ class EfficientNet(models.Model):
       eff_class = applications.EfficientNetB0
 
     # Conv layers from internal EfficientNet
-    tf_model = eff_class(
+    conv_model = eff_class(
         include_top=False,
         weights=None,
         input_shape=input_shape
     )
 
     if DEBUG:
-      tf_model.summary()
+      conv_model.summary()
 
     # Conv image inputs from model
-    f_in = tf_model.get_layer('input_1').input
+    f_in = conv_model.input
 
     # Sparse input: from our model or a dummy one
     if USE_OUR_EFF_NET:
-      s_in = tf_model.get_layer('input_sparse').input
+      s_in = conv_model.get_layer('input_sparse').input
     else:
       s_in = layers.Input(shape=input_shape[:2] + (1,),
                           name='input_sparse')
 
     # Conv output of EfficientNet
-    f_ten = tf_model.output
+    f_ten = conv_model.output
 
     # Fully connected top
     f_ten = layers.GlobalAveragePooling2D(name='avg_pool')(f_ten)
@@ -88,12 +88,22 @@ class EfficientNet(models.Model):
     super().__init__(inputs=[f_in, s_in], outputs=logits)
 
     # Save members. After parent constructor so create Functional Model.
-    self.mr_pretrained_model = tf_model
+    self.mr_conv_model = conv_model
     self.mr_input_shape = input_shape
 
-  def mr_set_pretrained_as_trainable(self, trainable: bool = True):
-    """Set if any pretrained weights should be trainable."""
-    self.mr_pretrained_model.trainable = trainable
+  def mr_set_convs_trainable(self, level: int = 0):
+    """Which conv's are trainable. 0-none, 1-top most, 2-all."""
+    if level == 0:
+      self.mr_conv_model.trainable = False
+    elif level == 1:
+      self.mr_conv_model.trainable = False
+      # Train top conv only
+      for layer in self.mr_conv_model.layers[-3:]:
+        layer.trainable = True
+    elif level == 2:
+      self.mr_conv_model.trainable = True
+    else:
+      raise ValueError('invalid level', level)
 
   def get_config(self):
     config = {'input_size': self.mr_input_shape[0]}

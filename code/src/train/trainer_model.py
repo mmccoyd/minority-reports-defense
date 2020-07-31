@@ -75,7 +75,7 @@ class TrainerModel(models.Model):
 
   def mr_set_pretrained_as_trainable(self, trainable: bool = True):
     """Set if any pretrained weights should be trainable."""
-    self.mr_client_model.mr_set_pretrained_as_trainable(trainable)
+    self.mr_client_model.mr_set_convs_trainable(1 if trainable else 0)
 
   def __repr__(self):
     parent = super().__repr__()
