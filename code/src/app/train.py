@@ -153,6 +153,8 @@ def main(cfg):
                       'model_occlude_head_training.csv', False)
           #eval(client_model, data_sets)
 
+          # TODO possible use smaller learnin rate after train head
+
         # Train all weights
         if cfg.epochs:
           train_model(client_model, data_sets, splits, optimizer, cfg.epochs,

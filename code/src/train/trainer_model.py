@@ -3,7 +3,7 @@
 ## This program is licensed under the BSD 2-Clause license,
 ## contained in the LICENSE file in the root code directory.
 
-"""Train a client model, (image, sparse) -> class logit, with random occlude."""
+"""Train client model, (image, sparse) -> class logit, with random occludes."""
 
 import numpy as np
 import tensorflow as tf
@@ -31,7 +31,7 @@ class TrainerModel(models.Model):
 
     Args:
     - input_shape: shape of one image (rows, cols, chan)
-    - client_model: model [image, sparse] -> image dataset class logits
+    - client_model: model [image, sparse] -> logits of image dataset classes
     - occlude_sz: size to use in random occlude of input for train/predict
     - train_use_occlude: whether to occlude in training (default: True)
 

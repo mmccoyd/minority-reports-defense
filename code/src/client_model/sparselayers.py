@@ -18,7 +18,7 @@
 # limitations under the License.
 # ==============================================================================
 
-"""2D sparsity invariant convolution layer - subclass of Conv2D. From TF2.2"""
+"""Sparsity aware layers for client models: SpaConv2D, SpaDepthwiseConv2D."""
 
 import functools
 import six
@@ -38,6 +38,8 @@ from tensorflow.python.keras.utils import conv_utils, tf_utils
 from tensorflow.python.ops import nn_ops
 
 from lib.util.tensor import debug_compute, debug_build, debug_call
+
+# Stole from from TF2.2
 
 EPSILON = 1e-7
 

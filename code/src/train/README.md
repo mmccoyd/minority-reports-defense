@@ -13,5 +13,5 @@ trainer = train.TrainerModel(client_model, ...)
 trainer.compile(...)
 trainer.fit(...)
 
-logit = client_model(...)
+logits = client_model([image, sparse])
 ```
