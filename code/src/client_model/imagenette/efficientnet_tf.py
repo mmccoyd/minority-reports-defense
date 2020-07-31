@@ -557,7 +557,57 @@ def EfficientNetB0(include_top=True,
       **kwargs)
 
 
+def EfficientNetB1(include_top=True,
+                   weights='imagenet',
+                   input_tensor=None,
+                   input_shape=None,
+                   pooling=None,
+                   classes=1000,
+                   classifier_activation='softmax',
+                   **kwargs):
+  return EfficientNet(
+      1.0,
+      1.1,
+      240,
+      0.2,
+      model_name='efficientnetb1',
+      include_top=include_top,
+      weights=weights,
+      input_tensor=input_tensor,
+      input_shape=input_shape,
+      pooling=pooling,
+      classes=classes,
+      classifier_activation=classifier_activation,
+      **kwargs)
+
+
+def EfficientNetB2(include_top=True,
+                   weights='imagenet',
+                   input_tensor=None,
+                   input_shape=None,
+                   pooling=None,
+                   classes=1000,
+                   classifier_activation='softmax',
+                   **kwargs):
+  return EfficientNet(
+      1.1,
+      1.2,
+      260,
+      0.3,
+      model_name='efficientnetb2',
+      include_top=include_top,
+      weights=weights,
+      input_tensor=input_tensor,
+      input_shape=input_shape,
+      pooling=pooling,
+      classes=classes,
+      classifier_activation=classifier_activation,
+      **kwargs)
+
+
 EfficientNetB0.__doc__ = BASE_DOCSTRING.format(name='EfficientNetB0')
+EfficientNetB1.__doc__ = BASE_DOCSTRING.format(name='EfficientNetB1')
+EfficientNetB2.__doc__ = BASE_DOCSTRING.format(name='EfficientNetB2')
 
 
 def preprocess_input(x, data_format=None):  # pylint: disable=unused-argument

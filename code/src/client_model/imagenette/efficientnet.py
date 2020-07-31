@@ -56,9 +56,9 @@ class EfficientNet(models.Model):
 
     # Which internal EfficentNet class: TF's or our's
     if USE_OUR_EFF_NET:
-      eff_class = efficientnet_tf.EfficientNetB0
+      eff_class = efficientnet_tf.EfficientNetB1
     else:
-      eff_class = applications.EfficientNetB0
+      eff_class = applications.EfficientNetB1
 
     # Conv layers model
     conv_model = eff_class(include_top=False,
@@ -68,7 +68,7 @@ class EfficientNet(models.Model):
       conv_model.summary()
 
     # Conv image inputs from model
-    f_in = conv_model.input
+    f_in = conv_model.layers[0].input  # sparse model has two inputs
 
     # Sparse input: from our model or a dummy one
     if USE_OUR_EFF_NET:
