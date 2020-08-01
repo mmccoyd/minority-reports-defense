@@ -1,0 +1,77 @@
+#!/usr/bin/env python3
+
+"""Start Docker container to run mounted notebooks, code, results.
+
+Usage:
+  code % ./bin/docker_run [--jupyter]
+
+Result:
+  Image already has 3rd party packages plus our code and notebooks.
+
+  Run: mounts local datasets, code, notebooks and results
+       uses GPU or not based on machine
+  Ports: notebook: 8888, tensorboard: 6006
+
+  Mounts this source tree in the container.
+  Caches tensorflow data in Home/.cache|.keras|tensorflow_datasets.
+"""
+
+import argparse
+import subprocess
+import os # for HOME user and group id
+
+# Parse command-line arguments
+parser = argparse.ArgumentParser()
+parser.add_argument('--jupyter', action='store_true',
+                    help="Run the jupyter notebook image.")
+args = parser.parse_args()
+
+# Image tag
+TAG = f"mr-defense-{'jupyter' if args.jupyter else 'shell'}"
+
+# User info
+HOME = os.getenv('HOME')
+ID = os.getuid()
+GID = os.getgid()
+CWD = os.getcwd()
+
+# Directories we base on user
+HOME_CACHE = f'{HOME}/.cache'
+HOME_KERAS = f'{HOME}/.keras'
+HOME_TFDS = f'{HOME}/tensorflow_datasets'
+
+# Directories we base on src location
+LOC_SRC = f'{CWD}/src'
+LOC_NOTEBOOKS = f'{CWD}/notebooks'
+LOC_RESULTS = f'{CWD}/../results'
+
+# DOCKER HOME directory
+DOC_HOME = f"{HOME}"
+HOSTNAME = 'mr-defense-docker'
+
+# Check for GPU
+if os.path.exists('/usr/bin/nvidia-smi'):
+    print("Have GPU")
+    GPUS = '--gpus all'
+else:
+    print("No GPU")
+    GPUS = ''
+
+
+# Run image
+subprocess.run(f"""
+docker run -it --rm \
+  --user {ID}:{GID} \
+  -p 127.0.0.1:8888:8888 \
+  -p 127.0.0.1:6006:6006 \
+  --mount type=bind,src={HOME_CACHE},dst={DOC_HOME}/.cache \
+  --mount type=bind,src={HOME_KERAS},dst={DOC_HOME}/.keras \
+  --mount type=bind,src={HOME_TFDS},dst={DOC_HOME}/tensorflow_datasets \
+  --mount type=bind,src={LOC_SRC},dst=/tf/code/src \
+  --mount type=bind,src={LOC_NOTEBOOKS},dst=/tf/code/notebooks \
+  --mount type=bind,src={LOC_RESULTS},dst=/tf/results \
+  {GPUS} \
+  --hostname {HOSTNAME} \
+  --name {HOSTNAME} \
+  {TAG}
+""".split())

@@ -1,0 +1,77 @@
+#!/usr/bin/env python3
+
+"""Create docker image with Minority Reports requirements and code. 
+
+Usage:
+  code % ./bin/docker_build [--jupyter]
+
+Result:
+  Docker image 'mr-defense-jupyter' or 'mr-defense-shell' with:
+    tensorflow base image
+    packages from ./requirements.txt
+    /tf/code/src with src
+    /tf/results for mounting result dir
+    A user with home directory and USER:GROUP matching ours for dataset caches
+
+Create as shell or jupyter server.
+"""
+
+import argparse
+import subprocess
+import os # for user and group id
+import getpass # for username
+
+# Settings
+TF_VERSION = '2.3.0'
+
+# Parse command-line arguments
+parser = argparse.ArgumentParser()
+parser.add_argument('--jupyter', action='store_true',
+                    help="Create as jupyter notebook server.")
+args = parser.parse_args()
+
+# Image tag
+TAG = f"mr-defense-{'jupyter' if args.jupyter else 'shell'}"
+
+# User info
+USER = getpass.getuser()
+ID = os.getuid()
+GID = os.getgid()
+
+# Tensorflow base image
+if args.jupyter:
+  IMAGE = f'tensorflow/tensorflow:{TF_VERSION}-gpu-jupyter'
+else:
+  IMAGE = f'tensorflow/tensorflow:{TF_VERSION}-gpu'
+
+
+# Build image
+subprocess.run(f"docker build --tag {TAG} --file - .".split(),
+               input=f"""
+# From Tensorflow image
+FROM {IMAGE}
+
+# Upgrade pip
+RUN pip install --upgrade pip setuptools wheel \
+  && pip --version
+
+# Add USER:GROUP, using our uid:gid, with standard home directory.
+RUN (getent group {GID} || groupadd --gid {GID} {USER}) \
+  && useradd --uid {ID} --gid {GID} --create-home  {USER}
+
+# Install requirements
+COPY requirements.txt /tmp/
+RUN pip install  --requirement /tmp/requirements.txt \
+  && pip --version
+
+# Make /tf owned by us
+RUN  mkdir -p /tf/code \
+  && mkdir /tf/results \
+  && chown -R {ID}:{GID} /tf
+
+# Copy code
+COPY --chown={ID}:{GID} . /tf/code
+
+WORKDIR /tf/code/src
+USER {USER}
+""".encode('utf-8'))
