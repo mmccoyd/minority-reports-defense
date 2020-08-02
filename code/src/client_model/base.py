@@ -14,8 +14,21 @@ from lib.util.tensor import debug_call, LayerImgToStr
 
 DEBUG = False
 
-class Base(Model):
+@tf.function
+def expected_data_preprocess(image: np.ndarray, label):
+  """From [0 255] RGB to mean 0 variance 1. tf.image.per_image_standardization
+  """
+  return tf.image.per_image_standardization(image), label
+
+class Base(models.Model):
   """Base class of client models we defend. [image, sparsity] -> logit."""
+
+  def mr_expected_data_preprocess(_self):
+    """Function producing expected image format: [-1, 1], mean 0 var 1, ....
+
+    Function: (image: np.ndarray: uint, int) ->  (image: np.ndarray, label: int)
+    """
+    return expected_data_preprocess
 
   """Arguments for a training ImageDataGenerator."""
   data_gen_args = dict(rotation_range=1,
@@ -24,7 +37,7 @@ class Base(Model):
                        height_shift_range=0.1) # Good for Fashion and MNIST
 
   def mr_suggested_optimizer(_self, batches_per_epoch):
-    """Suggested optimizer is Adom w/ exp. decay 1e-3, 0.95, once per epoch."""
+    """Adam w/ exp. decay 1e-3, 0.95, once per epoch."""
     return optimizers.Adam(
       learning_rate=optimizers.schedules.ExponentialDecay(
         1e-3, batches_per_epoch, 0.95))
