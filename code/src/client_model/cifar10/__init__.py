@@ -14,6 +14,6 @@ class Cifar10Base(client_model.Base):
   input_shape = INPUT_SHAPE  # For parent constructor
 
   """Arguments for a training ImageDataGenerator."""
-  data_gen_args = dict(width_shift_range=3,
-                       height_shift_range=3,
-                       horizontal_flip=True)
+  mr_data_gen_args = dict(width_shift_range=3,
+                          height_shift_range=3,
+                          horizontal_flip=True)

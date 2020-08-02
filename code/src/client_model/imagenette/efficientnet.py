@@ -23,15 +23,14 @@ DEBUG = True
 
 @tf.function
 def expected_data_preprocess(image: np.ndarray, label):
-  """Process image: From [0 255] RGB ->BGR -> 0-center by channel for ImageNet
+  """Process image: From [0 255] RGB -> BGR -> 0-center by channel for ImageNet
 
   Uses tf.keras.applications.imagenet_utils.preprocess_input(mode='caffe')
   - caffe: (starting from [0 255]) will convert the images from RGB to BGR,
           then will zero-center each color channel with respect to the
           ImageNet dataset, without scaling.
   """
-  image = imagenet_utils.preprocess_input(image, mode='caffe')
-  return image, label
+  return imagenet_utils.preprocess_input(image, mode='caffe'), label
 
 class EfficientNet(models.Model):
   """[image, sparsity] -> logit. Adds new top to pretrained model."""

@@ -3,7 +3,9 @@
 ## This program is licensed under the BSD 2-Clause license,
 ## contained in the LICENSE file in the root code directory.
 
-"""Model from 'Towards Principled ...: Introducing SimpNet'. Dense."""
+"""
+SimpNet600 from 'Towards Principled ...: Introducing SimpNet'. Dense|Sparse.
+"""
 
 import numpy as np
 import tensorflow as tf
@@ -30,7 +32,7 @@ LR_VALUES = [1e-1, 1e-2, 1e-3, 1e-4, 1e-5, 1e-6, 1e-7, 1e-8]
 
 DEBUG = True
 
-class SimpNet600(cifar10.Cifar10Base):
+class SimpNet600Dense(cifar10.Cifar10Base):
   """Simple network using BN etc. Just 600k parameters.
 
   From "Towards Principled Design of Deep Convolutional Networks:
@@ -54,7 +56,7 @@ class SimpNet600(cifar10.Cifar10Base):
                    kernel_regularizer=keras.regularizers.l2(0.003),
   )
 
-  def suggested_optimizer(_self, batches_per_epoch):
+  def mr_suggested_optimizer(_self, batches_per_epoch):
 
     # AdamW: runs CPU but not GPU
     step = tf.Variable(0, trainable=False)
@@ -167,7 +169,7 @@ class SimpNet600(cifar10.Cifar10Base):
 
     return ten  # logit
 
-class SimpNet600Sparse(SimpNet600):
+class SimpNet600Sparse(SimpNet600Dense):
   """Sparse version."""
 
   def _group(self, idx, wt_num, inputs, drop=None):

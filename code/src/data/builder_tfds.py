@@ -50,13 +50,14 @@ class DatasetBuilder(object):
     self.name: str = cfg.dataset
     self.image_size = cfg.data_image_size
 
+    name  = cfg.dataset
+    if cfg.dataset == 'imagenette':
+      name = 'imagenette/full-size-v2'
+
     # Get datasets
-    self._data_dict, self.info = tfds.load(
-      #'imagenette/320px-v2',
-      'imagenette/full-size-v2',
-      with_info=True,
-      as_supervised=True,
-    )
+    self._data_dict, self.info = tfds.load(name,
+                                           with_info=True,
+                                           as_supervised=True)
     # Update .info to size we will create
     channels = self.info.features['image'].shape[2]
     self.info.features['image'].set_shape((
