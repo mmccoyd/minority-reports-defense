@@ -82,6 +82,13 @@ class Base(models.Model):
         if hasattr(layer, 'kernel_initializer'):
             layer.kernel.initializer.run(session=session)
 
+  def mr_set_convs_trainable(self, level: int = 2):
+    """Which conv's are trainable. 0-none, 1-top most, 2-all.
+
+    May not have any effect on some models.
+    """
+    del level
+
   @debug_call(DEBUG)
   def call(self, inputs, *args, **kwargs):
     """Debug wrap of call so we can log its I/O shapes."""
