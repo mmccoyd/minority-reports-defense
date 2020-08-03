@@ -5,10 +5,14 @@
 
 import client_model
 
-INPUT_SHAPE = (28, 28, 1)
-NUM_LABELS = 10 # data.set_mnist.NUM_LABELS,
+INPUT_SIZE = 28
+CHANNELS = 1
+NUM_LABELS = 10
 
 class FashionBase(client_model.Base):
   """Base for Fashion CNNs. Defines input_shape. Children define layer logic."""
   # pylint: disable=too-few-public-methods
-  input_shape = INPUT_SHAPE  # For parent constructor
+
+  def __init__(self, input_size: int = INPUT_SIZE):
+    """Uses input_size and fashion_mnist.CHANNELS to pass shape to parent."""
+    super().__init__((input_size, input_size, CHANNELS))

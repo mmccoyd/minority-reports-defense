@@ -5,6 +5,8 @@
 
 """Base class for our models. Calls layer creation. Weight reinitialization."""
 
+from typing import Tuple
+
 import numpy as np
 import tensorflow as tf
 from tensorflow.keras import applications, layers, models, optimizers
@@ -42,13 +44,16 @@ class Base(models.Model):
       learning_rate=optimizers.schedules.ExponentialDecay(
         1e-3, batches_per_epoch, 0.95))
 
-  def __init__(self):
-    """Get layers from child. Pass input/output to parent."""
-    print('{}.{}'.format(type(self).__module__, type(self).__name__))
+  def __init__(self, input_shape: Tuple[int, int, int]):
+    """Get layers from child. Pass input/output to parent.
+
+    Arg: input_shape: shape of image, some datasets or preproccesing may vary.
+    """
+    print(f'{type(self).__module__}.{type(self).__name__}: input:{input_shape}')
 
     # Inputs
-    place_image = layers.Input(shape=self.mr_input_shape, name='input_image',)
-    place_sparsity = layers.Input(shape=self.mr_input_shape[:2] + (1,),
+    place_image = layers.Input(shape=input_shape, name='input_image',)
+    place_sparsity = layers.Input(shape=input_shape[:2] + (1,),
                            name='input_sparse',)
 
     if False: #DEBUG: # print first 10 rows of first image in each batch# BUGGY

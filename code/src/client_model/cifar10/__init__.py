@@ -5,13 +5,17 @@
 
 import client_model
 
-INPUT_SHAPE = (32, 32, 3)
+INPUT_SIZE = 32
+CHANNELS = 3
 NUM_LABELS = 10
 
 class Cifar10Base(client_model.Base):
   """Base for CIFAR10 CNNs. Defines input_shape. Children define layer logic."""
   # pylint: disable=too-few-public-methods
-  input_shape = INPUT_SHAPE  # For parent constructor
+
+  def __init__(self, input_size: int = INPUT_SIZE):
+    """Uses input_size and cifar10.CHANNELS to pass shape to parent."""
+    super().__init__((input_size, input_size, CHANNELS))
 
   """Arguments for a training ImageDataGenerator."""
   mr_data_gen_args = dict(width_shift_range=3,
