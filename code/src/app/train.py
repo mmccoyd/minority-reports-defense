@@ -21,7 +21,9 @@ from lib.util.file import link
 
 BATCH_SZ = 32   # at 64 get GPU OOM for imagenette
 VERBOSE_TRAIN = 2 # 0: none,  2: time (slows), results,  1: 2 + batches progress
-log_file = True
+log_file = True  # Text log of progress and details
+
+TRAIN_ACC_LOG = 'model_occlude.csv' # we log epoch accuracy within rep directory
 
 loss_object = tf.keras.losses.SparseCategoricalCrossentropy(from_logits=False)
 log_dir = '../../results/logs'  # TODO use cfg.results dir as base

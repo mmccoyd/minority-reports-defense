@@ -19,6 +19,7 @@ import pandas as pd
 import numpy as np
 
 from config import cfg
+from .train import TRAIN_ACC_LOG
 
 logger = logging.getLogger(__name__)
 
@@ -112,7 +113,7 @@ def main(cfg):
 
   # Collect accuracy progress for each rep
   for file in glob.glob(os.path.join(cfg.model_savedir_lnk, 'models*',
-                                     'model_occlude.csv')):
+                                     TRAIN_ACC_LOG)):
     frame = pd.read_csv(file, sep='\s+', comment='#')
     stats.add('occlude', frame['val_accuracy'])
 

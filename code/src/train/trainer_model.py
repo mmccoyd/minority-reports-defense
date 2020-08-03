@@ -3,7 +3,7 @@
 ## This program is licensed under the BSD 2-Clause license,
 ## contained in the LICENSE file in the root code directory.
 
-"""Train client model, (image, sparse) -> class logit, with random occludes."""
+"""Wrap client model, augment data, occlude randomly. imgage -> softmax."""
 
 import numpy as np
 import tensorflow as tf
