@@ -21,3 +21,4 @@ import os
 import tensorflow as tf
 
 #from .defended import DefStore
+from .defender_model import DefenderModel

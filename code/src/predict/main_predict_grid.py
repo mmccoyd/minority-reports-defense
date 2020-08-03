@@ -11,7 +11,7 @@ from tensorflow.compat.v1.data.experimental import cardinality
 from config import cfg
 import app
 import data
-import defend.ourmodel
+import defend
 import predict
 
 def main(args) -> None:
@@ -54,7 +54,7 @@ def main(args) -> None:
 
       # Model: Weights and predictor: load
       model_store.load_model(rep)
-      our_model = defend.ourmodel.OurModel(model_store.model, cfg.occlude)
+      defender_model = defend.DefenderModel(model_store.model, cfg.occlude)
 
       ####
       # All-pixel
@@ -65,7 +65,7 @@ def main(args) -> None:
       # Result
       all_pix = tf.TensorArray(tf.float16, size=cardinality(valid_ds))
       for i, (image, _label) in valid_ds.enumerate():
-        all_pix = all_pix.write(i, our_model.predict_on_batch(image))
+        all_pix = all_pix.write(i, defender_model.predict_on_batch(image))
       all_pix = all_pix.concat()
 
       ####
@@ -79,7 +79,7 @@ def main(args) -> None:
       # Result
       grid = tf.TensorArray(tf.float16, size=cardinality(valid_ds))
       for i, (image, _label) in valid_ds.enumerate():
-        grid = grid.write(i, our_model.predict_grid_on_batch(image))
+        grid = grid.write(i, defender_model.predict_grid_on_batch(image))
       grid = grid.concat()
       print('grid_preds', grid.shape)
 

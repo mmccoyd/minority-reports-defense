@@ -3,7 +3,7 @@
 ## This program is licensed under the BSD 2-Clause license,
 ## contained in the LICENSE file in the root code directory.
 
-"""Model that defends a wrapped client model."""
+"""Model: Defend a wrapped client model."""
 
 import tensorflow as tf
 from tensorflow.keras.layers import Input
@@ -13,10 +13,12 @@ from defend.lib.functions import OccludeGridPredictor
 
 DEBUG = True
 
-class OurModel(tf.keras.Model):
+class DefenderModel(tf.keras.Model):
   """Wraps a client model, does all-pixel and grid predictions."""
 
-  def __init__(self, inner_model: tf.keras.Model, occlude_sz: int):
+  def __init__(self,
+               inner_model: tf.keras.Model,
+               occlude_sz: int):
     """Create inner model and needed predictiors.
 
     inner_model: trained model [image, sparse] -> logit for label classes
