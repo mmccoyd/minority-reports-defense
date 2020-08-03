@@ -31,14 +31,15 @@ class Config(types.SimpleNamespace):
     self.now = datetime.datetime.now().strftime(self.time_format)
 
     # Dataset, client_class, train_use_occlude, occlude from string
-    client_model_name, dataset_size, model_size, train_use_occlude, occlude = (
-      self.client_model_and_occlude.split(':'))
+    (client_model_name, dataset_size, model_size, train_use_occlude, occlude,
+     stride) = (self.client_model_and_occlude.split(':'))
     self.dataset = client_model_name.split('.')[0]
     self.client_model_name = 'client_model.' + client_model_name
     self.data_image_size = int(dataset_size)
     self.model_input_size = int(model_size)
     self.train_use_occlude = train_use_occlude == 'True'
     self.occlude = int(occlude)
+    self.stride = int(stride)
 
     # Results base to include model
     self.results_base = self.results_base_fmt.format(self)
