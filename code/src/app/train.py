@@ -88,7 +88,7 @@ def main(cfg):
       validation_data=(data_sets['validation']
                        .repeat(cfg.train_validation_epochs)),
       validation_steps=(cfg.train_validation_epochs *
-                        splits['validation'].num_examples // BATCH_SZ),
+                        splits['test'].num_examples // BATCH_SZ),
       callbacks=[hist_logger,
       #           # tboard_callback
       ],
