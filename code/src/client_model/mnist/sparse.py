@@ -3,6 +3,8 @@
 ## This program is licensed under the BSD 2-Clause license,
 ## contained in the LICENSE file in the root code directory.
 
+"""Two sparse models LeNet and Ciresan."""
+
 import tensorflow as tf
 from tensorflow.keras import layers
 
