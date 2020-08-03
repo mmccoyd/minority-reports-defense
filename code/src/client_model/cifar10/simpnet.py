@@ -32,6 +32,11 @@ LR_VALUES = [1e-1, 1e-2, 1e-3, 1e-4, 1e-5, 1e-6, 1e-7, 1e-8]
 
 DEBUG = True
 
+def expected_data_preprocess(image: np.ndarray, label):
+  """[0 255] RGB to [0 1]. Though CIFAR is not training well for some reason"""
+  image = tf.cast(image, tf.float32) / 255.0
+  return image, label
+
 class SimpNet600Dense(cifar10.Cifar10Base):
   """Simple network using BN etc. Just 600k parameters.
 
@@ -55,6 +60,8 @@ class SimpNet600Dense(cifar10.Cifar10Base):
   conv_args = dict(kernel_initializer=keras.initializers.he_normal(),
                    kernel_regularizer=keras.regularizers.l2(0.003),
   )
+  def mr_expected_data_preprocess(_self):
+    return expected_data_preprocess
 
   def mr_suggested_optimizer(_self, batches_per_epoch):
 
