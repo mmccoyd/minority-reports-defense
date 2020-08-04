@@ -14,7 +14,7 @@ class Cifar10Base(client_model.Base):
   # pylint: disable=too-few-public-methods
 
   def __init__(self, input_size: int = INPUT_SIZE):
-    """Uses input_size and cifar10.CHANNELS to pass shape to parent."""
+    """Pass shape to parent using input_size and cifar10.CHANNELS."""
     super().__init__((input_size, input_size, CHANNELS))
 
   """Arguments for a training ImageDataGenerator."""

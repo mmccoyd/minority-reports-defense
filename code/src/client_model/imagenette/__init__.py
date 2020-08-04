@@ -7,14 +7,19 @@
 
 import client_model
 
+INPUT_SIZE = 224
+CHANNELS = 3
 NUM_LABELS = 10
 
 class ImagenetteBase(client_model.Base):
   """Base Imagenette CNNs. Define input_shape. Children define layer logic."""
   # pylint: disable=too-few-public-methods
-  input_shape = 99999 # BUG MODEL_SHAPE  # For parent constructor
 
   """Arguments for a training ImageDataGenerator."""
   data_gen_args = dict(width_shift_range=3,
                        height_shift_range=3,
                        horizontal_flip=True)
+
+  def __init__(self, input_size: int = INPUT_SIZE):
+    """Pass shape to parent using input_size and mnist.CHANNELS."""
+    super().__init__((input_size, input_size, CHANNELS))

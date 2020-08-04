@@ -14,5 +14,5 @@ class FashionBase(client_model.Base):
   # pylint: disable=too-few-public-methods
 
   def __init__(self, input_size: int = INPUT_SIZE):
-    """Uses input_size and fashion_mnist.CHANNELS to pass shape to parent."""
+    """Pass shape to parent using input_size and fashion_mnist.CHANNELS."""
     super().__init__((input_size, input_size, CHANNELS))
