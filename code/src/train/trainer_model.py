@@ -23,6 +23,7 @@ class TrainerModel(models.Model):
                input_shape,
                client_model: tf.keras.Model,
                occlude_sz: int,
+               stride: int,
                use_occlude: bool = True):
     """Wrap untrained, or not sparse trained, model. Setup occlude size.
 
@@ -51,12 +52,12 @@ class TrainerModel(models.Model):
     print(f'\nData Augment:\n{augment.__doc__}\n')
 
     # Mask: occlude or all ones
-    #if self.train_use_occlude and training:
-    #grid_rows = self.image_shape[0] - occlude_sz + 1
-    #ten_coords = coords.Coords(grid_rows)(image) # image is dummy input
-    #ten_mask = sparse.SparseLayer(self.image_shape, occlude_sz)(ten_coords)
-    #  image = image * mask
-    # else
+    if use_occlude:  # and training
+      grid_rows = rows - occlude_sz + 1  # Assuming a square image...
+      ten_coords = coords.Coords(grid_rows)(ten_image) # dummy input
+      ten_mask = sparse.SparseLayer(model_shape, occlude_sz)(ten_coords)
+      ten_image = ten_image * ten_mask
+    else:
       ten_mask = mask_ones.MaskOnes(model_shape[:2])(ten_image) # dummy input
 
     # Apply client model and softmax
