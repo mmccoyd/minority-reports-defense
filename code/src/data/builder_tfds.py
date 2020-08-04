@@ -43,6 +43,8 @@ def op_float(image: np.ndarray, label):
   image = image / 255
   return image, label
 
+def _get_label(image, label):
+  return label
 
 class DatasetBuilder(object):
 
@@ -86,6 +88,9 @@ class DatasetBuilder(object):
     image = tf.image.resize(image, (self.image_size, self.image_size))
 
     return image, label
+
+  def labels_val_as_iter(self, rep: int):
+    return tfds.as_numpy(self._data_dict['test'].map(_get_label))
 
   def num_batches(self, batch_size):
     """Return training examples // batch_size."""

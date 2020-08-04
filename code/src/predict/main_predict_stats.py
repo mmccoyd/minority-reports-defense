@@ -3,10 +3,10 @@
 ## This program is licensed under the BSD 2-Clause license,
 ## contained in the LICENSE file in the root code directory.
 
-"""Accuracy stats accross the grid."""
+"""Accuracy stats across the grid."""
 
 import os
-from typing import Tuple
+from typing import Tuple, Iterator
 
 import numpy as np
 import pandas as pd
@@ -41,15 +41,19 @@ def preds(self, rep: int, part_enum: int,
     ret += (ids)
   return ret
 
-def stats(trueLab: np.ndarray, grid_softmax: np.ndarray):
-  """Mean accuracy for each grid position. grid shape '[_, _, _, label]`."""
-  trueLab = trueLab[:grid_softmax.shape[0]]
-  argmax = np.argmax(grid_softmax, axis=3) # shape [_, _, _]
-  correct = np.equal(argmax, trueLab[:, None, None]).astype(np.uint8)#[_, _, _]
-  #for i in range(10):
-  #  print(f'{trueLab[i]}\n{argmax[i]}\n{correct[i]}')
-
-  return np.mean(correct, axis=0)
+def stats(trueLab: Iterator[int], grid_softmax): # Iterator over float 2D grid
+  """Mean accuracy for each grid position. grid shape 'Iter([_, _, labels]`."""
+  count = None # grid of counts of those correctly labeled
+  for i, (lab, grid) in enumerate(zip(trueLab, grid_softmax)): # [_, _, labels]
+    if count is None:
+      count = np.zeros_like(grid[:, :, 0], dtype=np.uint)
+    # Increment whose correct
+    argmax = np.argmax(grid, axis=-1) # shape [_, _]
+    correct = np.equal(argmax, lab)
+    count += correct
+    #if i < 10: # Debug
+    #  print(f'{lab}\n{grid}\n{correct}')
+  return count / i
 
 def open_log(path):
   """Redirect stdout to file."""
@@ -58,7 +62,7 @@ def open_log(path):
       yield
 
 def main(cfg):
-  """Find accuracy accross grid."""
+  """Find accuracy across grid."""
 
   with open(os.path.join(cfg.model_savedir_lnk, 'pred_stats.txt'), 'w') as log:
 
@@ -77,11 +81,11 @@ def main(cfg):
       # Get grid prediction and truelabel
       all_pix_softmax, grid_softmax = preds(pred_store, rep, predict.Part.whole)
       num_preds, rows, cols, _ = grid_softmax.shape
-      trueLab = builder.as_data(rep)['validation'][1] # (.id, .trueLab, .image)
+      trueLab = builder.labels_val_as_iter(rep)
 
       with np.printoptions(linewidth=150, formatter={'int': '{:4}'.format}):
         # Print errors by location
-        mean = stats(trueLab, grid_softmax)
+        mean = stats(trueLab, iter(grid_softmax))   # numpy.nditera
         debug = ((1 - mean) * 1000).astype(int)
         log.write(f'Errors per 1000:\n{debug}\n')
 
