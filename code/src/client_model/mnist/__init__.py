@@ -15,7 +15,7 @@ NUM_LABELS = 10
 
 @tf.function
 def expected_data_preprocess(image: np.ndarray, label):
-  """ / 255.0 """
+  """Divide by 255"""
   return tf.cast(image, tf.float32) / 255.0, label
 
 #@tf.function
