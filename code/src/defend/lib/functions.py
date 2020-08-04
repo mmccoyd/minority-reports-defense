@@ -22,6 +22,7 @@ class OccludeGridPredictor(object):
                model,
                feature_shape: Tuple[int, int, int],
                occlude_sz: int,
+               stride: int,
                num_labels):
     """Create array of masks (image_rows, image_cols, 1)."""
     self.model = model

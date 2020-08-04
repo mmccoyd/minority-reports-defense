@@ -18,7 +18,8 @@ class DefenderModel(tf.keras.Model):
 
   def __init__(self,
                inner_model: tf.keras.Model,
-               occlude_sz: int):
+               occlude_sz: int,
+               stride: int):
     """Create inner model and needed predictiors.
 
     inner_model: trained model [image, sparse] -> logit for label classes
@@ -30,6 +31,7 @@ class DefenderModel(tf.keras.Model):
     self.inner_model = inner_model
     self.image_shape = inner_model.layers[0].input_shape[0][1:]#[row, col, chan]
     self.occlude_sz = occlude_sz
+    self.stride = stride
 
     # Mask for all pixel
     self.mask_ones = mask_ones.MaskOnes(self.image_shape[:2]) # [row, col]
@@ -44,6 +46,7 @@ class DefenderModel(tf.keras.Model):
     self.occlude_predictor = OccludeGridPredictor(self.inner_model,
                                                   self.image_shape,
                                                   self.occlude_sz,
+                                                  self.stride,
                                                   num_labels)
 
   @tf.function

@@ -55,7 +55,8 @@ def main(args) -> None:
 
       # Model: Weights and predictor: load
       model_store.load_model(rep)
-      defender_model = defend.DefenderModel(model_store.model, cfg.occlude)
+      defender_model = defend.DefenderModel(model_store.model, cfg.occlude,
+                                            cfg.stride)
 
       ####
       # All-pixel: Loop on valid_ds, collecting all_pix predicts
