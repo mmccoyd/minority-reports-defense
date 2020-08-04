@@ -52,8 +52,6 @@ def main(cfg):
     # Plot some prediction grids
     predict.main_predict_plot.main(cfg)
 
-  return
-
   ###
   # Certified Accuracy
   # Which images are vulnerable to attack
@@ -61,6 +59,9 @@ def main(cfg):
   metric.m_unan_vote_soft.main_lower_bound_soft2.main(cfg)
   if PLOT:
     metric.m_unan_vote_soft.main_lower_plot.main(cfg)
+
+  return
+
 
   if False:
     # Unanimous vote
