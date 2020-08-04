@@ -12,7 +12,8 @@ from config import cfg
 import app
 import data
 import defend
-import predict
+
+from . import PredStore
 
 def main(args) -> None:
   """Load images. Load saved models, make all-pixel and grid predictions.
@@ -46,7 +47,7 @@ def main(args) -> None:
   model_store = app.ModelStore(store_base = cfg.model_savedir_lnk)
 
   # Pred store:
-  predstore = predict.PredStore(cfg.model_savedir_lnk)
+  predstore = PredStore(cfg.model_savedir_lnk)
 
   # For each rep
   for rep in cfg.reps:
