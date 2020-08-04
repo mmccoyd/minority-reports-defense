@@ -33,13 +33,13 @@ class TrainerModel(models.Model):
     - input_shape: shape of one image (rows, cols, chan)
     - client_model: model [image, sparse] -> logits of image dataset classes
     - occlude_sz: size to use in random occlude of input for train/predict
-    - train_use_occlude: whether to occlude in training (default: True)
+    - use_occlude: whether to occlude in training (default: True)
 
     Optionally randomly occlude. TODO: in training, otherwise use all pixels.
     """
     # Data image placeholder and shape
     place_image = layers.Input(shape=input_shape, name='image')
-    image = place_image
+    ten_image = place_image
 
     # Model input shape
     model_shape = client_model.layers[0].input_shape[0][1:]#[row, col, chan]
@@ -47,7 +47,7 @@ class TrainerModel(models.Model):
 
     # Data augmentation
     augment = client_model.mr_expected_data_augment()
-    image = augment(image)
+    ten_image = augment(ten_image)
     print(f'\nData Augment:\n{augment.__doc__}\n')
 
     # Mask: occlude or all ones
@@ -57,14 +57,15 @@ class TrainerModel(models.Model):
     #ten_mask = sparse.SparseLayer(self.image_shape, occlude_sz)(ten_coords)
     #  image = image * mask
     # else
-    mask = mask_ones.MaskOnes(model_shape[:2])(image) # image is dummy input
+      ten_mask = mask_ones.MaskOnes(model_shape[:2])(ten_image) # dummy input
 
     # Apply client model and softmax
-    logits = client_model([image, mask])
-    softmax = layers.Softmax()(logits)
+    ten_logits = client_model([ten_image, ten_mask])
+    ten_softmax = layers.Softmax()(ten_logits)
 
     # Set parent to do the work
-    super().__init__(inputs=place_image, outputs=softmax, name='TrainerModel')
+    super().__init__(inputs=place_image, outputs=ten_softmax,
+                     name='TrainerModel')
 
     # Save our inputs
     self.mr_client_model = client_model
