@@ -8,15 +8,14 @@
 from typing import Tuple
 
 import numpy as np
-
 import tensorflow as tf
-from tensorflow.keras.layers import Layer
+from tensorflow.keras import layers
 
 from lib.util.tensor import _d_print, debug_build, debug_call, debug_compute
 
 DEBUG = False
 
-class Coords(Layer):
+class Coords(layers.Layer):
   """Create random 2D coordinates, [0..size-1], from dummy input.
 
   ONLY random currently. Used to do fixed as well, but commented out for now.
@@ -34,22 +33,21 @@ class Coords(Layer):
 
   # Example
   ```
-    lay_coords = Coords(sess, 21)(dummy_input)
+    lay_coords = Coords(21)(dummy_input)
     lay_sp_masks = SparseLayer((28, 28, 1), 8)(lay_coords)  -> sparse_masks
   ```
   """
   def __init__(self,
-               #sess: tf.Session,
                size: int,
                **kwargs):
-    """Save range of rows, columns."""
-    super(Coords, self).__init__(**kwargs)
-    if DEBUG:
-      print('Coords __init__() size:', size)
+    """Save size."""
+    assert isinstance(size, int)
+    super().__init__(**kwargs)
 
-    # Save args
     self.size = size
-    #self.sess = sess  # to update variable
+    if DEBUG:
+      print(f'Coords __init__(). Input size {size} of type {type(size)}')
+
 
     # Variable for fixed sparsity
     #self.var_fixed = tf.contrib.eager.Variable(False) # bool
@@ -73,7 +71,7 @@ class Coords(Layer):
 
   #@debug_call(DEBUG)
   @tf.function
-  def call(self, dummy_inputs):
+  def call(self, _dummy_inputs):
     #def fun(_dummy):
     #  """Return a coord set for each dummy input."""
     #  _d_print(_dummy, 'Coords call fun inputs')
@@ -86,8 +84,8 @@ class Coords(Layer):
 
     # Sparse map for each input coords
     return tf.map_fn(
-      lambda x: tf.random.uniform([2], maxval=self.size, dtype=tf.int32),
-      dummy_inputs, dtype=tf.int32, name='coords')
+      lambda _dummy: tf.random.uniform([2], maxval=self.size, dtype=tf.int32),
+      _dummy_inputs, fn_output_signature=tf.int32, name='coords')
 
 
   @debug_compute(DEBUG)

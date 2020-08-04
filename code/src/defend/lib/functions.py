@@ -90,7 +90,7 @@ class OccludeGridPredictor(object):
     """Predict for batch of images. Return: float16 softmax prediction grids."""
     return tf.map_fn(
       lambda x: self.predict(x[tf.newaxis]),
-      batch, dtype=tf.float16)
+      batch, fn_output_signature=tf.float16)
 
   def __repr__(self):
     res = 'GridPred\n'

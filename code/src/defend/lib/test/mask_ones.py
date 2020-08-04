@@ -8,18 +8,24 @@
 import numpy as np
 import tensorflow as tf
 
-import defend.lib.mask_ones as mask_ones
+from defend.lib import mask_ones
 
 SIZE = 8
 
 def main():
   """Print masks produced by layer."""
-  ones_layer = mask_ones.MaskOnes((SIZE, SIZE))
+  # Create layer
+  lay_ones = mask_ones.MaskOnes((SIZE, SIZE))
 
-  ones_layer.compute_output_shape(1)
+  # Check output shape
+  lay_ones.compute_output_shape(1)
 
-  dummy_input = np.arange(4)
-  masks = ones_layer(dummy_input)
+  # Input
+  input_dummy = np.arange(4)
+
+  # Layer results
+  masks = lay_ones(input_dummy)
+
   print(f'Masks shape {masks.shape}')
   print('Squeezed Masks\n'
         f'{tf.squeeze(masks)}')

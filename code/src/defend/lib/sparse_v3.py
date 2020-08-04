@@ -41,7 +41,7 @@ class SparseLayer(Layer):
     self._make_mask(self.mask_shape)
     if DEBUG:
       print(f'SparseLayer init: mask: {self.masks.shape},'
-            f' ones: {self.all_ones.shape}')
+            f' ones: {self.all_ones.shape}, occlude: {self.occlude_sz}')
 
   def _make_mask(self, mask_shape: Tuple[int, int, int]):
     """Create mask for each sparse location."""

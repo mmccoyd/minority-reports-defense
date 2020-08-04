@@ -7,18 +7,26 @@
 
 import numpy as np
 
-import defend.lib.coords as coords
+from defend.lib import coords
 
 SIZE = 28
 
 def main():
   """Print coordinates produced by coords layer."""
-  coords_layer = coords.Coords(SIZE)
+  # Create layer
+  lay_coords = coords.Coords(SIZE)
 
-  coords_layer.compute_output_shape(1)
+  # Check output shape
+  lay_coords.compute_output_shape(1)
 
-  dummy_input = np.arange(20)
-  print(coords_layer(dummy_input))
+  # Input
+  input_dummy = np.arange(20)
+
+  # Layer results
+  ten_coords = lay_coords(input_dummy)
+
+  for coord in ten_coords:
+    print(coord)
 
 if __name__ == '__main__':
   main()
