@@ -45,12 +45,8 @@ class TrainerModel(models.Model):
     model_shape = client_model.layers[0].input_shape[0][1:]#[row, col, chan]
     rows, cols, _ = model_shape
 
-    # Preprocess image
-    image = preprocessing.RandomFlip(mode='horizontal')(image, training=True)
-    image = preprocessing.RandomRotation((-0.02, 0.02))(image, training=True)
-    image = preprocessing.RandomZoom((-0.1, 0.1))(image, training=True)
-    image = preprocessing.RandomCrop(rows, cols)(image, training=True)
-    #image = preprocessing.RandomContrast(0.1)(image)
+    # Data augmentation
+    image = client_model.mr_expected_data_augment()(image)
 
     # Mask: occlude or all ones
     #if self.train_use_occlude and training:

@@ -11,6 +11,7 @@ import numpy as np
 import tensorflow as tf
 from tensorflow.keras import applications, layers, models, optimizers
 from tensorflow.keras.applications import imagenet_utils
+from tensorflow.keras.layers.experimental import preprocessing
 import tensorflow_addons as tfa
 
 from client_model.imagenette import NUM_LABELS, efficientnet_conv
@@ -32,11 +33,27 @@ def expected_data_preprocess(image: np.ndarray, label):
   """
   return imagenet_utils.preprocess_input(image, mode='caffe'), label
 
+
+def make_aug_func(rows, cols):
+  def expected_data_augment(image: tf.Tensor):
+    image = preprocessing.RandomFlip(mode='horizontal')(image, training=True)
+    image = preprocessing.RandomRotation((-0.02, 0.02))(image, training=True)
+    image = preprocessing.RandomZoom((-0.1, 0.1))(image, training=True)
+    image = preprocessing.RandomCrop(rows, cols)(image, training=True)
+    #image = preprocessing.RandomContrast(0.1)(image)
+    return image
+  return expected_data_augment
+
 class EfficientNet(models.Model):
   """[image, sparsity] -> logit. Adds new top to pretrained model."""
 
   def mr_expected_data_preprocess(_self):
     return expected_data_preprocess
+
+  def mr_expected_data_augment(self):
+    model_shape = self.layers[0].input_shape[0][1:]#[row, col, chan]
+    rows, cols, _ = model_shape
+    return make_aug_func(rows, cols)
 
   def mr_suggested_optimizer(_self, batches_per_epoch):
     """Suggested optimizer is Adam."""
