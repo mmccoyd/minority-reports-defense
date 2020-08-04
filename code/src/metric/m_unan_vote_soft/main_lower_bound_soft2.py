@@ -46,7 +46,8 @@ def main(cfg) -> None:
   def one_experiment(rep):
     """For one repetition."""
     # Get data, for true label
-    val_labels = builder.as_data(rep=rep)['validation'].trueLab
+    val_labels = builder.labels_val_as_iter(rep=rep)
+    val_labels = np.fromiter(val_labels, dtype=int)    # HACK
 
     # Get prediction grids
     _all_pix, pred_grid, _ids = pred_store.preds(rep, predict.Part.whole)
