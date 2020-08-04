@@ -46,7 +46,9 @@ class TrainerModel(models.Model):
     rows, cols, _ = model_shape
 
     # Data augmentation
-    image = client_model.mr_expected_data_augment()(image)
+    augment = client_model.mr_expected_data_augment()
+    image = augment(image)
+    print(f'\nData Augment:\n{augment.__doc__}\n')
 
     # Mask: occlude or all ones
     #if self.train_use_occlude and training:
