@@ -9,9 +9,9 @@ Access to untrained and trained models, for different datasets.
 Primary API is through ModelStore class.
 
 Our models add:
-- image_size, num_channels, and num_labels for Carlini attack
-- inputshape and cnn_name
-- model.predict(data) for Carlini attack
+OLD : - image_size, num_channels, and num_labels for Carlini attack
+OLD - inputshape and cnn_name
+OLD - model.predict(data) for Carlini attack
 
 ModelStore API so client does not need to know internals. See model/README.md.
 """

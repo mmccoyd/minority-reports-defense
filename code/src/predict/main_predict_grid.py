@@ -3,7 +3,7 @@
 ## This program is licensed under the BSD 2-Clause license,
 ## contained in the LICENSE file in the root code directory.
 
-"""Make all-pixel prediction and grid of occluded predictions. """
+"""Make and save arrays of all-pixel and occluded-grid predictions."""
 
 import tensorflow as tf
 from tensorflow.compat.v1.data.experimental import cardinality
@@ -40,7 +40,7 @@ def main(args) -> None:
   # Data: get builder
   builder = data.get_builder(cfg, existing=True)
   image_shape = builder.info.features['image'].shape
-  num_images = builder.info.splits['validation'].num_examples
+  #num_images = builder.info.splits['validation'].num_examples
 
   # Model: get store
   model_store = app.ModelStore(store_base = cfg.model_savedir_lnk)
@@ -57,7 +57,7 @@ def main(args) -> None:
       defender_model = defend.DefenderModel(model_store.model, cfg.occlude)
 
       ####
-      # All-pixel
+      # All-pixel: Loop on valid_ds, collecting all_pix predicts
       # Data
       valid_ds = builder.as_dataset(rep=rep,
                                     batch_size=cfg.pred_batch_sz)['validation']
@@ -69,7 +69,7 @@ def main(args) -> None:
       all_pix = all_pix.concat()
 
       ####
-      # Grid
+      # Grid: Loop on valid_ds, collecting grid predicts
       # Data
       valid_ds = builder.as_dataset(rep=rep,
                                     batch_size=cfg.pred_batch_sz)['validation']
