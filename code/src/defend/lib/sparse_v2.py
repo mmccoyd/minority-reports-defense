@@ -34,7 +34,7 @@ class SparseLayer(Layer):
                **kwargs):
     """Stores args, makes mask template.
 
-    Arg feature shape is trimmed to one channel, [rows, cols, chan]. 
+    Arg feature shape is trimmed to one channel, [rows, cols, chan].
     """
     super().__init__(**kwargs)
     self.mask_shape = feature_shape[:2] + (1,)
@@ -61,7 +61,7 @@ class SparseLayer(Layer):
   def call(self, corner) -> tf.Tensor:
     """Yields mask occluding from corner to + occlude_size."""
     return tf.map_fn(lambda cor: tf.roll(self.mask, shift=cor, axis=(0, 1)),
-                     corner, dtype=tf.float32, name='ones_map')
+                     corner, fn_output_signature=tf.float32, name='ones_map')
 
   @debug_compute(DEBUG)
   def compute_output_shape(self, input_shape) -> Tuple:
