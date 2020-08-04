@@ -128,8 +128,12 @@ def debug_build(enabled: bool):
   """Decorator logs Layer.build() input shape. `@debug_build(DEBUG)`"""
   @wrapt.decorator(enabled=enabled)
   def wrapper(wrapped, instance, args, kwargs):
+    if isinstance(args, list):
+      argprep = [s.as_list() for s in args[0]]
+    else:
+      argprep = args
     print(f'{instance.name:<20} build'
-          ' inputs {}'.format([s.as_list() for s in args[0]]) +
+          ' inputs {}'.format(argprep) +
           '            '
           f' {instance.__class__.__name__:<30}'
           f' (in {instance.__class__.__module__})',
