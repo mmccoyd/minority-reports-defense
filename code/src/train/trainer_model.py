@@ -10,9 +10,8 @@ import tensorflow as tf
 from tensorflow.keras import layers, models
 from tensorflow.keras.layers.experimental import preprocessing
 
-import defend.lib.coords as coords
+from defend.lib import coords, mask_ones
 import defend.lib.sparse_v3 as sparse
-import defend.lib.mask_ones as mask_ones
 
 LOG = 1  # Levels: 0, 1, 2
 
@@ -52,7 +51,7 @@ class TrainerModel(models.Model):
     print(f'\nData Augment:\n{augment.__doc__}\n')
 
     # Mask: occlude or all ones
-    if use_occlude:  # and training
+    if use_occlude:  # (and training)   Feed random occludes
       grid_rows = rows - occlude_sz + 1  # Assuming a square image...
       ten_coords = coords.Coords(grid_rows)(ten_image) # dummy input
       ten_mask = sparse.SparseLayer(model_shape, occlude_sz)(ten_coords)
