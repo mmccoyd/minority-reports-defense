@@ -43,7 +43,6 @@ def main(cfg):
     # Report accuracy
     app.train_report.main(cfg)
 
-  return
   ###
   # Predict on benign images, validation/test
   # Creating occluded prediction grid
@@ -52,6 +51,8 @@ def main(cfg):
   if PLOT:
     # Plot some prediction grids
     predict.main_predict_plot.main(cfg)
+
+  return
 
   ###
   # Certified Accuracy
