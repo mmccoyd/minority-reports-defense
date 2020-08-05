@@ -11,7 +11,7 @@ from tensorflow.keras import layers, models
 from tensorflow.keras.layers.experimental import preprocessing
 
 from defend.lib import coords, mask_ones
-import defend.lib.sparse_v3 as sparse
+import defend.lib.sparse_v2 as sparse
 
 LOG = 1  # Levels: 0, 1, 2
 
