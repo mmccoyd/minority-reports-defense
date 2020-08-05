@@ -2,6 +2,26 @@
 
 See [../README.md](../README.md) for highlevel overview.
 
+# Concepts
+
+We defense against stickers up to some size,
+ with an occlude area strided accross the image. So:
+- sticker_size: the max sticker we can certify against
+- occlude_size: size of occlude area
+- stride: how we move that occlude area across the image
+
+The right combination of occlude and stide provides a guarantee about
+ some size sticker.
+ 
+But this relationship is not embedded in this code, nor really is sticker size.
+The relationship is only in the stride and occludes we set in config.
+Such as:
+- MNIST normal resolution:
+   stride 1 occlude 7 -> certifies against a 5x5 sticker
+- MNIST: doubled resolution:
+   stride 2 occlude 16 -> certifies against a 10x10 sticker.
+
+
 # Sequence of program use 
 
 
