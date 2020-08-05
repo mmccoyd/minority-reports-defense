@@ -100,7 +100,7 @@ class DatasetBuilder(object):
 
   def as_dataset(self, rep: int,
                  batch_size: int, # Defaulting leads to batch count confusion
-                 preproc = lambda img, lab: (img, lab)):
+                 preproc): # preprocess_function: (img, lab) -> (img, lab)
     """Args: preproc: func does needed data value shifts and normalization"""
     del rep
 
