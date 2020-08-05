@@ -41,6 +41,9 @@ class Config(types.SimpleNamespace):
     self.occlude = int(occlude)
     self.stride = int(stride)
 
+    # Convinient
+    self.client_model_class = client_model_name.split('.')[-1]
+
     # Results base to include model
     self.results_base = self.results_base_fmt.format(self)
 
