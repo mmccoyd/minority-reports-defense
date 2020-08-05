@@ -120,7 +120,8 @@ def main(cfg):
       stack.enter_context(redirect_stdout(log)) # fix: never exit context
 
     # Data: get builder that was saved
-    builder = data.get_builder(cfg, existing=True)
+    builder = data.get_builder(cfg.dataset, cfg.data_image_size, cfg,
+                               existing=True)
     data_image_shape = builder.info.features['image'].shape
     print('Data: Builder\n', builder, '\n')
 

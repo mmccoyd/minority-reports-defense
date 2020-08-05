@@ -39,7 +39,8 @@ def main(args) -> None:
     $ python3 -m main_predict_grid
   """
   # Data: get builder
-  builder = data.get_builder(cfg, existing=True)
+  builder = data.get_builder(cfg.dataset, cfg.model_input_size, cfg,
+                             existing=True)
   image_shape = builder.info.features['image'].shape
   #num_images = builder.info.splits['validation'].num_examples
 

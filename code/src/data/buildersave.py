@@ -7,6 +7,7 @@
 
 import configparser
 import os
+from types import SimpleNamespace
 
 import numpy as np
 
@@ -28,7 +29,11 @@ class DatasetBuilderSave(data.builder_tfds.DatasetBuilder):
   Internal:
   Saves reps to pandas file _REP_FILE, config to configparser _CONF_FILE.
   """
-  def __init__(self, cfg: dict, existing: bool = False, **kwargs):
+  def __init__(self,
+               dataset_name: str,
+               image_size: int,
+               cfg: SimpleNamespace,
+               existing: bool = False, **kwargs):
     """Saves config and permutations to disk, or restores them.
 
     Args:
@@ -41,7 +46,8 @@ class DatasetBuilderSave(data.builder_tfds.DatasetBuilder):
     # TODO extract name, check agrees if given, use with parent call
 
     # Parent downloads data, creates repetition indexes for that size data
-    super(DatasetBuilderSave, self).__init__(cfg, **kwargs)
+    super(DatasetBuilderSave, self).__init__(dataset_name, image_size,
+                                             cfg, **kwargs)
 
     # Paths
     if existing:  # trim the link for readability
