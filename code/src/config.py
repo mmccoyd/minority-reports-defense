@@ -32,7 +32,7 @@ class Config(types.SimpleNamespace):
 
     # Dataset, client_class, train_use_occlude, occlude from string
     (client_model_name, dataset_size, model_size, train_use_occlude, occlude,
-     stride) = (self.client_model_and_occlude.split(':'))
+     stride) = (self.core.split(':'))
     self.dataset = client_model_name.split('.')[0]
     self.client_model_name = 'client_model.' + client_model_name
     self.data_image_size = int(dataset_size)
