@@ -27,15 +27,25 @@ class OccludeGridPredictor(object):
     """Create array of masks (image_rows, image_cols, 1)."""
     self.model = model
 
+    ###
     # Grid of masks (saved as 1D array, not grid)
+
+    # Shape of one mask
     mask_shape = feature_shape[:2] + (1,)
-    grid_rows = feature_shape[0] - occlude_sz + 1
-    grid_cols = feature_shape[1] - occlude_sz + 1
-    masks = np.ones((grid_rows, grid_cols) + mask_shape,
-                    dtype=np.float32)
+    # Shape of grid for each occule we will do
+    grid_rows = (feature_shape[0] - occlude_sz + 1) // stride
+    grid_cols = (feature_shape[1] - occlude_sz + 1) // stride
+    # Array of masks of all ones
+    masks = np.ones((grid_rows, grid_cols) + mask_shape, dtype=np.float32)
+    # Zero occluded areas
     for row in range(grid_rows):
       for col in range(grid_cols):
-        masks[row, col, row:row + occlude_sz, col:col + occlude_sz, :] = 0.0
+        img_row = row * stride
+        img_col = col * stride
+        masks[row, col,
+              img_row:img_row + occlude_sz,
+              img_col:img_col + occlude_sz, :] = 0.0
+    # Reshape
     self.masks = tf.constant(np.reshape(
       masks, ((grid_rows * grid_cols,) + mask_shape)))
 
