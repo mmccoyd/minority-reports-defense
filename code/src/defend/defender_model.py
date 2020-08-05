@@ -6,7 +6,6 @@
 """Model: Defend a wrapped client model."""
 
 import tensorflow as tf
-from tensorflow.keras.layers import Input
 
 import defend.lib.mask_ones as mask_ones
 from defend.lib.functions import OccludeGridPredictor
