@@ -8,7 +8,7 @@
 import numpy as np
 import tensorflow as tf
 
-from defend.lib import mask_ones
+from .. import mask_ones
 
 SIZE = 8
 
