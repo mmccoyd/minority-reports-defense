@@ -19,7 +19,25 @@ class SparseLayer(Layer):
   """Generate mask with square sparse area, at corner from input.
 
   Init with mask shape side length of square sparse area.
-  Expects input of integer tensor specifying top left corner. (row, col)
+  Init args:
+  - feature_shape [rows, cols, channel] (channel is ignored)
+  - occlude_size: int
+
+  Call expects input of integer tensor specifying top left corner. (row, col)
+  Call args:
+  - corner: Occlude top left. Range [-(occlude_size - 1), mask_size - 1]
+
+  Corner is allowed to run the occlude partialy off the visible mask.
+  To be the most general, we support running the occlude all but one pixel off.
+  Minority Reports should only nead to run off two strides, not also the patch.
+
+  So:
+  - Occlude is requested with corner range [-(occlude_size - 1), mask_size - 1]
+     instead of [0, mask_size - 1].
+  - Two coord systems: outside and inside. inside = outside + offset
+     where offset = occlude_size - 1.
+  - Underlying mask size is: mask_size + 2 * offset
+  - Center part is then returned
 
   ```
   sparse_lay = SparseLayer((32, 32, 3), 7)
@@ -37,14 +55,26 @@ class SparseLayer(Layer):
     Arg feature shape is trimmed to one channel, [rows, cols, chan].
     """
     super().__init__(**kwargs)
-    self.mask_shape = feature_shape[:2] + (1,)
+    rows, cols, _ = feature_shape
+    self.mask_shape = (rows, cols, 1)
     self.occlude_sz = occlude_sz
     self.mask = self._make_mask()
+    print('SparseLayer', rows, cols, occlude_sz, self.offset)
 
   def _make_mask(self) -> tf.Tensor:
     """Returns new mask template, for self feature_shape and occlude_size."""
-    mask = np.ones(self.mask_shape, dtype=np.float32)
-    mask[:self.occlude_sz, :self.occlude_sz, :] = 0.0
+    # Array of ones, zeroed with patch at outside top left corner (0, 0)
+
+    # Figure sizes
+    rows, cols, _ = self.mask_shape
+    self.offset = tf.constant(self.occlude_sz - 1)  # outside + offset = inside
+    self.base_shape = (rows + 2 * self.offset, cols + 2 * self.offset, 1)
+
+    # Make base mask and clear occlude area
+    mask = np.ones(self.base_shape, dtype=np.float32)
+    mask[self.offset:self.offset+self.occlude_sz,
+         self.offset:self.offset+self.occlude_sz,
+         :] = 0.0
     return tf.constant(mask, dtype=tf.float32, name='mask_tmpl')
 
   def set_occlude_sz(self, occlude_sz: int) -> None:
@@ -60,8 +90,20 @@ class SparseLayer(Layer):
   @tf.function
   def call(self, corner) -> tf.Tensor:
     """Yields mask occluding from corner to + occlude_size."""
-    return tf.map_fn(lambda cor: tf.roll(self.mask, shift=cor, axis=(0, 1)),
-                     corner, fn_output_signature=tf.float32, name='ones_map')
+    corner = corner + tf.constant(0)
+    #print('corner', corner, flush=True)
+
+    rolled = tf.map_fn(lambda cor: tf.roll(self.mask, shift=cor, axis=(0, 1)),
+                       corner, fn_output_signature=tf.float32, name='sparsemap')
+    #print('Rolled', tf.cast(tf.squeeze(rolled), dtype=tf.uint8))
+
+    sliced = rolled[:,
+                    self.offset:self.offset+self.mask_shape[0],
+                    self.offset:self.offset+self.mask_shape[1],
+                    :]
+    #print('Sliced', tf.cast(tf.squeeze(sliced), dtype=tf.uint8))
+
+    return sliced
 
   @debug_compute(DEBUG)
   def compute_output_shape(self, input_shape) -> Tuple:
@@ -74,3 +116,13 @@ class SparseLayer(Layer):
               'occlude_sz': self.occlude_sz,}
     base_config = super().get_config()
     return dict(list(base_config.items()) + list(config.items()))
+
+  def __repr__(self):
+    return (super().__repr__() +
+            self.__class__.__qualname__ + '\n'
+            f'  Mask shape: {self.mask_shape}   {type(self.mask_shape)}\n'
+            f'  Occlude size: {self.occlude_sz}     {type(self.occlude_sz)}\n'
+            f'  Offset: {self.offset}      {type(self.offset)}\n'
+            f'  Base shape: {self.base_shape}   {type(self.base_shape)}\n'
+            f'  Mask:  {type(self.mask)}\n'
+            f'{tf.cast(tf.squeeze(self.mask), dtype=tf.uint8)}\n')
