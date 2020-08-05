@@ -11,7 +11,7 @@ from tensorflow.keras import models
 from tensorflow.keras import layers
 from tensorflow.keras.callbacks import LearningRateScheduler
 
-from client_model.imagenette import util, INPUT_SHAPE
+from client_model.imagenette import util
 
 #_d_print = tensor._d_print
 
@@ -20,9 +20,9 @@ DEBUG = True
 class ConvLayers(models.Model):
   """ [image, sparsity] -> logit."""
 
-  def __init__(self):
-    place_image = layers.Input(shape=INPUT_SHAPE, name='Image',)
-    place_sparsity = layers.Input(shape=INPUT_SHAPE[:2] + (1,),
+  def __init__(self, input_shape):
+    place_image = layers.Input(shape=input_shape, name='Image',)
+    place_sparsity = layers.Input(shape=input_shape[:2] + (1,),
                                   name='Sparsity',)
 
     logits, _s_ten = util.make_conv(place_image, place_sparsity)

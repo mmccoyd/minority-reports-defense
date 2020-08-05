@@ -8,11 +8,14 @@
 import numpy as np
 import tensorflow as tf
 from tensorflow.keras import layers, models, optimizers
+from tensorflow.keras.applications import imagenet_utils
 from tensorflow.keras.callbacks import LearningRateScheduler
+from tensorflow.keras.layers.experimental import preprocessing
+
 import tensorflow_addons as tfa
 
 from client_model import SpaConv2D
-from client_model.imagenette import conv_layers, INPUT_SHAPE
+from client_model.imagenette import conv_layers
 import lib.util.tensor as tensor # for LayerImgToStr, _d_print
 from lib.util.tensor import debug_call, LayerImgToStr
 
@@ -37,11 +40,32 @@ def expected_data_preprocess(image: np.ndarray, label):
   image = image / 255.
   return image, label
 
+@tf.function
+def expected_preprocess(image: np.ndarray, label):
+  """Process image: From [0 255] RGB -> BGR -> 0-center by channel for ImageNet
+  """
+  return imagenet_utils.preprocess_input(image, mode='caffe'), label
+
+def expected_augment(rows, cols):
+  def expected_data_augment(image: tf.Tensor):
+    """Flip Rotate(-0.02, 0.02) Zoom(-0.1, 0.1) Crop"""
+    image = preprocessing.RandomFlip(mode='horizontal')(image, training=True)
+    image = preprocessing.RandomRotation((-0.02, 0.02))(image, training=True)
+    image = preprocessing.RandomZoom((-0.1, 0.1))(image, training=True)
+    image = preprocessing.RandomCrop(rows, cols)(image, training=True)
+    return image
+  return expected_data_augment
+
 class VggNette2(models.Model):
   """[image, sparsity] -> logit."""
 
   def mr_expected_data_preprocess(_self):
-    return expected_data_preprocess
+    return expected_preprocess
+
+  def mr_expected_data_augment(self):
+    model_shape = self.layers[0].input_shape[0][1:]#[row, col, chan]
+    rows, cols, _ = model_shape
+    return expected_augment(rows, cols)
 
   """Arguments for a training ImageDataGenerator."""
   data_gen_args = dict(rotation_range=1,
@@ -74,11 +98,15 @@ class VggNette2(models.Model):
     return opt
 
 
-  def __init__(self):
+  ############
+  def __init__(self, input_size: int):
     """Get layers from child. Pass input/output to parent."""
-    print('{}.{}'.format(type(self).__module__, type(self).__name__))
+    print(f'{type(self).__module__}.{type(self).__name__}: input:{input_size}')
     den = 150
     out = 10
+
+    # Image shape
+    input_shape = (input_size, input_size, 3)
 
     # Inputs
     #place_image = layers.Input(shape=INPUT_SHAPE, name='Image',)
@@ -92,7 +120,7 @@ class VggNette2(models.Model):
           summarize=10))([place_image, LayerImgToStr()(place_image)])
 
     # Conv layers
-    conv_model = conv_layers.ConvLayers()
+    conv_model = conv_layers.ConvLayers(input_shape)
     #conv_model.load_weights(CONV_WT)
 
     # Conv I/O
@@ -115,16 +143,24 @@ class VggNette2(models.Model):
     # Model
     super().__init__(inputs=[f_in, s_in], outputs=logits)
 
+    # Save members (once have Functional parent)
+    self.mr_input_shape = input_shape
+
   @debug_call(DEBUG)
   def call(self, inputs, *args, **kwargs):
     """Debug wrap of call so we can log its I/O shapes."""
     return super().call(inputs, *args, **kwargs)
 
-  def load_pre(self):
-    """Load pre-trained convolution weights, and random full."""
-    pass #self.load_weights(CONV_WT)
+  def mr_set_convs_trainable(self, _level: int = 0):
+    """Does nothing."""
+    pass
 
-  def mr_set_pretrained_as_trainable(self, trainable: bool = True):
-    """Set lower conv layers not trainable."""
-    for layer in self.layers[:-6]:
-      layer.trainable = trainable
+  #def mr_set_pretrained_as_trainable(self, trainable: bool = True):
+  #  """Set lower conv layers not trainable."""
+  #  for layer in self.layers[:-6]:
+  #    layer.trainable = trainable
+
+  def get_config(self):
+    config = {'input_size': self.mr_input_shape[0]}
+    base_config = super().get_config()
+    return dict(list(base_config.items()) + list(config.items()))
