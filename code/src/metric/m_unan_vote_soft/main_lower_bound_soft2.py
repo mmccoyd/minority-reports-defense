@@ -99,7 +99,8 @@ def main(cfg) -> None:
 
         # Inputs: pred_store
         pred_store = predict.PredStore(cfg.model_savedir_lnk)# for occl pred
-        builder = data.get_builder(cfg, existing=True)
+        builder = data.get_builder(cfg.dataset, cfg.model_input_size,
+                                   cfg, existing=True)
 
         # Get results from each repetition
         accum = xr.Dataset(coords={'rep': pd.Index([])})
