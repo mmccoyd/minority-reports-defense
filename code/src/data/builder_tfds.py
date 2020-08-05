@@ -159,5 +159,6 @@ class DatasetBuilder(object):
     rep += f"  version: {info.version}\n"
     rep += f"  features: {info.features}\n"
     rep += f"  splits: {info.splits}\n"
+    rep += f"  produced image_size: {self.image_size}\n"
 
     return rep

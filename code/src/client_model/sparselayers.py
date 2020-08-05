@@ -40,6 +40,9 @@ from tensorflow.python.ops import nn_ops
 from lib.util.tensor import debug_compute, debug_build, debug_call
 
 # Stole from from TF2.2
+# Conv2D defined in: tensorflow/python/keras/layers/convolutional.py
+
+
 
 EPSILON = 1e-7
 
@@ -184,6 +187,7 @@ class SpaConv2D(layers.Conv2D):
 
     # Conv: Bias, w/o 1D version
     if self.use_bias:
+      output_rank = outputs.shape.rank
       # Handle multiple batch dimensions.
       if output_rank is not None and output_rank > 2 + self.rank:
 
