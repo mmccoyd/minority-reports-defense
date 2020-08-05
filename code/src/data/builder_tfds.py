@@ -92,7 +92,7 @@ class DatasetBuilder(object):
     return image, label
 
   def labels_val_as_iter(self, rep: int):
-    return tfds.as_numpy(self._data_dict['test'].map(_get_label))
+    return tfds.as_numpy(self._data_dict['validation'].map(_get_label))
 
   def num_batches(self, batch_size):
     """Return training examples // batch_size."""
