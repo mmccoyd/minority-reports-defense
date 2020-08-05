@@ -55,7 +55,7 @@ def main(args) -> None:
     with predstore.create_repetition(rep):
 
       # Model: Weights and predictor: load
-      model_store.load_model(rep)
+      model_store.load_model(rep, compile=False)
       defender_model = defend.DefenderModel(model_store.model, cfg.occlude,
                                             cfg.stride)
 

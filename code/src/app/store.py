@@ -171,10 +171,10 @@ class ModelStore(object):
       self.model.summary()
       self.plot_model()
 
-  def load_model(self, rep: int=0) -> None:
+  def load_model(self, rep: int=0, compile=True) -> None:
     """Load self.model with weights trained with occlude images."""
     save_name = self.sparse_fmt.format(rep=rep)
-    self.model = tf.keras.models.load_model(save_name)
+    self.model = tf.keras.models.load_model(save_name, compile=compile)
     # Can't debug print summary as  need to give it an image first so it builds.
 
   def plot_model(self):
