@@ -1,0 +1,84 @@
+  To get nine occludes, we need to extend past edge two strides.
+    but not an extra for any off-stide patch placement.
+
+  Assuming
+  For stride one: occlude = patch + 2
+  For stride s>1: occlude = patch + 3 * s
+
+  We need to extend past edge two strides on top/left.
+  So start is -(2 * stride).
+
+  We need to extend past edge two strides on bottom/right.
+  End depends on stride.
+  For stride one, end is (feat_size - occlude + 1) + 2
+  For stride s>1, end is (feat_size - occlude + 1) + 2 * s
+
+
+  stride 1, occlude p + 2
+                       v = feat - occlude + 1 + 2 (end to extend past edge)
+                     v = feat - occlude + 1 (normal end)
+                        v = feat
+  cba0101010101010101010abc
+     fffffffffffffffffff        (feature width 1D)
+     pp               pp        (patches at left and right edges)
+     oooo           oooo        (occlude to edge, but only one covering patch)
+    oooo             oooo       (2nd covering patch)
+   oooo               oooo      (3rd covering patch)
+     ^ = 0
+     ^ = 0 (normal start for occludes)
+   ^ = 0 - 2 (start of occludes to cover all stride one patches three times.)
+
+  stride 2, occlude p + 3s - 1
+
+  cba0101010101010101010abc
+     fffffffffffffffffff
+     pp  pp
+      pp  pp
+     ooooooo
+       ooooooo
+         ooooooo
+
+     fffffffffffffffffff
+     ppp ppp
+      ppp ppp
+     oooooooo
+       oooooooo
+         oooooooo
+
+
+54321fffffffffffffffffff
+     ppp ppp
+      ppp ppp
+     oooooooo
+       oooooooo
+         oooooooo
+
+
+####
+  By math:
+  - A patch on the left edge aligns with our grid as we start there.
+    A smaller patch closer to the edge is the same, they just left out pixels.
+    So minus stride two covers the top/left.
+  - Stride one, a patch on the right aligns, so stride two covers exactly.
+  - Stride s>1, two cases:
+
+b is image start
+e is image end
+s is stride
+p is patch width
+
+Occlude width is p + 3s - 1, for s > 1,
+  for reasons earlier of covering patch at any location.
+
+
+Patch at right edge starts at: e - p - 1.
+That is the start of the right most occlude that would cover it.
+Two occludes to the left would as well, based on our stride sized occludes.
+Thus one to the right, e - p, is a pixel that can serve as a stride end value.
+Any stride pixel less than that will cover the patch.
+The stride end of (e - p) // s.
+
+So the number of strided ocludes is:
+ two on left + ((image_size - patch_size) // stride) + 1
+
+
