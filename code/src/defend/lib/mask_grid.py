@@ -1,0 +1,49 @@
+## Copyright (C) 2020 Michael McCoyd <mmccoyd@cs.berkeley.edu>.
+##
+## This program is licenced under the BSD 2-Clause licence,
+## contained in the LICENCE file in the root code directory.
+
+"""Stream grid of strided masks to occlude patch."""
+
+from typing import Tuple, Dict
+
+import numpy as np
+import tensorflow as tf
+from tensorflow.keras import layers
+
+from defend.lib import coords_grid, mask_sparse
+from lib.util.tensor import _d_print, debug_build, debug_call, debug_compute
+
+DEBUG = False
+
+class MaskGrid1D(layers.Layer):
+  """
+
+  Example:
+    >>> image=15; patch=3; stride=2
+    >>> layer = MaskGrid1D((image, 3), patch, stride)
+    >>> tensor = layer([1])
+    >>> tensor.dtype
+    tf.float32
+
+    >>> tf.cast(tf.squeeze(tensor), tf.uint8)
+
+
+  """
+
+  def __init__(self,
+               feature_shape: Tuple[int, int], # image size: col, chan
+               patch: int,
+               stride: int, # of the zeroed areas
+               **kwargs):
+    self.lay_coords = coords_grid.CoordsGrid1D(feature_shape,
+                                               patch,
+                                               stride)
+    self.lay_masks = mask_sparse.MaskSparse1D(feature_shape,
+                                              self.lay_coords.occlude)
+    super().__init__(**kwargs)
+
+  def call(self, dummy) -> tf.Tensor:
+    ten_coords = self.lay_coords(dummy)
+    ten_masks = self.lay_masks(ten_coords)
+    return ten_masks
