@@ -1,0 +1,16 @@
+>>> from defend.lib.mask_sparse import MaskSparse1D
+>>> import tensorflow as tf
+
+
+>>> layer = MaskSparse1D((8, 3), zero_sz=4)
+
+>>> layer.compute_output_shape(99)
+(None, 8, 1)
+
+>>> mask = layer.mask
+>>> print(tf.cast(tf.squeeze(mask), dtype=tf.uint8).numpy())
+[1 1 1 0 0 0 0 1 1 1 1 1 1 1]
+
+
+
+
