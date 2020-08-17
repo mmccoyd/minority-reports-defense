@@ -5,7 +5,7 @@
 
 """Stream masks with zeroed squares based on input locations. Using tf.roll."""
 
-from typing import Tuple, Dict
+from typing import Tuple, Dict, Sequence, Union
 
 import numpy as np
 import tensorflow as tf
@@ -19,7 +19,7 @@ DEBUG = False
 class MaskSparseAbstract(layers.Layer):
   """Abstract base class to generate mask with zeroed area at input location."""
   def __init__(self,
-               feature_shape: tf.TensorShape, # image size: [row,] col, chan
+               feature_shape: Union[Sequence[int], tf.TensorShape],# [r,] c, ch
                zero_sz: int, # size of the zeroed area
                **kwargs):
     """Abstract base class initializes shapes and creates mask of all ones."""
@@ -41,7 +41,7 @@ class MaskSparseAbstract(layers.Layer):
     super().build(input_shape)
 
   @debug_compute(DEBUG)
-  def compute_output_shape(self, input_shape) -> Tuple:
+  def compute_output_shape(self, input_shape) -> tf.TensorShape:
     """Ignores input, returns mask shape."""
     return (None,) + self.mask_shape
 
@@ -101,7 +101,7 @@ class MaskSparse1D(MaskSparseAbstract):
            [1., 1., 1., 1., 1., 1., 1., 0.]], dtype=float32)>
   """
   def __init__(self,
-               feature_shape: Tuple[int, int], # image size: col, chan
+               feature_shape: Union[Tuple[int, int], tf.TensorShape],# col, chan
                zero_sz: int, # size of the sparse area
                **kwargs):
     # Inputs: convert and check
@@ -186,7 +186,7 @@ class MaskSparse2D(MaskSparseAbstract):
             [1., 1., 1., 1., 1., 1., 0., 0.]]], dtype=float32)>
   """
   def __init__(self,
-               feature_shape: Tuple[int, int, int], # image size: row, col, chan
+               feature_shape: Union[Tuple[int, int, int], tf.TensorShape],#r c c
                zero_sz: int, # size of the zeroed area
                **kwargs):
     # Inputs: convert and check

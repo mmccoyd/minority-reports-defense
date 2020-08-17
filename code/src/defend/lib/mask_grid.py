@@ -5,7 +5,7 @@
 
 """Stream grid of strided masks to occlude patch."""
 
-from typing import Tuple, Dict
+from typing import Tuple, Dict, Union
 
 import numpy as np
 import tensorflow as tf
@@ -40,7 +40,7 @@ class MaskGrid1D(layers.Layer):
   """
 
   def __init__(self,
-               feature_shape: Tuple[int, int], # image size: col, chan
+               feature_shape: Union[Tuple[int, int], tf.TensorShape],# col, chan
                patch: int,
                stride: int, # of the zeroed areas
                **kwargs):

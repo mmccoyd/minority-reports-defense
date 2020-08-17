@@ -5,13 +5,13 @@
 
 """Create all max-size fake attack images. 1D."""
 
-from typing import Tuple
+from typing import Tuple, Union
 
 import tensorflow as tf
 
 #@tf.function
-def fake_attacks_1D(feature_shape: Tuple[int, int],
-                    patch: int):
+def fake_attacks_1D(feature_shape: Union[Tuple[int, int], tf.TensorShape],
+                    patch: int) -> tf.Tensor:
   """Create all max-size fake attack images, 1D.
 
   Args:

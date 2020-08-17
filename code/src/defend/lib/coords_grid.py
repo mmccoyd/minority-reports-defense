@@ -5,7 +5,7 @@
 
 """Streams occude coordinates to cover each strided occlude needed."""
 
-from typing import Tuple, Dict
+from typing import Tuple, Dict, Union
 
 import numpy as np
 import tensorflow as tf
@@ -27,7 +27,8 @@ class CoordsGrid(layers.Layer):
     >>> layer = CoordsGrid((32, 32), 2, 11)
   """
 
-  def __init__(self, feature_shape: Tuple,
+  def __init__(self,
+               feature_shape: Union[Tuple[int, int], tf.TensorShape],
                stride: int,
                occlude: int,
                **kwargs):
@@ -88,7 +89,7 @@ class CoordsGrid1D(layers.Layer):
     numpy=array([-4, -2,  0,  2,  4,  6,  8, 10, 12], dtype=int32)>
   """
   def __init__(self,
-               feature_shape: Tuple[int, int], # cols, chan
+               feature_shape: Union[Tuple[int, int], tf.TensorShape],#cols, chan
                patch: int,
                stride: int,
                **kwargs):

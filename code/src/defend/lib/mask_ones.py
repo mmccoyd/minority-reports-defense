@@ -5,7 +5,7 @@
 
 """Stream mask of all ones. One mask per batch. From dummy input."""
 
-from typing import Tuple
+from typing import Dict, Tuple, Union
 
 import tensorflow as tf
 from tensorflow import debugging
@@ -33,7 +33,7 @@ class MaskOnes(layers.Layer):
       True
   """
   def __init__(self,
-               mask_shape: Tuple[int, int], # image size, without channels
+               mask_shape: Union[Tuple[int, int], tf.TensorShape],# without chan
                **kwargs):
     """Create mask with shape `[1, rows, cols, 1]'."""
     # Check inputs
@@ -55,12 +55,12 @@ class MaskOnes(layers.Layer):
     return self.mask_ones # seems to broadcast to needed batch size
 
   @debug_compute(DEBUG)
-  def compute_output_shape(self, _input_shape):
+  def compute_output_shape(self, _input_shape) -> tf.TensorShape:
     """Dimension for batch plus mask shape '[rows, cols, 1]'. Ignore input."""
     del _input_shape
     return (None,) + self.mask_ones.shape[1:]
 
-  def get_config(self):
+  def get_config(self) -> Dict:
     config = {'mask_shape': self.mask_ones.shape[1:-1]}
     base_config = super(MaskOnes, self).get_config()
     return dict(list(base_config.items()) + list(config.items()))
