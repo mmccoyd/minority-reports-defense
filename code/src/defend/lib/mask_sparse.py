@@ -89,8 +89,8 @@ class MaskSparse1D(MaskSparseAbstract):
     >>> layer = MaskSparse1D(feature_shape=(8, 3), zero_sz=4)
 
     >>> tensor = layer([-3, 0, 2, 4, 7])
-    >>> tensor.shape
-    TensorShape([5, 8, 1])
+    >>> [tensor.shape, tensor.dtype]
+    [TensorShape([5, 8, 1]), tf.float32]
 
     >>> tf.squeeze(tensor)
     <tf.Tensor: shape=(5, 8), dtype=float32, numpy=
@@ -155,8 +155,8 @@ class MaskSparse2D(MaskSparseAbstract):
     >>> layer = MaskSparse2D(feature_shape=(8, 8, 3), zero_sz=4)
 
     >>> tensor = layer([(-3, -2), (2, 2), (7, 6)])
-    >>> tensor.shape
-    TensorShape([3, 8, 8, 1])
+    >>> [tensor.shape, tensor.dtype]
+    [TensorShape([3, 8, 8, 1]), tf.float32]
 
     >>> tf.squeeze(tensor)            #doctest: +NORMALIZE_WHITESPACE
     <tf.Tensor: shape=(3, 8, 8), dtype=float32, numpy=
