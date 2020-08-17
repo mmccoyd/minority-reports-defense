@@ -9,6 +9,7 @@ from typing import Tuple, Dict
 
 import numpy as np
 import tensorflow as tf
+from tensorflow import debugging
 from tensorflow.keras import layers
 
 from lib.util.tensor import _d_print, debug_build, debug_call, debug_compute
@@ -18,20 +19,20 @@ DEBUG = False
 class MaskSparseAbstract(layers.Layer):
   """Abstract base class to generate mask with zeroed area at input location."""
   def __init__(self,
-               feature_shape: Tuple, # image size: [row,] col, chan
+               feature_shape: tf.TensorShape, # image size: [row,] col, chan
                zero_sz: int, # size of the zeroed area
                **kwargs):
     """Abstract base class initializes shapes and creates mask of all ones."""
     super().__init__(**kwargs)
-    self.mask_shape = feature_shape[:-1] + (1,)  # what the user sees
+    self.mask_shape = tf.TensorShape(feature_shape[:-1] + (1,)) # what user sees
     self.zero_sz = zero_sz
-    self.offset = tf.constant(self.zero_sz - 1)  # outside + offset = inside
+    self.offset = self.zero_sz - 1  # outside + offset = inside
 
-    # Shape
-    without_channels = self.mask_shape[:-1] + 2 * self.offset
-    self.base_shape = tf.concat([without_channels, (1,)], 0) # with one channel
+    # Shape: expand pixel dimensions for edge offsets; use one channel
+    self.base_shape = tf.TensorShape([dim + 2 * self.offset
+                                      for dim in self.mask_shape[:-1]]) + (1,)
 
-    # Mask of all ones
+    # Mask of all ones, np.ndarray so children can zero part of it
     self.mask = np.ones(self.base_shape, dtype=np.float32)
 
   @debug_build(DEBUG)
@@ -52,7 +53,7 @@ class MaskSparseAbstract(layers.Layer):
     return dict(list(base_config.items()) + list(config.items()))
 
   def __repr__(self):
-    offset = self.offset.numpy()
+    offset = self.offset
     zero = self.zero_sz
     slice_pre = slice(0, offset)
     slice_zone = slice(offset, offset + zero)
@@ -103,8 +104,12 @@ class MaskSparse1D(MaskSparseAbstract):
                feature_shape: Tuple[int, int], # image size: col, chan
                zero_sz: int, # size of the sparse area
                **kwargs):
-    assert len(feature_shape) == 2, feature_size
+    # Inputs: convert and check
+    feature_shape = tf.TensorShape(feature_shape)
+    debugging.assert_equal(feature_shape.rank, 2)
+
     super().__init__(feature_shape, zero_sz, **kwargs)
+
     # Zero segment at offset left corner (offset)
     self.mask[self.offset:self.offset+self.zero_sz,
               :] = 0.0
@@ -184,8 +189,12 @@ class MaskSparse2D(MaskSparseAbstract):
                feature_shape: Tuple[int, int, int], # image size: row, col, chan
                zero_sz: int, # size of the zeroed area
                **kwargs):
-    assert len(feature_shape) == 3, feature_size
+    # Inputs: convert and check
+    feature_shape = tf.TensorShape(feature_shape)
+    debugging.assert_equal(feature_shape.rank, 3)
+
     super().__init__(feature_shape, zero_sz, **kwargs)
+
     # Zero square at offset top left corner (offset, offset)
     self.mask[self.offset:self.offset+self.zero_sz,
               self.offset:self.offset+self.zero_sz,

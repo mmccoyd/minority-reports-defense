@@ -27,8 +27,16 @@ class MaskGrid1D(layers.Layer):
     tf.float32
 
     >>> tf.cast(tf.squeeze(tensor), tf.uint8)
-
-
+    <tf.Tensor: shape=(9, 15), dtype=uint8, numpy=
+    array([[0, 0, 0, 0, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1],
+           [0, 0, 0, 0, 0, 0, 1, 1, 1, 1, 1, 1, 1, 1, 1],
+           [0, 0, 0, 0, 0, 0, 0, 0, 1, 1, 1, 1, 1, 1, 1],
+           [1, 1, 0, 0, 0, 0, 0, 0, 0, 0, 1, 1, 1, 1, 1],
+           [1, 1, 1, 1, 0, 0, 0, 0, 0, 0, 0, 0, 1, 1, 1],
+           [1, 1, 1, 1, 1, 1, 0, 0, 0, 0, 0, 0, 0, 0, 1],
+           [1, 1, 1, 1, 1, 1, 1, 1, 0, 0, 0, 0, 0, 0, 0],
+           [1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 0, 0, 0, 0, 0],
+           [1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 0, 0, 0]], dtype=uint8)>
   """
 
   def __init__(self,
@@ -44,6 +52,8 @@ class MaskGrid1D(layers.Layer):
     super().__init__(**kwargs)
 
   def call(self, dummy) -> tf.Tensor:
+    dummy = tf.convert_to_tensor(dummy)
+
     ten_coords = self.lay_coords(dummy)
     ten_masks = self.lay_masks(ten_coords)
     return ten_masks

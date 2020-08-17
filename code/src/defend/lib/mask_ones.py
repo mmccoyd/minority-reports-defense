@@ -7,8 +7,8 @@
 
 from typing import Tuple
 
-import numpy as np
 import tensorflow as tf
+from tensorflow import debugging
 from tensorflow.keras import layers
 
 from lib.util.tensor import _d_print, debug_build, debug_call, debug_compute
@@ -33,12 +33,16 @@ class MaskOnes(layers.Layer):
       True
   """
   def __init__(self,
-               mask_shape: Tuple[int, int], # image size
+               mask_shape: Tuple[int, int], # image size, without channels
                **kwargs):
     """Create mask with shape `[1, rows, cols, 1]'."""
-    assert len(mask_shape) == 2, self.mask_shape
+    # Check inputs
+    mask_shape = tf.TensorShape(mask_shape)
+    debugging.assert_equal(mask_shape.rank, 2)
+
+    # All ones mask
     self.mask_ones = tf.constant(
-      np.ones((1,) + mask_shape + (1,), dtype=np.float32), dtype=tf.float32,
+      tf.ones((1,) + mask_shape + (1,), dtype=tf.float32), dtype=tf.float32,
       name='mask-ones')
     if DEBUG:
       print(f'MaskOnes: mask shape: {self.mask_ones.shape}')

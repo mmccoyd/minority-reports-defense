@@ -7,7 +7,7 @@
 
 import numpy as np
 
-from .. import coords
+from defend.lib import coords
 
 SIZE = 28
 

@@ -9,7 +9,7 @@ from typing import Tuple
 
 import tensorflow as tf
 
-@tf.function
+#@tf.function
 def fake_attacks_1D(feature_shape: Tuple[int, int],
                     patch: int):
   """Create all max-size fake attack images, 1D.
@@ -17,12 +17,12 @@ def fake_attacks_1D(feature_shape: Tuple[int, int],
   Args:
   - feature_shape: [cols, channels] in pixels
   - patch: size of patch in pixels
-  
+
   Input channels is ignored, output has one channel.
 
   `1`s are the hostile patch; `0`s are benign.
 
-  We only create max-size attacks as smaller attacks are defended against 
+  We only create max-size attacks as smaller attacks are defended against
   if max-size attacks are.
 
   Example:
@@ -39,11 +39,12 @@ def fake_attacks_1D(feature_shape: Tuple[int, int],
            [0, 0, 0, 0, 1, 1, 1, 0],
            [0, 0, 0, 0, 0, 1, 1, 1]], dtype=uint8)>
   """
-  # Convert inputs to Tensors
-  feature_shape = tf.convert_to_tensor(feature_shape)
+  # Convert inputs
+  feature_shape = tf.TensorShape(feature_shape)
   patch = tf.convert_to_tensor(patch)
 
   cols = feature_shape[0]
+  #tf.print(cols)
 
   # Attack of ones then zeros
   base_attack = tf.concat((tf.ones((patch, 1), dtype=tf.float32),

@@ -5,7 +5,8 @@
 >>> layer = MaskSparse1D((8, 3), zero_sz=4)
 
 >>> layer.compute_output_shape(99)
-(None, 8, 1)
+TensorShape([None, 8, 1])
+
 
 >>> mask = layer.mask
 >>> print(tf.cast(tf.squeeze(mask), dtype=tf.uint8).numpy())

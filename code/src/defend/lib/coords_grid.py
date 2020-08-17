@@ -6,10 +6,10 @@
 """Streams occude coordinates to cover each strided occlude needed."""
 
 from typing import Tuple, Dict
-#from typeguard.importhook import install_import_hook
 
 import numpy as np
 import tensorflow as tf
+from tensorflow import debugging
 from tensorflow.keras import layers
 
 from lib.util.tensor import _d_print, debug_build, debug_call, debug_compute
@@ -19,14 +19,12 @@ DEBUG = False
 class CoordsGrid(layers.Layer):
   """Stream strided start coordinates for occlusions to cover image.
 
-  For 2D grid, it is the top left corner of the occlude.
-  For 1D testing, it is the left of the occlude.
+  For 2D grid, coord is the top left corner of the occlude.
+  For 1D testing, coord is the left of the occlude.
 
   Example:
     32 x 32 image, stride 2, occlude 11   (for a 5x5 patch + 2*3)
     >>> layer = CoordsGrid((32, 32), 2, 11)
-
-
   """
 
   def __init__(self, feature_shape: Tuple,
@@ -34,7 +32,7 @@ class CoordsGrid(layers.Layer):
                occlude: int,
                **kwargs):
     super().__init__(**kwargs)
-    self.feature_shape = feature_shape
+    self.feature_shape = tf.TensorShape(feature_shape[:-1])
     self.stride = stride
     self.occlude = occlude
 
@@ -48,7 +46,7 @@ class CoordsGrid(layers.Layer):
     rows = tf.range(self.start, self.end, self.stride)
     cols = tf.range(self.start, self.end, self.stride)
 
-    print(rows * cols)
+    #print(rows * cols)
 
     grid  =  tf.stack(tf.meshgrid(rows, cols), axis=-1)
 
@@ -86,11 +84,11 @@ class CoordsGrid1D(layers.Layer):
     8
 
     >>> layer(range(3))     #doctest: +NORMALIZE_WHITESPACE
-    <tf.Tensor: shape=(8,), dtype=int32,
-     numpy=array([-4, -2,  0,  2,  4,  6,  8, 10], dtype=int32)>
+    <tf.Tensor: shape=(9,), dtype=int32,
+    numpy=array([-4, -2,  0,  2,  4,  6,  8, 10, 12], dtype=int32)>
   """
-
-  def __init__(self, feature_shape: Tuple[int, int], # cols, chan
+  def __init__(self,
+               feature_shape: Tuple[int, int], # cols, chan
                patch: int,
                stride: int,
                **kwargs):
@@ -101,10 +99,11 @@ class CoordsGrid1D(layers.Layer):
     - stride >= 2: occlude = patch + 3 * stride - 1
     """
     super().__init__(**kwargs)
-    # Check image, patch, stride.
-    assert feature_shape[0] >= 1, feature_shape[0]
-    assert patch >= 1, patch
-    assert stride >= 1, stride
+    feature_shape = tf.TensorShape(feature_shape)
+
+    debugging.assert_greater_equal(feature_shape[0], 1)
+    debugging.assert_greater_equal(patch, 1)
+    debugging.assert_greater_equal(stride, 1)
 
     # Occlude to ensure coverage mid image
     if stride == 1:
@@ -117,11 +116,8 @@ class CoordsGrid1D(layers.Layer):
     self.patch = patch
     self.stride = stride
     self.occlude = occlude
-    #print('occlude', occlude, type(occlude))
 
     cols = feature_shape[0]
-    #print('cols', cols, type(cols))
-
 
     # Cover left-most patch by stride two left, as 0 covers and -two as well
     self.start = -(2 * stride)
@@ -129,6 +125,7 @@ class CoordsGrid1D(layers.Layer):
     # Cover right-most patch by ...?
     self.end = (cols - patch + 1)
 
+  @tf.function
   def call(self, dummy) -> tf.Tensor:
     cols = tf.range(self.start, self.end, self.stride)
     return cols
