@@ -44,7 +44,8 @@ class MaskGrid1D(layers.Layer):
                patch: int,
                stride: int, # of the zeroed areas
                **kwargs):
-    self.lay_coords = coords_grid.CoordsGrid1D(feature_shape,
+    feature_shape = tf.TensorShape(feature_shape)
+    self.lay_coords = coords_grid.CoordsGrid1D(feature_shape[:-1],
                                                patch,
                                                stride)
     self.lay_masks = mask_sparse.MaskSparse1D(feature_shape,
@@ -57,3 +58,10 @@ class MaskGrid1D(layers.Layer):
     ten_coords = self.lay_coords(dummy)
     ten_masks = self.lay_masks(ten_coords)
     return ten_masks
+
+  def get_config(self) -> Dict:
+    config = {'feature_shape': self.lay_masks.feature_shape,
+              'patch': self.lay_coords.patch,
+              'stride': self.lay_coords.stride}
+    base_config = super(MaskOnes, self).get_config()
+    return dict(list(base_config.items()) + list(config.items()))

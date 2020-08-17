@@ -58,7 +58,7 @@ class CoordsGrid(layers.Layer):
     """Returns dict of parameters."""
     config = {'feature_shape': self.feature_shape,
               'patch': self.patch,
-              'stride': self.patch,
+              'stride': self.stride,
     }
     base_config = super().get_config()
     return dict(list(base_config.items()) + list(config.items()))
@@ -80,7 +80,7 @@ class CoordsGrid1D(layers.Layer):
 
   Example:
     >>> cols=15; patch=3; stride=2
-    >>> layer = CoordsGrid1D((cols, 3), patch, stride)
+    >>> layer = CoordsGrid1D([cols], patch, stride)
     >>> layer.occlude
     8
 
@@ -89,22 +89,28 @@ class CoordsGrid1D(layers.Layer):
     numpy=array([-4, -2,  0,  2,  4,  6,  8, 10, 12], dtype=int32)>
   """
   def __init__(self,
-               feature_shape: Union[Tuple[int, int], tf.TensorShape],#cols, chan
+               feature_shape: Union[Tuple[int], tf.TensorShape],#cols, no chan
                patch: int,
                stride: int,
                **kwargs):
     """
+    Args:
+    - feature_shape: [cols] of features.
 
     To cover patch, occlude size will be created as:
     - stride == 1: occlude = patch + 2 * stride
     - stride >= 2: occlude = patch + 3 * stride - 1
     """
-    super().__init__(**kwargs)
-    feature_shape = tf.TensorShape(feature_shape)
-
     debugging.assert_greater_equal(feature_shape[0], 1)
     debugging.assert_greater_equal(patch, 1)
     debugging.assert_greater_equal(stride, 1)
+
+    super().__init__(**kwargs)
+
+    # Save inputs
+    self.feature_shape = tf.TensorShape(feature_shape)
+    self.patch = patch
+    self.stride = stride
 
     # Occlude to ensure coverage mid image
     if stride == 1:
@@ -112,10 +118,6 @@ class CoordsGrid1D(layers.Layer):
     else:
       occlude = patch + 3 * stride - 1
 
-    # Save inputs
-    self.feature_shape = feature_shape[:-1]
-    self.patch = patch
-    self.stride = stride
     self.occlude = occlude
 
     cols = feature_shape[0]
@@ -130,3 +132,10 @@ class CoordsGrid1D(layers.Layer):
   def call(self, dummy) -> tf.Tensor:
     cols = tf.range(self.start, self.end, self.stride)
     return cols
+
+  def get_config(self) -> Dict:
+    config = {'feature_shape': self.feature_shape,
+              'patch': self.patch,
+              'stride': self.stride}
+    base_config = super(MaskOnes, self).get_config()
+    return dict(list(base_config.items()) + list(config.items()))
