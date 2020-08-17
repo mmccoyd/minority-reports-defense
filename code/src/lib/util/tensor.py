@@ -115,11 +115,11 @@ def _d_print(inputs, name: str = 'Foo'):
   """Print shape of inputs, which is tensor or list of tensors."""
   is_list = isinstance(inputs, (list, tuple))
   print('{}:   ({})'.format(name, 'List' if is_list else 'Single'))
-  if not is_list:
-    print('   ', inputs.dtype, inputs.shape, flush=True)
-  else:
+  if is_list:
     for ten in inputs:
       print('   ', ten.dtype, ten.shape, flush=True)
+  else:
+    print('   ', inputs.dtype, inputs.shape, type(inputs), flush=True)
   print('', flush=True)
   return inputs
 
