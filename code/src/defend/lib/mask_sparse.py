@@ -116,9 +116,9 @@ class MaskSparse1D(MaskSparseAbstract):
     self.mask = tf.constant(self.mask, dtype=tf.float32, name='mask_template')
 
   @tf.function
-  def call(self, corner) -> tf.Tensor:
+  def call(self, inputs) -> tf.Tensor:
     """Yields mask zeroed from corner to corner + zero_size."""
-    corner = tf.convert_to_tensor(corner)
+    corner = tf.convert_to_tensor(inputs)
     rolled = tf.map_fn(lambda cor: tf.roll(self.mask, shift=cor, axis=(0)),
                        corner, fn_output_signature=tf.float32, name='sparsemap')
     sliced = rolled[:,

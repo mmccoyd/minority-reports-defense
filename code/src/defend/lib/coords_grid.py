@@ -129,7 +129,9 @@ class CoordsGrid1D(layers.Layer):
     self.end = (cols - patch + 1)
 
   @tf.function
-  def call(self, dummy) -> tf.Tensor:
+  def call(self, inputs) -> tf.Tensor:
+    """Ignores inputs. Returns one set of coords per batch."""
+    del inputs
     cols = tf.range(self.start, self.end, self.stride)
     return cols
 
