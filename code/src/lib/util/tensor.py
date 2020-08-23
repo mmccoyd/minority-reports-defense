@@ -119,7 +119,7 @@ def _d_print(inputs, name: str = 'Foo'):
     for ten in inputs:
       print('   ', ten.dtype, ten.shape, flush=True)
   else:
-    print('   ', inputs.dtype, inputs.shape, type(inputs), flush=True)
+    print('   ', inputs.dtype, inputs.shape, '     ', type(inputs), flush=True)
   print('', flush=True)
   return inputs
 
