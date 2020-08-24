@@ -7,30 +7,28 @@
 
 from contextlib import ExitStack, redirect_stdout
 import os
-from datetime import datetime
 
 import tensorflow as tf
-import tensorflow.keras.backend as K
 from tensorflow.keras.callbacks import CSVLogger
 
 from config import cfg
 import app
 import data
 import train
-from lib.util.file import link
 
 BATCH_SZ = 32
 VERBOSE_TRAIN = 2 # 0: none,  2: time, results,  1: 2 + batches progress
-log_file = True
+LOG_FILE = True
 
 loss_object = tf.keras.losses.SparseCategoricalCrossentropy(from_logits=True)
-log_dir = '../../results/logs'  # TODO use cfg.results dir as base
-#logs = "logs/" + datetime.now().strftime("%Y%m%d-%H%M%S")
+LOG_DIR = '../../results/logs'  # TODO use cfg.results dir as base
 
 def main(cfg):
+  """Train model for each rep, save, save meta info. Plus train existing."""
 
   def setups(client_model):
     # Data: get as datasets and number of batches
+    # pylint: disable=undefined-loop-variable  # rep is defined
     data_sets = builder.as_dataset(rep=rep, batch_size=BATCH_SZ,
                                    data_gen_args=client_model.data_gen_args)
     splits = builder.info.splits
@@ -43,6 +41,7 @@ def main(cfg):
   def train_model(client_model, data_sets, splits, optimizer, epochs, log,
                   conv_trainable: bool, client_weights = None):
     """Use trainer to train client model."""
+    # pylint: disable=too-many-arguments
 
     # CSV accuracy logger
     hist_logger = CSVLogger(
@@ -50,7 +49,7 @@ def main(cfg):
       separator='\t')
 
     # Create a TensorBoard callback
-    tboard_callback = tf.keras.callbacks.TensorBoard(log_dir = log_dir,
+    tboard_callback = tf.keras.callbacks.TensorBoard(log_dir = LOG_DIR,
                                                      histogram_freq = 1,
                                                      profile_batch = '500,520')
 
@@ -85,7 +84,7 @@ def main(cfg):
     os.mkdir(cfg.model_savedir_new)
 
     # Start log file
-    if log_file:
+    if LOG_FILE:
       log = stack.enter_context(
         open(os.path.join(cfg.model_savedir_new,
                           'model_train_log_occ.txt'), 'w'))

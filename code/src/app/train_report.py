@@ -13,10 +13,8 @@ import glob
 import os.path
 
 import matplotlib.pyplot as plt
-from matplotlib.ticker import (MultipleLocator, FormatStrFormatter,
-                               AutoMinorLocator)
+from matplotlib.ticker import MultipleLocator, FormatStrFormatter
 import pandas as pd
-import numpy as np
 
 from config import cfg
 from .train import TRAIN_ACC_LOG
@@ -31,8 +29,7 @@ class Stats(dict):
 
   def __init__(self):
     self.frame_names = ['occlude']
-    for frame_name in self.frame_names:
-      self[frame_name] = {}
+    super().__init__([(frame, {}) for frame in self.frame_names])
 
   def add(self, frame_name: str, acc_list: list) -> None:
     """Add stat_list to dict frame_name, under new repetiton key.
@@ -50,6 +47,7 @@ class Stats(dict):
         {'acc': acc_list, 'mean': rolling.mean(), 'std': rolling.std()})))
 
   def report(self, store_base):
+    """Log accuracy by epoch for each rep to file and create plot."""
     legend = []
     with open(os.path.join(store_base, _STAT_FILE), 'w') as stat:
 
@@ -57,7 +55,6 @@ class Stats(dict):
 
         dict_ = self[frame_name]
         reps = len(dict_)
-        epochs = dict_[0].size
         frame = pd.DataFrame(dict_) * 100
 
         # Save accuracies to file. Per epoch, rep
@@ -90,12 +87,12 @@ class Stats(dict):
         legend.append(frame_name)
 
     # Axis setup
-    ax = plt.gca()
+    axis = plt.gca()
     #ax.yaxis.set_major_locator(MultipleLocator(1))
     #ax.yaxis.set_major_formatter(FormatStrFormatter('%u'))
     #ax.yaxis.set_minor_locator(MultipleLocator(.25))
-    ax.xaxis.set_major_locator(MultipleLocator(1))
-    ax.xaxis.set_major_formatter(FormatStrFormatter('%u'))
+    axis.xaxis.set_major_locator(MultipleLocator(1))
+    axis.xaxis.set_major_formatter(FormatStrFormatter('%u'))
 
     # Titles
     plt.title('Validation Accuracy and Std dev (n={})'.format(reps))
@@ -109,11 +106,13 @@ class Stats(dict):
 
 
 def main(cfg):
+  """Print accuracy by epoch and plot."""
   stats = Stats()
 
   # Collect accuracy progress for each rep
   for file in glob.glob(os.path.join(cfg.model_savedir_lnk, 'models*',
                                      TRAIN_ACC_LOG)):
+    # pylint: disable=anomalous-backslash-in-string
     frame = pd.read_csv(file, sep='\s+', comment='#')
     stats.add('occlude', frame['val_accuracy'])
 

@@ -10,17 +10,16 @@ from contextlib import contextmanager, redirect_stdout
 import importlib
 import os
 
-import pandas as pd
 import tensorflow as tf
 
-#try: # import plot_model if have pydot and graphviz packages, and graphviz exe
-#  import pydot
-#  from tensorflow.keras.utils import plot_model
-#except ImportError: # otherwise define as no-op
-if True:
+try: # import plot_model if have pydot and graphviz packages, and graphviz exe
+  import pydot # pylint: disable=unused-import
+  from tensorflow.keras.utils import plot_model
+except ImportError: # otherwise define as no-op
   print('No pydot package, so not model plots.')
-  def plot_model(*_args, **_kwargs):
-    pass
+  def plot_model(*args, **kwargs):
+    """Do nothing. Ignore args and kwargs."""
+    del args, kwargs # Unused
 
 LOG = 1  # 0-none, 1-info, 2-debug TODO move to a log config.
 
@@ -154,8 +153,8 @@ class ModelStore(object):
       self.store_base, _REPS_DIR.format(rep=self.current_rep))
     os.makedirs(self.models_reps_dir, exist_ok=True)
 
-    with open(os.path.join(self.models_reps_dir, 'log_train.txt'), 'w') as f:
-      with redirect_stdout(f):
+    with open(os.path.join(self.models_reps_dir, 'log_train.txt'), 'w') as out:
+      with redirect_stdout(out):
         yield
 
   def save_model(self) -> None:
@@ -173,6 +172,7 @@ class ModelStore(object):
 
   def load_model(self, rep: int=0, compile=True) -> None:
     """Load self.model with weights trained with occlude images."""
+    # pylint: disable=redefined-builtin # pylint seems confused on compile arg
     save_name = self.sparse_fmt.format(rep=rep)
     self.model = tf.keras.models.load_model(save_name, compile=compile)
     # Can't debug print summary as  need to give it an image first so it builds.
@@ -186,11 +186,11 @@ class ModelStore(object):
 
   def __repr__(self):
     return (f'Model store:\n'
-            f'  Dataset: {self.dataset_name}\n'
+            f'  Dataset: {self.dataset}\n'
             f'  Reps: {self.repeats}, epochs: {self.epochs}'
             f', occlude: {self.occlude}\n'
             f'  Current rep: {self.current_rep}\n'
-            f'    model: {self.model}\n'
+            f'    model: {self.client_class}\n'
             f'    reps dir: {self.models_reps_dir}\n'
             f'  Storebase: {self.store_base}\n')
 

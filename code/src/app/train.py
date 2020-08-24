@@ -7,10 +7,8 @@
 
 from contextlib import ExitStack, redirect_stdout
 import os
-from datetime import datetime
 
 import tensorflow as tf
-import tensorflow.keras.backend as K
 from tensorflow.keras.callbacks import CSVLogger
 
 from config import cfg
@@ -21,20 +19,20 @@ from lib.util.file import link
 
 BATCH_SZ = 32   # at 64 get GPU OOM for imagenette
 VERBOSE_TRAIN = 2 # 0: none,  2: time (slows), results,  1: 2 + batches progress
-log_file = True  # Text log of progress and details
+LOG_FILE = True  # Text log of progress and details
 
 TRAIN_ACC_LOG = 'model_occlude.csv' # we log epoch accuracy within rep directory
 
 loss_object = tf.keras.losses.SparseCategoricalCrossentropy(from_logits=False)
-log_dir = '../../results/logs'  # TODO use cfg.results dir as base
-#logs = "logs/" + datetime.now().strftime("%Y%m%d-%H%M%S")
+LOG_DIR = '../../results/logs'  # TODO use cfg.results dir as base
 
 # TensorBoard callback
-tboard_callback = tf.keras.callbacks.TensorBoard(log_dir = log_dir,
+tboard_callback = tf.keras.callbacks.TensorBoard(log_dir = LOG_DIR,
                                                  histogram_freq = 1,
                                                  profile_batch = '500,520')
 
 def main(cfg):
+  """Train model for each rep, save, save meta info."""
 
   def make_client_model():
     """Return client model. TODO: possibly with pretrained weights."""
@@ -49,6 +47,7 @@ def main(cfg):
   def setups(client_model):
     # Data: get as datasets and number of batches
     preproc = client_model.mr_expected_data_preprocess()
+    # pylint: disable=undefined-loop-variable  # rep is defined
     data_sets = builder.as_dataset(rep=rep, batch_size=BATCH_SZ,
                                    preproc=preproc)
     print(f'\nImage preprocessing:\n{preproc.__doc__}\n')
@@ -63,6 +62,7 @@ def main(cfg):
   def train_model(client_model, data_sets, splits, optimizer, epochs, log,
                   train_the_pre_trained: bool):
     """Use trainer to train client model."""
+    # pylint: disable=too-many-arguments
 
     # Accuracy logger
     hist_logger = CSVLogger(
@@ -98,14 +98,14 @@ def main(cfg):
       verbose=VERBOSE_TRAIN,
       )
 
-  def eval(client_model, datasets):
+  def evaluate(client_model, datasets):
     trainer = train.TrainerModel(data_image_shape,
                                  client_model, cfg.occlude,
                                  cfg.train_use_occlude)
     trainer.compile(loss=loss_object, metrics=['accuracy'])
-    for set in ['train', 'validation']:
-      print(set,
-            trainer.evaluate(datasets[set].repeat(cfg.train_validation_epochs),
+    for dset in ['train', 'validation']:
+      print(dset,
+            trainer.evaluate(datasets[dset].repeat(cfg.train_validation_epochs),
                              verbose=0, return_dict=True))
 
 
@@ -113,7 +113,7 @@ def main(cfg):
     os.mkdir(cfg.model_savedir_new)
 
     # Start log file
-    if log_file:
+    if LOG_FILE:
       log = stack.enter_context(
         open(os.path.join(cfg.model_savedir_new,
                           'model_train_log.txt'), 'w'))
@@ -150,14 +150,14 @@ def main(cfg):
         data_sets, splits, optimizer = setups(client_model)
 
         # Before
-        #eval(client_model, data_sets)
+        #evaluate(client_model, data_sets)
 
         # Train top layers but not pre-trained conv weights
         if cfg.epochs_head:
           train_model(client_model, data_sets, splits, optimizer,
                       cfg.epochs_head,
                       'model_occlude_head_training.csv', False)
-          #eval(client_model, data_sets)
+          #evaluate(client_model, data_sets)
 
           # TODO possible use smaller learning rate after train head
 
@@ -165,7 +165,7 @@ def main(cfg):
         if cfg.epochs:
           train_model(client_model, data_sets, splits, optimizer, cfg.epochs,
                       'model_occlude.csv', True)
-          #eval(client_model, data_sets)
+          #evaluate(client_model, data_sets)
 
         # Save client model
         model_store.save_model()
