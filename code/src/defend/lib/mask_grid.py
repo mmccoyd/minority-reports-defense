@@ -7,12 +7,10 @@
 
 from typing import Tuple, Dict, Union
 
-import numpy as np
 import tensorflow as tf
 from tensorflow.keras import layers
 
 from defend.lib import coords_grid, mask_sparse
-from lib.util.tensor import _d_print, debug_build, debug_call, debug_compute
 
 DEBUG = False
 
@@ -54,7 +52,9 @@ class MaskGrid1D(layers.Layer):
 
 
   @tf.function
-  def call(self, inputs) -> tf.Tensor:
+  def call(self, inputs, **kwargs) -> tf.Tensor:
+    """Ignores kwargs."""
+    del kwargs # Unused
     inputs = tf.convert_to_tensor(inputs)
 
     ten_coords = self.lay_coords(inputs)
@@ -62,8 +62,8 @@ class MaskGrid1D(layers.Layer):
     return ten_masks
 
   def get_config(self) -> Dict:
-    config = {'feature_shape': self.lay_masks.feature_shape,
+    config = {'feature_shape': self.lay_masks.mask_shape,
               'patch': self.lay_coords.patch,
               'stride': self.lay_coords.stride}
-    base_config = super(MaskOnes, self).get_config()
+    base_config = super().get_config()
     return dict(list(base_config.items()) + list(config.items()))

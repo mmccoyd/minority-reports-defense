@@ -14,6 +14,8 @@ DEBUG = True
 
 class DefenderModel(tf.keras.Model):
   """Wraps a client model, does all-pixel and grid predictions."""
+  # missing get_config as model as arg
+  # pylint: disable=abstract-method, too-many-ancestors
 
   def __init__(self,
                inner_model: tf.keras.Model,
@@ -35,6 +37,7 @@ class DefenderModel(tf.keras.Model):
     # Mask for all pixel
     self.mask_ones = mask_ones.MaskOnes(self.image_shape[:2]) # [row, col]
 
+    self.occlude_predictor = None
 
   def build(self, input_shape): # input_shape is `[None, rows, cols, chans]`
     inner_input = [input_shape, # image
@@ -72,6 +75,6 @@ class DefenderModel(tf.keras.Model):
   # def load_weights TODO
 
   @tf.function
-  def predict_grid_on_batch(self, x):
+  def predict_grid_on_batch(self, batch):
     """Create occluded prediction grid."""
-    return self.occlude_predictor.predict_batch(x)
+    return self.occlude_predictor.predict_batch(batch)

@@ -11,7 +11,7 @@ import numpy as np
 import tensorflow as tf
 from tensorflow.keras.layers import Layer
 
-from lib.util.tensor import _d_print, debug_build, debug_call, debug_compute
+from lib.util.tensor import debug_build, debug_compute
 
 DEBUG = True
 
@@ -33,7 +33,7 @@ class SparseLayer(Layer):
                occlude_sz: int, # size of the sparse area
                **kwargs):
     """Arg feature shape is trimmed to one channel, [rows, cols, chan]. """
-    super(SparseLayer, self).__init__(**kwargs)
+    super().__init__(**kwargs)
 
     # Save args
     self.mask_shape = feature_shape[:2] + (1,) # needed to compute output shape
@@ -64,11 +64,11 @@ class SparseLayer(Layer):
     """Does nothing."""
     super().build(input_shape)
 
-  #@debug_call(DEBUG)
   @tf.function
-  def call(self, corner) -> tf.Tensor:
-    """Yields mask occluding from corner to + occlude_size."""
-    return tf.gather_nd(self.masks, corner)
+  def call(self, inputs, **kwargs) -> tf.Tensor:
+    """Yield masks occluding from corner to + occlude_size. Ignore kwargs."""
+    del kwargs # Unused
+    return tf.gather_nd(self.masks, inputs)
 
   @debug_compute(DEBUG)
   def compute_output_shape(self, input_shape) -> Tuple:
@@ -78,5 +78,5 @@ class SparseLayer(Layer):
   def get_config(self) -> Dict:
     config = {'feature_shape': self.mask_shape,
               'occlude_sz': self.occlude_sz,}
-    base_config = super(SparseLayer, self).get_config()
+    base_config = super().get_config()
     return dict(list(base_config.items()) + list(config.items()))

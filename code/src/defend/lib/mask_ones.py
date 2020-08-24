@@ -1,4 +1,4 @@
-## Copyright (C) 2018, 2019 Michael McCoyd <mmccoyd@cs.berkeley.edu>.
+## Copyright (C) 2018-2020 Michael McCoyd <mmccoyd@cs.berkeley.edu>.
 ##
 ## This program is licenced under the BSD 2-Clause licence,
 ## contained in the LICENCE file in the root code directory.
@@ -10,8 +10,6 @@ from typing import Dict, Tuple, Union
 import tensorflow as tf
 from tensorflow import debugging
 from tensorflow.keras import layers
-
-from lib.util.tensor import _d_print, debug_build, debug_call, debug_compute
 
 DEBUG = False
 
@@ -48,13 +46,12 @@ class MaskOnes(layers.Layer):
       print(f'MaskOnes: mask shape: {self.mask_ones.shape}')
     super().__init__(**kwargs)
 
-  #@debug_call(DEBUG)
   @tf.function
-  def call(self, dummy_input):
-    """Return the all ones mask for each input batch."""
+  def call(self, inputs, **kwargs):
+    """Return the all ones mask for each input batch. Ignores inputs, kwargs."""
+    del inputs, kwargs # Unused
     return self.mask_ones # seems to broadcast to needed batch size
 
-  @debug_compute(DEBUG)
   def compute_output_shape(self, _input_shape) -> tf.TensorShape:
     """Dimension for batch plus mask shape '[rows, cols, 1]'. Ignore input."""
     del _input_shape
@@ -62,5 +59,5 @@ class MaskOnes(layers.Layer):
 
   def get_config(self) -> Dict:
     config = {'mask_shape': self.mask_ones.shape[1:-1]}
-    base_config = super(MaskOnes, self).get_config()
+    base_config = super().get_config()
     return dict(list(base_config.items()) + list(config.items()))

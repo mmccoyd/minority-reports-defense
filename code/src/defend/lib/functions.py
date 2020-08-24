@@ -11,12 +11,12 @@ from typing import Tuple
 import numpy as np
 import tensorflow as tf
 
-import defend.lib.mask_ones as mask_ones
-
 DEBUG = False
 
 class OccludeGridPredictor(object):
   """Return float16 softmax prediction grid."""
+  # pylint: disable=too-many-arguments
+  # TODO move into DefenderModel with new mask creation layers.
 
   def __init__(self,
                model,

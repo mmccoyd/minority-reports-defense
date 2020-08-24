@@ -12,7 +12,7 @@ import tensorflow as tf
 from tensorflow import debugging
 from tensorflow.keras import layers
 
-from lib.util.tensor import _d_print, debug_build, debug_call, debug_compute
+from lib.util.tensor import debug_build, debug_compute
 
 DEBUG = False
 
@@ -58,9 +58,9 @@ class MaskSparseAbstract(layers.Layer):
     slice_pre = slice(0, offset)
     slice_zone = slice(offset, offset + zero)
     slice_rest = slice(offset + zero, self.mask.shape[0])
-    pre = tf.cast(tf.squeeze(self.mask[slice_pre]), dtype=tf.uint8)
-    zone = tf.cast(tf.squeeze(self.mask[slice_zone]), dtype=tf.uint8)
-    rest = tf.cast(tf.squeeze(self.mask[slice_rest]), dtype=tf.uint8)
+    pre = tf.cast(tf.squeeze(self.mask[slice_pre]), tf.uint8)
+    zone = tf.cast(tf.squeeze(self.mask[slice_zone]), tf.uint8)
+    rest = tf.cast(tf.squeeze(self.mask[slice_rest]), tf.uint8)
 
     positions  = np.mod(np.concatenate((np.array(range(offset, 0, -1)),
                                         np.array(range(self.mask_shape[0])),
@@ -74,7 +74,7 @@ class MaskSparseAbstract(layers.Layer):
             f'  Offset: {self.offset}      {type(self.offset)}\n'
             f'  Base shape: {self.base_shape}   {type(self.base_shape)}\n'
             f'  Mask:  {type(self.mask)}\n'
-            f'{tf.cast(tf.squeeze(self.mask), dtype=tf.uint8)}\n'
+            f'{tf.cast(tf.squeeze(self.mask), tf.uint8)}\n'
             f'{positions}\n'
             f'{slice_pre.start, slice_pre.stop} is {pre}\n'
             f'     {slice_zone.start, slice_zone.stop} is {zone}\n'
@@ -116,8 +116,9 @@ class MaskSparse1D(MaskSparseAbstract):
     self.mask = tf.constant(self.mask, dtype=tf.float32, name='mask_template')
 
   @tf.function
-  def call(self, inputs) -> tf.Tensor:
-    """Yields mask zeroed from corner to corner + zero_size."""
+  def call(self, inputs, **kwargs) -> tf.Tensor:
+    """Yields mask zeroed from corner to corner + zero_size. Ignores kwargs."""
+    del kwargs # Unused
     corner = tf.convert_to_tensor(inputs)
     rolled = tf.map_fn(lambda cor: tf.roll(self.mask, shift=cor, axis=(0)),
                        corner, fn_output_signature=tf.float32, name='sparsemap')
@@ -202,9 +203,10 @@ class MaskSparse2D(MaskSparseAbstract):
     self.mask = tf.constant(self.mask, dtype=tf.float32, name='mask_template')
 
   @tf.function
-  def call(self, corner) -> tf.Tensor:
-    """Yields mask zeroed from corner to corner + zero_size."""
-    corner = tf.convert_to_tensor(corner)
+  def call(self, inputs, **kwargs) -> tf.Tensor:
+    """Yields mask zeroed from inputs corner to +zero_size. Ignores kwargs."""
+    del kwargs # Unused
+    corner = tf.convert_to_tensor(inputs)
     rolled = tf.map_fn(lambda cor: tf.roll(self.mask, shift=cor, axis=(0, 1)),
                        corner, fn_output_signature=tf.float32, name='sparsemap')
     sliced = rolled[:,
