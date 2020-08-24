@@ -19,8 +19,10 @@ class Deotte(client_model.fashion_mnist.FashionBase):
 
   From: www.kaggle.com/cdeotte/how-to-choose-cnn-architecture-mnist
   """
+  # pylint: disable=too-many-ancestors
   def _create(self, f_ten: tf.Tensor, s_ten: tf.Tensor) -> tf.Tensor:
     """Build layer chain."""
+    del s_ten # Unused
     cn1 = 32, (3, 3)
     pl1 = 32, (5, 5)
     cn2 = 64, (3, 3)
@@ -32,7 +34,7 @@ class Deotte(client_model.fashion_mnist.FashionBase):
       type(self).__name__, cn1, pl1, cn2, pl2, den1, drop))
 
     # Conv 1.1 and 1.2
-    for sub in [1, 2]:
+    for _sub in [1, 2]:
       f_ten = layers.Conv2D(cn1[0], cn1[1], use_bias=True,
                             activation='relu')(f_ten)
       f_ten = layers.BatchNormalization()(f_ten)
@@ -44,7 +46,7 @@ class Deotte(client_model.fashion_mnist.FashionBase):
     f_ten = layers.Dropout(drop)(f_ten)
 
     # Conv 2.1 and 2.2
-    for sub in [1, 2]:
+    for _sub in [1, 2]:
       f_ten = layers.Conv2D(cn2[0], cn2[1], use_bias=True,
                             activation='relu')(f_ten)
       f_ten = layers.BatchNormalization()(f_ten)
@@ -69,6 +71,7 @@ class Deotte(client_model.fashion_mnist.FashionBase):
 
 class DeotteSparse(client_model.fashion_mnist.FashionBase):
   """Deotte + sparsity."""
+  # pylint: disable=too-many-ancestors
 
   def _create(self, f_ten: tf.Tensor, s_ten: tf.Tensor) -> tf.Tensor:
     """Build layer chain."""

@@ -14,6 +14,7 @@ class BatchNorm(client_model.mnist.MnistBase):
   """Keras MNIST CNN + BatchNormal   not 2x Dropout
 
   Ignores sparse input."""
+  # pylint: disable=too-many-ancestors
   def _create(self, f_ten: tf.Tensor, s_ten: tf.Tensor) -> tf.Tensor:
     """Build layer chain."""
     del s_ten

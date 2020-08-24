@@ -23,6 +23,7 @@ class LeNet(client_model.mnist.MnistBase):
     conv 5x5 -> max pool 2x2 -> 6 maps of 14x14
     conv 5b5 -> max pool 2x2 -> 16 maps of 5x5
   """
+  # pylint: disable=too-many-ancestors
   def _create(self, f_ten: tf.Tensor, s_ten: tf.Tensor) -> tf.Tensor:
     """Build layer chain."""
     # initially used keras.optimizers.Adam(lr=1e-4) with this
@@ -33,11 +34,11 @@ class LeNet(client_model.mnist.MnistBase):
     print('CNN {}: con:{} con:{} dense:{} drop:{:4.2f}'.format(
       type(self).__name__, con1, con2, den1, drop))
 
-    if DEBUG: # print first 10 rows of first image in each batch
-      f_ten = layers.Lambda(
-        lambda p: tf.compat.v1.Print(
-          p[0], [p[1]], 'CNN image rows ', first_n=300,
-          summarize=10))([image, tensor.LayerImgToStr()(f_ten)])
+    #if DEBUG: # print first 10 rows of first image in each batch
+    #  f_ten = layers.Lambda(
+    #    lambda p: tf.compat.v1.Print(
+    #      p[0], [p[1]], 'CNN image rows ', first_n=300,
+    #      summarize=10))([image, tensor.LayerImgToStr()(f_ten)])
 
     # Conv 1 + pooling
     f_ten, s_ten = SpaConv2D(con1, (5, 5), use_bias=False,
@@ -75,6 +76,7 @@ class LeNet(client_model.mnist.MnistBase):
 
 class Ciresan(client_model.mnist.MnistBase):
   """Ciresan': # 2012 Multi-column deep neural networks for im."""
+  # pylint: disable=too-many-ancestors
   def _create(self, f_ten: tf.Tensor, s_ten: tf.Tensor) -> tf.Tensor:
     """Build layer chain."""
     # initially used keras.optimizers.Adam(lr=1e-4) with this
@@ -87,11 +89,11 @@ class Ciresan(client_model.mnist.MnistBase):
     print('CNN {}: con:{} pl: {} con:{} pl:{} dense:{} drop:{:4.2f}'.format(
       type(self).__name__, cn1, pl1, cn2, pl2, den1, drop))
 
-    if DEBUG: # print first 10 rows of first image in each batch
-      f_ten = layers.Lambda(
-        lambda p: tf.compat.v1.Print(
-          p[0], [p[1]], 'CNN image rows ', first_n=300,
-          summarize=10))([image, tensor.LayerImgToStr()(f_ten)])
+    #if DEBUG: # print first 10 rows of first image in each batch
+    #  f_ten = layers.Lambda(
+    #    lambda p: tf.compat.v1.Print(
+    #      p[0], [p[1]], 'CNN image rows ', first_n=300,
+    #      summarize=10))([image, tensor.LayerImgToStr()(f_ten)])
 
     # Conv 1 + pooling
     f_ten, s_ten = SpaConv2D(cn1[0], cn1[1], use_bias=False,

@@ -24,10 +24,12 @@ class DeotteSimple(client_model.mnist.MnistBase):
 
   https://www.kaggle.com/cdeotte/how-to-choose-cnn-architecture-mnist
   """
+  # pylint: disable=too-many-ancestors
   # Warns (unused) sparsity input not tf.Input. Deotte..Sparse does not warn.
 
   def _create(self, f_ten: tf.Tensor, s_ten: tf.Tensor) -> tf.Tensor:
     """Build layer chain."""
+    del s_ten
     cn1 = 32, (3, 3)
     pl1 = (2, 2)
     cn2 = 64, (3, 3)
@@ -37,11 +39,11 @@ class DeotteSimple(client_model.mnist.MnistBase):
     print('CNN {}: con:{} pl: {} con:{} pl:{} dense:{} drop:{:4.2f}'.format(
       type(self).__name__, cn1, pl1, cn2, pl2, den1, drop))
 
-    if DEBUG: # print first 10 rows of first image in each batch
-      f_ten = layers.Lambda(
-        lambda p: tf.compat.v1.Print(
-          p[0], [p[1]], 'CNN image rows ', first_n=300,
-          summarize=10))([image, tensor.LayerImgToStr()(f_ten)])
+    #if DEBUG: # print first 10 rows of first image in each batch
+    #  f_ten = layers.Lambda(
+    #    lambda p: tf.compat.v1.Print(
+    #      p[0], [p[1]], 'CNN image rows ', first_n=300,
+    #      summarize=10))([image, tensor.LayerImgToStr()(f_ten)])
 
     # Conv 1 + pooling
     f_ten = layers.Conv2D(cn1[0], cn1[1], use_bias=False)(f_ten)
@@ -109,6 +111,7 @@ class DeotteConvPool(client_model.mnist.MnistBase):
   * without LR scheduler: and with out aug
   * On Fashion, used as above w/ 50 epochs gives: error 7.47 std:  0.23
   """
+  # pylint: disable=too-many-ancestors
   # Warns (unused) sparsity input not tf.Input. Deotte..Sparse does not warn.
 
   def _create(self, f_ten: tf.Tensor, s_ten: tf.Tensor) -> tf.Tensor:
@@ -124,14 +127,14 @@ class DeotteConvPool(client_model.mnist.MnistBase):
     print('CNN {}: con:{} pl: {} con:{} pl:{} dense:{} drop:{:4.2f}'.format(
       type(self).__name__, cn1, pl1, cn2, pl2, den1, drop))
 
-    if DEBUG: # print first 10 rows of first image in each batch
-      f_ten = layers.Lambda(
-        lambda p: tf.compat.v1.Print(
-          p[0], [p[1]], 'CNN image rows ', first_n=300,
-          summarize=10))([image, tensor.LayerImgToStr()(f_ten)])
+    #if DEBUG: # print first 10 rows of first image in each batch
+    #  f_ten = layers.Lambda(
+    #    lambda p: tf.compat.v1.Print(
+    #      p[0], [p[1]], 'CNN image rows ', first_n=300,
+    #      summarize=10))([image, tensor.LayerImgToStr()(f_ten)])
 
     # Conv 1.1 and 1.2
-    for sub in [1, 2]:
+    for _sub in [1, 2]:
       f_ten = layers.Conv2D(cn1[0], cn1[1], use_bias=True,
                             activation='relu')(f_ten)
       f_ten = layers.BatchNormalization()(f_ten)
@@ -145,7 +148,7 @@ class DeotteConvPool(client_model.mnist.MnistBase):
     f_ten = layers.Dropout(drop)(f_ten)
 
     # Conv 2.1 and 2.2
-    for sub in [1, 2]:
+    for _sub in [1, 2]:
       f_ten = layers.Conv2D(cn2[0], cn2[1], use_bias=True,
                             activation='relu')(f_ten)
       f_ten = layers.BatchNormalization()(f_ten)
@@ -177,6 +180,7 @@ class DeotteConvPoolSparse(client_model.mnist.MnistBase):
   """Deotte with conv pool and sparsity for each convolution
 
   https://www.kaggle.com/cdeotte/how-to-choose-cnn-architecture-mnist"""
+  # pylint: disable=too-many-ancestors
   def _create(self, f_ten: tf.Tensor, s_ten: tf.Tensor) -> tf.Tensor:
     """Build layer chain."""
     cn1 = 32, (3, 3)
@@ -188,11 +192,11 @@ class DeotteConvPoolSparse(client_model.mnist.MnistBase):
     print('CNN {}: con:{} pl: {} con:{} pl:{} dense:{} drop:{:4.2f}'.format(
       type(self).__name__, cn1, pl1, cn2, pl2, den1, drop))
 
-    if DEBUG: # print first 10 rows of first image in each batch
-      f_ten = layers.Lambda(
-        lambda p: tf.compat.v1.Print(
-          p[0], [p[1]], 'CNN image rows ', first_n=300,
-          summarize=10))([image, tensor.LayerImgToStr()(f_ten)])
+    #if DEBUG: # print first 10 rows of first image in each batch
+    #  f_ten = layers.Lambda(
+    #    lambda p: tf.compat.v1.Print(
+    #      p[0], [p[1]], 'CNN image rows ', first_n=300,
+    #      summarize=10))([image, tensor.LayerImgToStr()(f_ten)])
 
     # Conv 1.1 and 1.2
     for sub in [1, 2]:

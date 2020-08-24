@@ -3,6 +3,8 @@
 ## This program is licensed under the BSD 2-Clause license,
 ## contained in the LICENSE file in the root code directory.
 
+"""VGG model for Fashion MNIST."""
+
 import tensorflow as tf
 from tensorflow.keras import layers
 
@@ -14,18 +16,15 @@ _d_print = tensor._d_print
 
 class VGGSparse(client_model.fashion_mnist.FashionBase):
   """Deotte + sparsity."""
+  # pylint: disable=too-many-ancestors
 
   def _create(self, f_ten: tf.Tensor, s_ten: tf.Tensor) -> tf.Tensor:
     """Build layer chain."""
 
     cn1 = 64, (3, 3)
-    pl1 = 64, (5, 5)
     cn2 = 128, (3, 3)
-    pl2 = 128, (5, 5)
     cn3 = 256, (3, 3)
-    pl3 = 256, (5, 5)
     cn4 = 512, (3, 3)
-    pl4 = 512, (5, 5)
     den1 = 4096
     drop = 0.5
 

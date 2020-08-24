@@ -9,12 +9,8 @@ from typing import Tuple
 
 import numpy as np
 import tensorflow as tf
-from tensorflow.keras import applications, layers, models, optimizers
+from tensorflow.keras import layers, models, optimizers
 from tensorflow.keras import backend as K
-
-from lib.util.tensor import debug_call, LayerImgToStr
-
-DEBUG = False
 
 @tf.function
 def expected_data_preprocess(image: np.ndarray, label):
@@ -24,21 +20,24 @@ def expected_data_preprocess(image: np.ndarray, label):
 
 class Base(models.Model):
   """Base class of client models we defend. [image, sparsity] -> logit."""
+  # pylint: disable=too-many-ancestors
 
-  def mr_expected_data_preprocess(_self):
+  @classmethod
+  def mr_expected_data_preprocess(cls):
     """Function producing expected image format: [-1, 1], mean 0 var 1, ....
 
     Function: (image: np.ndarray: uint, int) ->  (image: np.ndarray, label: int)
     """
     return expected_data_preprocess
 
-  """Arguments for a training ImageDataGenerator."""
   data_gen_args = dict(rotation_range=1,
                        zoom_range=0.1,
                        width_shift_range=0.1,
                        height_shift_range=0.1) # Good for Fashion and MNIST
+  """Arguments for a training ImageDataGenerator."""
 
-  def mr_suggested_optimizer(_self, batches_per_epoch):
+  @classmethod
+  def mr_suggested_optimizer(cls, batches_per_epoch):
     """Adam w/ exp. decay 1e-3, 0.95, once per epoch."""
     return optimizers.Adam(
       learning_rate=optimizers.schedules.ExponentialDecay(
@@ -56,13 +55,14 @@ class Base(models.Model):
     place_sparsity = layers.Input(shape=input_shape[:2] + (1,),
                            name='input_sparse',)
 
-    if False: #DEBUG: # print first 10 rows of first image in each batch# BUGGY
-      place_image = layers.Lambda(
-        lambda p: tf.compat.v1.Print(
-          p[0], [p[1]], 'CNN image rows ', first_n=300,
-          summarize=10))([place_image, LayerImgToStr()(place_image)])
+    #if DEBUG: # print first 10 rows of first image in each batch# BUGGY
+    #  place_image = layers.Lambda(
+    #    lambda p: tf.compat.v1.Print(
+    #      p[0], [p[1]], 'CNN image rows ', first_n=300,
+    #      summarize=10))([place_image, LayerImgToStr()(place_image)])
 
     # Logit from image and sparsity
+    # pylint: disable=no-member  # children have _create
     logits = self._create(place_image, place_sparsity)
 
     # Model
@@ -79,8 +79,8 @@ class Base(models.Model):
     """
     session = K.get_session()
     for layer in self.layers:
-        if hasattr(layer, 'kernel_initializer'):
-            layer.kernel.initializer.run(session=session)
+      if hasattr(layer, 'kernel_initializer'):
+        layer.kernel.initializer.run(session=session)
 
   def mr_set_convs_trainable(self, level: int = 2):
     """Which conv's are trainable. 0-none, 1-top most, 2-all.
@@ -89,7 +89,6 @@ class Base(models.Model):
     """
     del level
 
-  @debug_call(DEBUG)
   def call(self, inputs, *args, **kwargs):
     """Debug wrap of call so we can log its I/O shapes."""
     return super().call(inputs, *args, **kwargs)

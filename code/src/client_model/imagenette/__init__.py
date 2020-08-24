@@ -23,3 +23,9 @@ class ImagenetteBase(client_model.Base):
   def __init__(self, input_size: int = INPUT_SIZE):
     """Pass shape to parent using input_size and mnist.CHANNELS."""
     super().__init__((input_size, input_size, CHANNELS))
+    self.m_input_size = input_size
+
+  def get_config(self):
+    config = {'input_size': self.m_input_size}
+    base_config = super().get_config()
+    return dict(list(base_config.items()) + list(config.items()))

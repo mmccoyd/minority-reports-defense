@@ -21,9 +21,8 @@
 """Sparsity aware layers for client models: SpaConv2D, SpaDepthwiseConv2D."""
 
 import functools
-import six
-
 from typing import Tuple
+import six
 
 import tensorflow as tf
 from tensorflow.python.framework import tensor_shape

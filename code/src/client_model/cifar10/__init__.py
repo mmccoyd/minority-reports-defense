@@ -16,8 +16,14 @@ class Cifar10Base(client_model.Base):
   def __init__(self, input_size: int = INPUT_SIZE):
     """Pass shape to parent using input_size and cifar10.CHANNELS."""
     super().__init__((input_size, input_size, CHANNELS))
+    self.m_input_size = input_size
 
-  """Arguments for a training ImageDataGenerator."""
   mr_data_gen_args = dict(width_shift_range=3,
                           height_shift_range=3,
                           horizontal_flip=True)
+  """Arguments for a training ImageDataGenerator."""
+
+  def get_config(self):
+    config = {'input_size': self.m_input_size}
+    base_config = super().get_config()
+    return dict(list(base_config.items()) + list(config.items()))
