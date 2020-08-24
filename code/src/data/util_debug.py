@@ -10,18 +10,18 @@ import tensorflow as tf
 
 from . import util
 
-def show_images(sess, dataset,
-                rows=3, cols=5):
+def show_images_in_rows(sess, dataset,
+                        rows=3, cols=5):
   """Show some images from dataset to verify using correct ones."""
   # Iter
-  iter = tf.compat.v1.data.make_initializable_iterator(dataset)
-  sess.run(iter.initializer)
-  next_element = iter.get_next()
+  itr = tf.compat.v1.data.make_initializable_iterator(dataset)
+  sess.run(itr.initializer)
+  next_element = itr.get_next()
   # Display labels and images
   for _ in range(rows):
-    (imgs, sparse), labs = sess.run(next_element)
+    (imgs, _sparse), labs = sess.run(next_element)
     print(labs[:cols])
-    fig, axes = plt.subplots(1, cols)
+    _fig, axes = plt.subplots(1, cols)
     for i in range(cols):
       axes[i].imshow(imgs[i][..., 0], cmap=plt.get_cmap("gray"))
 

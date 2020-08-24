@@ -46,7 +46,7 @@ class DatasetBuilderSave(data.builder_tfds.DatasetBuilder):
     # TODO extract name, check agrees if given, use with parent call
 
     # Parent downloads data, creates repetition indexes for that size data
-    super(DatasetBuilderSave, self).__init__(dataset_name, image_size,
+    super().__init__(dataset_name, image_size,
                                              cfg, **kwargs)
 
     # Paths
@@ -64,7 +64,7 @@ class DatasetBuilderSave(data.builder_tfds.DatasetBuilder):
       self._save_rep_idxs(rep_path)
 
   def __repr__(self):
-    return (super(DatasetBuilderSave, self).__repr__() +
+    return (super().__repr__() +
             f'  Save dir: {self.save_dir}')
 
   def _save_config(self):

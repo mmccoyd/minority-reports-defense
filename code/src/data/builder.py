@@ -27,7 +27,7 @@ TODO add access as ndarry for attack probing
 from collections import namedtuple
 import os
 from types import SimpleNamespace
-from typing import Dict, List, Tuple
+from typing import Dict, Tuple
 
 import numpy as np
 import pandas as pd # read csv or save DataFrame rep file
@@ -213,7 +213,7 @@ class DatasetBuilder(object):
   def _save_rep_idxs(self, rep_path):
     """Save repetition indexes to store."""
     pd.DataFrame(np.transpose(self.rep_idxs)).to_csv(rep_path, index=False)
-    self._save_config()
+    self._save_config() # pylint: disable=no-member # child has it
 
 
   def __repr__(self):

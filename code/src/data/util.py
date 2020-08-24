@@ -63,11 +63,11 @@ def img_to_str(img1: np.ndarray,
                   scale, intensity_map)
        for c in range(img1.shape[2])
       ])
+
   # Average channels otherwise
-  else:
-    img1 = np.mean(img1, axis=2, keepdims=True)
-    if img2 is not None:
-      img2 = np.mean(img2, axis=2, keepdims=True)
+  img1 = np.mean(img1, axis=2, keepdims=True)
+  if img2 is not None:
+    img2 = np.mean(img2, axis=2, keepdims=True)
 
   # Concatenate images with diff
   if img2 is not None:
