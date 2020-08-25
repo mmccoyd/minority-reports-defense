@@ -2,7 +2,7 @@
 
 See [../README.md](../README.md) for highlevel overview.
 
-# Concepts
+## Terminology
 
 We defense against stickers up to some size,
  with an occlude area strided accross the image. So:
@@ -22,15 +22,15 @@ Such as:
    stride 2 occlude 16 -> certifies against a 10x10 sticker.
 
 
-# Sequence of program use 
+## Sequence of program use 
 
 
-# Choose data randomizations of train/validation for experiment repeats
+### Choose data randomizations of train/validation for experiment repeats
   - data.main_data_prep
      * in: <none>
 	   * out: dataset
 
-# Train model
+## Train model
 
   ## Train model
   - model.main_train
