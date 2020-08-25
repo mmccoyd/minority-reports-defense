@@ -19,7 +19,8 @@ def main(cfg):
   """
 
   # Put data repetitions on disk
-  builder = data.get_builder(cfg, existing=False)
+  builder = data.get_builder(cfg.dataset, cfg.data_image_size,
+                             cfg, existing=False)
 
   # Add symlink, if desired, after removing old
   if cfg.data_symlink_create:
