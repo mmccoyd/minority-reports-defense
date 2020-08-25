@@ -42,7 +42,6 @@ class Coords(layers.Layer):
   @tf.function
   def call(self, inputs, **kwargs):
     """Coords for each item in input batch. Ignores kwargs."""
-    # pylint: disable=unexpected-keyword-arg
     del kwargs
     return tf.map_fn(
       lambda _dummy: tf.random.uniform([2], maxval=self.size, dtype=tf.int32),
