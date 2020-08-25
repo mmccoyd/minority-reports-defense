@@ -12,14 +12,14 @@ import os
 
 import tensorflow as tf
 
-try: # import plot_model if have pydot and graphviz packages, and graphviz exe
-  import pydot # pylint: disable=unused-import
-  from tensorflow.keras.utils import plot_model
-except ImportError: # otherwise define as no-op
-  print('No pydot package, so not model plots.')
-  def plot_model(*args, **kwargs):
-    """Do nothing. Ignore args and kwargs."""
-    del args, kwargs # Unused
+#try: # import plot_model if have pydot and graphviz packages, and graphviz exe
+#  import pydot # pylint: disable=unused-import
+#  from tensorflow.keras.utils import plot_model
+#except ImportError: # otherwise define as no-op
+print('No pydot package, so not model plots.')
+def plot_model(*args, **kwargs):
+  """Do nothing. Ignore args and kwargs."""
+  del args, kwargs # Unused
 
 LOG = 1  # 0-none, 1-info, 2-debug TODO move to a log config.
 
