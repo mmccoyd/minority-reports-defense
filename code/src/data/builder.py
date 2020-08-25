@@ -5,6 +5,8 @@
 
 """TFDS like API: with data augmenation, train/valid permutations, fixed ids.
 
+The is the OLD method. Shifting to the builder_tfds version.
+
 Constructor runs:
   - _download_and_prepare, as we need the data to know sizes
   - _random_reps

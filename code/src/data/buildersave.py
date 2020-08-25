@@ -9,7 +9,7 @@ import configparser
 import os
 from types import SimpleNamespace
 
-import numpy as np
+# TODO HACK we're halfway between old builder and new builder_tfds base classes
 
 #import data.builder
 import data.builder_tfds

@@ -65,19 +65,17 @@ def main(cfg):
     # pylint: disable=too-many-arguments
 
     # Accuracy logger
-    hist_logger = CSVLogger(
-      os.path.join(model_store.models_reps_dir, log),
-      separator='\t')
+    hist_logger = CSVLogger(os.path.join(model_store.models_reps_dir, log),
+                            separator='\t')
 
     # Create trainer
     trainer = train.TrainerModel(data_image_shape,
                                  client_model, cfg.occlude,
                                  cfg.train_use_occlude)
     trainer.mr_set_pretrained_as_trainable(train_the_pre_trained)
-    trainer.compile(
-      optimizer=optimizer,
-      loss=loss_object,
-      metrics=['accuracy'])
+    trainer.compile(optimizer=optimizer,
+                    loss=loss_object,
+                    metrics=['accuracy'])
 
     print('\nTrainer model')
     trainer.summary()
@@ -91,7 +89,7 @@ def main(cfg):
                        .repeat(cfg.train_validation_epochs)),
       validation_steps=(cfg.train_validation_epochs *
                         splits['validation'].num_examples // BATCH_SZ),
-      # MNIST has test, Imagennette has validation
+      # tfds: MNIST has test, Imagennette has validation
       callbacks=[hist_logger,
       #           # tboard_callback
       ],
