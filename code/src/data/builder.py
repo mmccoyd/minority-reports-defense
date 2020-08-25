@@ -69,9 +69,13 @@ class DatasetBuilder(object):
 
   Not *really* sure TFDS splits would not sufice, but solid indexes is cleaner.
   """
-  def __init__(self, cfg: SimpleNamespace):
-    """cfg defines: data_seeds"""
-    self.name: str = cfg.dataset
+  def __init__(self,
+               dataset_name: str,
+               image_size: int,
+               cfg: SimpleNamespace):
+    """Name and cfg defines: data_seeds. Ignores image_size."""
+    del image_size
+    self.name: str = dataset_name
     self.train_ratio: float = cfg.train_ratio
     self.data_seeds = cfg.data_seeds   # to print with config details for record
     # Data, from download_and_prepare
