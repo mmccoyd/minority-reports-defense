@@ -17,6 +17,7 @@ LOG = 1  # Levels: 0, 1, 2
 
 class TrainerModel(models.Model):
   """Train provided sparse model using random occludes. Input is just images."""
+  # pylint: disable=too-many-ancestors, too-many-locals
 
   def __init__(self,
                input_shape,
