@@ -12,11 +12,11 @@ from lib.util.tensor import debug_build, debug_compute
 
 DEBUG = False
 
-class Coords(layers.Layer):
+class CoordsRand(layers.Layer):
   """Create random 2D coordinates, ([0..size-1], [0..size-1]), from dummy input.
 
   Example:
-    >>> layer = Coords(21)
+    >>> layer = CoordsRand(21)
     >>> coords = layer(tf.convert_to_tensor([0, 0, 0, 0]))
     >>> coords.shape; 0 <= coords.numpy().min(); coords.numpy().max() < 21
     TensorShape([4, 2])

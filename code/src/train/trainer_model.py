@@ -7,7 +7,7 @@
 
 from tensorflow.keras import layers, models
 
-from defend.lib import coords, mask_ones
+from defend.lib import coords_rand, mask_ones
 import defend.lib.sparse_v3 as sparse
 
 class TrainerModel(models.Model):
@@ -48,13 +48,13 @@ class TrainerModel(models.Model):
     # Mask: occlude or all ones
     if occlude_sz > 0:  # (and training)   Feed random occludes
       grid_rows = rows - occlude_sz + 1  # Assuming a square image...
-      ten_coords = coords.Coords(grid_rows)(ten_image) # dummy input
+      ten_coords = coords_rand.CoordsRand(grid_rows)(ten_image) # dummy input
       ten_mask = sparse.SparseLayer(model_shape, occlude_sz)(ten_coords)
       ten_image = ten_image * ten_mask
     else:
       ten_mask = mask_ones.MaskOnes(model_shape[:2])(ten_image) # dummy input
 
-    # Client model logit and softmax
+    # Client model logit, and softmax
     ten_logits = client_model([ten_image, ten_mask])
     ten_softmax = layers.Softmax()(ten_logits)
 
