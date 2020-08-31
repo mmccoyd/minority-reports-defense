@@ -70,15 +70,15 @@ def main(cfg):
 
     # Create trainer
     trainer = train.TrainerModel(data_image_shape,
-                                 client_model, cfg.occlude,
-                                 cfg.train_use_occlude)
+                                 client_model,
+                                 cfg.occlude if cfg.train_use_occlude else 0)
     trainer.mr_set_pretrained_as_trainable(train_the_pre_trained)
     trainer.compile(optimizer=optimizer,
                     loss=loss_object,
                     metrics=['accuracy'])
+    print(trainer, flush=True)
+    trainer.summary(); print(flush=True)
 
-    print('\nTrainer model')
-    trainer.summary()
 
     # Train
     trainer.fit(
@@ -98,8 +98,8 @@ def main(cfg):
 
   def evaluate(client_model, datasets):
     trainer = train.TrainerModel(data_image_shape,
-                                 client_model, cfg.occlude,
-                                 cfg.train_use_occlude)
+                                 client_model,
+                                 cfg.occlude if cfg.train_use_occlude else 0)
     trainer.compile(loss=loss_object, metrics=['accuracy'])
     for dset in ['train', 'validation']:
       print(dset,

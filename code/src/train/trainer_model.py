@@ -3,38 +3,34 @@
 ## This program is licensed under the BSD 2-Clause license,
 ## contained in the LICENSE file in the root code directory.
 
-"""Wrap client model, augment data, occlude randomly. imgage -> softmax."""
+"""Augment data, occlude randomly, feed to client model. imgage -> softmax."""
 
-import numpy as np
-import tensorflow as tf
 from tensorflow.keras import layers, models
-from tensorflow.keras.layers.experimental import preprocessing
 
 from defend.lib import coords, mask_ones
-import defend.lib.sparse_v2 as sparse
-
-LOG = 1  # Levels: 0, 1, 2
+import defend.lib.sparse_v3 as sparse
 
 class TrainerModel(models.Model):
-  """Train provided sparse model using random occludes. Input is just images."""
+  """Augment and occlude to train sparse client model. Input is just images.
+
+  - Augment using client model's augment method.
+  - Occlude randomly if occlude_sz > 0.
+  """
   # pylint: disable=too-many-ancestors, too-many-locals
 
   def __init__(self,
                input_shape,
-               client_model: tf.keras.Model,
-               occlude_sz: int,
-               stride: int,
-               use_occlude: bool = True):
+               client_model: models.Model,
+               occlude_sz: int):
     """Wrap untrained, or not sparse trained, model. Setup occlude size.
 
     - Input: image with shape `[None, rows, cols, chans]`
     - Output: softmax
 
     Args:
-    - input_shape: shape of one image (rows, cols, chan)
+    - input_shape: shape of one image (rows, cols, chan) as get from dataset
     - client_model: model [image, sparse] -> logits of image dataset classes
     - occlude_sz: size to use in random occlude of input for train/predict
-    - use_occlude: whether to occlude in training (default: True)
 
     Optionally randomly occlude. TODO: in training, otherwise use all pixels.
     """
@@ -42,17 +38,15 @@ class TrainerModel(models.Model):
     place_image = layers.Input(shape=input_shape, name='image')
     ten_image = place_image
 
+    # Data augmentation
+    ten_image = client_model.mr_expected_data_augment()(ten_image)
+
     # Model input shape
     model_shape = client_model.layers[0].input_shape[0][1:]#[row, col, chan]
     rows, cols, _ = model_shape
 
-    # Data augmentation
-    augment = client_model.mr_expected_data_augment()
-    ten_image = augment(ten_image)
-    print(f'\nData Augment:\n{augment.__doc__}\n')
-
     # Mask: occlude or all ones
-    if use_occlude:  # (and training)   Feed random occludes
+    if occlude_sz > 0:  # (and training)   Feed random occludes
       grid_rows = rows - occlude_sz + 1  # Assuming a square image...
       ten_coords = coords.Coords(grid_rows)(ten_image) # dummy input
       ten_mask = sparse.SparseLayer(model_shape, occlude_sz)(ten_coords)
@@ -60,7 +54,7 @@ class TrainerModel(models.Model):
     else:
       ten_mask = mask_ones.MaskOnes(model_shape[:2])(ten_image) # dummy input
 
-    # Apply client model and softmax
+    # Client model logit and softmax
     ten_logits = client_model([ten_image, ten_mask])
     ten_softmax = layers.Softmax()(ten_logits)
 
@@ -68,10 +62,10 @@ class TrainerModel(models.Model):
     super().__init__(inputs=place_image, outputs=ten_softmax,
                      name='TrainerModel')
 
-    # Save our inputs
+    # Save inputs needed for __rep__
     self.mr_client_model = client_model
     self.mr_occlude_sz = occlude_sz
-    self.mr_use_occlude = use_occlude
+    self.mr_pre_process = client_model.mr_expected_data_augment().__doc__
 
   def mr_set_pretrained_as_trainable(self, trainable: bool = True):
     """Set if any pretrained weights should be trainable."""
@@ -79,11 +73,10 @@ class TrainerModel(models.Model):
 
   def __repr__(self):
     parent = super().__repr__()
-    rep = ('\nTrainerModel: '
-           f'image_shape: {self.mr_client_model.layers[0].image_shape[0][1:]}, '
-           f'occlude_size: {self.mr_occlude_sz}, '
-           f'use_occlude: {self.mr_use_occlude}\n'
+    rep = ('\nTrainerModel: \n'
            f' {parent}\n'
-           f' client model: {self.mr_client_model}'
+           f'Data augment: {self.mr_pre_process}\n'
+           f'Occlude_size: {self.mr_occlude_sz}\n '
+           f'Client model: {self.mr_client_model}'
     )
     return rep

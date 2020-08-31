@@ -53,8 +53,9 @@ def main(cfg):
                                                      histogram_freq = 1,
                                                      profile_batch = '500,520')
 
-    trainer = train.TrainerModel(client_model, cfg.occlude,
-                                 cfg.train_use_occlude)
+    trainer = train.TrainerModel(data_image_shape,
+                                 client_model,
+                                 cfg.occlude if cfg.train_use_occlude else 0)
     trainer.compile(
       optimizer=optimizer,
       loss=loss_object,
