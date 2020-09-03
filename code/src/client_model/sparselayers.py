@@ -45,7 +45,7 @@ from lib.util.tensor import debug_compute, debug_build, debug_call
 
 EPSILON = 1e-7
 
-DEBUG = True
+DEBUG = False
 
 class SpaConv2D(layers.Conv2D):
   """2D Convolution that accounts for sparse/missing data.
