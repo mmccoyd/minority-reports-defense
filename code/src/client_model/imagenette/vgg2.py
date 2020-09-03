@@ -8,12 +8,12 @@
 import numpy as np
 import tensorflow as tf
 from tensorflow.keras import layers, models, optimizers
-from tensorflow.keras.applications import imagenet_utils
 from tensorflow.keras.callbacks import LearningRateScheduler
 from tensorflow.keras.layers.experimental import preprocessing
 
 import tensorflow_addons as tfa
 
+import client_model.util as util
 from client_model import SpaConv2D
 from client_model.imagenette import conv_layers
 import lib.util.tensor as tensor # for LayerImgToStr, _d_print
@@ -33,45 +33,16 @@ CY_BOUNDS_CY = [ep / CY_EP_PER_CY for ep in BOUNDS_EP]# bounds cycles. Fixed
 
 LR_VALUES = [1e-1, 1e-2, 1e-3, 1e-4, 1e-5, 1e-6, 1e-7, 1e-8]
 
-@tf.function
-def expected_data_preprocess(image: np.ndarray, label):
-  """Process image: /255. -> [0, 1]."""
-  image = tf.cast(image, tf.float32)
-  image = image / 255.
-  return image, label
-
-@tf.function
-def expected_preprocess(image: np.ndarray, label):
-  """Process image: From [0 255] RGB -> BGR -> 0-center by channel for ImageNet
-  """
-  return imagenet_utils.preprocess_input(image, mode='caffe'), label
-
-def expected_augment(rows, cols):
-  def expected_data_augment(image: tf.Tensor):
-    """Flip Rotate(-0.02, 0.02) Zoom(-0.1, 0.1) Crop"""
-    image = preprocessing.RandomFlip(mode='horizontal')(image, training=True)
-    image = preprocessing.RandomRotation((-0.02, 0.02))(image, training=True)
-    image = preprocessing.RandomZoom((-0.1, 0.1))(image, training=True)
-    image = preprocessing.RandomCrop(rows, cols)(image, training=True)
-    return image
-  return expected_data_augment
-
 class VggNette2(models.Model):
   """[image, sparsity] -> logit."""
 
   def mr_expected_data_preprocess(_self):
-    return expected_preprocess
+    return util.preprocess_imagenet
 
   def mr_expected_data_augment(self):
     model_shape = self.layers[0].input_shape[0][1:]#[row, col, chan]
     rows, cols, _ = model_shape
-    return expected_augment(rows, cols)
-
-  """Arguments for a training ImageDataGenerator."""
-  data_gen_args = dict(rotation_range=1,
-                       zoom_range=0.1,
-                       width_shift_range=0.1,
-                       height_shift_range=0.1) # Good for Fashion and MNIST
+    return util.augment_by_flip_rotate_zoom_crop(rows, cols)
 
   def mr_suggested_optimizer(_self, batches_per_epoch):
     """Suggested optimizer is Adom w/ exp. decay 1e-3, 0.95, once per epoch."""
