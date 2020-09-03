@@ -3,7 +3,8 @@
 ## This program is licenced under the BSD 2-Clause licence,
 ## contained in the LICENCE file in the root code directory.
 
-"""Stream occude coordinates to cover each strided occlude needed."""
+"""Stream occlude coordinates to cover each strided occlude needed. Dummy input.
+"""
 
 from typing import Tuple, Dict, Union
 
@@ -17,8 +18,6 @@ class CoordsGrid1D(layers.Layer):
   Example:
     >>> cols=15; patch=3; stride=2
     >>> layer = CoordsGrid1D([cols], patch, stride)
-    >>> layer.occlude
-    8
 
     >>> layer(range(3))     #doctest: +NORMALIZE_WHITESPACE
     <tf.Tensor: shape=(9,), dtype=int32,
@@ -32,41 +31,29 @@ class CoordsGrid1D(layers.Layer):
     """
     Args:
     - feature_shape: [cols] of features.
+    - patch: attack patch size
+    - stride: pixels we will stride occlude by across the image
 
-    To cover patch, occlude size will be created as:
-    - stride == 1: occlude = patch + 2 * stride
-    - stride >= 2: occlude = patch + 3 * stride - 1
     """
     debugging.assert_greater_equal(feature_shape[0], 1)
     debugging.assert_greater_equal(patch, 1)
     debugging.assert_greater_equal(stride, 1)
-
     super().__init__(**kwargs)
 
-    # Save inputs
+    # Save inputs: shape, patch, stride
     self.feature_shape = tf.TensorShape(feature_shape)
     self.patch = patch
     self.stride = stride
 
-    # Occlude to ensure coverage mid image
-    if stride == 1:
-      occlude = patch + 2
-    else:
-      occlude = patch + 3 * stride - 1
-
-    self.occlude = occlude
-
-    cols = feature_shape[0]
-
     # Cover left-most patch by stride two left, as 0 covers and -two as well
-    self.start = -(2 * stride)
-
     # Cover right-most patch by ...?
+    cols = feature_shape[0]
+    self.start = -(2 * stride)
     self.end = (cols - patch + 1)
 
   @tf.function
   def call(self, inputs, **kwargs) -> tf.Tensor:
-    """Ignores inputs and keywords. Returns one set of coords per batch."""
+    """Returns one set of coords per batch. Ignore inputs and keywords."""
     del inputs, kwargs
     cols = tf.range(self.start, self.end, self.stride)
     return cols

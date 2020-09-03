@@ -10,7 +10,7 @@ from typing import Tuple, Dict, Union
 import tensorflow as tf
 from tensorflow.keras import layers
 
-from defend.lib import coords_grid, mask_sparse
+from defend.lib import coords_grid, mask_sparse, util
 
 DEBUG = False
 
@@ -47,8 +47,9 @@ class MaskGrid1D(layers.Layer):
     self.lay_coords = coords_grid.CoordsGrid1D(feature_shape[:-1],
                                                patch,
                                                stride)
+    occlude = util.occlude_size(patch, stride)
     self.lay_masks = mask_sparse.MaskSparse1D(feature_shape,
-                                              self.lay_coords.occlude)
+                                              occlude)
 
 
   @tf.function
