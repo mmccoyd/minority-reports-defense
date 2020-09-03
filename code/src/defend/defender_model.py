@@ -7,8 +7,7 @@
 
 import tensorflow as tf
 
-import defend.lib.mask_ones as mask_ones
-from defend.lib.functions import OccludeGridPredictor
+from defend import grid_predictor, lib
 
 DEBUG = True
 
@@ -35,7 +34,7 @@ class DefenderModel(tf.keras.Model):
     self.stride = stride
 
     # Mask for all pixel
-    self.mask_ones = mask_ones.MaskOnes(self.image_shape[:2]) # [row, col]
+    self.mask_ones = lib.mask_ones.MaskOnes(self.image_shape[:2]) # [row, col]
 
     self.occlude_predictor = None
 
@@ -45,11 +44,12 @@ class DefenderModel(tf.keras.Model):
 
     # Occlude predictor
     num_labels = self.inner_model.compute_output_shape(inner_input)[-1]
-    self.occlude_predictor = OccludeGridPredictor(self.inner_model,
-                                                  self.image_shape,
-                                                  self.occlude_sz,
-                                                  self.stride,
-                                                  num_labels)
+    self.occlude_predictor = grid_predictor.OccludeGridPredictor(
+      self.inner_model,
+      self.image_shape,
+      self.occlude_sz,
+      self.stride,
+      num_labels)
 
   @tf.function
   def call(self, inputs, training=None, mask=None):
