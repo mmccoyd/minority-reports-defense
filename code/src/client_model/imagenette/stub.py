@@ -28,10 +28,14 @@ class Stub(models.Model):
     return util.augment_by_flip_rotate_zoom_crop(rows, cols)
 
   def mr_suggested_optimizer(_self, batches_per_epoch):
-    """Suggested optimizer is Adom w/ exp. decay 1e-3, 0.95, once per epoch."""
-    return optimizers.Adam(
+    """Suggested optimizer is RAdam w/ exp. decay 1e-3, 0.95, once per epoch."""
+    opt = tfa.optimizers.RectifiedAdam(
       learning_rate=optimizers.schedules.ExponentialDecay(
-        1e-3, batches_per_epoch, 0.95))
+        1e-3, batches_per_epoch, 0.95),
+    )
+    opt = tfa.optimizers.Lookahead(opt, sync_period=2, slow_step_size=0.8)
+    # Lookahead is not helping any. In hurts if sync=6 step=0.5
+    return opt
 
   ############
   def __init__(self, input_size: int):
@@ -50,15 +54,19 @@ class Stub(models.Model):
                                 name='input_sparse')
     f_ten, s_ten = place_image, place_sparse
 
-    # Simple conv layers, each producing one feature map
+    maps = 20
+    # Simple conv-bn-relu layers, each producing only a few feature maps
     for lay in range(3):
       f_ten, s_ten = SpaConv2D(
-        1, (3, 3), strides=(3, 3),
+        maps, (3, 3), strides=(3, 3), use_bias=False,
         name=f'Conv-{lay}')([f_ten, s_ten])
+      f_ten = layers.BatchNormalization(name=f'Bn-{lay}')(f_ten)
+      f_ten = layers.LeakyReLU(name=f'Ac-{lay}')(f_ten)
 
     # Dense to logit
     f_ten = layers.AveragePooling2D()(f_ten)
     f_ten = layers.Flatten()(f_ten)
+    f_ten = layers.Dense(maps)(f_ten)
     logits = layers.Dense(NUM_LABELS)(f_ten)
 
     super().__init__(inputs=[place_image, place_sparse], outputs=logits)
