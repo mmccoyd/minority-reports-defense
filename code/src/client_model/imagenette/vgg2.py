@@ -64,8 +64,6 @@ class VggNette2(models.Model):
     #opt = tfa.optimizers.Lookahead(opt, sync_period=3, slow_step_size=0.8)
 
     print(f'Scale fn boundaries/values: {args_piecewisdecay}')
-
-    print(f'Client optimizer: {opt.get_config()}', flush=True)
     return opt
 
 

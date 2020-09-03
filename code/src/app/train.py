@@ -55,6 +55,7 @@ def main(cfg):
     splits = builder.info.splits
 
     optimizer=client_model.mr_suggested_optimizer(builder.num_batches(BATCH_SZ))
+    print(f'\nClient optimizer: {optimizer.get_config()}\n', flush=True)
 
     return data_sets, splits, optimizer
 
