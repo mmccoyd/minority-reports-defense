@@ -26,7 +26,11 @@ class CoordsRand(layers.Layer):
   def __init__(self,
                size: int,
                **kwargs):
-    """Save size."""
+    """Save size.
+
+    Args:
+    - size: returned coordinates are [0...size-1]
+    """
     assert isinstance(size, int)
     super().__init__(**kwargs)
 
