@@ -18,6 +18,8 @@ DEBUG = True
 class SparseLayer(Layer):
   """Generate mask with square sparse area, at corner from input.
 
+  Note: Replaced by mask_sparse which uses tf.roll to be more space efficient.
+
   Init with mask shape side length of square sparse area.
   Expects input of integer tensor specifying top left corner. (row, col)
 
