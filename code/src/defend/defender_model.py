@@ -34,7 +34,7 @@ class DefenderModel(tf.keras.Model):
     self.stride = stride
 
     # Mask for all pixel
-    self.mask_ones = lib.mask_ones.MaskOnes(self.image_shape[:2]) # [row, col]
+    self.mask_ones = lib.MaskOnes(self.image_shape[:2]) # [row, col]
 
     self.occlude_predictor = None
 
