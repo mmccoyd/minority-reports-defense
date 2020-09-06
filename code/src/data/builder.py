@@ -155,7 +155,8 @@ class DatasetBuilder(object):
 
   def as_dataset(self, rep: int,
                  batch_size: int, # Defalting leads to batch count confusion
-                 data_gen_args: dict = None):
+                 data_gen_args: dict = None,
+                 preproc = None):
     """Repetition as train/validation/test dataset batches. Augment train.
 
     * Train is always shuffled and repeated:
@@ -165,6 +166,7 @@ class DatasetBuilder(object):
       * If data_gen_args is None, we shuffle and repeat to make API consistent.
     * Any partial last batch is dropped.
     """
+    del preproc # Unused. Already floats. Feature in newer version only.
     print('DatasetBuilder: as_dataset: augment = ', data_gen_args)
     raw = self.as_data(rep=rep)
     ret = {}
@@ -188,7 +190,7 @@ class DatasetBuilder(object):
       ret['train'] = (data.Dataset.from_tensor_slices(
         (raw['train'].image, raw['train'].trueLab))
                       .shuffle(raw['train'][1].size)
-                      .repeat()
+                      #.repeat()
                       .batch(batch_size, drop_remainder=True))
 
     # Validation/Test from tensor slices
