@@ -78,19 +78,16 @@ class OccludeGridPredictor(object):
     image = tf.broadcast_to(image, self.masks.shape[:3] + image.shape[3:])
     if DEBUG:
       print('p Image shape:', image.shape, file=sys.stdout)
-      tf.print('t Image shape:', image.shape)
 
     # Logit
     logit = self.model([image, self.masks])
     if DEBUG:
       print('p Logit shape:', logit.shape, file=sys.stdout)
-      tf.print('t Logit shape:', logit.shape)
 
     # Softmax
     softmax = tf.nn.softmax(logit)
     if DEBUG:
       print('p Softmax shape:', softmax.shape, file=sys.stdout, flush=True)
-      tf.print('t Softmax shape:', softmax.shape)
 
     # Reshape to grid
     grid = tf.reshape(softmax, # softmax is (441, 10) for Fashion
