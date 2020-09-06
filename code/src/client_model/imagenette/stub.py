@@ -54,9 +54,9 @@ class Stub(models.Model):
                                 name='input_sparse')
     f_ten, s_ten = place_image, place_sparse
 
-    maps = 20
+    maps = 40
     # Simple conv-bn-relu layers, each producing only a few feature maps
-    for lay in range(3):
+    for lay in range(2):
       f_ten, s_ten = SpaConv2D(
         maps, (3, 3), strides=(3, 3), use_bias=False,
         name=f'Conv-{lay}')([f_ten, s_ten])
