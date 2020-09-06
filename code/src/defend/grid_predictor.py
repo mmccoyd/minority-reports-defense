@@ -11,7 +11,9 @@ from typing import Tuple
 import numpy as np
 import tensorflow as tf
 
-DEBUG = False
+from . import lib
+
+DEBUG = True
 
 class OccludeGridPredictor(object):
   """Return float16 softmax prediction grid."""
@@ -28,31 +30,13 @@ class OccludeGridPredictor(object):
     """Create array of masks (image_rows, image_cols, 1)."""
     self.model = model
 
-    ###
-    # Grid of masks (saved as 1D array, not grid)
-
-    # Shape of one mask
-    mask_shape = feature_shape[:2] + (1,)
-    # Shape of grid for each occule we will do
-    grid_rows = (feature_shape[0] - occlude_sz + 1) // stride
-    grid_cols = (feature_shape[1] - occlude_sz + 1) // stride
-    # Array of masks of all ones
-    masks = np.ones((grid_rows, grid_cols) + mask_shape, dtype=np.float32)
-    # Zero occluded areas
-    for row in range(grid_rows):
-      for col in range(grid_cols):
-        img_row = row * stride
-        img_col = col * stride
-        masks[row, col,
-              img_row:img_row + occlude_sz,
-              img_col:img_col + occlude_sz, :] = 0.0
-    # Reshape
-    self.masks = tf.constant(np.reshape(
-      masks, ((grid_rows * grid_cols,) + mask_shape)))
+    # Layer to create masks
+    self.lay_masks = lib.MaskGrid2D(feature_shape, patch_sz, stride)
+    self.mask_elements = self.lay_masks.num_elements()
+    if DEBUG:
+      print(f'p Lay Masks: {self.lay_masks}', file=sys.stdout)
 
     # To reshape predictons to grid
-    self.grid_rows = grid_rows
-    self.grid_cols = grid_cols
     self.num_labels = num_labels
 
   @tf.function
@@ -65,22 +49,28 @@ class OccludeGridPredictor(object):
     Returns: float16 softmax.  Shape (pred_rows, pred_cols, num_labels)
     """
     if DEBUG:
-      print('p Masks shape:', self.masks.shape, file=sys.stdout)
-      tf.print('t Masks shape:', self.masks.shape)
+      print(f'p Masks grid: {self.lay_masks.grid_shape}'
+            f' of {self.lay_masks.compute_output_shape(0)}', file=sys.stdout)
 
     # Check image
     assert image.shape[0] == 1
     if DEBUG:
       print('p Image shape:', image.shape, file=sys.stdout)
-      tf.print('t Image shape:', image.shape)
+
+    # Get masks (all off them)
+    ten_masks = self.lay_masks([1])
+    if DEBUG:
+      print('p Masks shape:', ten_masks.shape, file=sys.stdout)
 
     # Broadcast image to number of masks
-    image = tf.broadcast_to(image, self.masks.shape[:3] + image.shape[3:])
+    new_shape = (self.mask_elements,) + image.shape[1:]
+    print('new shape', new_shape, file=sys.stdout, flush=True)
+    image = tf.broadcast_to(image, new_shape)
     if DEBUG:
       print('p Image shape:', image.shape, file=sys.stdout)
 
     # Logit
-    logit = self.model([image, self.masks])
+    logit = self.model([image, ten_masks])
     if DEBUG:
       print('p Logit shape:', logit.shape, file=sys.stdout)
 
@@ -89,9 +79,12 @@ class OccludeGridPredictor(object):
     if DEBUG:
       print('p Softmax shape:', softmax.shape, file=sys.stdout, flush=True)
 
-    # Reshape to grid
+    # Reshape to grid (rows, cols, labels)
     grid = tf.reshape(softmax, # softmax is (441, 10) for Fashion
-                      (self.grid_rows, self.grid_cols, self.num_labels))
+                      self.lay_masks.grid_shape() + (self.num_labels,))
+    if DEBUG:
+      print('p softmax grid shape:', grid.shape, file=sys.stdout, flush=True)
+
     return tf.dtypes.cast(grid, tf.float16)
 
   @tf.function
@@ -103,8 +96,6 @@ class OccludeGridPredictor(object):
 
   def __repr__(self):
     res = 'GridPred\n'
-    if self.model:
-      res += f' Model: {self.model}\n'
-    if self.masks is not None:
-      res += f' Masks: {self.masks.shape}, type: {type(self.masks)}\n'
+    res += f' Model: {self.model}\n'
+    res += f' Mask Layer: {self.lay_masks.grid_shape()}'
     return res
