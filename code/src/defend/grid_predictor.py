@@ -21,6 +21,7 @@ class OccludeGridPredictor(object):
   def __init__(self,
                model,
                feature_shape: Tuple[int, int, int],
+               patch_sz: int,
                occlude_sz: int,
                stride: int,
                num_labels):

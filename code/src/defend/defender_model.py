@@ -18,7 +18,8 @@ class DefenderModel(tf.keras.Model):
 
   def __init__(self,
                inner_model: tf.keras.Model,
-               occlude_sz: int,
+               patch_sz: int,
+               occlude_sz: int, # TODO remove
                stride: int):
     """Create inner model and needed predictiors.
 
@@ -30,6 +31,7 @@ class DefenderModel(tf.keras.Model):
     # Save args
     self.inner_model = inner_model
     self.image_shape = inner_model.layers[0].input_shape[0][1:]#[row, col, chan]
+    self.patch_sz = patch_sz
     self.occlude_sz = occlude_sz
     self.stride = stride
 
@@ -47,6 +49,7 @@ class DefenderModel(tf.keras.Model):
     self.occlude_predictor = grid_predictor.OccludeGridPredictor(
       self.inner_model,
       self.image_shape,
+      self.patch_sz,
       self.occlude_sz,
       self.stride,
       num_labels)
