@@ -5,15 +5,21 @@
 
 """Make and save arrays of all-pixel and occluded-grid predictions."""
 
+import numpy as np
 import tensorflow as tf
-from tensorflow.compat.v1.data.experimental import cardinality
+from tensorflow.keras.applications import imagenet_utils
 
 from config import cfg
 import app
 import data
 import defend
+import predict
 
-from . import PredStore
+# TODO HACK as models load as Functional model not as thier specific subclass
+def expected_preprocess(image: np.ndarray, label):
+  """Process image: From [0 255] RGB -> BGR -> 0-center by channel for ImageNet
+  """
+  return imagenet_utils.preprocess_input(image, mode='caffe'), label
 
 def main(args) -> None:
   """Load images. Load saved models, make all-pixel and grid predictions.
@@ -42,31 +48,47 @@ def main(args) -> None:
   builder = data.get_builder(cfg.dataset, cfg.model_input_size, cfg,
                              existing=True)
   image_shape = builder.info.features['image'].shape
+  print('DataBuilder Image shape', image_shape)
   #num_images = builder.info.splits['validation'].num_examples
 
   # Model: get store
   model_store = app.ModelStore(store_base = cfg.model_savedir_lnk)
 
   # Pred store:
-  predstore = PredStore(cfg.model_savedir_lnk)
+  predstore = predict.PredStore(cfg.model_savedir_lnk)
 
   # For each rep
   for rep in cfg.reps:
     with predstore.create_repetition(rep):
+      print(f"Databuilder: \n{builder}")
 
       # Model: Weights and predictor: load
       model_store.load_model(rep, compile=False)
-      defender_model = defend.DefenderModel(model_store.model, cfg.occlude,
+      defender_model = defend.DefenderModel(model_store.model,
+                                            cfg.patch,
+                                            cfg.occlude,
                                             cfg.stride)
+      # Debug
+      print('Defender model inner_model')
+      defender_model.inner_model.summary()
+      model_store.model.summary()
+      mod = model_store.model
+      print(f'{type(mod).__module__}.{type(mod).__name__}')
 
       ####
       # All-pixel: Loop on valid_ds, collecting all_pix predicts
       # Data
-      valid_ds = builder.as_dataset(rep=rep,
-                                    batch_size=cfg.pred_batch_sz)['validation']
+      print('defender model inner:', type(defender_model.inner_model))
+      valid_ds = builder.as_dataset(
+        rep=rep,
+        batch_size=cfg.pred_batch_sz // cfg.stride, # TODO HACK
+        #preproc=defender_model.inner_model.mr_expected_data_preprocess()
+        preproc=expected_preprocess  # TODO HACK
+      )['validation']
+      print('Dataset element spec', valid_ds.element_spec)
 
       # Result
-      all_pix = tf.TensorArray(tf.float16, size=cardinality(valid_ds))
+      all_pix = tf.TensorArray(tf.float16, size=valid_ds.cardinality())
       for i, (image, _label) in valid_ds.enumerate():
         all_pix = all_pix.write(i, defender_model.predict_on_batch(image))
       all_pix = all_pix.concat()
@@ -74,13 +96,17 @@ def main(args) -> None:
       ####
       # Grid: Loop on valid_ds, collecting grid predicts
       # Data
-      valid_ds = builder.as_dataset(rep=rep,
-                                    batch_size=cfg.pred_batch_sz)['validation']
+      valid_ds = builder.as_dataset(
+        rep=rep,
+        batch_size=cfg.pred_batch_sz // cfg.stride, # TODO HACK
+        #preproc=defender_model.inner_model.mr_expected_data_preprocess()
+        preproc=expected_preprocess  # TODO HACK
+      )['validation']
       if cfg.pred_grid_cnt != -1:
         valid_ds = valid_ds.take(cfg.pred_grid_cnt // cfg.pred_batch_sz)
 
       # Result
-      grid = tf.TensorArray(tf.float16, size=cardinality(valid_ds))
+      grid = tf.TensorArray(tf.float16, size=valid_ds.cardinality())
       for i, (image, _label) in valid_ds.enumerate():
         grid = grid.write(i, defender_model.predict_grid_on_batch(image))
       grid = grid.concat()

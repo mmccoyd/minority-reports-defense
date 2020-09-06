@@ -14,7 +14,7 @@ from config import cfg
 import app.data_randomize
 import app.train
 import app.train_report
-import predict.main_predict_grid
+import app.predict_grid
 import predict.main_predict_plot
 import predict.main_predict_stats
 import metric.m_unan_vote.main_lower_bound
@@ -48,7 +48,7 @@ def main(cfg):
   ###
   # Predict on benign images, validation/test
   # Creating occluded prediction grid
-  predict.main_predict_grid.main(cfg)
+  app.predict_grid.main(cfg)
   predict.main_predict_stats.main(cfg)
   if PLOT:
     # Plot some prediction grids
