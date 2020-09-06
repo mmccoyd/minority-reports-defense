@@ -9,7 +9,7 @@ Exercise the prediction API as a test.
 Run from code/src so results in ../../results/foo.
 """
 
-import prediction
+import predict
 
 STORE_BASE = '../../results/store_base'
 STORE_BASE_ATTACK = '../../results/store_base_attack'
@@ -27,20 +27,20 @@ def test_code():
 
 
   # Get access to the predictions
-  pred_store = prediction.get_store(STORE_BASE)
+  pred_store = predict.PredStore(STORE_BASE)
 
   # Get the predictions
-  all_pixel, grid, _ = pred_store.preds(0, prediction.Part.whole)
+  all_pixel, grid, _ = pred_store.preds(0, predict.Part.whole)
   print('all_pixels pred shape', all_pixel.shape)
   print('grid pred shape', grid.shape)
 
 
 
   # Get access to the attack predictions
-  pred_store = prediction.get_store(STORE_BASE_ATTACK)
+  pred_store = predict.PredStore(STORE_BASE_ATTACK)
 
   # Get the predictions
-  all_pixel, grid = pred_store.preds(0, prediction.Part.whole)
+  all_pixel, grid = pred_store.preds(0, predict.Part.whole)
   print('attack all_pixels pred shape', all_pixel.shape)
   print('attack grid pred shape', grid.shape)
 
