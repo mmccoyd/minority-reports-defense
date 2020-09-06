@@ -74,11 +74,11 @@ class MaskSparseAbstract(layers.Layer):
             f'  Offset: {self.offset}      {type(self.offset)}\n'
             f'  Base shape: {self.base_shape}   {type(self.base_shape)}\n'
             f'  Mask:  {type(self.mask)}\n'
-            f'{tf.cast(tf.squeeze(self.mask), tf.uint8)}\n'
-            f'{positions}\n'
-            f'{slice_pre.start, slice_pre.stop} is {pre}\n'
-            f'     {slice_zone.start, slice_zone.stop} is {zone}\n'
-            f'          {slice_rest.start, slice_rest.stop} is {rest}\n'
+            #f'{tf.cast(tf.squeeze(self.mask), tf.uint8)}\n'
+            #f'{positions}\n'
+            #f'{slice_pre.start, slice_pre.stop} is {pre}\n'
+            #f'     {slice_zone.start, slice_zone.stop} is {zone}\n'
+            #f'          {slice_rest.start, slice_rest.stop} is {rest}\n'
     )
 
 
