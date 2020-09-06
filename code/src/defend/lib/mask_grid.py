@@ -29,12 +29,31 @@ class MaskGrid(layers.Layer):
     ten_masks = self.lay_masks(ten_coords)
     return ten_masks
 
+  def grid_shape(self):
+    """The shape of the pred grid masks should create."""
+    return self.lay_coords.grid_shape
+
+  def num_elements(self):
+    """Number of masks in grid."""
+    return self.lay_coords.grid_shape.num_elements()
+
+  def compute_output_shape(self, input_shape):
+    """Shape of each mask we create."""
+    return self.lay_masks.mask_shape
+
   def get_config(self) -> Dict:
     config = {'feature_shape': self.lay_masks.mask_shape,
               'patch': self.lay_coords.patch,
               'stride': self.lay_coords.stride}
     base_config = super().get_config()
     return dict(list(base_config.items()) + list(config.items()))
+
+  def __repr__(self):
+    return (super().__repr__() + '\n' +
+            self.__class__.__qualname__ + '\n'
+            f'  Lay_coords: {self.lay_coords}\n'
+            f'  Lay_masks: {self.lay_masks}\n'
+    )
 
 
 class MaskGrid1D(MaskGrid):
@@ -43,6 +62,9 @@ class MaskGrid1D(MaskGrid):
   Example:
     >>> image=15; patch=3; stride=2
     >>> layer = MaskGrid1D((image, 3), patch, stride)
+    >>> layer.grid_shape()
+    TensorShape([9])
+
     >>> layer([1, 2, 3, 4]).shape
     TensorShape([9, 15, 1])
 
@@ -84,6 +106,9 @@ class MaskGrid2D(MaskGrid):
   Example:
     >>> feature_shape= [5, 5, 3]; patch=2; stride=1
     >>> layer = MaskGrid2D(feature_shape, patch, stride)
+    >>> layer.grid_shape()
+    TensorShape([6, 6])
+
     >>> tensor = layer([1])
     >>> tensor.shape, tensor.dtype,
     (TensorShape([36, 5, 5, 1]), tf.float32)
