@@ -27,6 +27,7 @@ def main():
     OCCLUDE_SIZE,
     STRIDE,
     NUM_LABELS)
+  print(grid_predict)
 
   image = tf.random.uniform(FEATURE_SHAPE, minval=0, maxval=1)
 
