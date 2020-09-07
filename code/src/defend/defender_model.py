@@ -31,12 +31,12 @@ class DefenderModel(tf.keras.Model):
 
     # Save args
     self.inner_model = inner_model
-    self.image_shape = inner_model.layers[0].input_shape[0][1:]#[row, col, chan]
     self.patch_sz = patch_sz
     self.stride = stride
 
     # Mask for all pixel
-    self.mask_ones = lib.MaskOnes(self.image_shape[:2]) # [row, col]
+    image_shape = inner_model.layers[0].input_shape[0][1:]#[row, col, chan]
+    self.mask_ones = lib.MaskOnes(image_shape[:-1]) # [row, col]
 
     self.occlude_predictor = None
 
@@ -45,13 +45,10 @@ class DefenderModel(tf.keras.Model):
                    input_shape[:-1] + (1,)] # mask
 
     # Occlude predictor
-    num_labels = self.inner_model.compute_output_shape(inner_input)[-1]
     self.occlude_predictor = grid_predictor.OccludeGridPredictor(
       self.inner_model,
-      self.image_shape,
       self.patch_sz,
-      self.stride,
-      num_labels)
+      self.stride)
 
   @tf.function
   def call(self, inputs, training=None, mask=None):

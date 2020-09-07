@@ -22,11 +22,8 @@ def main():
 
   grid_predict = grid_predictor.OccludeGridPredictor(
     model,
-    FEATURE_SHAPE,
     PATCH_SIZE,
-    OCCLUDE_SIZE,
-    STRIDE,
-    NUM_LABELS)
+    STRIDE)
   tf.print(grid_predict)
 
   image = tf.random.uniform(FEATURE_SHAPE, minval=0, maxval=1)

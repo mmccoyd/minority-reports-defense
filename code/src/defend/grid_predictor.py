@@ -22,12 +22,11 @@ class OccludeGridPredictor(object):
 
   def __init__(self,
                model,
-               feature_shape: Tuple[int, int, int],
                patch_sz: int,
-               stride: int,
-               num_labels):
+               stride: int):
     """Create array of masks (image_rows, image_cols, 1)."""
     self.model = model
+    feature_shape = model.input[0].shape[1:]
 
     # Coords for grid
     self.lay_coords = lib.CoordsGrid2D(feature_shape[:-1], patch_sz, stride)
@@ -42,7 +41,7 @@ class OccludeGridPredictor(object):
     self.lay_mask = lib.MaskSparse2D(feature_shape, occlude)
 
     # To reshape predictons to grid
-    self.num_labels = num_labels
+    self.num_labels = self.model.output.shape[-1]
 
   @tf.function
   def predict(self, image):
@@ -65,7 +64,7 @@ class OccludeGridPredictor(object):
     # Array for result
     grid_array = tf.TensorArray(tf.float32, size=self.num_results // self.batch)
 
-    # Compute with each mask
+    # Compute with each batch of masks
     i = tf.constant(0)
     for coords in self.ten_coords:
       mask = self.lay_mask(coords)
