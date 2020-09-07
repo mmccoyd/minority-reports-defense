@@ -24,18 +24,18 @@ class OccludeGridPredictor(object):
                model,
                feature_shape: Tuple[int, int, int],
                patch_sz: int,
-               occlude_sz: int, # ignored
                stride: int,
                num_labels):
     """Create array of masks (image_rows, image_cols, 1)."""
-    del occlude_sz
     self.model = model
 
     # Coords for grid
     self.lay_coords = lib.CoordsGrid2D(feature_shape[:-1], patch_sz, stride)
-    self.ten_coords = self.lay_coords(0)
     self.num_results = self.lay_coords.compute_output_shape(0)[0]
     self.grid_shape = self.lay_coords.grid_shape
+    self.batch = self.grid_shape[0]
+    self.ten_coords = tf.reshape(self.lay_coords(0)[tf.newaxis],
+                                 (-1, self.batch, 2))
 
     # Layer for batch of masks
     occlude = lib.occlude_size(patch_sz, stride)
@@ -47,8 +47,6 @@ class OccludeGridPredictor(object):
   @tf.function
   def predict(self, image):
     """Predict for one image.
-
-    Match image with each mask, feed to model, reshape softmax into grid.
 
     args:
     - image - batch of one image (1, img_rows, img_cols, channels)
@@ -65,12 +63,11 @@ class OccludeGridPredictor(object):
       print('p Image shape:', image.shape, file=sys.stdout)
 
     # Array for result
-    grid_array = tf.TensorArray(tf.float32, size=self.num_results)
+    grid_array = tf.TensorArray(tf.float32, size=self.num_results // self.batch)
 
     # Compute with each mask
     i = tf.constant(0)
     for coords in self.ten_coords:
-      coords = coords[tf.newaxis]
       mask = self.lay_mask(coords)
       logit = self.model([image, mask])
       softmax = tf.nn.softmax(logit)
@@ -98,6 +95,9 @@ class OccludeGridPredictor(object):
 
   def __repr__(self):
     res = 'GridPred\n'
-    res += f' Model: {self.model}\n'
-    res += f' Mask Layer: {self.lay_coords.grid_shape}'
+    f' Num results: {self.num_results}'
+    f' Grid shape: {self.grid_shape}'
+    f' Coords [0]: {self.ten_coords[0]}'
+    f' Model: {self.model}\n'
+    f' Mask Layer: {self.lay_coords.grid_shape}'
     return res
