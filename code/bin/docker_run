@@ -8,9 +8,19 @@ Usage:
 Result:
   Image already has 3rd party packages plus our code and notebooks.
 
-  Run: mounts local datasets, code, notebooks and results
-       uses GPU or not based on machine
-  Ports: notebook: 8888, tensorboard: 6006
+  Run: uses GPU or not based on machine
+
+  Mounts:
+   - {HOME}/.cache :
+   - {HOME}/.keras : datasets and pretrained models
+   - {HOME}/.tensorflow_datasets : datasets
+   - /tf/code/src  -> {pwd}/src
+   - /tf/code/notebooks  -> {pwd}/notebooks
+   - /tf/results  -> {pwd}/../results
+
+  Ports:
+    - notebook: 8888
+    - tensorboard: 6006
 
   Mounts this source tree in the container.
   Caches tensorflow data in Home/.cache|.keras|tensorflow_datasets.
@@ -19,6 +29,7 @@ Result:
 import argparse
 import subprocess
 import os # for HOME user and group id
+import getpass # for username
 
 # Parse command-line arguments
 parser = argparse.ArgumentParser()
@@ -34,6 +45,7 @@ HOME = os.getenv('HOME')
 ID = os.getuid()
 GID = os.getgid()
 CWD = os.getcwd()
+USER = getpass.getuser()
 
 # Directories we base on user
 HOME_CACHE = f'{HOME}/.cache'
@@ -46,8 +58,8 @@ LOC_NOTEBOOKS = f'{CWD}/notebooks'
 LOC_RESULTS = f'{CWD}/../results'
 
 # DOCKER HOME directory
-DOC_HOME = f"{HOME}"
-HOSTNAME = 'mr-defense-docker'
+DOCKER_HOME = f"/home/{USER}"
+DOCKER_HOSTNAME = 'mr-defense-docker'
 
 # Check for GPU
 if os.path.exists('/usr/bin/nvidia-smi'):
@@ -64,14 +76,16 @@ docker run -it --rm \
   --user {ID}:{GID} \
   -p 127.0.0.1:8888:8888 \
   -p 127.0.0.1:6006:6006 \
-  --mount type=bind,src={HOME_CACHE},dst={DOC_HOME}/.cache \
-  --mount type=bind,src={HOME_KERAS},dst={DOC_HOME}/.keras \
-  --mount type=bind,src={HOME_TFDS},dst={DOC_HOME}/tensorflow_datasets \
+  --mount type=bind,src={HOME_CACHE},dst={DOCKER_HOME}/.cache \
+  --mount type=bind,src={HOME_KERAS},dst={DOCKER_HOME}/.keras \
+  --mount type=bind,src={HOME_TFDS},dst={DOCKER_HOME}/tensorflow_datasets \
+  \
   --mount type=bind,src={LOC_SRC},dst=/tf/code/src \
-  --mount type=bind,src={LOC_NOTEBOOKS},dst=/tf/code/notebooks \
   --mount type=bind,src={LOC_RESULTS},dst=/tf/results \
+  \
+  --mount type=bind,src={LOC_NOTEBOOKS},dst=/tf/notebooks \
   {GPUS} \
-  --hostname {HOSTNAME} \
-  --name {HOSTNAME} \
+  --hostname {DOCKER_HOSTNAME} \
+  --name {DOCKER_HOSTNAME} \
   {TAG}
 """.split())

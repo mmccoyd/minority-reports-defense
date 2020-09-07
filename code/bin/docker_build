@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 
-"""Create docker image with Minority Reports requirements and code. 
+"""Create docker image with Minority Reports requirements and code.
 
 Usage:
   code % ./bin/docker_build [--jupyter]
