@@ -204,7 +204,8 @@ class MaskSparse2D(MaskSparseAbstract):
 
   @tf.function
   def call(self, inputs, **kwargs) -> tf.Tensor:
-    """Yields mask zeroed from inputs corner to +zero_size. Ignores kwargs."""
+    """Batch of masks zeroed from input corners to +zero_size. Ignores kwargs.
+    """
     del kwargs # Unused
     corner = tf.convert_to_tensor(inputs)
     rolled = tf.map_fn(lambda cor: tf.roll(self.mask, shift=cor, axis=(0, 1)),
