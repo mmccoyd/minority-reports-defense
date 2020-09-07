@@ -26,13 +26,13 @@ class DefenderModel(tf.keras.Model):
     inner_model: trained model [image, sparse] -> logit for label classes
     occlude_sz: might differ from how inner model was trained
     """
+    del occlude_sz
     super().__init__(name='MinorityReport')
 
     # Save args
     self.inner_model = inner_model
     self.image_shape = inner_model.layers[0].input_shape[0][1:]#[row, col, chan]
     self.patch_sz = patch_sz
-    self.occlude_sz = occlude_sz
     self.stride = stride
 
     # Mask for all pixel
@@ -50,7 +50,6 @@ class DefenderModel(tf.keras.Model):
       self.inner_model,
       self.image_shape,
       self.patch_sz,
-      self.occlude_sz,
       self.stride,
       num_labels)
 
