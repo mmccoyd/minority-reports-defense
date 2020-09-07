@@ -45,10 +45,11 @@ class VggNette2(models.Model):
     return util.augment_by_flip_rotate_zoom_crop(rows, cols)
 
   def mr_suggested_optimizer(_self, batches_per_epoch):
-    """Suggested optimizer is Adom w/ exp. decay 1e-3, 0.95, once per epoch."""
+    """Suggested optimizer is Adam w/ exp. decay 1e-3, 0.95, once per epoch."""
 
     args_piecewisdecay = dict(boundaries=CY_BOUNDS_CY, values=LR_VALUES)
     opt = optimizers.Adam(
+    #opt = tfa.optimizers.RectifiedAdam(  # Complains about which device
       learning_rate=tfa.optimizers.CyclicalLearningRate(
         initial_learning_rate=1e-6,
         maximal_learning_rate=1e-1,
@@ -57,8 +58,6 @@ class VggNette2(models.Model):
           **args_piecewisdecay)
       )
     )
-
-    #opt = tfa.optimizers.RectifiedAdam()
 
     # Lookahead
     #opt = tfa.optimizers.Lookahead(opt, sync_period=3, slow_step_size=0.8)
