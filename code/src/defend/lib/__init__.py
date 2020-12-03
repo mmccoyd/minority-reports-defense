@@ -5,8 +5,11 @@
 
 """Layers that create some masks and grids of them. Plus some utils."""
 
+from .util import occlude_size
+
 # The basic level
 from .util import occlude_size
+from .coords_rand import CoordsRand
 from .coords_grid import CoordsGrid2D
 from .mask_sparse import MaskSparse2D
 
