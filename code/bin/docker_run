@@ -59,7 +59,10 @@ LOC_RESULTS = f'{CWD}/../results'
 
 # DOCKER HOME directory
 DOCKER_HOME = f"/home/{USER}"
-DOCKER_HOSTNAME = 'mr-defense-docker'
+DOCKER_HOSTNAME = TAG
+
+
+
 
 # Check for GPU
 if os.path.exists('/usr/bin/nvidia-smi'):
