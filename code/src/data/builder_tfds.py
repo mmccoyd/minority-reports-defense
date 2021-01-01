@@ -115,7 +115,7 @@ class DatasetBuilder(object):
         .prefetch(AUTOTUNE)
       ),
       'validation': (
-        self._data_dict['validation']# MNIST has test, Imagenette has validation
+        self._data_dict['test']# MNIST/CIFAR: test, Imagenette: validation
         .map(preproc, num_parallel_calls=AUTOTUNE)
         .map(self._square_image, num_parallel_calls=AUTOTUNE)
         .batch(batch_size)
