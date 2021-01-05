@@ -11,7 +11,7 @@ os.environ['TF_CPP_MIN_LOG_LEVEL'] = '1'  # 0-INFO, 1-WARN, 2-ERROR, 3-FATAL
 
 from config import cfg
 
-import app.data_randomize
+import app.data_prep
 import app.train
 import app.train_report
 import app.predict_grid
@@ -32,10 +32,9 @@ def main(cfg):
 
   ###
   # DATA
-  # Create randomizations of the train/validation indexes, if non exists
-  # To do n=foo replications of the train, predict, attack experiment.
+  # Save dataset config to disk, if non exists
   if not os.path.exists(cfg.data_savedir_lnk):
-    app.data_randomize.main(cfg) # Result -> Train
+    app.data_prep.main(cfg) # Result -> Train
 
   ###
   # Train

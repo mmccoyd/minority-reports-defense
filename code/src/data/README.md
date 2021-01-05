@@ -1,43 +1,43 @@
 # Data module
 
-Provides a TFDS like DatasetBuilder with extra features.
+Provides data preprocessing in TFDS like interface:
 
-- Produces and stores an image index randomization for each rep in cfg.
+- accepts preprocessing function to normalize pixels,
+- squares images,
+- resizes to requested size,
+- caches, shuffles, batches and prefetches,
+- provides any of ten 90/10 train/validation splits,
+- saves dataset name to disk.
 
 
 # Usage
 
-* data2.main.main(cfg) stores randomizations to disk, symlinks. Or run main.py.
-* Later: builder = data2.get_builder(cfg, existing=True)
+
+* Later: builder = data.builder('mnist', image_size=18, existing=True)
 
 ```
-builder = data2.get_builder(cfg, existing=True, train_ratio=TRAIN_RATIO,
-                            sparse=DATA_SPARSE)
+cfg = SimpleNamespace(data_savedir='foo')
+
+app.data_prep.main(cfg)  #  stores config to disk, symlinks. Or run main.py.
+
+
+
+
+builder = data.builder('mnist', image_size=18, cfg, existing=True)
+                       
 info = builder.info
-train_ds = builder.as_dataset(rep=2, augment=False)['train']
+train_ds = builder.as_dataset(rep=0, batch_size=20)['train']
 ```
 
 
-This returns a DatasetBuilderSparse.
+This returns a DatasetBuilder.
 
 It, and the below, roughly mirror tfds.DatasetBuilder but adding the above.
 
 Otherwise, create one of these based on need:
 
 * DatasetBuilder
-	- Augments training images
-	- Permutations of train/validation differ for repetitions [0..]
-	- Split ratio of train/validation
-	- Datasets of train/validation/test
 
 * DatasetBuilderSave
-  - Also saves/restores permutations, but does not care about ratio
+  - Also saves config
 
-* DatasetBuilderSparse
-  - Also feeds sparse array with the images
-
-We do not feed an image id with the images.
-We have the randomized indexes on disk.
-Printing a sequence id 'within validation' lets us reconstruct that if needed.
-We could feed the real ids,
- its just more coding work in terms of what model train expects in dataset

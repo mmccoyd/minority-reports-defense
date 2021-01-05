@@ -46,11 +46,11 @@ def main(cfg):
 
   def setups(client_model):
     # Data: get as datasets and number of batches
-    preproc = client_model.mr_expected_data_preprocess()
+    pre_proc = client_model.mr_expected_data_preprocess()
     # pylint: disable=undefined-loop-variable  # rep is defined
     data_sets = builder.as_dataset(rep=rep, batch_size=BATCH_SZ,
-                                   preproc=preproc)
-    print(f'\nImage preprocessing:\n{preproc.__doc__}\n')
+                                   pre_proc=pre_proc)
+    print(f'\nImage preprocessing:\n{pre_proc.__doc__}\n')
 
     splits = builder.info.splits
 
@@ -119,8 +119,8 @@ def main(cfg):
       stack.enter_context(redirect_stdout(log)) # fix: never exit context
 
     # Data: get builder that was saved
-    builder = data.get_builder(cfg.dataset, cfg.data_image_size, cfg,
-                               existing=True)
+    builder = data.builder(cfg.dataset, cfg.data_image_size, cfg,
+                           existing=True)
     data_image_shape = builder.info.features['image'].shape
     print('Data: Builder\n', builder, '\n')
 
