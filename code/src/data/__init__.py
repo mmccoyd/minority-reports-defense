@@ -7,7 +7,6 @@
 
 from types import SimpleNamespace
 
-from .config import DEFAULT_BATCH_SZ, SETS  # Our config, for use in package
 from .buildersave import DatasetBuilderSave
 
 def builder(dataset_name: str, image_size: int, cfg: SimpleNamespace,

@@ -5,6 +5,9 @@
 
 """TFDS like API: with data augmenation, train/valid permutations, base on TFDS.
 
+This was second version.
+Replaced by one that wraps tfds builder using tfds splits.
+
 Constructor runs:
   - _download_and_prepare, as we need the data to know sizes
 
