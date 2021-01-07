@@ -3,13 +3,24 @@
 ## This program is licensed under the BSD 2-Clause license,
 ## contained in the LICENSE file in the root code directory.
 
-"""Models for the Fashion MNIST dataset."""
+"""Models for Fashion MNIST dataset."""
+
+import tensorflow as tf
+from tensorflow.keras.layers.experimental import preprocessing
 
 import client_model
 
 INPUT_SIZE = 28
 CHANNELS = 1
 NUM_LABELS = 10
+
+#@tf.function
+def expected_data_augment(image: tf.Tensor):
+  """Rotate(-0.2, 0.02), zoom(-0.1, 0.1), Translate(0.1, 0.1, constant)"""
+  image = preprocessing.RandomRotation((-0.02, 0.02))(image)
+  image = preprocessing.RandomZoom((-0.1, 0.1))(image)
+  image = preprocessing.RandomTranslation(0.1, 0.1, fill_mode='constant')(image)
+  return image
 
 class FashionBase(client_model.Base):
   """Base for Fashion CNNs. Defines input_shape. Children define layer logic."""
@@ -24,3 +35,7 @@ class FashionBase(client_model.Base):
     config = {'input_size': self.m_input_size}
     base_config = super().get_config()
     return dict(list(base_config.items()) + list(config.items()))
+
+  @classmethod
+  def mr_expected_data_augment(cls):
+    return expected_data_augment

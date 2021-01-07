@@ -14,8 +14,7 @@ from tensorflow.keras import backend as K
 
 @tf.function
 def expected_data_preprocess(image: np.ndarray, label):
-  """From [0 255] RGB to mean 0 variance 1. tf.image.per_image_standardization
-  """
+  """[0 255] RGB -> mean 0 variance 1. tf.image.per_image_standardization."""
   return tf.image.per_image_standardization(image), label
 
 class Base(models.Model):

@@ -3,7 +3,7 @@
 ## This program is licensed under the BSD 2-Clause license,
 ## contained in the LICENSE file in the root code directory.
 
-"""Deotte MNIST CNN, but used for Fashion."""
+"""Deotte CNN used for Fashion MNIST, though it was designed for MNIST."""
 
 import tensorflow as tf
 from tensorflow.keras import layers
