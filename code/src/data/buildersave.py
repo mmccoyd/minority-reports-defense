@@ -45,8 +45,7 @@ class DatasetBuilderSave(data.builder2.DatasetBuilder):
     # TODO extract name, check agrees if given, use with parent call
 
     # Parent downloads data
-    super().__init__(dataset_name, image_size,
-                                             **kwargs)
+    super().__init__(dataset_name, image_size, **kwargs)
 
     # Paths
     if existing:  # trim the link for readability
@@ -66,9 +65,11 @@ class DatasetBuilderSave(data.builder2.DatasetBuilder):
   def _save_config(self):
     """Save basic configuration details {name}."""
     cfg = configparser.ConfigParser()
-    cfg['Data'] = {'dataset': self.name,
+    cfg['Data'] = {
+      'dataset': self.name,
+      'splits': super().split_description,
     }
     with open(os.path.join(self.save_dir, _CONF_FILE), 'w') as configfile:
       cfg.write(configfile)
 
-_CONF_FILE: str = 'data_config.txt'
+_CONF_FILE: str = "data_config.txt"

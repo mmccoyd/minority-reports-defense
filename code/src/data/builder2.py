@@ -136,6 +136,10 @@ class DatasetBuilder(object):
             )
         return self._info
 
+    @property
+    def split_description(self):
+        return _SPLIT_DESC
+
     def __repr__(self):
         return (
             self.__class__.__qualname__ + "\n"
@@ -144,3 +148,6 @@ class DatasetBuilder(object):
             f"  features: {self.info.features}\n"
             f"  splits: {self.info.splits}\n"
         )
+
+
+_SPLIT_DESC = "10-fold splits. i'th decile validation, rest train. [0, ..., 9]"
