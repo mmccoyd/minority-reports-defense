@@ -12,11 +12,10 @@ from config import cfg
 import data
 
 def main(cfg):
-  """Create data config on disk, add symlink.
+  """Create data config on disk, creating directory for it, add symlink.
 
-  For debug, it also returns builder.
+  Return builder in case needed.
   """
-
   # Put data config on disk
   builder = data.builder(cfg.dataset, cfg.data_image_size,
                          cfg, existing=False)
@@ -28,7 +27,7 @@ def main(cfg):
     os.symlink(os.path.relpath(cfg.data_savedir, cfg.results_base),
                cfg.data_savedir_lnk)
 
-  return builder # In case caller wants it.
+  return builder
 
 if __name__ == '__main__':
   main(cfg)
