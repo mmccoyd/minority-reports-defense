@@ -11,13 +11,18 @@
 
 ####
 # MR Defense framework
-#tensorflow==2.2.0           # Part of docker container already 
-tensorflow-datasets         # Imagenette
-tensorflow-addons           # Optimizers
+#tensorflow==2.3.0           # Part of docker container already
+#tensorflow-datasets         # Imagenette
+#tensorflow-addons           # Optimizers
 
-scipy      # for softmax, imgsave|reag
+scipy==1.4.1       # for softmax, imgsave|reag    # TF 2.3 require 1.4.1
+absl-py<0.11,>=0.9     # TF 2.3 require <0.11,>=0.9
+
 pandas     # for data logs (repetitions, targets, etc)
 xarray     # for metrics over repetitions
+
+scikit-image  # import as skimage
+Pillow        # import as PIL
 
 ####
 # Development and Deployment
@@ -31,9 +36,12 @@ graphviz    # for pydot. You also need the OS package for graphviz
 # Notebooks + git sanity
 jupytext    # split inputs (code/text) of notebook to separate file
 
+# Testing
+pytest
 
-# Local machine not docker
-#tensorboard_plugin_profile
+
+# For local machine, not docker, but small anyway
+tensorboard-plugin-profile
 
 # Lame/old
 #nbresuse    # Jupyter Notebooks resoure use extension
