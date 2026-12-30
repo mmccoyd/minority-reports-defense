@@ -1,14 +1,72 @@
+[![License](https://img.shields.io/badge/License-BSD%202--Clause-orange.svg)](https://opensource.org/licenses/BSD-2-Clause)
+
+
 # Minority Reports Defense
 
-Source code for the paper
- 'Minority Reports Defense: Defending Against Adversarial Patches'.
+Minority Reports Defense
+  defends an image classification model against a patch attack
+  that changes an area of the image.
+Its results are described in our paper
+ ['Minority Reports Defense: Defending Against Adversarial
+  Patches'](https://arxiv.org/pdf/2004.13799.pdf).
+
+
+# TLDR shell
+
+```sh
+code % ./bin/docker_build
+code % ./bin/docker_run 
+mr-docker:/tf/code/src $ python -m main
+```
+Results appear in /tf/results
+This runs code/src/ main.py controlled by config.cfg.
+
+
+# TLDR Jupyter
+
+```sh
+code % ./bin/docker_build --jupyter
+code % ./bin/docker_run --jupyter
+```
+Open:
+ http://127.0.0.1:8888/?token=foo
+ in firefox
+
+
+
+# Instalation
+
+The easiest instalation is to create a docker image with the needed
+ tensorflow and other python packages and this directory of code.
+Assuming a unix machine with docker installed,
+ this will create a docker image 'mr-defense-jupyter'.
+An Nvida GPU is desireable.
+```shpi
+code % ./bin/docker_build --jupyter
+
+```
+
+ 
+
+# Usage
+
+The easiest demonstration is 
+To replicate our analysis on the models we have tested.
+```sh
+code % ./bin/docker_run --jupyter
+```
+This will mount the source
+  and use Home/.cache|.keras|tensorflow_dataset for tensorflow files.
 
 Code is configured to train one model on CIFAR-10
   and report clean and certified accuracy.
 
+
+
+
 # Quick Start
 
-- Requires tensorflow 2.2 and other packages in requirements.txt
+- Requires tensorflow 2.4 and other packages in requirements.txt
 - Dataset used will be downloaded and stored by tensorflow
 - Run from code/src/
 - Results will be created in code/../results/
@@ -21,8 +79,8 @@ Code is configured to train one model on CIFAR-10
 Create docker image with requirements and code, run image.
 Run Minortiy Reports in container.
 ```
-host code % ./bin/docker_build.sh
-host code % ./bin/docker_run.sh
+host code % ./bin/docker_build
+host code % ./bin/docker_run
 
 mr-docker:/tf/code/src $ python -m main
 ```
@@ -31,12 +89,13 @@ Results and logs appear under /tf/results
 
 ## In notebook container
 
-Uncomment IMAGE=...-jupyter line in docker_build.sh.
 Build and run image.
+
 ```
-host code % ./bin/docker_build.sh
-host code % ./bin/docker_run.sh
+host code % ./bin/docker_build --jupyter
+host code % ./bin/docker_run --jupyter
 ```
+
 Then load indicated URL from terminal into browser.
 Notebooks are in code/notebooks.
 
@@ -61,7 +120,8 @@ src $ python3 -m main
 # Results
 
 Running will:
-- Train the Spingerberg et al. CIFAR-10 model once.
+
+- Train the Springenberg et al. CIFAR-10 model once.
 - Use 60 epochs, as the 200 epochs did not add much.
 - Measure clean and certified accuracy on the validation sets.
 
@@ -69,17 +129,20 @@ Training the model should take about 8 hours on a server CPU.
 Creating the prediciton grids takes about 20 minutes.
 
 ## src/config.cfg
+
 Config for this should be:
+
 ```
-client_model_and_occlude: cifar10.striving.StrivingAllCnnCSparse:7
+core: cifar10.striving.StrivingAllCnnCSparse:7
 reps: [0]
 epochs: 60
 pred_grid_cnt: 5000
 lower_num_images: 5000
 ```
+
 The config file lists some epochs that give decent quick results.
 
-# Results
+# Result files
 
 Take about ~300MB.
 
