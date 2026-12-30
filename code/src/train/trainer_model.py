@@ -49,7 +49,8 @@ class TrainerModel(models.Model):
     if occlude_sz > 0:  # (and training)   Feed random occludes
       grid_rows = rows - occlude_sz + 1  # Assuming a square image...
       ten_coords = defend.lib.CoordsRand(grid_rows)(ten_image) # dummy input
-      ten_mask = sparse.SparseLayer(model_shape, occlude_sz)(ten_coords)
+      #ten_mask = sparse.SparseLayer(model_shape, occlude_sz)(ten_coords)
+      ten_mask = defend.lib.MaskSparse2D(model_shape, occlude_sz)(ten_coords)
       ten_image = ten_image * ten_mask
     else:
       ten_mask = defend.lib.MaskOnes(model_shape[:2])(ten_image) # dummy input
