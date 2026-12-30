@@ -25,34 +25,4 @@ export PYTHONPATH=/home/venvtf15/lib/
 # On host
 mkdir        /tmp/.keras/datasets
 
-# To start docker
-docker run \
-       \
-       -u $(id -u):$(id -g) \
-       --gpus all  \
-       --interactive \
-       --tty \
-
-       --workdir=/home/areadef \
-       --rm \
-       \
-       --hostname=tfhost \
-       --name=tfhost \
-       \
-       mr-tf \
-       bash
-
-# options to consider
-#       --runtime=nvidia \
-       --mount type=bind,src=/home/mmccoyd/venv/tf21,dst=/home/venvtf21 \
-       --mount type=bind,src=/home/venvdocker,dst=/home/venvdocker \
-       --mount type=bind,src=/tmp/.keras/datasets,dst=/tmp/.keras/datasets \
-
-       tensorflow/tensorflow:2.1.0-gpu-py3 \
-# --readonly for mount
-# --expose for ports
-# --network
-
-
-# --memory 7G
 
