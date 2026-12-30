@@ -44,6 +44,9 @@ def main(cfg):
     # Report accuracy
     app.train_report.main(cfg)
 
+  ## Return early after train - manual toggle
+  #return
+
   ###
   # Predict on benign images, validation/test
   # Creating occluded prediction grid
@@ -61,6 +64,7 @@ def main(cfg):
   if PLOT:
     metric.m_unan_vote_soft.main_lower_plot.main(cfg)
 
+  ## Return early - manual toggle
   return
 
 
@@ -69,6 +73,7 @@ def main(cfg):
     metric.m_unan_vote.main_lower_bound.main(cfg)
     metric.m_unan_vote.main_lower_plot.main(cfg)
 
+  ## Return early - manual toggle
   return
 
   ###
