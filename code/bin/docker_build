@@ -61,7 +61,7 @@ RUN (getent group {GID} || groupadd --gid {GID} {USER}) \
 
 # Install requirements
 COPY requirements.txt /tmp/
-RUN pip install  --upgrade --requirement /tmp/requirements.txt \
+RUN pip install  -v --upgrade --requirement /tmp/requirements.txt \
   && pip --version
 
 # Make /tf owned by us
