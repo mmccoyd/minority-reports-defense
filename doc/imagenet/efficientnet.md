@@ -7,3 +7,6 @@ https://github.com/qubvel/efficientnet
 
 Blog:
 https://heartbeat.fritz.ai/reviewing-efficientnet-increasing-the-accuracy-and-robustness-of-cnns-6aaf411fc81d
+
+
+https://keras.io/examples/vision/image_classification_efficientnet_fine_tuning/
