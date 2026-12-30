@@ -20,21 +20,22 @@ class Stub(models.Model):
   """Toy model for debug. Uses SpaConv. [image, sparsity] -> logit."""
 
   def mr_expected_data_preprocess(_self):
-    return util.preprocess_imagenet
+    return util.preprocess_to_zero_one
 
   def mr_expected_data_augment(self):
     model_shape = self.layers[0].input_shape[0][1:]#[row, col, chan]
     rows, cols, _ = model_shape
-    return util.augment_by_flip_rotate_zoom_crop(rows, cols)
+    return util.augment_by_crop(rows, cols)
 
   def mr_suggested_optimizer(_self, batches_per_epoch):
     """Suggested optimizer is RAdam w/ exp. decay 1e-3, 0.95, once per epoch."""
-    opt = tfa.optimizers.RectifiedAdam(
+    opt = optimizers.Adam( # shows NaN, w/ batch norm
+    #opt = tfa.optimizers.RectifiedAdam(  # also shows NaN in debugger
       learning_rate=optimizers.schedules.ExponentialDecay(
         1e-3, batches_per_epoch, 0.95),
     )
-    opt = tfa.optimizers.Lookahead(opt, sync_period=2, slow_step_size=0.8)
-    # Lookahead is not helping any. In hurts if sync=6 step=0.5
+    #opt = tfa.optimizers.Lookahead(opt, sync_period=2, slow_step_size=0.8)
+    # Lookahead is not helping and creates 3x NaNs. In hurts if sync=6 step=0.5
     return opt
 
   ############

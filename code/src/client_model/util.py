@@ -25,12 +25,20 @@ def preprocess_imagenet(image: np.ndarray, label):
 
 
 def augment_by_flip_rotate_zoom_crop(rows, cols):
-  """Create augment function based on rows and cols."""
+  """Create augment that: flip rotate zoom crops."""
   def augment(image: tf.Tensor):
     """Flip Rotate(-0.02, 0.02) Zoom(-0.1, 0.1) Crop"""
     image = preprocessing.RandomFlip(mode='horizontal')(image, training=True)
     image = preprocessing.RandomRotation((-0.02, 0.02))(image, training=True)
     image = preprocessing.RandomZoom((-0.1, 0.1))(image, training=True)
+    image = preprocessing.RandomCrop(rows, cols)(image, training=True)
+    return image
+  return augment
+
+def augment_by_crop(rows, cols):
+  """Create augment that: crops."""
+  def augment(image: tf.Tensor):
+    """Crop to rows cols randomly"""
     image = preprocessing.RandomCrop(rows, cols)(image, training=True)
     return image
   return augment

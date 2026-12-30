@@ -20,7 +20,31 @@ from lib.util.tensor import debug_call
 USE_OUR_EFF_NET = False
 DROPOUT_RATE=0.2
 
+BOUNDS_EP = [1 * ep for ep in [20, 40, 60, 80, 100, 120, 140]]
+
+CY_EP_PER_STEP = 2.5  # Epochs per step. Cycle is twice this
+CY_EP_PER_CY = 2 * CY_EP_PER_STEP  # The definition of Cycle = 2 * Steps. Fixed
+CY_BOUNDS_CY = [ep / CY_EP_PER_CY for ep in BOUNDS_EP]# bounds cycles. Fixed
+
+LR_VALUES = [1e-1, 1e-2, 1e-3, 1e-4, 1e-5, 1e-6, 1e-7, 1e-8]
+
 DEBUG = True
+
+FOO = """
+Paper op:
+RMSProp decay 0.9 momentum 0.9,
+initial learning rate 0.256 decay by 0.97 every 2.4 epochs
+BN momentum 0.99
+weight decay 1e-5
+swish
+fixed AutoAugment policy
+"""
+
+BAR = """
+keras preprocess: [-1 1] sample wise:
+ - https://keras.rstudio.com/articles/applications.html
+ - https://keras.rstudio.com/reference/imagenet_preprocess_input.html
+"""
 
 @tf.function
 def expected_data_preprocess(image: np.ndarray, label):
@@ -57,7 +81,36 @@ class EfficientNet(models.Model):
 
   def mr_suggested_optimizer(_self, batches_per_epoch):
     """Suggested optimizer is Adam."""
-    opt = optimizers.Adam()
+    #opt = optimizers.Adam() # p224 e295 -> 86%
+    #opt = optimizers.Nadam()# p224 e200 -> 89%
+    #opt = optimizers.RMSprop()
+
+    args_piecewisdecay = dict(boundaries=CY_BOUNDS_CY, values=LR_VALUES)
+    opt = optimizers.Adam(
+      learning_rate=tfa.optimizers.CyclicalLearningRate(
+        initial_learning_rate=1e-6,
+        maximal_learning_rate=1e-1,
+        step_size=batches_per_epoch * CY_EP_PER_STEP,
+        scale_fn=optimizers.schedules.PiecewiseConstantDecay(
+          **args_piecewisdecay)
+      )
+    )
+    # Cyclic adam B0 p192 e130_ -> 86%
+    # - B1 p192 e65_ -> 87%
+    # - B2 p192 e100 ???? -> 87%
+    # Look(Adam) p192 e200 -> 86%
+    # Nadam B1 p192 100 100  - > 84% to 40% all over map
+
+    # From paper
+    initial_learning_rate = 0.256
+    lr_sked = optimizers.schedules.ExponentialDecay(
+      initial_learning_rate,
+      decay_steps=int(batches_per_epoch * 2.4),
+      decay_rate=0.97)
+    #opt = optimizers.RMSprop(lr_sked, momentum=0.9)
+
+    #opt = tfa.optimizers.Lookahead(opt)
+
     print(f'Client optimizer: {opt.get_config()}', flush=True)
     return opt
 
