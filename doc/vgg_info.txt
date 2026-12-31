@@ -1,4 +1,6 @@
-VGG implementation taken from here: https://github.com/QuantumLiu/fashion-mnist-demo-by-Keras
+VGG16 cut to four blocks following
+QuantumLiu's
+https://github.com/QuantumLiu/fashion-mnist-demo-by-Keras.
 
 Information about the original model:
 (All pooling is 2x2 max-pool with stride length of 2)
