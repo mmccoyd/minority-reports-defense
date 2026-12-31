@@ -11,7 +11,7 @@
 
 ####
 # MR Defense framework
-#tensorflow==2.3.0           # Part of docker container already
+#tensorflow==2.4.0           # Part of docker container already
 #tensorflow-datasets         # Imagenette
 #tensorflow-addons           # Optimizers
 

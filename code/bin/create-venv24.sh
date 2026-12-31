@@ -4,7 +4,7 @@
 
 # Venv named as: Minority Reports - foo  (mr_foo)
 
-VENV='mr_tf23'
+VENV='mr_tf24'
 
 echo creating $VENV
 
@@ -14,7 +14,7 @@ source ~/venv/$VENV/bin/activate
 pip3 install --upgrade pip setuptools wheel
 
 # Needed packages
-pip3 install tensorflow==2.3.0
+pip3 install tensorflow==2.4.0
 pip3 install -r requirements.txt
 
 exit
