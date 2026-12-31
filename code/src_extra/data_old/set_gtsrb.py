@@ -58,6 +58,7 @@ import numpy as np
 
 from PIL import Image
 
+# Reader from GTSRB sample code, not redistributed with the repo.
 from mods_gtsrb.readTrafficSigns import read_processed_dataset
 
 from config import cfg

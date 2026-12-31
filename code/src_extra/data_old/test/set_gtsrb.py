@@ -13,6 +13,7 @@ import time
 import numpy as np
 import matplotlib.pyplot as plt
 
+# Reader from GTSRB sample code, not redistributed with the repo.
 from mods_gtsrb.readTrafficSigns import read_dataset, read_processed_dataset
 
 from config import RESULTS_BASE
