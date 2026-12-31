@@ -4,8 +4,9 @@ Some standards to make all the code more readable.
 
 Pylint
 ===
+
 Run pylint before pushing and cleanup what it nags about!
-Config file in code/.pylintrc enforces simple parts of below style.
+Config file in code/src/.pylintrc enforces simple parts of below style.
 
 Install:  `(tf-env) $ pip install pylint`
 

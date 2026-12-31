@@ -1,7 +1,7 @@
 # Start Docker container to run mounted notebooks, code, results.
 
 # Usage:
-#  code % ./bin/docker_run.sh
+#  code % ./bin/dock_profiler_run.sh
 
 # Image has 3rd party packages plus our code and notebooks.
 #
