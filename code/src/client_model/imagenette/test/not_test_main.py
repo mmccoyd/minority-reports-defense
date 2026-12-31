@@ -25,7 +25,7 @@ from tensorflow.keras.preprocessing import image
 import tensorflow.keras.applications.efficientnet as efficientnet_tf
 import numpy as np
 
-import client_model.imagenette.efficientnet_tf as efficientnet_mod
+import client_model.imagenette.efficientnet_conv as efficientnet_mod
 import client_model.imagenette.efficientnet as efficientnet
 
 IMG_PATH = "../../data/imagenette/elephant.jpg"
