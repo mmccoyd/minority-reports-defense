@@ -3,11 +3,13 @@
 # Server runs
 
 Laptop:
+
 ```sh
-areadefense $ ./bin/putcode.sh
+minority-reports-defense $ ./bin/putcode.sh
 ```
 
 Server:
+
 ```sh
 code $ screen
 
