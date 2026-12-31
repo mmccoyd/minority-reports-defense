@@ -27,7 +27,7 @@ class StrivingAllCnnC(client_model.cifar10.Cifar10Base):
   Code start point is copy of DeotteConvPoolSparse
 
   From paper:
-  'Striving For Simplicity: The All Convolutional Net.' Spingerberg et al. 2015
+  'Striving For Simplicity: The All Convolutional Net.' Springenberg et al. 2015
 
   Paper details of training:
   - Epochs (3.2.1): 350
