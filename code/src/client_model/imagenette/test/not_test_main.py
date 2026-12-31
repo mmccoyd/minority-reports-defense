@@ -14,6 +14,11 @@
 # ==============================================================================
 # from https://keras.io/api/applications/#available-models
 
+# Modified from the TensorFlow original.
+# Modifications Copyright (C) 2020 Michael McCoyd.
+# The modifications are under the same Apache License, Version 2.0;
+# a copy is in the LICENSE-APACHE file in the root code directory.
+
 """Exercise the efficientNet model on an image."""
 
 from tensorflow.keras.preprocessing import image

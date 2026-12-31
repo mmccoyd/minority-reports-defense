@@ -1,8 +1,3 @@
-## Copyright (C) 2019, 2020 Michael McCoyd <mmccoyd@cs.berkeley.edu>.
-##
-## This program is licensed under the BSD 2-Clause license,
-## contained in the LICENSE file in the root code directory.
-
 # Copyright 2015 The TensorFlow Authors. All Rights Reserved.
 #
 # Licensed under the Apache License, Version 2.0 (the "License");
@@ -17,6 +12,11 @@
 # See the License for the specific language governing permissions and
 # limitations under the License.
 # ==============================================================================
+
+# Modified from the TensorFlow original.
+# Modifications Copyright (C) 2020 Michael McCoyd.
+# The modifications are under the same Apache License, Version 2.0;
+# a copy is in the LICENSE-APACHE file in the root code directory.
 
 """Sparsity aware layers for client models: SpaConv2D, SpaDepthwiseConv2D."""
 

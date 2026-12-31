@@ -12,6 +12,13 @@
 # See the License for the specific language governing permissions and
 # limitations under the License.
 # ==============================================================================
+
+# Modified from the TensorFlow original.
+# Modifications Copyright (C) 2020 Michael McCoyd.
+# The modifications are under the same Apache License, Version 2.0;
+# a copy is in the LICENSE-APACHE file in the root code directory.
+
+# ==============================================================================
 # pylint: disable=invalid-name
 # pylint: disable=missing-docstring
 
