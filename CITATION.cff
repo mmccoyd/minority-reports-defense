@@ -1,0 +1,76 @@
+cff-version: 1.2.0
+message: >-
+  If you use this code, please cite the paper below.
+title: "Minority Reports Defense: research code"
+type: software
+
+authors:
+  - family-names: McCoyd
+    given-names: Michael
+    orcid: "https://orcid.org/0000-0003-4349-4648"
+  - family-names: Park
+    given-names: Won
+    orcid: "https://orcid.org/0000-0002-3032-0748"
+  - family-names: Chen
+    given-names: Steven
+  - family-names: Shah
+    given-names: Neil
+  - family-names: Roggenkemper
+    given-names: Ryan
+  - family-names: Hwang
+    given-names: Minjune
+    orcid: "https://orcid.org/0000-0002-3697-8444"
+  - family-names: Liu
+    given-names: Jason Xinyu
+    orcid: "https://orcid.org/0000-0001-7732-3666"
+  - family-names: Wagner
+    given-names: David
+    orcid: "https://orcid.org/0000-0002-9944-9232"
+
+license:
+  - BSD-2-Clause
+  - Apache-2.0
+
+preferred-citation:
+  type: conference-paper
+  title: "Minority Reports Defense: Defending Against Adversarial Patches"
+  
+  authors:
+    - family-names: McCoyd
+      given-names: Michael
+      orcid: "https://orcid.org/0000-0003-4349-4648"
+    - family-names: Park
+      given-names: Won
+      orcid: "https://orcid.org/0000-0002-3032-0748"
+    - family-names: Chen
+      given-names: Steven
+    - family-names: Shah
+      given-names: Neil
+    - family-names: Roggenkemper
+      given-names: Ryan
+    - family-names: Hwang
+      given-names: Minjune
+      orcid: "https://orcid.org/0000-0002-3697-8444"
+    - family-names: Liu
+      given-names: Jason Xinyu
+      orcid: "https://orcid.org/0000-0001-7732-3666"
+    - family-names: Wagner
+      given-names: David
+      orcid: "https://orcid.org/0000-0002-9944-9232"
+
+  collection-title: "Applied Cryptography and Network Security Workshops, ACNS 2020"
+  collection-type: proceedings
+  collection-doi: 10.1007/978-3-030-61638-0
+  doi: 10.1007/978-3-030-61638-0_31
+  conference:
+    name: >-
+      Second International Workshop on
+      Security in Machine Learning and its Applications (SiMLA 2020)
+  volume: 12418
+  start: 564
+  end: 582
+  publisher:
+    name: Springer
+  year: 2020
+  month: 10
+  url: "https://people.eecs.berkeley.edu/~daw/papers/minority-simla20.pdf"
